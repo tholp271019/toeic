@@ -6,7 +6,6 @@ export const DEFAULT_INDEX_URL = 'data/index.json';
 // Leitner 5 hộp: số ngày chờ trước lần ôn tiếp theo khi thẻ nằm ở hộp 2..5.
 export const BOX_DAYS = { 2: 2, 3: 4, 4: 8, 5: 16 };
 export const FORGOT_MINUTES = 10; // "Quên": về hộp 1, ôn lại sau vài phút
-export const HARD_DAYS = 1;       // "Khó": giữ nguyên hộp, ôn lại ngày mai
 export const MASTERED_BOX = 4;    // Từ hộp này trở lên tính là "đã thuộc"
 
 export const CARDS_PER_SESSION = 20;

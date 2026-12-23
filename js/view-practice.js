@@ -4,7 +4,7 @@ import { homeOf, summarize, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, speak, speaksOffline } from './speech.js';
 import * as store from './store.js';
 import { isDue, recordAnswer } from './study.js';
-import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, toast } from './ui.js';
+import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
 import { missingScreen, wordRow } from './view-home.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
 
@@ -167,7 +167,7 @@ function arrangeView(ex, { body, finish }) {
   body.replaceChildren(...[
     ask({ dictate: 'Ghép lại từ bạn nghe', spell: 'Từ nào có nghĩa này?', order: 'Xếp thành câu tiếng Anh' }[ex.type]),
     ex.type === 'dictate' && audioRow(ex.word.word),
-    ex.type === 'spell' && h('p', { class: 'meaning' }, ex.word.meaning_vi, h('span', { class: 'muted small' }, ` ${ex.word.pos}`)),
+    ex.type === 'spell' && h('p', { class: 'meaning' }, ex.word.meaning_vi, h('span', { class: 'muted small' }, ` ${posName(ex.word.pos)}`)),
     words && h('p', { class: 'meaning' }, ex.word.example_vi),
     board, foot,
   ].filter(Boolean));

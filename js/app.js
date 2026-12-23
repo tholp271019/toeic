@@ -6,6 +6,7 @@ import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
 import { hush, unlockOnTap } from './speech.js';
 import { homeScreen, statsScreen, unitScreen } from './view-home.js';
+import { lookScreen, paintBar } from './view-look.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
@@ -17,6 +18,7 @@ const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
   unit: { view: unitScreen, tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
+  look: { view: lookScreen, tab: '#/' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
   pdf: { view: pdfScreen, tab: '#/data' },
@@ -47,6 +49,7 @@ function render() {
     else a.removeAttribute('aria-current');
   }
   screen.replaceChildren(...view(...args));
+  paintBar();
   scrollTo(0, name === 'home' && from === 'unit' ? homeScroll : 0);
 }
 
@@ -69,6 +72,8 @@ async function updateSeed() {
   localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
   if (report.length && document.body.dataset.screen === 'home') render();
 }
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 
 async function start() {
   unlockOnTap();

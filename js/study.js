@@ -1,6 +1,6 @@
 // Quy tắc học: Leitner 5 hộp và cách chọn thẻ, câu hỏi cho một lượt. Không đụng tới DOM hay bộ nhớ.
 import {
-  BOX_DAYS, FORGOT_MINUTES, HARD_DAYS, MASTERED_BOX, CARDS_PER_SESSION, QUESTIONS_PER_SESSION,
+  BOX_DAYS, FORGOT_MINUTES, MASTERED_BOX, CARDS_PER_SESSION, QUESTIONS_PER_SESSION,
 } from './config.js';
 
 // Tính theo đầu ngày, để thẻ học tối nay vẫn đến hạn từ sáng ngày ôn.
@@ -14,7 +14,6 @@ function startOfDayAfter(now, days) {
 /** Trạng thái mới của thẻ sau khi bấm nút. `card` là undefined với từ chưa học. */
 export function gradeCard(card, id, rating, now = Date.now()) {
   if (rating === 'forgot') return { id, box: 1, due: now + FORGOT_MINUTES * 60_000 };
-  if (rating === 'hard') return { id, box: card?.box ?? 1, due: startOfDayAfter(now, HARD_DAYS) };
 
   // Ôn trước hạn mà vẫn nhớ thì giữ nguyên lịch, tránh lên hộp quá nhanh.
   if (card && card.box > 1 && card.due > now) return { ...card };

@@ -5,13 +5,11 @@ import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
 import { buildDeck, describeWait } from './study.js';
-import { backLink, band, bigWord, button, h, heading, icon, ipa, linkButton, longList, meter, page, saveFile, toast } from './ui.js';
+import { backLink, band, bigWord, button, h, heading, icon, ipa, linkButton, longList, meter, page, posName, saveFile, toast } from './ui.js';
 
 const { units, cards, answers } = store;
 const enc = encodeURIComponent;
 const FLAG_HINT = 'toeic.installHintClosed';
-
-const boxLabel = (word) => (cards.has(word.id) ? `Hộp ${cards.get(word.id).box}` : 'Từ mới');
 
 function todayText(s) {
   if (!s.words) return 'Chưa có từ vựng.';
@@ -27,18 +25,17 @@ function deck(scope) {
   if (!queue.length) {
     const next = Math.min(...words.map((w) => cards.get(w.id).due));
     return h('div', { class: 'card' },
-      h('div', { class: 'card-top' }, h('span', null, 'Xong lượt hôm nay')),
-      h('div', { class: 'stack', style: 'padding-top: 18px' },
-        h('p', { class: 'meaning' }, `Thẻ tiếp theo đến hạn sau ${describeWait(next)}.`),
+      h('div', { class: 'stack' },
+        h('p', { class: 'meaning' }, 'Xong lượt hôm nay'),
+        h('p', { class: 'muted' }, `Thẻ tiếp theo đến hạn sau ${describeWait(next)}.`),
         linkButton('Ôn trước hạn', `#/cards/${enc(scope)}/ahead`)));
   }
   const [word] = queue;
   return h('a', { class: 'deck', href: `#/cards/${enc(scope)}` },
     queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
     h('span', { class: 'card' },
-      h('span', { class: 'card-top' }, h('span', null, word.pos), h('span', null, boxLabel(word))),
       h('span', { class: 'head' }, bigWord(word.word, true), ipa(word)),
-      h('span', { class: 'btn primary' }, `Học ${queue.length} thẻ`)));
+      h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }
 
 function studyTiles(scope, s) {
@@ -108,7 +105,8 @@ export function homeScreen() {
   const all = summarize('*');
   const date = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
   return [
-    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), h('p', null, todayText(all))),
+    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), h('p', null, todayText(all)),
+      h('a', { class: 'band-tool', href: '#/look' }, icon('look'), 'Giao diện')),
     page(
       deck('*'),
       installHint(),
@@ -127,7 +125,7 @@ export const wordRow = (w, extra) => {
   return h('li', { class: `item ${say ? 'with-say' : ''}` }, say,
     h('div', null,
       h('div', { class: 'item-head' }, h('h3', { class: 'en', lang: 'en' }, w.word), extra),
-      h('p', { class: 'small' }, ipa(w), h('span', { class: 'muted' }, `${w.pos}. `), w.meaning_vi)));
+      h('p', { class: 'small' }, ipa(w), h('span', { class: 'muted' }, `${posName(w.pos)}. `), w.meaning_vi)));
 };
 
 export function unitScreen(id) {
@@ -166,7 +164,7 @@ function boxChart() {
         : h('ol', { class: 'columns' }, counts.map((n, i) => h('li', null,
           h('div', { class: 'plot' }, String(n), h('i', { style: `height: ${n ? Math.max(4, Math.round((n / top) * 84)) : 0}px` })),
           h('span', null, `Hộp ${i + 1}`, h('small', null, wait(i + 1)))))),
-      h('p', { class: 'muted small' }, `Bấm "Nhớ" thì thẻ lên một hộp và lâu hơn mới gặp lại. Từ hộp ${MASTERED_BOX} được tính là đã thuộc.`)));
+      h('p', { class: 'muted small' }, `Kéo thẻ sang phải (Nhớ) thì thẻ lên một hộp và lâu hơn mới gặp lại, sang trái (Quên) thì về hộp 1. Từ hộp ${MASTERED_BOX} được tính là đã thuộc.`)));
 }
 
 function practiceStats() {

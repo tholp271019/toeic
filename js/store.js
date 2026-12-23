@@ -26,6 +26,12 @@ export async function saveCard(card) {
   cards.set(card.id, card);
 }
 
+/** Đưa một từ về trạng thái chưa học. */
+export async function removeCard(id) {
+  await db.remove('cards', id);
+  cards.delete(id);
+}
+
 export async function saveAnswer(answer) {
   await db.put('answers', answer);
   answers.set(answer.id, answer);

@@ -40,9 +40,8 @@ test('id trùng giữa hai phần bị chặn, nạp lại cùng phần thì kh�
   assert.deepEqual(validateUnit(sample(), [sample()]), []);
 });
 
-test('Leitner: Quên, Khó, Nhớ', () => {
+test('Leitner: Quên, Nhớ', () => {
   assert.deepEqual(gradeCard({ id: 'a', box: 4, due: 0 }, 'a', 'forgot', NOW), { id: 'a', box: 1, due: NOW + 600_000 });
-  assert.equal(gradeCard({ id: 'a', box: 3, due: 0 }, 'a', 'hard', NOW).box, 3);
   let card;
   const boxes = [];
   let now = NOW;
@@ -60,7 +59,7 @@ test('Leitner: Quên, Khó, Nhớ', () => {
 
 test('nhãn thời gian chờ', () => {
   const wait = (r) => describeWait(gradeCard(undefined, 'a', r, NOW).due, NOW);
-  assert.deepEqual(['forgot', 'hard', 'good'].map(wait), ['10 phút', '1 ngày', '2 ngày']);
+  assert.deepEqual(['forgot', 'good'].map(wait), ['10 phút', '2 ngày']);
 });
 
 test('bộ thẻ: đến hạn trước, từ mới sau, bỏ thẻ chưa tới hạn', () => {

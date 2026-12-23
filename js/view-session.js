@@ -3,7 +3,8 @@ import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak } from './speech.js';
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
-import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, toast } from './ui.js';
+import { swipeable } from './swipe.js';
+import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { missingScreen } from './view-home.js';
 
 const { cards, answers } = store;
@@ -38,8 +39,6 @@ export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('d
 
 /* ---------- Flashcard ---------- */
 
-const GRADES = [['forgot', 'Quên'], ['hard', 'Khó'], ['good', 'Nhớ']];
-
 /** Câu ví dụ có đánh dấu từ đang học, kèm câu dịch. */
 export function exampleLines(word) {
   if (!word.example_en && !word.example_vi) return null;
@@ -61,64 +60,125 @@ export function cardsScreen(scope, option) {
   }
 
   const root = h('div', { class: 'session on-band' });
-  const tally = { forgot: 0, hard: 0, good: 0 };
+  // Lượt đầu đi hết `list`. Các từ quên dồn vào `missed` rồi thành vòng ôn lại, đến khi nhớ hết.
+  let state = { list: queue, index: 0, missed: [] };
+  const forgotten = new Set();
+  const undo = [];
   let busy = false;
+  let card; // thẻ đang hiện: { word, flip, drag }
 
-  async function grade(word, rating) {
+  async function grade(side) {
     if (busy) return;
     busy = true;
+    const { word, drag } = card;
+    const before = { state, card: cards.get(word.id), wasForgotten: forgotten.has(word.id), side };
+    const good = side > 0;
     try {
-      await store.saveCard(gradeCard(cards.get(word.id), word.id, rating));
-      queue.shift();
-      if (rating === 'forgot') queue.push(word); // gặp lại ngay trong lượt này
-      tally[rating]++;
-      show(false, 'dealt');
+      await Promise.all([store.saveCard(gradeCard(before.card, word.id, good ? 'good' : 'forgot')), drag.leave(side)]);
     } catch {
-      toast('Chưa lưu được tiến độ. Hãy bấm lại.');
+      drag.reset();
+      toast('Chưa lưu được tiến độ. Hãy kéo lại.');
+      busy = false;
+      return;
+    }
+    undo.push({ ...before, word });
+    if (!good) forgotten.add(word.id);
+    const missed = good ? state.missed : [...state.missed, word];
+    const index = state.index + 1;
+    if (index < state.list.length) state = { ...state, index, missed };
+    else state = { list: missed, index: 0, missed: [], again: true };
+    busy = false;
+    if (state.list.length) show('dealt');
+    else finish();
+  }
+
+  async function goBack() {
+    if (busy) return;
+    busy = true;
+    const last = undo.at(-1);
+    try {
+      await (last.card ? store.saveCard(last.card) : store.removeCard(last.word.id));
+      undo.pop();
+      state = last.state;
+      if (!last.wasForgotten) forgotten.delete(last.word.id);
+      show(last.side > 0 ? 'from-right' : 'from-left');
+    } catch {
+      toast('Chưa hoàn tác được. Hãy thử lại.');
     } finally {
       busy = false;
     }
   }
 
-  function show(open, motion = '') {
-    const word = queue[0];
-    if (!word) return finish();
-    const card = cards.get(word.id);
-    root.replaceChildren(h('div', { class: 'wrap' },
-      sessionHead(scope, 'Flashcard', meter(total - queue.length, total), `Còn ${queue.length}`),
-      h('div', { class: 'stage' },
-        queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
-        h('button', { type: 'button', class: `card ${motion}`, onclick: () => show(!open, 'turned') },
-          h('span', { class: 'card-top' }, h('span', null, word.pos), h('span', null, card ? `Hộp ${card.box}` : 'Từ mới')),
-          h('span', { class: 'card-body' }, h('span', { class: 'head' }, bigWord(word.word), ipa(word)),
-            open && [h('span', { class: 'meaning' }, word.meaning_vi), exampleLines(word)])),
-        h('div', { class: 'card-audio' }, sayButton(word.word, { label: 'Nghe từ' }),
-          open && word.example_en && sayButton(word.example_en, { label: 'Nghe câu' }))),
-      h('div', { class: 'session-foot' }, open
-        ? h('div', { class: 'grades' }, GRADES.map(([rating, label]) =>
-          h('button', { type: 'button', class: `btn g-${rating}`, onclick: () => grade(word, rating) },
-            label, h('small', null, describeWait(gradeCard(card, word.id, rating).due)))))
-        : button('Xem nghĩa', () => show(true, 'turned'), 'marker'))));
-    root.querySelector('.card').focus({ preventScroll: true, focusVisible: false });
-    if (motion !== 'turned') {
-      newVoice();
-      if (autoSpeak()) speak(word.word);
-    }
+  function guide() {
+    if (state.index) return null;
+    if (state.again) return `Ôn lại ${state.list.length} từ vừa quên`;
+    return matchMedia('(hover: hover)').matches
+      ? 'Bấm vào thẻ để lật. Kéo phải là nhớ, trái là quên, hoặc dùng phím ← →.'
+      : 'Chạm để lật. Kéo phải là nhớ, trái là quên.';
   }
+
+  function show(motion = '') {
+    const { list, index } = state;
+    const word = list[index];
+    const left = list.length - index;
+    const head = () => h('span', { class: 'head' }, bigWord(word.word), ipa(word));
+    const front = h('div', { class: 'card face' }, h('div', { class: 'card-body' }, head()),
+      h('div', { class: 'face-audio' }, sayButton(word.word, { kind: 'round' })));
+    const back = h('div', { class: 'card face back', inert: true },
+      h('div', { class: 'card-body' }, head(),
+        h('div', { class: 'sense' }, h('span', { class: 'pos' }, posName(word.pos)), h('p', { class: 'meaning' }, word.meaning_vi)),
+        exampleLines(word)),
+      h('div', { class: 'face-audio' }, sayButton(word.word, { label: 'Nghe từ' }),
+        word.example_en && sayButton(word.example_en, { label: 'Nghe câu' })));
+    const flip = h('div', { class: 'flip' }, front, back);
+    const swipe = h('div', {
+      class: `swipe ${motion}`, tabindex: '-1', role: 'group', 'aria-label': `Thẻ ${index + 1} trên ${list.length}`,
+      onclick: (e) => { if (!e.target.closest('button')) turn(); },
+    }, flip, h('span', { class: 'stamp good', 'aria-hidden': 'true' }, 'Nhớ'), h('span', { class: 'stamp bad', 'aria-hidden': 'true' }, 'Quên'));
+
+    root.replaceChildren(h('div', { class: 'wrap' },
+      sessionHead(scope, 'Flashcard', meter(index, list.length), `${index + 1}/${list.length}`),
+      h('div', { class: 'stage' }, left > 2 && h('span', { class: 'peek' }), left > 1 && h('span', { class: 'peek' }), swipe),
+      h('div', { class: 'under-card' },
+        h('p', null, guide()),
+        undo.length > 0 && h('button', { type: 'button', class: 'quiet', onclick: goBack }, icon('restore'), 'Hoàn tác'),
+        // Cho VoiceOver và bàn phím: chỉ hiện ra khi được chọn.
+        h('div', { class: 'aids' }, button('Lật thẻ', turn), button('Quên', () => grade(-1)), button('Nhớ', () => grade(1))))));
+    card = { word, flip, front, back, drag: swipeable(swipe, grade) };
+    swipe.focus({ preventScroll: true });
+    newVoice();
+    if (autoSpeak()) speak(word.word);
+  }
+
+  function turn() {
+    const open = card.flip.classList.toggle('open');
+    card.front.inert = open;
+    card.back.inert = !open;
+  }
+
+  const KEYS = { ArrowLeft: () => grade(-1), ArrowRight: () => grade(1), ' ': turn };
+  document.addEventListener('keydown', function onkey(e) {
+    if (!root.isConnected) return document.removeEventListener('keydown', onkey);
+    if (!root.querySelector('.swipe') || !KEYS[e.key] || e.repeat || (e.key === ' ' && e.target.closest('button, a'))) return;
+    e.preventDefault();
+    KEYS[e.key]();
+  });
 
   function finish() {
     const s = summarize(scope);
     const more = s.due + s.fresh;
-    root.replaceChildren(...notice(scope, `Xong ${total} thẻ`,
-      more ? `Còn ${more} thẻ đang chờ. Học tiếp hoặc nghỉ một lát đều được.` : 'Bạn đã ôn hết thẻ đến hạn.',
-      h('ul', { class: 'tally' }, GRADES.map(([rating, label]) => h('li', { class: `g-${rating}` }, h('b', null, String(tally[rating])), label))),
+    root.replaceChildren(...notice(scope, `Xong ${total} từ`,
+      more ? `Còn ${more} từ đang chờ. Học tiếp hoặc nghỉ một lát đều được.` : 'Bạn đã ôn hết các từ đến hạn.',
+      h('ul', { class: 'tally' },
+        h('li', { class: 'good' }, h('b', null, String(total - forgotten.size)), 'Nhớ ngay'),
+        h('li', { class: 'bad' }, h('b', null, String(forgotten.size)), 'Phải ôn lại')),
       h('div', { class: 'stack' },
         more > 0 && button('Học tiếp', () => go(`#/cards/${enc(scope)}`), 'marker'),
         linkButton('Xong', homeOf(scope)))).childNodes);
     root.querySelector('h1').focus();
   }
 
-  show(false);
+  show();
   return [root];
 }
 

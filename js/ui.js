@@ -31,6 +31,8 @@ const ICONS = {
   match: '<circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><circle cx="18" cy="6.500" r="2.500"/><circle cx="18" cy="17.500" r="2.500"/><path d="M8 8l8 8M8 16l8-8"/>',
   spell: '<path d="M3 5.500h8v8H3zM13 10.500h8v8h-8zM5.500 11.500l1.500-4 1.500 4M15.500 13v3.500h3"/>',
   order: '<path d="M3 5h7v5H3zM13 5h8v5h-8zM3 14h10v5H3zM16 14h5v5h-5z"/>',
+  look: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h7M12 12h8.500M12 16h7"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };
 export function icon(name) {
@@ -65,6 +67,13 @@ export function bigWord(word, marked = false) {
   el.style.setProperty('--len', Math.max(6, ...word.split(/\s+/).map((w) => w.length)) + (marked ? 1 : 0));
   return el;
 }
+
+const POS = {
+  noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ', preposition: 'giới từ',
+  conjunction: 'liên từ', pronoun: 'đại từ', phrase: 'cụm từ',
+};
+/** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
+export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
 export const ipa = (word) => (word.ipa ? h('span', { class: 'ipa' }, word.ipa) : null);
 

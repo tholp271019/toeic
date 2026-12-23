@@ -26,6 +26,17 @@ Trang GitHub Pages là công khai. Nếu dữ liệu lấy từ sách có bản 
 
 Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng. Nếu đã học trong Safari, dùng **Xuất bản sao lưu** rồi **Nhập bản sao lưu** trong app.
 
+## Flashcard
+
+- Chạm vào thẻ để lật. Mặt sau có từ loại, nghĩa và câu ví dụ.
+- Kéo sang phải là **Nhớ**, kéo sang trái là **Quên**. Trên máy tính dùng được chuột, phím ← → và phím cách.
+- Số ở góc trên là từ hiện tại trên tổng số từ của lượt, ví dụ 3/20. Hết lượt, các từ quên quay lại thành một vòng ôn riêng, đến khi nhớ hết.
+- **Hoàn tác** đưa thẻ vừa kéo trở lại, cùng với lịch ôn cũ của nó.
+
+## Giao diện
+
+Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng đầu tự chuyển sáng hoặc tối theo máy, Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
+
 ## Luyện tập và phát âm
 
 Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cần nạp thêm dữ liệu:
@@ -105,11 +116,10 @@ Dữ liệu chỉ nằm trong trình duyệt đang mở, theo từng địa ch�
 
 ## Lịch ôn (Leitner 5 hộp)
 
-| Nút | Hộp | Ôn lại |
+| Kéo thẻ | Hộp | Ôn lại |
 | --- | --- | --- |
-| Quên | Về hộp 1 | 10 phút, và gặp lại ngay trong lượt học |
-| Khó | Giữ nguyên | Ngày mai |
-| Nhớ | Lên một hộp | Hộp 2: 2 ngày, 3: 4 ngày, 4: 8 ngày, 5: 16 ngày |
+| Sang trái (Quên) | Về hộp 1 | Ngay trong lượt học, rồi sau 10 phút |
+| Sang phải (Nhớ) | Lên một hộp | Hộp 2: 2 ngày, 3: 4 ngày, 4: 8 ngày, 5: 16 ngày |
 
 Từ ở hộp 4 và 5 được tính là đã thuộc. Các con số nằm trong `js/config.js`.
 
@@ -126,6 +136,8 @@ js/view-home.js         trang Học, trang một phần, Thống kê
 js/view-session.js      flashcard và quiz
 js/view-practice.js     trang Luyện tập và các dạng bài
 js/view-data.js         trang Dữ liệu
+js/view-look.js         trang Giao diện
+js/swipe.js             thao tác kéo thẻ
 js/scope.js             số liệu của một phần hoặc tất cả
 js/ui.js                công cụ dựng giao diện
 js/study.js             Leitner, chọn thẻ và câu hỏi
