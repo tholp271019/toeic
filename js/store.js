@@ -66,11 +66,28 @@ async function attempt(name, work) {
   }
 }
 
+// File gộp nhiều phần: { "units": [ {...}, {...} ] }. File index thì chứa tên file (chuỗi), không phải đối tượng.
+const isBundle = (data) => Array.isArray(data?.units) && !('cards' in data)
+  && data.units.some((u) => u !== null && typeof u === 'object');
+
+/** Mọi phần đang có, gộp vào một file để nạp trên máy khác. Không kèm tiến độ. */
+export const makeBundle = () => ({ units: sortedUnits() });
+
 export async function importFiles(files) {
   const loadedNow = new Set();
   const report = [];
   for (const file of files) {
-    report.push(await attempt(file.name, async () => addUnit(file.name, parseJson(await file.text()), loadedNow)));
+    const read = await attempt(file.name, async () => ({ data: parseJson(await file.text()) }));
+    if (read.errors) {
+      report.push(read);
+    } else if (isBundle(read.data)) {
+      for (const [i, unit] of read.data.units.entries()) {
+        const name = unit?.unit_id || `${file.name}, phần thứ ${i + 1}`;
+        report.push(await attempt(name, () => addUnit(name, unit, loadedNow)));
+      }
+    } else {
+      report.push(await attempt(file.name, () => addUnit(file.name, read.data, loadedNow)));
+    }
   }
   return report;
 }

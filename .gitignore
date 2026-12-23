@@ -5,3 +5,6 @@ toeic-sao-luu-*.json
 
 # Cấu hình riêng của máy
 .claude/
+
+# Dữ liệu tạo từ sách, chỉ để trên máy
+du-lieu-sach/

@@ -62,6 +62,15 @@ export function recordAnswer(prev, id, correct, now = Date.now()) {
   };
 }
 
+/** Tìm từ đang học trong câu ví dụ, kể cả khi đã chia: [phần trước, từ, phần sau], hoặc null. */
+export function findWord(sentence, word) {
+  const plain = word.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!plain) return null;
+  const stem = plain.length > 4 ? plain.replace(/(?:e|y)$/, '') : plain;
+  const m = new RegExp(`\\b${plain}\\b`, 'i').exec(sentence) ?? new RegExp(`\\b${stem}[a-z]*`, 'i').exec(sentence);
+  return m && [sentence.slice(0, m.index), m[0], sentence.slice(m.index + m[0].length)];
+}
+
 /** Diễn đạt khoảng chờ để ghi dưới các nút đánh giá. */
 export function describeWait(due, now = Date.now()) {
   const days = Math.round((due - startOfDayAfter(now, 0)) / 86_400_000);

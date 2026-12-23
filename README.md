@@ -71,7 +71,15 @@ Cần biết:
 
 Đổi model, độ nét đọc trang và thời gian chờ trong `js/config.js`.
 
-Tạo trên máy tính rồi học trên iPhone: mở phần đó, bấm **Lưu phần này thành file JSON**, chuyển file sang iPhone và nạp bằng **Chọn file JSON**. Cách này không ghi đè tiến độ trên iPhone, còn **Nhập bản sao lưu** thì có.
+## Chuyển dữ liệu sang máy khác
+
+Dữ liệu chỉ nằm trong trình duyệt đang mở, theo từng địa chỉ. Bản chạy ở `localhost`, bản trên GitHub Pages và app trên iPhone không thấy dữ liệu của nhau.
+
+1. Ở máy có dữ liệu: **Dữ liệu > Lưu tất cả phần ra file**.
+2. Chuyển file sang máy kia, ví dụ qua iCloud Drive.
+3. Ở máy kia: **Dữ liệu > Chọn file JSON**. Tiến độ đang có được giữ nguyên.
+
+**Nhập bản sao lưu** thì khác: nó thay toàn bộ dữ liệu và tiến độ.
 
 ## Lịch ôn (Leitner 5 hộp)
 
@@ -91,7 +99,11 @@ manifest.webmanifest    thông tin cài đặt PWA
 sw.js                   chạy offline
 css/style.css
 js/config.js            các giá trị cấu hình
-js/app.js               các màn hình và điều hướng
+js/app.js               khởi động và điều hướng
+js/view-home.js         trang Học, trang một phần, Thống kê
+js/view-session.js      flashcard và quiz
+js/view-data.js         trang Dữ liệu
+js/scope.js             số liệu của một phần hoặc tất cả
 js/ui.js                công cụ dựng giao diện
 js/study.js             Leitner, chọn thẻ và câu hỏi
 js/store.js             trạng thái, nạp dữ liệu, sao lưu

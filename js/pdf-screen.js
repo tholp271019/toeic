@@ -1,7 +1,7 @@
 import { GEMINI_MODELS, PAGES_PER_UNIT, PDF_MAX_MB } from './config.js';
 import { countPages } from './pdf.js';
 import { groupsLeft, job, startJob, stopJob } from './pdf-job.js';
-import { button, filePicker, h, heading, linkButton, toast } from './ui.js';
+import { backLink, band, button, filePicker, h, heading, linkButton, page, toast } from './ui.js';
 
 const KEY_API = 'toeic.geminiKey'; // chỉ nằm trong localStorage, không có trong bản sao lưu
 const form = { file: null, pages: null, from: '1', to: '', size: String(PAGES_PER_UNIT) };
@@ -128,16 +128,15 @@ export function pdfScreen() {
   drawPlan();
   drawProgress();
   return [
-    h('section', null,
-      h('a', { class: 'link', href: '#/data' }, '‹ Dữ liệu'),
-      heading('Tạo từ PDF'),
-      h('p', null, 'Gemini đọc từng nhóm trang rồi soạn từ vựng và câu hỏi thành các phần để học.'),
-      h('div', { class: 'note' },
+    band('', backLink('Dữ liệu', '#/data'), heading('Tạo từ PDF'),
+      h('p', null, 'Gemini đọc từng nhóm trang rồi soạn từ vựng và câu hỏi thành các phần để học.')),
+    page(
+      h('div', { class: 'note small' },
         h('p', null, 'File PDF được gửi tới Google. Ở gói miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.'),
-        h('p', null, 'Đáp án và giải thích do AI soạn nên có thể sai. Hãy đối chiếu với sách khi thấy nghi ngờ.'))),
-    keyBox, fileBox,
-    h('div', { class: 'stack' }, plan, startButton),
-    progress,
-    h('p', { class: 'muted small' }, `Model: ${GEMINI_MODELS[0]}. Dự phòng khi quá tải: ${GEMINI_MODELS.slice(1).join(', ') || 'không có'}.`),
+        h('p', null, 'Đáp án và giải thích do AI soạn nên có thể sai. Hãy đối chiếu với sách khi thấy nghi ngờ.')),
+      keyBox, fileBox,
+      h('div', { class: 'stack' }, plan, startButton),
+      progress,
+      h('p', { class: 'muted small' }, `Model: ${GEMINI_MODELS[0]}. Dự phòng khi quá tải: ${GEMINI_MODELS.slice(1).join(', ') || 'không có'}.`)),
   ];
 }

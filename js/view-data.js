@@ -1,0 +1,136 @@
+// Trang Dữ liệu: nạp, xóa, chuyển sang máy khác, sao lưu.
+import { DEFAULT_INDEX_URL } from './config.js';
+import * as store from './store.js';
+import { action, actionDetails, ask, band, filePicker, h, heading, icon, page, saveFile, toast } from './ui.js';
+
+const { units } = store;
+const KEY_URL = 'toeic.indexUrl';
+const MAX_ERRORS = 8;
+
+function reportView(report) {
+  return report.map((r) => {
+    if (!r.errors.length) {
+      return h('div', { class: 'note good' }, h('p', null, h('b', null, `${r.replaced ? 'Đã cập nhật' : 'Đã nạp'}: `),
+        `${r.unit.title} (${r.unit.vocabulary.length} từ, ${r.unit.questions.length} câu hỏi)`));
+    }
+    const rest = r.errors.length - MAX_ERRORS;
+    return h('div', { class: 'note bad' },
+      h('p', null, h('b', null, `Không nạp ${r.name}. `), 'Dữ liệu đang có không thay đổi.'),
+      h('ul', null, r.errors.slice(0, MAX_ERRORS).map((e) => h('li', null, e)), rest > 0 && h('li', null, `và ${rest} lỗi khác`)));
+  });
+}
+
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
+const save = (name, data) => saveFile(`${name}-${today()}.json`, JSON.stringify(data)).catch(() => toast('Không lưu được file. Hãy thử lại.'));
+
+export function dataScreen() {
+  const report = h('div', { class: 'stack', role: 'status' });
+  const count = h('p');
+  const unitList = h('section');
+  const url = h('input', {
+    type: 'text', id: 'index-url', inputmode: 'url', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    value: localStorage.getItem(KEY_URL) ?? DEFAULT_INDEX_URL,
+  });
+
+  function drawUnits() {
+    const all = [...units.values()];
+    count.textContent = `${units.size} phần, ${all.reduce((n, u) => n + u.vocabulary.length, 0)} từ, ${all.reduce((n, u) => n + u.questions.length, 0)} câu hỏi`;
+    unitList.hidden = !units.size;
+    unitList.replaceChildren(h('h2', null, 'Đang có trên máy này'),
+      h('ul', { class: 'list' }, store.sortedUnits().map((u) => h('li', { class: 'unit-tools' },
+        h('div', null, h('h3', { class: 'clamp' }, u.title),
+          h('p', { class: 'muted small' }, u.source_pages && `Trang ${u.source_pages}, `, `${u.vocabulary.length} từ, ${u.questions.length} câu hỏi`)),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Xóa ${u.title}`, onclick: () => removeUnit(u) }, icon('trash'))))));
+  }
+
+  async function removeUnit(u) {
+    const ok = await ask({
+      title: 'Xóa phần này?', body: `"${u.title}" sẽ bị gỡ khỏi máy. Tiến độ học được giữ lại, nạp lại phần này là học tiếp được.`,
+      action: 'Xóa', danger: true,
+    });
+    if (!ok) return;
+    try {
+      await store.deleteUnit(u.unit_id);
+      drawUnits();
+    } catch {
+      toast('Không xóa được. Hãy thử lại.');
+    }
+  }
+
+  function showReport(nodes) {
+    report.replaceChildren(...nodes);
+    scrollTo({ top: 0 });
+  }
+
+  async function run(work) {
+    showReport([h('p', { class: 'muted' }, 'Đang nạp…')]);
+    const result = await work();
+    showReport(reportView(result));
+    drawUnits();
+    return result;
+  }
+
+  async function loadUrl(event) {
+    event.preventDefault();
+    const address = url.value.trim();
+    if (!address) return toast('Hãy nhập địa chỉ file.');
+    const submit = event.submitter;
+    if (submit) submit.disabled = true;
+    const result = await run(() => store.importFromUrl(address));
+    if (result.some((r) => !r.errors.length)) localStorage.setItem(KEY_URL, address);
+    if (submit) submit.disabled = false;
+  }
+
+  async function importBackup([file]) {
+    let backup;
+    try {
+      backup = await store.readBackup(file);
+    } catch (err) {
+      backup = { errors: [err.message] };
+    }
+    if (backup.errors.length) return showReport(reportView([{ name: file.name, errors: backup.errors }]));
+
+    const { data } = backup;
+    const ok = await ask({
+      title: 'Thay bằng bản sao lưu?',
+      body: `Bản sao lưu có ${data.units.length} phần, tiến độ của ${data.cards.length} thẻ và ${data.answers.length} câu quiz. Toàn bộ dữ liệu và tiến độ trên máy này sẽ bị thay thế.`,
+      action: 'Thay thế', danger: true,
+    });
+    if (!ok) return;
+    try {
+      await store.restoreBackup(data);
+      showReport([h('div', { class: 'note good' }, h('p', null, 'Đã khôi phục bản sao lưu.'))]);
+      drawUnits();
+    } catch {
+      showReport([h('div', { class: 'note bad' }, h('p', null, 'Không khôi phục được. Dữ liệu đang có không thay đổi.'))]);
+    }
+  }
+
+  const rows = (...items) => h('ul', { class: 'list' }, items.map((item) => h('li', null, item)));
+
+  drawUnits();
+  return [
+    band('', heading('Dữ liệu'), count),
+    page(
+      report,
+      h('section', null, h('h2', null, 'Nạp thêm'),
+        rows(
+          filePicker((open) => action('file', 'Chọn file JSON', 'Nạp một hoặc nhiều phần, giữ nguyên tiến độ', open),
+            { multiple: true, onfiles: (files) => run(() => store.importFiles(files)) }),
+          action('book', 'Tạo từ PDF', 'Gemini soạn từ vựng và câu hỏi từ sách', '#/pdf'),
+          actionDetails('link', 'Tải từ địa chỉ', 'Bộ mẫu đi kèm app, hoặc địa chỉ của bạn',
+            h('form', { class: 'stack', onsubmit: loadUrl },
+              h('label', { for: 'index-url', class: 'small' }, 'Địa chỉ file index hoặc file phần'), url,
+              h('button', { class: 'btn primary' }, 'Tải'))))),
+      unitList,
+      h('section', null, h('h2', null, 'Chuyển máy và sao lưu'),
+        h('p', { class: 'muted small' }, 'Dữ liệu chỉ nằm trong trình duyệt đang mở. Máy khác, trình duyệt khác hay địa chỉ khác không thấy được, nên cần chuyển bằng file.'),
+        rows(
+          units.size > 0 && action('send', 'Lưu tất cả phần ra file', 'Mở ở máy khác bằng "Chọn file JSON"', () => save('toeic-du-lieu', store.makeBundle())),
+          action('save', 'Xuất bản sao lưu', 'Gồm cả tiến độ học', () => save('toeic-sao-luu', store.makeBackup())),
+          filePicker((open) => action('restore', 'Nhập bản sao lưu', 'Thay toàn bộ dữ liệu trên máy này', open), { onfiles: importBackup })))),
+  ];
+}

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateUnit, validateIndex, validateBackup } from '../js/validate.js';
-import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait } from '../js/study.js';
+import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord } from '../js/study.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const sample = () => read('unit-01.json');
@@ -82,4 +82,15 @@ test('bản sao lưu', () => {
   assert.equal(validateBackup({ ...ok, cards: [{ id: 'x', box: 9, due: 1 }] }).length, 1);
   assert.equal(validateBackup({ ...ok, units: [sample(), sample()] }).length, 1);
   assert.equal(validateBackup(sample()).length, 1);
+});
+
+test('tìm từ đang học trong câu ví dụ', () => {
+  const hit = (sentence, word) => findWord(sentence, word)?.[1] ?? null;
+  assert.equal(hit('The budget was allocated to marketing.', 'allocate'), 'allocated');
+  assert.equal(hit('She complies with the rules.', 'comply'), 'complies');
+  assert.equal(hit('Review the Income Statement now.', 'income statement'), 'Income Statement');
+  assert.equal(hit('An act of the actor.', 'act'), 'act');
+  assert.equal(hit('He bought it.', 'buy'), null);
+  assert.equal(hit('What? (a+b)', 'a+b'), 'a+b');
+  assert.deepEqual(findWord('We sign it.', 'sign'), ['We ', 'sign', ' it.']);
 });

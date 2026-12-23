@@ -12,7 +12,58 @@ export function h(tag, props, ...children) {
   return el;
 }
 
-export const heading = (text) => h('h1', { tabindex: '-1' }, text);
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9.500 13h5M9.500 17h5"/>',
+  book: '<path d="M12 7c-2-2-5-2.500-8-1.500V19c3-1 6-.5 8 1.500M12 7c2-2 5-2.500 8-1.500V19c-3-1-6-.5-8 1.500M12 7v13.500"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  send: '<path d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v8h14v-8"/>',
+  save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
+  restore: '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+};
+export function icon(name) {
+  const template = document.createElement('template');
+  template.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; // chỉ dùng hằng số ở trên
+  return template.content.firstChild;
+}
+
+/** Mảng xanh đầu màn hình và phần nội dung bên dưới. */
+export const band = (kind, ...children) => h('header', { class: `band ${kind}` }, h('div', { class: 'wrap' }, children));
+export const page = (...children) => h('div', { class: 'wrap page' }, children);
+export const backLink = (label, href) => h('a', { class: 'band-back', href }, icon('back'), label);
+
+const actionBody = (name, title, detail) => [
+  h('span', { class: 'action-icon' }, icon(name)), h('span', null, h('b', null, title), h('small', null, detail)), icon('next')];
+/** Một dòng trong danh sách việc làm được: biểu tượng, tên, mô tả. `to` là đường dẫn hoặc hàm. */
+export const action = (name, title, detail, to) => (typeof to === 'string'
+  ? h('a', { class: 'action', href: to }, actionBody(name, title, detail))
+  : h('button', { type: 'button', class: 'action', onclick: to }, actionBody(name, title, detail)));
+export const actionDetails = (name, title, detail, ...content) =>
+  h('details', null, h('summary', { class: 'action' }, actionBody(name, title, detail)), content);
+
+export const meter = (value, max) => {
+  const bar = h('i');
+  bar.style.width = `${max ? (value / max) * 100 : 0}%`;
+  return h('div', { class: 'meter', 'aria-hidden': 'true' }, bar);
+};
+
+/** Từ tiếng Anh cỡ lớn, tự nhỏ lại khi từ dài để không bị ngắt giữa chừng. */
+export function bigWord(word, marked = false) {
+  const el = h('span', { class: 'word', lang: 'en' }, marked ? h('mark', null, word) : word);
+  el.style.setProperty('--len', Math.max(6, ...word.split(/\s+/).map((w) => w.length)) + (marked ? 1 : 0));
+  return el;
+}
+
+/** Đi tới một địa chỉ, kể cả khi đang ở đúng địa chỉ đó (bắt đầu lượt mới). */
+export function go(hash) {
+  if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = hash;
+}
+
+export const heading = (text) => h('h1', { tabindex: '-1', class: text.length > 36 && 'long' }, text);
 export const button = (label, onclick, kind = '') => h('button', { type: 'button', class: `btn ${kind}`, onclick }, label);
 export const linkButton = (label, href, kind = '') => h('a', { class: `btn ${kind}`, href }, label);
 
@@ -42,8 +93,11 @@ export function ask({ title, body, action, danger }) {
   });
 }
 
-/** Nút mở hộp chọn file; `accept` gồm cả đuôi lẫn MIME vì iOS cần cả hai. */
-export function filePicker(label, { multiple = false, primary = false, accept = '.json,application/json', onfiles }) {
+/**
+ * Ô chọn file. `trigger` là chữ trên nút, hoặc hàm nhận `open` và trả về phần tử sẽ mở hộp chọn file.
+ * `accept` gồm cả đuôi lẫn MIME vì iOS cần cả hai.
+ */
+export function filePicker(trigger, { multiple = false, primary = false, accept = '.json,application/json', onfiles }) {
   const input = h('input', {
     type: 'file', accept, multiple, hidden: true,
     onchange: async () => {
@@ -52,7 +106,8 @@ export function filePicker(label, { multiple = false, primary = false, accept = 
       if (files.length) await onfiles(files);
     },
   });
-  return [h('button', { type: 'button', class: `btn ${primary ? 'primary' : ''}`, onclick: () => input.click() }, label), input];
+  const open = () => input.click();
+  return [typeof trigger === 'function' ? trigger(open) : button(trigger, open, primary ? 'primary' : ''), input];
 }
 
 /** iPhone: mở bảng chia sẻ để lưu vào Tệp. Nơi khác: tải xuống. */
