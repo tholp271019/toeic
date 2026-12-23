@@ -22,6 +22,15 @@ const ICONS = {
   send: '<path d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v8h14v-8"/>',
   save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
   restore: '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5"/>',
+  sound: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',
+  practice: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/>',
+  listen: '<path d="M4 15v-2a8 8 0 0 1 16 0v2M4 14.500h3.500V20H4zM16.500 14.500H20V20h-3.500z"/>',
+  hear: '<path d="M4 10v4M8 6.500v11M12 9v6M16 4.500v15M20 10v4"/>',
+  dictate: '<path d="M4 8.500v3M7.500 6v8M11 8.500v3M14 20h6M4 20h6M13 13l6-6 2 2-6 6-2.500.5z"/>',
+  cloze: '<path d="M3 7h18M3 12h4M17 12h4M3 17h11M9 9.800h6v4.400H9z"/>',
+  match: '<circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><circle cx="18" cy="6.500" r="2.500"/><circle cx="18" cy="17.500" r="2.500"/><path d="M8 8l8 8M8 16l8-8"/>',
+  spell: '<path d="M3 5.500h8v8H3zM13 10.500h8v8h-8zM5.500 11.500l1.500-4 1.500 4M15.500 13v3.500h3"/>',
+  order: '<path d="M3 5h7v5H3zM13 5h8v5h-8zM3 14h10v5H3zM16 14h5v5h-5z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };
 export function icon(name) {

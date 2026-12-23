@@ -26,9 +26,26 @@ Trang GitHub Pages là công khai. Nếu dữ liệu lấy từ sách có bản 
 
 Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng. Nếu đã học trong Safari, dùng **Xuất bản sao lưu** rồi **Nhập bản sao lưu** trong app.
 
+## Luyện tập và phát âm
+
+Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cần nạp thêm dữ liệu:
+
+| Dạng | Cách làm |
+| --- | --- |
+| Nghe, chọn nghĩa | nghe một từ, chọn nghĩa |
+| Nghe câu, điền từ | nghe câu ví dụ, chọn từ còn thiếu giữa các từ viết gần giống |
+| Nghe, ghép chữ | nghe một từ, ghép lại từ các chữ cái |
+| Điền vào câu | chọn từ hợp với chỗ trống |
+| Nối cặp | nối 5 từ với 5 nghĩa |
+| Ghép chữ | nhìn nghĩa, ghép thành từ |
+| Xếp câu | sắp các từ thành câu ví dụ |
+
+- Từ đã học được hỏi trước, ưu tiên từ ở hộp thấp. Từ làm sai mà đã có thẻ thì đến hạn ngay trong flashcard; làm đúng không đổi lịch ôn.
+- Giọng đọc là giọng có sẵn của máy hoặc trình duyệt (Web Speech API). iPhone có sẵn giọng Mỹ, Anh, Úc. Máy không có giọng tiếng Anh thì app ẩn các bài nghe.
+
 ## Thêm nội dung
 
-- **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ này**.
+- **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ**.
 - **Từ máy**: **Dữ liệu > Chọn file JSON**, chọn được nhiều file cùng lúc.
 
 Kiểm tra mọi file trong `data/` trước khi đẩy lên:
@@ -102,10 +119,13 @@ js/config.js            các giá trị cấu hình
 js/app.js               khởi động và điều hướng
 js/view-home.js         trang Học, trang một phần, Thống kê
 js/view-session.js      flashcard và quiz
+js/view-practice.js     trang Luyện tập và các dạng bài
 js/view-data.js         trang Dữ liệu
 js/scope.js             số liệu của một phần hoặc tất cả
 js/ui.js                công cụ dựng giao diện
 js/study.js             Leitner, chọn thẻ và câu hỏi
+js/practice.js          dựng bài tập từ danh sách từ
+js/speech.js            phát âm
 js/store.js             trạng thái, nạp dữ liệu, sao lưu
 js/db.js                IndexedDB
 js/validate.js          kiểm tra dữ liệu

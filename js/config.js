@@ -11,6 +11,9 @@ export const MASTERED_BOX = 4;    // Từ hộp này trở lên tính là "đã 
 
 export const CARDS_PER_SESSION = 20;
 export const QUESTIONS_PER_SESSION = 20;
+export const PRACTICE_SIZE = 10; // số câu trong một lượt luyện tập
+export const MATCH_PAIRS = 5;    // số cặp trong một bảng nối
+export const MATCH_BOARDS = 4;   // số bảng khi chỉ luyện nối cặp
 
 /* ---------- Tạo từ PDF bằng Gemini ---------- */
 

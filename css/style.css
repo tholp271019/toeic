@@ -183,10 +183,10 @@ body.in-session #tabs { display: none; }
 .deck .card { transition: transform .12s; }
 
 /* ---------- Ô lớn và danh sách ---------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile { display: grid; align-content: space-between; gap: 18px; min-height: 124px; padding: 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); color: inherit; text-decoration: none; transition: transform .12s; }
-.tile:only-child { min-height: 0; grid-template-columns: 1fr auto; align-items: center; align-content: center; padding: 18px; }
-.tile:only-child .bubbles { order: 2; }
+/* Ô lẻ cuối cùng trải hết chiều ngang. */
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .tile:active { transform: scale(.975); }
 .tile b { display: block; font-size: 18px; line-height: 1.3; }
 .tile .count { font-size: 34px; font-weight: 750; line-height: 1; letter-spacing: -.02em; color: var(--bad); }
@@ -288,12 +288,12 @@ body[data-screen="cards"] { background: var(--band); }
 .on-band .meter i { background: var(--marker); transition: width .25s; }
 .stage { position: relative; flex: 1; display: flex; padding-bottom: 14px; color: var(--ink); }
 .stage .peek { inset: 6px 4px 6px; }
-.stage .card { min-height: 340px; cursor: pointer; touch-action: manipulation; }
+.stage .card { min-height: 340px; padding-bottom: 80px; cursor: pointer; touch-action: manipulation; }
 .card-body { flex: 1; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 18px; }
 .meaning { font-size: 25px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
 .example { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
 .example .en { font-size: 20px; line-height: 1.5; }
-.hint { color: var(--muted); font-size: 15px; text-align: center; }
+.hint { position: absolute; right: 22px; bottom: 18px; line-height: 44px; color: var(--muted); font-size: 15px; }
 .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .grades .btn { flex-direction: column; gap: 0; min-height: 66px; padding: 8px 4px; line-height: 1.3; box-shadow: none; }
 .grades small { font-weight: 500; font-size: 13px; }
@@ -306,6 +306,76 @@ body[data-screen="cards"] { background: var(--band); }
 .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .tally li { padding: 14px 8px; border-radius: 16px; text-align: center; font-size: 15px; font-weight: 600; }
 .tally b { display: block; font-size: 32px; line-height: 1.15; }
+
+/* ---------- Phát âm ---------- */
+.say { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--tint); color: var(--accent); font: 650 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor: pointer; touch-action: manipulation; transition: transform .12s; }
+.say .icon { width: 22px; height: 22px; }
+.say.wide { width: auto; padding: 0 16px 0 12px; }
+.say.big { width: 88px; height: 88px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.say.big .icon { width: 42px; height: 42px; }
+.say:active { transform: scale(.94); }
+.say.playing { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
+/* Trả lời xong thì chỉ giữ lựa chọn đã bấm và đáp án đúng, để thấy hết phần giải thích. */
+body[data-screen="drill"] .choice:disabled:not(.right, .picked) { display: none; }
+.note.answer { scroll-margin-bottom: 96px; }
+.note .say { background: var(--surface); }
+.card-audio { position: absolute; left: 16px; bottom: 32px; display: flex; gap: 8px; }
+.audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 2px 5px; }
+.with-say { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.with-say > div { display: grid; gap: 4px; }
+
+/* ---------- Luyện tập ---------- */
+.mix { gap: 18px; padding-top: 22px; text-decoration: none; transition: transform .12s; }
+.mix:active { transform: scale(.985); }
+.mix b { display: block; font-size: 25px; line-height: 1.25; letter-spacing: -.015em; }
+.mix-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.mix-icons .action-icon { width: 34px; height: 34px; border-radius: 10px; }
+.mix-icons .icon { width: 20px; height: 20px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0 0 8px; font-weight: 650; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 14px; background: var(--sunken); }
+.segments label { position: relative; font-weight: 600; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments span { display: grid; place-items: center; min-height: 40px; border-radius: 11px; font-size: 15px; }
+.segments input:checked + span { background: var(--surface); box-shadow: var(--shadow); color: var(--accent); }
+.segments input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 1px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; font-weight: 550; cursor: pointer; }
+.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: var(--muted); cursor: pointer; transition: background-color .18s; }
+.switch input::before { content: ""; display: block; width: 26px; height: 26px; margin: 3px; border-radius: 50%; background: var(--surface); transition: transform .18s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { transform: translateX(20px); }
+
+.ask:focus, .board:focus { outline: none; }
+.gap { display: inline-block; width: 3.6em; height: 1.05em; vertical-align: -.16em; border-radius: .25em; background: var(--sunken); box-shadow: inset 0 -2px 0 var(--ink); }
+.choice.vi { font: 600 17px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.headword { font-size: 21px; margin-right: 4px; }
+.note .example { border-color: color-mix(in srgb, var(--ink) 14%, transparent); padding-top: 10px; }
+.note .example .en { font-size: 18px; }
+.says { padding-top: 2px; }
+.skip { justify-self: center; align-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.slots, .line, .bank { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.piece { min-width: 42px; height: 48px; padding: 0 6px; border: 0; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1.5px var(--line); color: var(--ink); font: 600 23px/1 var(--english); cursor: pointer; touch-action: manipulation; }
+.piece:active { background: var(--tint); }
+.bank .piece:disabled { color: transparent; background: var(--sunken); box-shadow: none; }
+.slot { min-width: 42px; height: 48px; border-radius: 12px; background: var(--sunken); box-shadow: inset 0 -2px 0 var(--muted); }
+.chunk { display: inline-flex; gap: 4px; }
+.slots .piece, .slots .slot { width: clamp(19px, calc((min(100vw, 640px) - 40px) / var(--len) - 4px), 42px); min-width: 0; padding: 0; }
+.fixed { align-self: center; font: 600 23px/1 var(--english); }
+.of-words .piece { height: 46px; padding: 0 13px; font-size: 19px; font-weight: 500; }
+.line { min-height: 108px; align-content: flex-start; padding: 12px; border-radius: 18px; background: var(--sunken); }
+.of-words .fixed { align-self: end; }
+.board.right .piece { background: var(--good-bg); box-shadow: inset 0 0 0 2px var(--good); color: var(--ink); cursor: default; }
+.board.wrong .piece { background: var(--bad-bg); box-shadow: inset 0 0 0 2px var(--bad); color: var(--ink); cursor: default; }
+.board.right .line, .board.wrong .line { min-height: 0; }
+.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pairs > div { display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.pair { min-height: 64px; padding: 8px 10px; border: 2px solid transparent; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font: 550 15px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: left; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; }
+.pair.en { font: 650 clamp(12px, calc((min(100vw, 640px) / 2 - 49px) / var(--len) / .6), 18px)/1.25 var(--english); }
+.pair[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+.pair:disabled { background: var(--good-bg); color: var(--good); box-shadow: none; cursor: default; }
+.pair.miss { border-color: var(--bad); background: var(--bad-bg); animation: miss .45s; }
+@keyframes miss { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
 /* Quiz: phiếu trả lời */
 .band.slim { padding: calc(env(safe-area-inset-top) + 8px) 0 18px; }
@@ -358,7 +428,7 @@ body[data-screen="cards"] { background: var(--band); }
   @keyframes deal { from { transform: translateY(12px) scale(.97) rotate(1.4deg); } }
   @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } @keyframes miss { from { opacity: 1; } } }
 
 dialog { width: min(360px, calc(100vw - 40px)); padding: 22px; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-high); }
 dialog::backdrop { background: rgb(10 14 42 / .55); }

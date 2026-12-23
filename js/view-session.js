@@ -1,6 +1,7 @@
 // Hai kiểu lượt học: flashcard và quiz.
 import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
+import { autoSpeak, newVoice, sayButton, speak } from './speech.js';
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
 import { band, bigWord, button, go, h, heading, icon, linkButton, meter, toast } from './ui.js';
 import { missingScreen } from './view-home.js';
@@ -9,20 +10,38 @@ const { cards, answers } = store;
 const LETTERS = 'ABCD';
 const enc = encodeURIComponent;
 
-const sessionHead = (scope, title, middle, right) => h('div', { class: 'session-head' },
-  h('a', { class: 'close', href: homeOf(scope), 'aria-label': 'Thoát' }, icon('close')), heading(title),
+export const sessionHead = (scope, title, middle, right, exit = homeOf(scope)) => h('div', { class: 'session-head' },
+  h('a', { class: 'close', href: exit, 'aria-label': 'Thoát' }, icon('close')), heading(title),
   middle ?? h('span'), h('span', null, right));
 
 /** Màn hình kết thúc hoặc thông báo trên nền xanh. */
-const notice = (scope, title, text, ...rest) => h('div', { class: 'session on-band' }, h('div', { class: 'wrap' },
+export const notice = (scope, title, text, ...rest) => h('div', { class: 'session on-band' }, h('div', { class: 'wrap' },
   sessionHead(scope, title, null, ''),
   h('div', { class: 'finish' }, h('div', { class: 'stack' }, h('h2', null, title), h('p', null, text)), rest)));
+
+/** Một chấm cho mỗi câu. `results`: đúng hay sai của các câu đã làm. */
+export const answerStrip = (results, total, current) => h('div', { class: 'answer-strip', 'aria-hidden': 'true' },
+  Array.from({ length: total }, (_, i) =>
+    h('i', { class: i < results.length ? (results[i] ? 'right' : 'wrong') : i === current && 'now' })));
+
+export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('div', { class: 'choices' }, choices.map((text, i) => {
+  const answered = picked !== undefined;
+  const right = answered && i === answer;
+  const wrong = answered && i === picked && !right;
+  return h('button', {
+    type: 'button', disabled: answered, onclick: () => onpick(i),
+    class: `choice ${lang} ${right ? 'right' : ''} ${wrong ? 'wrong' : ''} ${i === picked ? 'picked' : ''}`,
+  },
+  h('span', { class: 'bubble' }, LETTERS[i]), h('span', { lang }, text),
+  right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
+}));
 
 /* ---------- Flashcard ---------- */
 
 const GRADES = [['forgot', 'Quên'], ['hard', 'Khó'], ['good', 'Nhớ']];
 
-function example(word) {
+/** Câu ví dụ có đánh dấu từ đang học, kèm câu dịch. */
+export function exampleLines(word) {
   if (!word.example_en && !word.example_vi) return null;
   const found = findWord(word.example_en, word.word);
   return h('span', { class: 'example' },
@@ -72,14 +91,20 @@ export function cardsScreen(scope, option) {
         h('button', { type: 'button', class: `card ${motion}`, onclick: () => show(!open, 'turned') },
           h('span', { class: 'card-top' }, h('span', null, word.pos), h('span', null, card ? `Hộp ${card.box}` : 'Từ mới')),
           h('span', { class: 'card-body' }, bigWord(word.word),
-            open && [h('span', { class: 'meaning' }, word.meaning_vi), example(word)]),
-          !open && h('span', { class: 'hint' }, 'Nhớ nghĩa trước, rồi chạm để lật'))),
+            open && [h('span', { class: 'meaning' }, word.meaning_vi), exampleLines(word)]),
+          !open && h('span', { class: 'hint' }, 'Chạm để lật')),
+        h('div', { class: 'card-audio' }, sayButton(word.word, { label: 'Nghe từ' }),
+          open && word.example_en && sayButton(word.example_en, { label: 'Nghe câu' }))),
       h('div', { class: 'session-foot' }, open
         ? h('div', { class: 'grades' }, GRADES.map(([rating, label]) =>
           h('button', { type: 'button', class: `btn g-${rating}`, onclick: () => grade(word, rating) },
             label, h('small', null, describeWait(gradeCard(card, word.id, rating).due)))))
         : button('Xem nghĩa', () => show(true, 'turned'), 'marker'))));
     root.querySelector('.card').focus({ preventScroll: true, focusVisible: false });
+    if (motion !== 'turned') {
+      newVoice();
+      if (autoSpeak()) speak(word.word);
+    }
   }
 
   function finish() {
@@ -121,26 +146,15 @@ export function quizScreen(scope, option) {
   const results = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const isRight = (i) => results[i] === list[i].answer_index;
 
-  const strip = (current) => h('div', { class: 'answer-strip', 'aria-hidden': 'true' }, list.map((_, i) =>
-    h('i', { class: i < results.length ? (isRight(i) ? 'right' : 'wrong') : i === current && 'now' })));
-
-  const choiceList = (q, picked, onpick) => h('div', { class: 'choices' }, q.choices.map((text, i) => {
-    const answered = picked !== undefined;
-    const right = answered && i === q.answer_index;
-    const wrong = answered && i === picked && !right;
-    return h('button', {
-      type: 'button', disabled: answered, onclick: () => onpick(i),
-      class: `choice ${right ? 'right' : ''} ${wrong ? 'wrong' : ''} ${i === picked ? 'picked' : ''}`,
-    },
-    h('span', { class: 'bubble' }, LETTERS[i]), h('span', { lang: 'en' }, text),
-    right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
-  }));
+  const strip = (current) => answerStrip(results.map((_, i) => isRight(i)), list.length, current);
 
   function show(index) {
     const q = list[index];
     const picked = results[index];
     const answered = picked !== undefined;
     const last = index === list.length - 1;
+    const parts = questionText(q, true);
+    const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
     let busy = false;
 
     async function pick(i) {
@@ -160,10 +174,11 @@ export function quizScreen(scope, option) {
       band('slim', sessionHead(scope, title, strip(index), `${index + 1}/${list.length}`)),
       h('div', { class: 'wrap fill quiz' },
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, questionText(q, answered)),
-        choiceList(q, picked, pick),
+        choiceList(q.choices, q.answer_index, picked, pick),
         answered && h('div', { class: `note answer ${isRight(index) ? 'good' : 'bad'}`, tabindex: '-1' },
           h('b', null, isRight(index) ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`),
-          q.explanation_vi && h('p', null, q.explanation_vi)),
+          q.explanation_vi && h('p', null, q.explanation_vi),
+          spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' }))),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? finish() : show(index + 1)), 'primary'))));
 

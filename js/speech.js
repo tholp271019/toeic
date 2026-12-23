@@ -1,0 +1,119 @@
+// Đọc tiếng Anh bằng giọng có sẵn trong máy (Web Speech API): không cần mạng, không cần tài khoản.
+import { h, icon, toast } from './ui.js';
+
+const KEY_ACCENT = 'toeic.accent';
+const KEY_AUTO = 'toeic.autoSpeak';
+const ACCENTS = { 'en-US': 'Mỹ', 'en-GB': 'Anh', 'en-AU': 'Úc', 'en-CA': 'Canada' }; // bốn giọng trong đề TOEIC
+const synth = globalThis.speechSynthesis;
+
+// iOS và macOS liệt kê cả giọng đùa vui lẫn giọng máy cũ, nghe rất khó hiểu.
+const POOR = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const NATURAL = /natural|premium|enhanced|siri/i;
+const KNOWN = /^(samantha|ava|allison|susan|zoe|evan|nathan|joelle|noelle|tom|daniel|kate|serena|stephanie|jamie|arthur|martha|oliver|karen|lee|matilda|catherine|gordon|google|microsoft)\b/i;
+
+const langOf = (voice) => voice.lang.replace('_', '-');
+const usable = (voices, online) => voices.filter((v) => /^en\b/i.test(langOf(v)) && !POOR.test(v.name) && (v.localService || online));
+
+/** Giọng tốt nhất cho một vùng, hoặc undefined nếu máy không có. */
+export function pickVoice(voices, lang, online = true) {
+  // Giọng đa ngôn ngữ tự đoán tiếng, nên dễ đọc nhầm một từ đứng riêng.
+  const score = (v) => (/multilingual/i.test(v.name) ? -3 : 0) + (NATURAL.test(v.name) ? 4 : 0) + (KNOWN.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  return usable(voices, online).filter((v) => langOf(v) === lang).sort((a, b) => score(b) - score(a))[0];
+}
+
+const voicesNow = () => usable(synth?.getVoices() ?? [], navigator.onLine);
+/** Các vùng có giọng trên máy này: [['en-US', 'Mỹ'], …]. */
+export const accents = () => Object.entries(ACCENTS).filter(([lang]) => voicesNow().some((v) => langOf(v) === lang));
+/** Danh sách giọng có thể tới muộn, nên khi còn trống thì cứ coi như đọc được. */
+export const canSpeak = () => Boolean(synth) && (!synth.getVoices().length || voicesNow().length > 0);
+/** Trên iPhone là true. Edge và Chrome trên máy tính thường chỉ có giọng qua mạng. */
+export const speaksOffline = () => voicesNow().some((v) => v.localService);
+export const onVoicesReady = (run) => synth?.addEventListener?.('voiceschanged', run, { once: true });
+
+export const accent = () => localStorage.getItem(KEY_ACCENT) ?? 'en-US';
+export const autoSpeak = () => localStorage.getItem(KEY_AUTO) !== 'off';
+export const setAutoSpeak = (on) => localStorage.setItem(KEY_AUTO, on ? 'on' : 'off');
+export function setAccent(value) {
+  localStorage.setItem(KEY_ACCENT, value);
+  newVoice();
+}
+
+let lang = 'en-US';
+/** Gọi khi sang từ mới. Ở chế độ trộn giọng, mỗi từ một giọng, còn nghe lại thì vẫn giọng cũ. */
+export function newVoice() {
+  const all = accents().map(([code]) => code);
+  lang = accent() === 'mix' ? all[Math.floor(Math.random() * all.length)] ?? 'en-US' : accent();
+}
+
+let timer;
+let watchdog;
+let quietUntil = 0;
+let current; // giữ tham chiếu, nếu không một số trình duyệt dọn mất câu đang đọc và không báo kết thúc
+let warned = false;
+
+export function hush() {
+  clearTimeout(timer);
+  clearTimeout(watchdog);
+  if (synth?.speaking || synth?.pending) {
+    synth.cancel(); // hàng đợi có thể kẹt trên iOS, nên luôn xóa trước khi đọc câu mới
+    quietUntil = Date.now() + 90; // đọc ngay sau khi hủy thì có trình duyệt bỏ qua
+  }
+}
+
+function help() {
+  if (warned) return;
+  warned = true;
+  toast('Không nghe thấy? Tăng âm lượng và thử tắt chế độ im lặng.');
+}
+
+/** `asked`: người dùng vừa bấm nút nghe, nên cần báo khi không phát được. */
+export function speak(text, { slow = false, asked = false, el } = {}) {
+  if (!synth) return;
+  hush();
+  const voices = synth.getVoices();
+  const voice = pickVoice(voices, lang, navigator.onLine) ?? voicesNow()[0];
+  const utterance = new SpeechSynthesisUtterance(text);
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice ? langOf(voice) : lang;
+  utterance.rate = slow ? 0.6 : 0.95;
+  const mark = (on) => el?.classList.toggle('playing', on);
+  utterance.onstart = () => { clearTimeout(watchdog); mark(true); };
+  utterance.onend = () => mark(false);
+  utterance.onerror = (e) => {
+    clearTimeout(watchdog);
+    mark(false);
+    if (asked && !['interrupted', 'canceled'].includes(e.error)) help();
+  };
+  current = utterance;
+  const wait = quietUntil - Date.now();
+  const play = () => {
+    synth.speak(current);
+    if (asked) watchdog = setTimeout(help, 3000);
+  };
+  if (wait > 0) timer = setTimeout(play, wait);
+  else play(); // gọi thẳng trong lượt chạm: iOS chỉ cho phát lần đầu như vậy
+}
+
+/** iOS chỉ cho phát tiếng sau một lần chạm. Đọc một câu câm lúc bấm vào lượt học để các từ sau tự đọc được. */
+export function unlockOnTap() {
+  if (!synth) return;
+  const unlock = (event) => {
+    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"]')) return;
+    removeEventListener('click', unlock, true);
+    const silent = new SpeechSynthesisUtterance('a');
+    silent.volume = 0;
+    silent.lang = 'en-US';
+    synth.speak(silent);
+  };
+  addEventListener('click', unlock, true);
+}
+
+/** Nút loa. Không có `label` thì chỉ hiện biểu tượng. */
+export function sayButton(text, { label, kind = '', slow = false } = {}) {
+  if (!canSpeak()) return null;
+  const el = h('button', {
+    type: 'button', class: `say ${kind} ${label ? 'wide' : ''}`, 'aria-label': label ? undefined : `Nghe ${text}`,
+    onclick: () => speak(text, { slow, asked: true, el }),
+  }, icon('sound'), label);
+  return el;
+}

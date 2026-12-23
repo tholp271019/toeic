@@ -4,7 +4,9 @@ import * as store from './store.js';
 import { band, h, heading } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
+import { hush, unlockOnTap } from './speech.js';
 import { homeScreen, statsScreen, unitScreen } from './view-home.js';
+import { drillScreen, practiceScreen } from './view-practice.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
@@ -13,11 +15,13 @@ const screen = document.getElementById('screen');
 const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
   unit: { view: unitScreen, tab: '#/' },
+  practice: { view: practiceScreen, tab: '#/practice' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
   pdf: { view: pdfScreen, tab: '#/data' },
   cards: { view: cardsScreen },
   quiz: { view: quizScreen },
+  drill: { view: drillScreen },
 };
 
 function parseRoute() {
@@ -42,16 +46,19 @@ function render() {
 }
 
 addEventListener('hashchange', () => {
+  hush();
   render();
   // Lượt học tự đặt con trỏ vào thẻ hoặc câu hỏi; các trang khác thì đặt vào tiêu đề.
   if (ROUTES[parseRoute().name].tab) screen.querySelector('h1')?.focus({ preventScroll: true });
 });
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && document.body.dataset.screen === 'home') render();
+  if (document.hidden) hush();
+  else if (document.body.dataset.screen === 'home') render();
 });
 
 async function start() {
+  unlockOnTap();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Không bật được chế độ offline:', err));
   }

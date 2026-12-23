@@ -1,11 +1,13 @@
 // Trang Học, trang của một phần, và trang Thống kê.
 import { BOX_DAYS, FORGOT_MINUTES, MASTERED_BOX } from './config.js';
 import { homeOf, summarize, wordsIn } from './scope.js';
+import { sayButton } from './speech.js';
 import * as store from './store.js';
+import { TYPES } from './practice.js';
 import { buildDeck, describeWait } from './study.js';
 import { backLink, band, bigWord, button, h, heading, icon, linkButton, meter, page, saveFile, toast } from './ui.js';
 
-const { units, cards } = store;
+const { units, cards, answers } = store;
 const enc = encodeURIComponent;
 const FLAG_HINT = 'toeic.installHintClosed';
 
@@ -39,10 +41,13 @@ function deck(scope) {
       h('span', { class: 'btn primary' }, `Học ${queue.length} thẻ`)));
 }
 
-function quizTiles(scope, s) {
-  if (!s.questions) return null;
+function studyTiles(scope, s) {
+  if (!s.questions && !s.words) return null;
   return h('div', { class: 'tiles' },
-    h('a', { class: 'tile', href: `#/quiz/${enc(scope)}` },
+    s.words > 0 && h('a', { class: 'tile', href: `#/practice/${enc(scope)}` },
+      h('span', { class: 'mix-icons' }, ['listen', 'spell', 'match'].map((t) => h('span', { class: 'action-icon' }, icon(t)))),
+      h('span', null, h('b', null, 'Luyện tập'), h('span', { class: 'muted small' }, `${Object.keys(TYPES).length} dạng bài nghe, đọc`))),
+    s.questions > 0 && h('a', { class: 'tile', href: `#/quiz/${enc(scope)}` },
       h('span', { class: 'bubbles', 'aria-hidden': 'true' }, [...'ABCD'].map((c) =>
         h('span', { class: `bubble ${c === 'C' ? 'filled' : ''}` }, c))),
       h('span', null, h('b', null, 'Làm quiz'), h('span', { class: 'muted small' }, `${s.questions} câu hỏi`))),
@@ -90,7 +95,7 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
-      quizTiles('*', all),
+      studyTiles('*', all),
       progressPanel(all),
       h('section', null, h('h2', null, 'Các phần'),
         h('ul', { class: 'list' }, store.sortedUnits().map((u) => {
@@ -107,6 +112,15 @@ export function homeScreen() {
 const boxDots = (box) => h('span', { class: 'box-dots', role: 'img', 'aria-label': box ? `Hộp ${box} trên 5` : 'Từ mới' },
   [1, 2, 3, 4, 5].map((n) => h('i', { class: n <= box && 'on' })));
 
+/** Một từ trong danh sách: nút loa, từ, nghĩa. */
+export const wordRow = (w, extra) => {
+  const say = sayButton(w.word);
+  return h('li', { class: `item ${say ? 'with-say' : ''}` }, say,
+    h('div', null,
+      h('div', { class: 'item-head' }, h('h3', { class: 'en', lang: 'en' }, w.word), extra),
+      h('p', { class: 'small' }, h('span', { class: 'muted' }, `${w.pos}. `), w.meaning_vi)));
+};
+
 export function unitScreen(id) {
   const unit = units.get(id);
   if (!unit) return missingScreen();
@@ -116,12 +130,10 @@ export function unitScreen(id) {
       h('p', null, unit.source_pages && `Trang ${unit.source_pages}. `, todayText(s))),
     page(
       deck(id),
-      quizTiles(id, s),
+      studyTiles(id, s),
       progressPanel(s),
       s.words > 0 && h('section', null, h('h2', null, 'Từ vựng'),
-        h('ul', { class: 'list' }, unit.vocabulary.map((w) => h('li', { class: 'item' },
-          h('div', { class: 'item-head' }, h('h3', { class: 'en', lang: 'en' }, w.word), boxDots(cards.get(w.id)?.box ?? 0)),
-          h('p', { class: 'small' }, h('span', { class: 'muted' }, `${w.pos}. `), w.meaning_vi))))),
+        h('ul', { class: 'list' }, unit.vocabulary.map((w) => wordRow(w, boxDots(cards.get(w.id)?.box ?? 0))))),
       button('Lưu phần này thành file JSON', () =>
         saveFile(`${unit.unit_id.replace(/[^\w.-]+/g, '-')}.json`, `${JSON.stringify(unit, null, 2)}\n`)
           .catch(() => toast('Không lưu được file. Hãy thử lại.')))),
@@ -148,6 +160,14 @@ function boxChart() {
       h('p', { class: 'muted small' }, `Bấm "Nhớ" thì thẻ lên một hộp và lâu hơn mới gặp lại. Từ hộp ${MASTERED_BOX} được tính là đã thuộc.`)));
 }
 
+function practiceStats() {
+  const rows = Object.entries(TYPES).map(([type, { title }]) => ({ title, done: answers.get(`practice:${type}`) })).filter((r) => r.done);
+  return rows.length > 0 && h('section', null, h('h2', null, 'Theo dạng bài luyện tập'),
+    h('ul', { class: 'list' }, rows.map(({ title, done }) => h('li', { class: 'item' },
+      h('div', { class: 'item-head' }, h('h3', null, title), h('b', { class: 'small' }, `${Math.round((done.correct / done.attempts) * 100)}% (${done.correct}/${done.attempts} bài)`)),
+      meter(done.correct, done.attempts)))));
+}
+
 export function statsScreen() {
   const all = summarize('*');
   return [
@@ -158,6 +178,7 @@ export function statsScreen() {
           h('dd', null, all.percent === null ? 'Chưa' : `${all.percent}%`)))),
     page(
       boxChart(),
+      practiceStats(),
       units.size > 0 && h('section', null, h('h2', null, 'Theo từng phần'),
         h('ul', { class: 'list' }, store.sortedUnits().map((u) => {
           const s = summarize(u.unit_id);
