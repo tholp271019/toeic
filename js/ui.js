@@ -107,6 +107,35 @@ export function toast(message) {
   toastTimer = setTimeout(() => { el.textContent = ''; }, 4000);
 }
 
+/** Hỏi một dòng chữ. Trả về chữ đã nhập, hoặc null khi hủy. */
+export function askText({ title, label, value = '', options = [], hint, action }) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'text', id: 'ask-text', maxlength: 80, autocomplete: 'off', list: 'ask-options', value });
+    let answer = null;
+    const dialog = h('dialog', { 'aria-label': title },
+      h('form', {
+        method: 'dialog', class: 'stack',
+        onsubmit: (e) => {
+          answer = input.value.trim();
+          if (!answer) e.preventDefault();
+        },
+      },
+      h('h2', null, title), h('label', { for: 'ask-text', class: 'small' }, label), input,
+      h('datalist', { id: 'ask-options' }, options.map((o) => h('option', { value: o }))),
+      hint && h('p', { class: 'muted small' }, hint),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Hủy'),
+        h('button', { class: 'btn primary' }, action))));
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(answer);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    input.select();
+  });
+}
+
 export function ask({ title, body, action, danger }) {
   return new Promise((resolve) => {
     const dialog = h('dialog', { 'aria-label': title },

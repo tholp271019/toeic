@@ -37,9 +37,17 @@ export async function saveAnswer(answer) {
   answers.set(answer.id, answer);
 }
 
-export async function deleteUnit(id) {
-  await db.remove('units', id);
-  units.delete(id);
+export async function deleteUnits(ids) {
+  await db.swapUnits(ids, []);
+  for (const id of ids) units.delete(id);
+}
+
+/** Đặt tên sách cho nhiều phần. Đặt trùng tên một bộ đang có là gộp vào bộ đó. */
+export async function setBook(ids, book) {
+  if (!ids.length) return;
+  const list = ids.map((id) => ({ ...units.get(id), book }));
+  await db.swapUnits([], list);
+  for (const unit of list) units.set(unit.unit_id, unit);
 }
 
 function parseJson(text) {
@@ -52,6 +60,7 @@ function parseJson(text) {
 
 /**
  * Lưu nhiều phần trong một giao dịch: hợp lệ hết thì mới ghi, nên không bao giờ dở dang.
+ * Phần nạp lại mà không ghi tên sách thì giữ tên sách đang có.
  * `remove`: các phần được thay thế. Tiến độ gắn với id của từ, nên không mất khi từ chuyển sang phần khác.
  * Trả về báo cáo cho từng phần; có lỗi thì chỉ gồm các phần lỗi.
  */
@@ -67,7 +76,7 @@ export async function saveUnits(list, { remove = [], loadedNow = new Set(), name
       errors.push(`unit_id "${unit.unit_id}" trùng với một phần khác vừa nạp`);
     }
     if (errors.length) bad.push({ name: names[i] ?? unit?.unit_id ?? `phần thứ ${i + 1}`, errors });
-    else good.push(unit);
+    else good.push(!unit.book && units.get(unit.unit_id)?.book ? { ...unit, book: units.get(unit.unit_id).book } : unit);
   });
   if (bad.length) return bad;
 
@@ -98,7 +107,7 @@ const isBundle = (data) => Array.isArray(data?.units) && !('cards' in data)
   && data.units.some((u) => u !== null && typeof u === 'object');
 
 /** Mọi phần đang có, gộp vào một file để nạp trên máy khác. Không kèm tiến độ. */
-export const makeBundle = () => ({ units: sortedUnits() });
+export const makeBundle = (list = sortedUnits()) => ({ units: list });
 
 export async function importFiles(files) {
   const loadedNow = new Set();
@@ -162,7 +171,7 @@ export async function importFromUrl(address, { updateOnly = false } = {}) {
       const unit = await fetchJson(new URL(entry, url).href);
       const old = units.get(unit?.unit_id);
       if (updateOnly && !(old && sameUnit(old, unit))) return null;
-      return addUnit(entry, unit, loadedNow);
+      return addUnit(entry, updateOnly && old.book ? { ...unit, book: old.book } : unit, loadedNow);
     });
     if (row) report.push(row);
   }

@@ -44,9 +44,16 @@ export function buildDeck(words, cards, { ahead = false, now = Date.now() } = {}
 
 export const isWrong = (answer) => Boolean(answer) && !answer.last_correct;
 
-/** Ưu tiên câu chưa làm, rồi tới câu làm lâu nhất; thứ tự hỏi được xáo trộn. */
-export function pickQuestions(questions, answers, wrongOnly = false) {
-  const pool = wrongOnly ? questions.filter((q) => isWrong(answers.get(q.id))) : questions;
+/**
+ * Câu hỏi cho một lượt. `mode`:
+ * - 'all': cả bài theo thứ tự trong sách; 'rest': các câu chưa làm, cũng theo thứ tự
+ * - 'wrong': các câu có lần làm gần nhất sai
+ * - không có: trộn, ưu tiên câu chưa làm rồi tới câu làm lâu nhất
+ */
+export function pickQuestions(questions, answers, mode) {
+  if (mode === 'all') return questions;
+  if (mode === 'rest') return questions.filter((q) => !answers.has(q.id));
+  const pool = mode === 'wrong' ? questions.filter((q) => isWrong(answers.get(q.id))) : questions;
   const lastAt = (q) => answers.get(q.id)?.last_at ?? 0;
   return shuffle(shuffle(pool).sort((a, b) => lastAt(a) - lastAt(b)).slice(0, QUESTIONS_PER_SESSION));
 }

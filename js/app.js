@@ -5,17 +5,19 @@ import { band, h, heading } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
 import { hush, unlockOnTap } from './speech.js';
-import { homeScreen, statsScreen, unitScreen } from './view-home.js';
+import { bookScreen, unitScreen } from './view-book.js';
+import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
-const SEED_VERSION = '2'; // tăng khi sửa nội dung trong data/, để máy đã cài nhận bản mới
+const SEED_VERSION = '3'; // tăng khi sửa nội dung trong data/, để máy đã cài nhận bản mới
 const screen = document.getElementById('screen');
 
 const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
+  book: { view: bookScreen, tab: '#/' },
   unit: { view: unitScreen, tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },
@@ -35,11 +37,14 @@ function parseRoute() {
   return { name: 'home', args: [] };
 }
 
-let homeScroll = 0; // vị trí danh sách phần, để quay lại đúng chỗ sau khi xem một phần
+// Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
+const LISTS = ['home', 'book'];
+const scrolled = new Map();
+let shown = '';
 
 function render() {
   const from = document.body.dataset.screen;
-  if (from === 'home') homeScroll = scrollY;
+  if (LISTS.includes(from)) scrolled.set(shown, scrollY);
   const { name, args } = parseRoute();
   const { view, tab } = ROUTES[name];
   document.body.dataset.screen = name;
@@ -50,7 +55,9 @@ function render() {
   }
   screen.replaceChildren(...view(...args));
   paintBar();
-  scrollTo(0, name === 'home' && from === 'unit' ? homeScroll : 0);
+  shown = location.hash;
+  const back = (name === 'home' && from === 'book') || (name === 'book' && from === 'unit');
+  scrollTo(0, back ? scrolled.get(shown) ?? 0 : 0);
 }
 
 addEventListener('hashchange', () => {

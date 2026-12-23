@@ -10,6 +10,9 @@ const VOCAB_OPTIONAL = ['ipa']; // có thì phải là chuỗi
 const QUESTION_FILLED = ['id', 'type', 'question'];
 const QUESTION_TEXT = ['explanation_vi'];
 
+const MIN_CHOICES = 2; // sách có cả bài chọn 1 trong 2 từ, và Đúng/Sai
+const MAX_CHOICES = 4;
+
 function checkFields(obj, filled, text, where, errors) {
   for (const key of [...filled, ...text]) {
     if (!(key in obj)) errors.push(`${where}: thiếu trường "${key}"`);
@@ -31,6 +34,9 @@ export function validateUnit(unit, otherUnits = []) {
 
   const errors = [];
   checkFields(unit, ['unit_id', 'title'], ['source_pages'], 'Phần', errors);
+  if ('book' in unit && !isFilled(unit.book)) errors.push('Phần: "book" phải là tên sách');
+  const passages = unit.passages ?? [];
+  if (!Array.isArray(passages) || !passages.every(isFilled)) errors.push('Phần: "passages" phải là mảng các đoạn văn');
 
   const owner = new Map();
   for (const other of otherUnits) {
@@ -68,15 +74,21 @@ export function validateUnit(unit, otherUnits = []) {
       checkId(q.id, where);
 
       if (!('choices' in q)) errors.push(`${where}: thiếu trường "choices"`);
-      else if (!Array.isArray(q.choices) || q.choices.length !== 4 || !q.choices.every(isFilled)) {
-        errors.push(`${where}: "choices" phải gồm đúng 4 đáp án có nội dung`);
-      } else if (new Set(q.choices.map((c) => c.trim())).size !== 4) {
+      else if (!Array.isArray(q.choices) || q.choices.length < MIN_CHOICES || q.choices.length > MAX_CHOICES || !q.choices.every(isFilled)) {
+        errors.push(`${where}: "choices" phải gồm từ ${MIN_CHOICES} đến ${MAX_CHOICES} đáp án có nội dung`);
+      } else if (new Set(q.choices.map((c) => c.trim())).size !== q.choices.length) {
         errors.push(`${where}: "choices" có đáp án bị lặp`);
       }
 
       if (!('answer_index' in q)) errors.push(`${where}: thiếu trường "answer_index"`);
-      else if (!Number.isInteger(q.answer_index) || q.answer_index < 0 || q.answer_index > 3) {
-        errors.push(`${where}: "answer_index" là ${JSON.stringify(q.answer_index)}, phải là số nguyên từ 0 đến 3`);
+      else {
+        const top = (Array.isArray(q.choices) ? q.choices.length : MAX_CHOICES) - 1;
+        if (!Number.isInteger(q.answer_index) || q.answer_index < 0 || q.answer_index > top) {
+          errors.push(`${where}: "answer_index" là ${JSON.stringify(q.answer_index)}, phải là số nguyên từ 0 đến ${top}`);
+        }
+      }
+      if ('passage_index' in q && !(Number.isInteger(q.passage_index) && q.passage_index in passages)) {
+        errors.push(`${where}: "passage_index" là ${JSON.stringify(q.passage_index)}, không có đoạn văn này trong "passages"`);
       }
     });
   }

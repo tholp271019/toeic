@@ -1,11 +1,11 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
 import { TYPES, buildPractice, isArranged, withoutAudio } from './practice.js';
-import { homeOf, summarize, wordsIn } from './scope.js';
+import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { isDue, recordAnswer } from './study.js';
 import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
-import { missingScreen, wordRow } from './view-home.js';
+import { missingScreen, wordRow } from './pieces.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
 
 const { cards, answers, units } = store;
@@ -51,9 +51,9 @@ function voicePanel() {
 }
 
 export function practiceScreen(scope = '*') {
-  if (scope !== '*' && !units.has(scope)) return missingScreen();
+  if (scope !== '*' && !unitsIn(scope).length) return missingScreen();
   const s = summarize(scope);
-  const top = (...rest) => [scope !== '*' && backLink('Về phần này', homeOf(scope)), heading('Luyện tập'), rest];
+  const top = (...rest) => [scope !== '*' && backLink(units.has(scope) ? 'Về topic này' : 'Về bộ này', homeOf(scope)), heading('Luyện tập'), rest];
   const ready = s.words > 0 && wordsIn('*').length >= MIN_WORDS;
   const quizzes = s.questions > 0 && h('section', null, h('h2', null, 'Câu hỏi soạn sẵn'),
     h('ul', { class: 'list' },
@@ -64,7 +64,7 @@ export function practiceScreen(scope = '*') {
       page(quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
   }
   return [
-    band('under', top(h('p', null, scope === '*' ? 'Ưu tiên từ đã học, từ yếu trước.' : units.get(scope).title))),
+    band('under', top(h('p', null, scope === '*' ? 'Ưu tiên từ đã học, từ yếu trước.' : scopeTitle(scope)))),
     page(
       h('a', { class: 'card mix', href: `#/drill/${enc(scope)}/mix` },
         h('span', { class: 'mix-icons' }, Object.keys(TYPES).filter((t) => canSpeak() || !TYPES[t].audio).map((t) => h('span', { class: 'action-icon' }, icon(t)))),

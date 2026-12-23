@@ -1,20 +1,24 @@
 import { GEMINI_MODELS, PAGES_PER_UNIT, PDF_MAX_MB } from './config.js';
 import { countPages } from './pdf.js';
-import { groupsLeft, job, startJob, stopJob } from './pdf-job.js';
+import { bookFromFile } from './books.js';
+import { bookOfFile, groupsLeft, job, startJob, stopJob } from './pdf-job.js';
+import { books } from './scope.js';
 import { backLink, band, button, filePicker, h, heading, linkButton, page, toast } from './ui.js';
 
 const KEY_API = 'toeic.geminiKey'; // chỉ nằm trong localStorage, không có trong bản sao lưu
-const form = { file: null, pages: null, from: '1', to: '', size: String(PAGES_PER_UNIT) };
+const form = { file: null, pages: null, book: '', from: '1', to: '', size: String(PAGES_PER_UNIT) };
 
 const STATES = { wait: 'Chờ', work: 'Đang làm', done: 'Xong', empty: 'Bỏ qua', error: 'Lỗi' };
 
 function readForm() {
+  const book = form.book.trim();
+  if (!book) return { problem: 'Nhập tên sách, để các phần tạo ra nằm chung một bộ.' };
   const [from, to, size] = [form.from, form.to, form.size].map((v) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN));
   if (!(from >= 1)) return { problem: 'Trang bắt đầu phải là số từ 1 trở lên.' };
   if (!(to >= from)) return { problem: 'Nhập trang kết thúc, không nhỏ hơn trang bắt đầu.' };
   if (form.pages && to > form.pages) return { problem: `File này chỉ có ${form.pages} trang.` };
   if (!(size >= 1 && size <= 50)) return { problem: 'Số trang mỗi lần gửi phải từ 1 đến 50.' };
-  return { from, to, size };
+  return { book, from, to, size };
 }
 
 export function pdfScreen() {
@@ -60,6 +64,13 @@ export function pdfScreen() {
       ...(form.file ? [
         h('p', null, h('b', null, form.file.name), form.pages ? `, ${form.pages} trang` : ''),
         !form.pages && h('p', { class: 'muted small' }, 'Không đếm được số trang của file này. Hãy tự nhập trang kết thúc.'),
+        h('div', { class: 'stack' }, h('label', { for: 'book' }, 'Tên sách'),
+          h('input', {
+            type: 'text', id: 'book', maxlength: 80, autocomplete: 'off', placeholder: 'Ví dụ: BIG STEP TOEIC 1', list: 'books', value: form.book,
+            oninput: (event) => { form.book = event.target.value; drawPlan(); },
+          }),
+          h('datalist', { id: 'books' }, [...books().keys()].map((name) => h('option', { value: name }))),
+          h('p', { class: 'muted small' }, 'Sách chia thành nhiều file PDF thì đặt cùng một tên, app gộp vào một bộ.')),
         h('div', { class: 'fields' }, field('from', 'Từ trang'), field('to', 'Đến trang'), field('size', 'Trang mỗi lần')),
         h('p', { class: 'muted small' }, 'Tính theo thứ tự trang trong file PDF, có thể lệch với số in trên sách.'),
       ].filter(Boolean) : []));
@@ -73,7 +84,7 @@ export function pdfScreen() {
     } catch (err) {
       return toast(`${err.message}.`);
     }
-    Object.assign(form, { file, pages, from: '1', to: pages ? String(pages) : '' });
+    Object.assign(form, { file, pages, book: bookOfFile(file) ?? bookFromFile(file.name), from: '1', to: pages ? String(pages) : '' });
     drawFile();
     drawPlan();
   }
@@ -89,13 +100,13 @@ export function pdfScreen() {
     else if (!form.file) plan.textContent = 'Chọn file PDF để bắt đầu.';
     else if (input.problem) plan.textContent = input.problem;
     else if (!groups.length) plan.textContent = 'Các trang này đã được tạo. Muốn tạo lại, hãy xóa các phần lấy từ những trang đó trong trang Dữ liệu.';
-    else plan.textContent = `Cần gọi Gemini ${groups.length} lần. Mỗi topic thành một phần riêng, các trang đã làm được bỏ qua.`;
+    else plan.textContent = `Cần gọi Gemini ${groups.length} lần. Từ vựng chia theo topic, bài tập để riêng. Các trang đã làm được bỏ qua.`;
   }
 
   function start() {
-    const { problem, from, to, size } = readForm();
+    const { problem, book, from, to, size } = readForm();
     if (problem) return drawPlan();
-    startJob({ file: form.file, from, to, size, key: localStorage.getItem(KEY_API) });
+    startJob({ file: form.file, book, from, to, size, key: localStorage.getItem(KEY_API) });
   }
 
   function drawProgress() {
@@ -129,7 +140,7 @@ export function pdfScreen() {
   drawProgress();
   return [
     band('', backLink('Dữ liệu', '#/data'), heading('Tạo từ PDF'),
-      h('p', null, 'Gemini đọc PDF rồi tự chia theo topic: từ vựng, phiên âm và câu hỏi. Bạn không cần lọc trước.')),
+      h('p', null, 'Gemini đọc sách, chia từ vựng theo topic và để riêng phần bài tập. Bạn không cần lọc trước.')),
     page(
       h('div', { class: 'note small' },
         h('p', null, 'File PDF được gửi tới Google. Ở gói miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.'),

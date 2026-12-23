@@ -1,7 +1,9 @@
 // Trang Dữ liệu: nạp, xóa, chuyển sang máy khác, sao lưu.
 import { DEFAULT_INDEX_URL } from './config.js';
+import { books } from './scope.js';
 import * as store from './store.js';
-import { action, actionDetails, ask, band, filePicker, h, heading, icon, longList, page, saveFile, toast } from './ui.js';
+import { removeBook } from './view-book.js';
+import { action, actionDetails, ask, band, button, filePicker, h, heading, icon, page, saveFile, toast } from './ui.js';
 
 const { units } = store;
 const KEY_URL = 'toeic.indexUrl';
@@ -45,13 +47,16 @@ export function dataScreen() {
 
   function drawUnits() {
     const all = [...units.values()];
-    count.textContent = `${units.size} phần, ${all.reduce((n, u) => n + u.vocabulary.length, 0)} từ, ${all.reduce((n, u) => n + u.questions.length, 0)} câu hỏi`;
+    const have = books();
+    count.textContent = `${have.size} bộ sách, ${all.reduce((n, u) => n + u.vocabulary.length, 0)} từ, ${all.reduce((n, u) => n + u.questions.length, 0)} câu hỏi`;
     unitList.hidden = !units.size;
     unitList.replaceChildren(h('h2', null, 'Đang có trên máy này'),
-      longList(`Xem ${units.size} phần`, store.sortedUnits().map((u) => h('li', { class: 'unit-tools' },
+      h('ul', { class: 'list' }, [...have].map(([name, parts]) => h('li', null, actionDetails('book', name, `${parts.length} phần`,
+        h('ul', { class: 'parts' }, parts.map((u) => h('li', { class: 'unit-tools' },
         h('div', null, h('h3', { class: 'clamp' }, u.title),
-          h('p', { class: 'muted small' }, u.source_pages && `Trang ${u.source_pages}, `, `${u.vocabulary.length} từ, ${u.questions.length} câu hỏi`)),
-        h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Xóa ${u.title}`, onclick: () => removeUnit(u) }, icon('trash'))))));
+          h('p', { class: 'muted small' }, u.source_pages && `Trang ${u.source_pages}, `, [u.vocabulary.length && `${u.vocabulary.length} từ`, u.questions.length && `${u.questions.length} câu hỏi`].filter(Boolean).join(', '))),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Xóa ${u.title}`, onclick: () => removeUnit(u) }, icon('trash'))))),
+        h('div', { class: 'parts-foot' }, button('Xóa cả bộ này', async () => { if (await removeBook(name)) drawUnits(); }, 'danger compact')))))));
   }
 
   async function removeUnit(u) {
@@ -61,7 +66,7 @@ export function dataScreen() {
     });
     if (!ok) return;
     try {
-      await store.deleteUnit(u.unit_id);
+      await store.deleteUnits([u.unit_id]);
       drawUnits();
     } catch {
       toast('Không xóa được. Hãy thử lại.');

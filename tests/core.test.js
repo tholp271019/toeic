@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateUnit, validateIndex, validateBackup } from '../js/validate.js';
+import { LOOSE, bookFromFile, bookOf, groupBooks } from '../js/books.js';
 import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord } from '../js/study.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
@@ -27,7 +28,13 @@ test('báo lỗi dữ liệu sai', () => {
     assert.match(broken((u) => { u.questions[0].answer_index = bad; })[0], /Câu hỏi #1: "answer_index"/);
   }
   assert.match(broken((u) => { u.vocabulary[1].id = u.vocabulary[0].id; })[0], /trùng với Từ vựng #1/);
-  assert.match(broken((u) => u.questions[0].choices.pop())[0], /đúng 4 đáp án/);
+  assert.match(broken((u) => { u.questions[0].choices = ['a']; })[0], /từ 2 đến 4 đáp án/);
+  assert.deepEqual(broken((u) => Object.assign(u.questions[0], { choices: ['True', 'False'], answer_index: 1 })), []);
+  assert.match(broken((u) => Object.assign(u.questions[0], { choices: ['True', 'False'], answer_index: 2 }))[0], /từ 0 đến 1/);
+  assert.match(broken((u) => { u.questions[0].passage_index = 0; })[0], /không có đoạn văn này/);
+  assert.deepEqual(broken((u) => { u.passages = ['Dear Mr. Lee']; u.questions[0].passage_index = 0; }), []);
+  assert.match(broken((u) => { u.passages = ['']; })[0], /"passages"/);
+  assert.match(broken((u) => { u.book = ' '; })[0], /tên sách/);
   assert.match(broken((u) => { u.vocabulary[0].ipa = 5; })[0], /Từ vựng #1: "ipa" phải là chuỗi/);
   assert.deepEqual(broken((u) => { delete u.vocabulary[0].ipa; }), []); // phiên âm không bắt buộc
   assert.match(broken((u) => delete u.questions)[0], /thiếu trường "questions"/);
@@ -74,10 +81,28 @@ test('bộ thẻ: đến hạn trước, từ mới sau, bỏ thẻ chưa tới 
 test('chế độ câu sai chỉ lấy câu có lần làm gần nhất sai', () => {
   const qs = ['a', 'b', 'c'].map((id) => ({ id }));
   const answers = new Map([['a', recordAnswer(undefined, 'a', false)], ['b', recordAnswer(recordAnswer(undefined, 'b', false), 'b', true)]]);
-  assert.deepEqual(pickQuestions(qs, answers, true).map((q) => q.id), ['a']);
+  assert.deepEqual(pickQuestions(qs, answers, 'wrong').map((q) => q.id), ['a']);
   assert.equal(pickQuestions(qs, answers).length, 3);
   assert.equal(answers.get('b').correct, 1);
   assert.equal(answers.get('b').attempts, 2);
+});
+
+test('làm bài theo thứ tự trong sách, làm tiếp các câu chưa làm', () => {
+  const qs = [...'abcd'].map((id) => ({ id }));
+  const answers = new Map([['b', { last_correct: true, last_at: 1 }]]);
+  assert.deepEqual(pickQuestions(qs, answers, 'all'), qs);
+  assert.deepEqual(pickQuestions(qs, answers, 'rest').map((q) => q.id), ['a', 'c', 'd']);
+});
+
+test('gom phần theo sách, kể cả phần cũ chưa có tên sách', () => {
+  const unit = (unit_id, book) => ({ unit_id, book });
+  assert.equal(bookOf(unit('600-tu-vung-pdf-dxum-p001-010-s01')), '600 tu vung');
+  assert.equal(bookOf(unit('1-150-kl2m0-p011-020')), '1 150');
+  assert.equal(bookOf(unit('bigstep-1-p021-030-01')), 'Bigstep 1'); // id do ChatGPT đặt, không có mã kích thước file
+  assert.equal(bookOf(unit('unit-07')), LOOSE);
+  const books = groupBooks([unit('x1'), unit('b2', 'BIG STEP 2'), unit('b10', 'BIG STEP 10'), unit('b3', ' BIG STEP 2 ')]);
+  assert.deepEqual([...books].map(([name, list]) => [name, list.length]), [['BIG STEP 2', 2], ['BIG STEP 10', 1], [LOOSE, 1]]);
+  assert.deepEqual(['1-150.pdf', '600_Từ vựng__TOEIC.PDF'].map(bookFromFile), ['', '600 Từ vựng TOEIC']);
 });
 
 test('bản sao lưu', () => {

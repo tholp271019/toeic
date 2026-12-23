@@ -5,7 +5,7 @@ import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js'
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
 import { swipeable } from './swipe.js';
 import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
-import { missingScreen } from './view-home.js';
+import { missingScreen } from './pieces.js';
 
 const { cards, answers } = store;
 const LETTERS = 'ABCD';
@@ -203,28 +203,59 @@ export function cardsScreen(scope, option) {
 
 /* ---------- Quiz ---------- */
 
+/** Chỗ trống mà câu Part 6 đang hỏi: "Blank (6)" ứng với "____ (6)" trong đoạn văn. */
+function findBlank(q) {
+  const number = q.passage && /^\D*\((\d+)\)\W*$/.exec(q.question)?.[1];
+  const found = number && new RegExp(`_{2,}\\s*\\(${number}\\)|\\(${number}\\)\\s*_{2,}`).exec(q.passage);
+  return found && { number, text: found[0], before: q.passage.slice(0, found.index), after: q.passage.slice(found.index + found[0].length) };
+}
+
+/** Câu có đáp án đúng đã điền vào, để xem lại. */
+function solvedText(q) {
+  const blank = findBlank(q);
+  if (!blank) return questionText(q, true);
+  return [/[^.!?\n]*$/.exec(blank.before)[0].trimStart(), h('mark', null, q.choices[q.answer_index]), /^[^.!?\n]*[.!?]?/.exec(blank.after)[0]];
+}
+
 // Trả lời xong thì điền đáp án đúng vào chỗ trống của câu.
 function questionText(q, answered) {
+  const blank = findBlank(q);
+  if (blank) return h('span', { class: 'ask-blank', lang: 'vi' }, `Chỗ trống (${blank.number})`);
   const parts = q.question.split(/_{2,}/);
   return answered && parts.length === 2 ? [parts[0], h('mark', null, q.choices[q.answer_index]), parts[1]] : q.question;
 }
 
-export function quizScreen(scope, option) {
-  const wrongOnly = option === 'wrong';
+/** Đoạn văn của câu. Bài Part 6 có nhiều chỗ trống đánh số: tô đúng chỗ đang hỏi, trả lời xong thì điền vào. */
+function passageBox(q, answered) {
+  const blank = findBlank(q);
+  const text = blank ? [blank.before, h('mark', null, answered ? q.choices[q.answer_index] : blank.text), blank.after] : q.passage;
+  return h('div', { class: 'passage', lang: 'en', tabindex: '0', role: 'region', 'aria-label': 'Đoạn văn' }, text);
+}
+
+const QUIZ = { all: 'Bài tập', rest: 'Bài tập', wrong: 'Câu đã sai' };
+const MAX_DOTS = 20; // nhiều câu hơn thì thay dãy chấm bằng thanh tiến độ
+
+/** `mode`: 'all', 'rest' hoặc 'wrong', xem pickQuestions. Không có thì là một lượt trộn. */
+export function quizScreen(scope, mode) {
   const pool = questionsIn(scope);
   if (!pool.length) return missingScreen();
-  const title = wrongOnly ? 'Câu đã sai' : 'Quiz';
-  const list = pickQuestions(pool, answers, wrongOnly);
+  const title = QUIZ[mode] ?? 'Quiz';
+  const inOrder = mode === 'all' || mode === 'rest';
+  const exit = homeOf(scope, inOrder && 'exercises');
+  const again = `#/quiz/${enc(scope)}${inOrder ? '/all' : ''}`;
+  const list = pickQuestions(pool, answers, mode);
   if (!list.length) {
-    return [notice(scope, 'Hết câu sai', 'Không còn câu sai nào cần làm lại.',
-      h('div', { class: 'stack' }, linkButton('Làm quiz', `#/quiz/${enc(scope)}`, 'marker'), linkButton('Xong', homeOf(scope))))];
+    const [headline, text] = mode === 'rest' ? ['Đã làm hết', 'Bài này không còn câu nào chưa làm.'] : ['Hết câu sai', 'Không còn câu sai nào cần làm lại.'];
+    return [notice(scope, headline, text,
+      h('div', { class: 'stack' }, linkButton(inOrder ? 'Làm lại từ đầu' : 'Làm quiz', again, 'marker'), linkButton('Xong', exit)))];
   }
 
   const root = h('div', { class: 'session' });
   const results = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const isRight = (i) => results[i] === list[i].answer_index;
 
-  const strip = (current) => answerStrip(results.map((_, i) => isRight(i)), list.length, current);
+  const strip = (current) => (list.length > MAX_DOTS ? meter(results.length, list.length)
+    : answerStrip(results.map((_, i) => isRight(i)), list.length, current));
 
   function show(index) {
     const q = list[index];
@@ -233,6 +264,9 @@ export function quizScreen(scope, option) {
     const last = index === list.length - 1;
     const parts = questionText(q, true);
     const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
+    // Câu sau chung đoạn văn thì giữ nguyên chỗ đang đọc.
+    const readTo = root.querySelector('.passage')?.scrollTop ?? 0;
+    const samePassage = q.passage && (answered || list[index - 1]?.passage === q.passage);
     let busy = false;
 
     async function pick(i) {
@@ -249,8 +283,9 @@ export function quizScreen(scope, option) {
     }
 
     root.replaceChildren(
-      band('slim', sessionHead(scope, title, strip(index), `${index + 1}/${list.length}`)),
+      band('slim', sessionHead(scope, title, strip(index), `${index + 1}/${list.length}`, exit)),
       h('div', { class: 'wrap fill quiz' },
+        q.passage && passageBox(q, answered),
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, questionText(q, answered)),
         choiceList(q.choices, q.answer_index, picked, pick),
         answered && h('div', { class: `note answer ${isRight(index) ? 'good' : 'bad'}`, tabindex: '-1' },
@@ -260,6 +295,7 @@ export function quizScreen(scope, option) {
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? finish() : show(index + 1)), 'primary'))));
 
+    if (samePassage) root.querySelector('.passage').scrollTop = readTo;
     if (answered) root.querySelector('.note').focus();
     else {
       root.querySelector('.question').focus({ preventScroll: true });
@@ -270,19 +306,19 @@ export function quizScreen(scope, option) {
   function finish() {
     const missed = list.filter((_, i) => !isRight(i));
     root.replaceChildren(
-      band('', sessionHead(scope, 'Kết quả', null, ''),
+      band('', sessionHead(scope, 'Kết quả', null, '', exit),
         h('p', { class: 'score' }, `${list.length - missed.length}/${list.length}`),
-        strip(-1),
+        list.length <= MAX_DOTS && strip(-1),
         h('p', null, missed.length ? 'Các câu sai được giữ lại đến khi bạn làm đúng.' : 'Bạn làm đúng tất cả.')),
       h('div', { class: 'wrap page' },
         h('div', { class: 'stack' },
           missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),
-          button('Làm lượt mới', () => go(`#/quiz/${enc(scope)}`), missed.length ? '' : 'primary'),
-          linkButton('Xong', homeOf(scope))),
+          button(inOrder ? 'Làm lại từ đầu' : 'Làm lượt mới', () => go(again), missed.length ? '' : 'primary'),
+          linkButton('Xong', exit)),
         missed.length > 0 && h('section', null, h('h2', null, 'Xem lại câu sai'),
           h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
-            h('p', { class: 'en', lang: 'en' }, questionText(q, true)),
-            !/_{2,}/.test(q.question) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
+            h('p', { class: 'en', lang: 'en' }, solvedText(q)),
+            !/_{2,}/.test(q.question) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
             h('p', { class: 'muted small' }, q.explanation_vi)))))));
     scrollTo(0, 0);
     root.querySelector('h1').focus();

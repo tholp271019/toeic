@@ -38,6 +38,15 @@ Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng.
 
 Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng đầu tự chuyển sáng hoặc tối theo máy, Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
 
+## Bộ sách và bài tập
+
+Trang Học gom các phần theo tên sách. Bấm vào một bộ thì có hai mục:
+
+- **Từ vựng**: các topic theo thứ tự trong sách, và flashcard chung cho cả bộ.
+- **Bài tập**: các bài trong sách, để riêng với từ vựng. Mỗi bài có phiếu trả lời tô câu đúng, câu sai và câu chưa làm; làm dở thì lần sau **Làm tiếp**. Bài đọc hiện đoạn văn ngay trên câu hỏi.
+
+**Đổi tên** ở góc trên trang bộ sách. Đặt trùng tên một bộ đang có thì hai bộ gộp làm một. Đổi tên, gộp hay xóa bộ đều không mất tiến độ học. Phần cũ chưa có tên sách thì app lấy tên từ tên file PDF đã tạo ra nó.
+
 ## Luyện tập và phát âm
 
 Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cần nạp thêm dữ liệu:
@@ -69,8 +78,10 @@ node --test
 
 Quy tắc kiểm tra:
 
-- Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
-- `choices` có đúng 4 đáp án khác nhau, `answer_index` từ 0 đến 3.
+- Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`), `book` (tên sách) và `passages`, `passage_index` (bài đọc). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
+- `choices` có từ 2 đến 4 đáp án khác nhau, `answer_index` tính từ 0.
+- `passages` của một phần là danh sách đoạn văn. Câu hỏi dùng đoạn nào thì ghi `passage_index`, tính từ 0. Bài Part 6 ghi chỗ trống là `____ (6)` trong đoạn văn và `Blank (6)` trong câu hỏi.
+- Bài tập để riêng là một phần có `vocabulary` rỗng.
 - `id` không trùng trong một phần và giữa các phần.
 - Một file có lỗi thì cả file đó không được nạp, dữ liệu đang có giữ nguyên.
 
@@ -83,19 +94,20 @@ Khi sửa nội dung trong `data/`, tăng `SEED_VERSION` trong `js/app.js` để
 ## Tạo từ PDF bằng Gemini
 
 1. Tạo khóa API tại https://aistudio.google.com/apikey.
-2. Trong app, vào **Dữ liệu > Tạo từ PDF**, dán khóa, chọn file PDF (tối đa 50 MB, 1.000 trang) và khoảng trang.
-3. Gemini tự chia nội dung theo topic, mỗi topic thành một phần. Không cần lọc PDF trước. App gửi từng nhóm trang (mặc định 10). Nên thử với 10 trang trước, xem kết quả rồi mới làm cả sách.
+2. Trong app, vào **Dữ liệu > Tạo từ PDF**, dán khóa, chọn file PDF (tối đa 50 MB, 1.000 trang), đặt tên sách và chọn khoảng trang. Sách chia thành nhiều file thì đặt cùng một tên.
+3. Gemini chia từ vựng theo topic, mỗi topic thành một phần, và để mỗi bài tập thành một phần riêng. Không cần lọc PDF trước. App gửi từng nhóm trang (mặc định 10). Nên thử với 10 trang trước, xem kết quả rồi mới làm cả sách.
 
 Cách hoạt động:
 
 - PDF được tải lên Google một lần, sau đó app hỏi từng nhóm trang. App xóa file trên Google khi xong; nếu xóa không được, Google tự xóa sau 48 giờ.
 - Gặp lỗi 429, lỗi máy chủ hoặc mất mạng thì app chờ rồi thử lại, tối đa 6 lần. Mọi model đều hết hạn mức ngày thì app dừng.
 - Model chính quá tải (lỗi 503) hoặc hết hạn mức ngày thì app chuyển sang model dự phòng. Mục Tiến trình ghi rõ nhóm trang nào soạn bằng model nào.
-- Sách có in tên topic hay bài học thì chia đúng theo sách; không có thì Gemini gom từ theo chủ đề. Topic nằm vắt qua hai nhóm trang được nối lại thành một phần.
+- Sách có in tên topic hay bài học thì chia đúng theo sách; không có thì Gemini gom từ theo chủ đề. Topic hay bài tập nằm vắt qua hai nhóm trang được nối lại thành một phần.
 - Nhóm trang nào xong được lưu ngay. Bấm tạo lần nữa với cùng file thì app chỉ làm các trang còn thiếu.
 - Kết quả quá dài thì app tự chia đôi nhóm trang. Mục sai định dạng bị bỏ, các mục còn lại vẫn dùng được.
 - Sách dạng danh sách từ thì Gemini lấy mọi từ có trong trang. Sách khác thì chọn tối đa 30 từ hữu ích cho mỗi nhóm trang.
-- Trang có sẵn câu hỏi thì Gemini chép lại. Không có thì Gemini soạn câu Part 5 mới: 3 câu cho một topic từ vựng, tối đa 10 câu cho một bài ngữ pháp.
+- Bài tập được chép từ sách, Gemini không soạn thêm câu mới. Bài nghe chỉ lấy khi sách có in lời thoại, câu cần xem ảnh thì bỏ.
+- Đáp án lấy theo sách khi đáp án in ngay trong nhóm trang đó. Nếu đáp án nằm ở cuối sách thì Gemini tự giải.
 
 Cần biết:
 
@@ -142,13 +154,16 @@ sw.js                   chạy offline
 css/style.css
 js/config.js            các giá trị cấu hình
 js/app.js               khởi động và điều hướng
-js/view-home.js         trang Học, trang một phần, Thống kê
+js/view-home.js         trang Học, Thống kê
+js/view-book.js         trang bộ sách, topic và bài tập
+js/pieces.js            các mảnh giao diện dùng chung
 js/view-session.js      flashcard và quiz
 js/view-practice.js     trang Luyện tập và các dạng bài
 js/view-data.js         trang Dữ liệu
 js/view-look.js         trang Giao diện
 js/swipe.js             thao tác kéo thẻ
-js/scope.js             số liệu của một phần hoặc tất cả
+js/books.js             gom các phần theo tên sách
+js/scope.js             số liệu của một phần, một bộ hoặc tất cả
 js/ui.js                công cụ dựng giao diện
 js/study.js             Leitner, chọn thẻ và câu hỏi
 js/practice.js          dựng bài tập từ danh sách từ

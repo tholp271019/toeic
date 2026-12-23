@@ -1,7 +1,7 @@
 // Lượt tạo dữ liệu từ PDF. Nằm ngoài màn hình để vẫn chạy khi người dùng chuyển sang tab khác trong app.
 // Mỗi nhóm trang xong là lưu ngay, nên dừng giữa chừng không mất phần đã làm.
 import { askAboutPages, modelQueue, removeFile, uploadPdf } from './gemini.js';
-import { INSTRUCTIONS, SCHEMA, buildUnits, doneRanges, pdfPrefix, pdfUnitId, planGroups, promptFor, unitBefore } from './pdf.js';
+import { INSTRUCTIONS, SCHEMA, buildUnits, doneRanges, pdfPrefix, pdfUnitId, planGroups, promptFor, unitsBefore, unitsOfFile } from './pdf.js';
 import * as store from './store.js';
 
 export const job = {
@@ -19,6 +19,9 @@ const note = (text) => { job.note = text; changed(); };
 export const groupsLeft = (file, from, to, size) =>
   planGroups(from, to, size, doneRanges(pdfPrefix(file), store.units.keys()));
 
+/** Tên sách đã đặt cho file này trong lần tạo trước. */
+export const bookOfFile = (file) => unitsOfFile(pdfPrefix(file), store.units.values()).find((u) => u.book)?.book;
+
 export function stopJob() {
   control?.abort();
   note('Đang dừng…');
@@ -33,7 +36,7 @@ async function keepAwake() {
   }
 }
 
-export async function startJob({ file, from, to, size, key }) {
+export async function startJob({ file, book, from, to, size, key }) {
   if (job.running) return;
   const prefix = pdfPrefix(file);
   const rows = groupsLeft(file, from, to, size).map((g) => ({ ...g, state: 'wait', text: '' }));
@@ -54,6 +57,8 @@ export async function startJob({ file, from, to, size, key }) {
   document.addEventListener('visibilitychange', relock);
 
   try {
+    // Các phần tạo bằng bản cũ của app chưa có tên sách: xếp chung vào bộ này.
+    await store.setBook(unitsOfFile(prefix, store.units.values()).filter((u) => !u.book).map((u) => u.unit_id), book);
     note('Đang tải PDF lên Gemini…');
     uploaded = await uploadPdf(file, key, options);
 
@@ -61,12 +66,12 @@ export async function startJob({ file, from, to, size, key }) {
       const row = rows[i];
       row.state = 'work';
       try {
-        const before = unitBefore(prefix, row.from, store.units.values());
+        const before = unitsBefore(prefix, row.from, store.units.values());
         const { model, data } = await askAboutPages({
           uploaded, from: row.from, to: row.to, key,
-          instructions: INSTRUCTIONS, prompt: promptFor(row.from, row.to, before?.title), schema: SCHEMA, models,
+          instructions: INSTRUCTIONS, prompt: promptFor(row.from, row.to, before), schema: SCHEMA, models,
         }, { ...options, onmodel: (name) => note(`Đang đọc trang ${row.from}-${row.to} bằng ${name}. Có thể mất vài phút…`) });
-        const { units, dropped } = buildUnits(data, { groupId: pdfUnitId(prefix, row.from, row.to), from: row.from, to: row.to, before });
+        const { units, dropped } = buildUnits(data, { groupId: pdfUnitId(prefix, row.from, row.to), from: row.from, to: row.to, book, before });
         if (!units.length) {
           Object.assign(row, { state: 'empty', text: 'Không có nội dung phù hợp' });
           continue;
@@ -76,7 +81,7 @@ export async function startJob({ file, from, to, size, key }) {
         const skipped = dropped ? `, bỏ ${dropped} mục sai định dạng` : '';
         const total = (key) => units.reduce((n, u) => n + u[key].length, 0);
         Object.assign(row, {
-          state: 'done', made: units.filter((u) => u.unit_id !== before?.unit_id).length,
+          state: 'done', made: units.filter((u) => ![before.topic, before.exercise].some((b) => b?.unit_id === u.unit_id)).length,
           text: `${units.map((u) => u.title).join('; ')} (${total('vocabulary')} từ, ${total('questions')} câu hỏi${skipped}). Soạn bằng ${model}.`,
         });
       } catch (err) {
