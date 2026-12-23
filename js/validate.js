@@ -6,6 +6,7 @@ const isFilled = (v) => typeof v === 'string' && v.trim() !== '';
 // Trường bắt buộc phải có nội dung, và trường bắt buộc nhưng được phép là chuỗi rỗng.
 const VOCAB_FILLED = ['id', 'word', 'pos', 'meaning_vi'];
 const VOCAB_TEXT = ['example_en', 'example_vi'];
+const VOCAB_OPTIONAL = ['ipa']; // có thì phải là chuỗi
 const QUESTION_FILLED = ['id', 'type', 'question'];
 const QUESTION_TEXT = ['explanation_vi'];
 
@@ -54,6 +55,7 @@ export function validateUnit(unit, otherUnits = []) {
       const where = `Từ vựng #${i + 1}`;
       if (!isObject(v)) return errors.push(`${where}: phải là một đối tượng`);
       checkFields(v, VOCAB_FILLED, VOCAB_TEXT, where, errors);
+      for (const key of VOCAB_OPTIONAL) if (key in v && typeof v[key] !== 'string') errors.push(`${where}: "${key}" phải là chuỗi`);
       checkId(v.id, where);
     });
   }

@@ -4,7 +4,7 @@ import { homeOf, summarize, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, speak, speaksOffline } from './speech.js';
 import * as store from './store.js';
 import { isDue, recordAnswer } from './study.js';
-import { action, backLink, band, button, go, h, heading, icon, linkButton, page, toast } from './ui.js';
+import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, toast } from './ui.js';
 import { missingScreen, wordRow } from './view-home.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
 
@@ -282,7 +282,7 @@ export function drillScreen(scope, type) {
           h('p', null, h('b', { class: 'en', lang: 'en' }, w.word), `: ${w.meaning_vi}`)));
       } else {
         note.append(h('b', null, ok ? 'Đúng' : ex.type === 'order' ? 'Chưa khớp câu mẫu' : 'Chưa đúng'),
-          h('p', null, h('b', { class: 'en headword', lang: 'en' }, ex.word.word), h('span', null, ` ${ex.word.meaning_vi}`)),
+          h('p', null, h('b', { class: 'en headword', lang: 'en' }, ex.word.word), ipa(ex.word), h('span', null, ex.word.meaning_vi)),
           exampleLines(ex.word) ?? '',
           h('div', { class: 'row says' }, sayButton(ex.word.word, { label: 'Nghe từ' }), ex.word.example_en && sayButton(ex.word.example_en, { label: 'Nghe câu' })));
         // Bài đọc thì nghe lại đáp án; bài nghe thì vừa nghe rồi.

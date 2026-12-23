@@ -6,6 +6,7 @@
     {
       "id": "unit-01-v001",
       "word": "allocate",
+      "ipa": "/ˈæləkeɪt/",
       "pos": "verb",
       "meaning_vi": "phân bổ",
       "example_en": "The budget was allocated to marketing.",
@@ -14,6 +15,7 @@
     {
       "id": "unit-01-v002",
       "word": "deadline",
+      "ipa": "/ˈdedlaɪn/",
       "pos": "noun",
       "meaning_vi": "hạn chót",
       "example_en": "We must meet the deadline for the project.",
@@ -22,6 +24,7 @@
     {
       "id": "unit-01-v003",
       "word": "invoice",
+      "ipa": "/ˈɪnvɔɪs/",
       "pos": "noun",
       "meaning_vi": "hóa đơn",
       "example_en": "Please send the invoice to our accounting department.",
@@ -30,6 +33,7 @@
     {
       "id": "unit-01-v004",
       "word": "negotiate",
+      "ipa": "/nɪˈɡoʊʃieɪt/",
       "pos": "verb",
       "meaning_vi": "đàm phán, thương lượng",
       "example_en": "They negotiated a better price with the supplier.",
@@ -38,6 +42,7 @@
     {
       "id": "unit-01-v005",
       "word": "comply",
+      "ipa": "/kəmˈplaɪ/",
       "pos": "verb",
       "meaning_vi": "tuân thủ",
       "example_en": "All employees must comply with the safety rules.",
@@ -46,6 +51,7 @@
     {
       "id": "unit-01-v006",
       "word": "revenue",
+      "ipa": "/ˈrevənuː/",
       "pos": "noun",
       "meaning_vi": "doanh thu",
       "example_en": "The company's revenue increased by ten percent.",
@@ -54,6 +60,7 @@
     {
       "id": "unit-01-v007",
       "word": "available",
+      "ipa": "/əˈveɪləbl/",
       "pos": "adjective",
       "meaning_vi": "có sẵn; rảnh",
       "example_en": "The manager is available for a meeting at noon.",
@@ -62,6 +69,7 @@
     {
       "id": "unit-01-v008",
       "word": "postpone",
+      "ipa": "/poʊˈspoʊn/",
       "pos": "verb",
       "meaning_vi": "hoãn lại",
       "example_en": "The seminar was postponed until next week.",
@@ -70,6 +78,7 @@
     {
       "id": "unit-01-v009",
       "word": "applicant",
+      "ipa": "/ˈæplɪkənt/",
       "pos": "noun",
       "meaning_vi": "người nộp đơn, ứng viên",
       "example_en": "Each applicant must submit two references.",
@@ -78,6 +87,7 @@
     {
       "id": "unit-01-v010",
       "word": "reimburse",
+      "ipa": "/ˌriːɪmˈbɜːrs/",
       "pos": "verb",
       "meaning_vi": "hoàn tiền, bồi hoàn",
       "example_en": "The company will reimburse your travel expenses.",
@@ -86,6 +96,7 @@
     {
       "id": "unit-01-v011",
       "word": "inventory",
+      "ipa": "/ˈɪnvəntɔːri/",
       "pos": "noun",
       "meaning_vi": "hàng tồn kho",
       "example_en": "The store checks its inventory every month.",
@@ -94,6 +105,7 @@
     {
       "id": "unit-01-v012",
       "word": "temporary",
+      "ipa": "/ˈtempəreri/",
       "pos": "adjective",
       "meaning_vi": "tạm thời",
       "example_en": "She was hired for a temporary position.",
@@ -102,6 +114,7 @@
     {
       "id": "unit-01-v013",
       "word": "promptly",
+      "ipa": "/ˈprɑːmptli/",
       "pos": "adverb",
       "meaning_vi": "ngay lập tức, đúng giờ",
       "example_en": "Customer complaints should be handled promptly.",
@@ -110,6 +123,7 @@
     {
       "id": "unit-01-v014",
       "word": "expand",
+      "ipa": "/ɪkˈspænd/",
       "pos": "verb",
       "meaning_vi": "mở rộng",
       "example_en": "The firm plans to expand into Asian markets.",
@@ -118,6 +132,7 @@
     {
       "id": "unit-01-v015",
       "word": "contract",
+      "ipa": "/ˈkɑːntrækt/",
       "pos": "noun",
       "meaning_vi": "hợp đồng",
       "example_en": "Both parties signed the contract yesterday.",
@@ -126,6 +141,7 @@
     {
       "id": "unit-01-v016",
       "word": "efficient",
+      "ipa": "/ɪˈfɪʃnt/",
       "pos": "adjective",
       "meaning_vi": "hiệu quả, năng suất",
       "example_en": "The new software makes our work more efficient.",
@@ -134,6 +150,7 @@
     {
       "id": "unit-01-v017",
       "word": "attend",
+      "ipa": "/əˈtend/",
       "pos": "verb",
       "meaning_vi": "tham dự",
       "example_en": "Over two hundred people attended the conference.",
@@ -142,6 +159,7 @@
     {
       "id": "unit-01-v018",
       "word": "warranty",
+      "ipa": "/ˈwɔːrənti/",
       "pos": "noun",
       "meaning_vi": "bảo hành",
       "example_en": "This printer comes with a two-year warranty.",
@@ -150,6 +168,7 @@
     {
       "id": "unit-01-v019",
       "word": "significantly",
+      "ipa": "/sɪɡˈnɪfɪkəntli/",
       "pos": "adverb",
       "meaning_vi": "đáng kể",
       "example_en": "Sales have improved significantly this quarter.",
@@ -158,6 +177,7 @@
     {
       "id": "unit-01-v020",
       "word": "supervisor",
+      "ipa": "/ˈsuːpərvaɪzər/",
       "pos": "noun",
       "meaning_vi": "người giám sát, cấp trên trực tiếp",
       "example_en": "Ask your supervisor before leaving early.",

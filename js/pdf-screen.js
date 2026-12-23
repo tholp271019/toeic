@@ -13,7 +13,7 @@ function readForm() {
   if (!(from >= 1)) return { problem: 'Trang bắt đầu phải là số từ 1 trở lên.' };
   if (!(to >= from)) return { problem: 'Nhập trang kết thúc, không nhỏ hơn trang bắt đầu.' };
   if (form.pages && to > form.pages) return { problem: `File này chỉ có ${form.pages} trang.` };
-  if (!(size >= 1 && size <= 50)) return { problem: 'Số trang mỗi phần phải từ 1 đến 50.' };
+  if (!(size >= 1 && size <= 50)) return { problem: 'Số trang mỗi lần gửi phải từ 1 đến 50.' };
   return { from, to, size };
 }
 
@@ -60,7 +60,7 @@ export function pdfScreen() {
       ...(form.file ? [
         h('p', null, h('b', null, form.file.name), form.pages ? `, ${form.pages} trang` : ''),
         !form.pages && h('p', { class: 'muted small' }, 'Không đếm được số trang của file này. Hãy tự nhập trang kết thúc.'),
-        h('div', { class: 'fields' }, field('from', 'Từ trang'), field('to', 'Đến trang'), field('size', 'Trang mỗi phần')),
+        h('div', { class: 'fields' }, field('from', 'Từ trang'), field('to', 'Đến trang'), field('size', 'Trang mỗi lần')),
         h('p', { class: 'muted small' }, 'Tính theo thứ tự trang trong file PDF, có thể lệch với số in trên sách.'),
       ].filter(Boolean) : []));
   }
@@ -88,8 +88,8 @@ export function pdfScreen() {
     else if (!localStorage.getItem(KEY_API)) plan.textContent = 'Lưu khóa API để bắt đầu.';
     else if (!form.file) plan.textContent = 'Chọn file PDF để bắt đầu.';
     else if (input.problem) plan.textContent = input.problem;
-    else if (!groups.length) plan.textContent = 'Các trang này đã được tạo. Muốn tạo lại, hãy xóa phần tương ứng trong trang Dữ liệu.';
-    else plan.textContent = `Sẽ tạo tối đa ${groups.length} phần, mỗi phần là một lần gọi Gemini. Các trang đã làm được bỏ qua.`;
+    else if (!groups.length) plan.textContent = 'Các trang này đã được tạo. Muốn tạo lại, hãy xóa các phần lấy từ những trang đó trong trang Dữ liệu.';
+    else plan.textContent = `Cần gọi Gemini ${groups.length} lần. Mỗi topic thành một phần riêng, các trang đã làm được bỏ qua.`;
   }
 
   function start() {
@@ -105,7 +105,7 @@ export function pdfScreen() {
       h('div', { role: 'status' },
         job.running && h('p', null, job.note),
         job.result && h('div', { class: `note ${job.result.ok ? 'good' : 'bad'}` }, h('p', null, job.result.text))),
-      job.running && h('p', { class: 'muted small' }, 'Giữ app mở và màn hình sáng cho đến khi xong. Phần nào xong được lưu ngay.'),
+      job.running && h('p', { class: 'muted small' }, 'Giữ app mở và màn hình sáng cho đến khi xong. Nhóm trang nào xong được lưu ngay.'),
       job.running && button('Dừng', stopJob, 'danger'),
       job.rows.length > 0 && h('ul', { class: 'list' }, job.rows.map((r) => h('li', { class: 'item' },
         h('div', { class: 'item-head' },
@@ -129,7 +129,7 @@ export function pdfScreen() {
   drawProgress();
   return [
     band('', backLink('Dữ liệu', '#/data'), heading('Tạo từ PDF'),
-      h('p', null, 'Gemini đọc từng nhóm trang rồi soạn từ vựng và câu hỏi thành các phần để học.')),
+      h('p', null, 'Gemini đọc PDF rồi tự chia theo topic: từ vựng, phiên âm và câu hỏi. Bạn không cần lọc trước.')),
     page(
       h('div', { class: 'note small' },
         h('p', null, 'File PDF được gửi tới Google. Ở gói miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.'),

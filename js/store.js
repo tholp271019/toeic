@@ -44,19 +44,39 @@ function parseJson(text) {
   }
 }
 
-// Kiểm tra rồi mới lưu. Trả về một dòng báo cáo; phần bị lỗi không thay đổi dữ liệu đang có.
-export async function addUnit(name, unit, loadedNow = new Set()) {
-  const errors = validateUnit(unit, [...units.values()]);
-  if (!errors.length && loadedNow.has(unit.unit_id)) {
-    errors.push(`unit_id "${unit.unit_id}" trùng với một file khác vừa nạp`);
+/**
+ * Lưu nhiều phần trong một giao dịch: hợp lệ hết thì mới ghi, nên không bao giờ dở dang.
+ * `remove`: các phần được thay thế. Tiến độ gắn với id của từ, nên không mất khi từ chuyển sang phần khác.
+ * Trả về báo cáo cho từng phần; có lỗi thì chỉ gồm các phần lỗi.
+ */
+export async function saveUnits(list, { remove = [], loadedNow = new Set(), names = [] } = {}) {
+  const gone = remove.filter((id) => units.has(id));
+  const incoming = new Set(list.map((u) => u?.unit_id));
+  const kept = [...units.values()].filter((u) => !gone.includes(u.unit_id) && !incoming.has(u.unit_id));
+  const good = [];
+  const bad = [];
+  list.forEach((unit, i) => {
+    const errors = validateUnit(unit, [...kept, ...good]);
+    if (!errors.length && (loadedNow.has(unit.unit_id) || good.some((g) => g.unit_id === unit.unit_id))) {
+      errors.push(`unit_id "${unit.unit_id}" trùng với một phần khác vừa nạp`);
+    }
+    if (errors.length) bad.push({ name: names[i] ?? unit?.unit_id ?? `phần thứ ${i + 1}`, errors });
+    else good.push(unit);
+  });
+  if (bad.length) return bad;
+
+  const report = good.map((unit, i) => ({ name: names[i] ?? unit.unit_id, unit, replaced: units.has(unit.unit_id), errors: [] }));
+  await db.swapUnits(gone, good);
+  for (const id of gone) units.delete(id);
+  for (const unit of good) {
+    units.set(unit.unit_id, unit);
+    loadedNow.add(unit.unit_id);
   }
-  if (errors.length) return { name, errors };
-  const replaced = units.has(unit.unit_id);
-  await db.put('units', unit);
-  units.set(unit.unit_id, unit);
-  loadedNow.add(unit.unit_id);
-  return { name, unit, replaced, errors: [] };
+  if (gone.length && report.length) report[0].removed = gone.length;
+  return report;
 }
+
+const addUnit = async (name, unit, loadedNow) => (await saveUnits([unit], { loadedNow, names: [name] }))[0];
 
 async function attempt(name, work) {
   try {
@@ -66,7 +86,8 @@ async function attempt(name, work) {
   }
 }
 
-// File gộp nhiều phần: { "units": [ {...}, {...} ] }. File index thì chứa tên file (chuỗi), không phải đối tượng.
+// File gộp nhiều phần: { "units": [ {...}, {...} ] }, có thể kèm "replaces": [các unit_id cũ cần thay].
+// File index thì chứa tên file (chuỗi), không phải đối tượng.
 const isBundle = (data) => Array.isArray(data?.units) && !('cards' in data)
   && data.units.some((u) => u !== null && typeof u === 'object');
 
@@ -81,10 +102,8 @@ export async function importFiles(files) {
     if (read.errors) {
       report.push(read);
     } else if (isBundle(read.data)) {
-      for (const [i, unit] of read.data.units.entries()) {
-        const name = unit?.unit_id || `${file.name}, phần thứ ${i + 1}`;
-        report.push(await attempt(name, () => addUnit(name, unit, loadedNow)));
-      }
+      const remove = Array.isArray(read.data.replaces) ? read.data.replaces : [];
+      report.push(...[await attempt(file.name, () => saveUnits(read.data.units, { remove, loadedNow }))].flat());
     } else {
       report.push(await attempt(file.name, () => addUnit(file.name, read.data, loadedNow)));
     }
@@ -105,8 +124,14 @@ async function fetchJson(url) {
 
 const fileName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop()) || url;
 
-/** `address` trỏ tới file index, hoặc thẳng tới một file phần. */
-export async function importFromUrl(address) {
+const sameUnit = (a, b) => a.title === b.title && a.vocabulary.length === b.vocabulary?.length
+  && a.vocabulary.every((v, i) => v.id === b.vocabulary[i].id && v.word === b.vocabulary[i].word);
+
+/**
+ * `address` trỏ tới file index, hoặc thẳng tới một file phần.
+ * `updateOnly`: chỉ cập nhật phần đang có và đúng là bản cũ của phần đó, không đụng tới phần khác.
+ */
+export async function importFromUrl(address, { updateOnly = false } = {}) {
   const loadedNow = new Set();
   const first = await attempt(address, async () => {
     let url;
@@ -127,7 +152,13 @@ export async function importFromUrl(address) {
 
   const report = [];
   for (const entry of data.units) {
-    report.push(await attempt(entry, async () => addUnit(entry, await fetchJson(new URL(entry, url).href), loadedNow)));
+    const row = await attempt(entry, async () => {
+      const unit = await fetchJson(new URL(entry, url).href);
+      const old = units.get(unit?.unit_id);
+      if (updateOnly && !(old && sameUnit(old, unit))) return null;
+      return addUnit(entry, unit, loadedNow);
+    });
+    if (row) report.push(row);
   }
   return report;
 }

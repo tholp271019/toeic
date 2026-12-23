@@ -37,7 +37,7 @@ export function shuffle(list) {
 /** Thẻ đến hạn trước (quá hạn lâu nhất đứng đầu), sau đó tới từ mới. */
 export function buildDeck(words, cards, { ahead = false, now = Date.now() } = {}) {
   const seen = words.filter((w) => cards.has(w.id)).sort((a, b) => cards.get(a.id).due - cards.get(b.id).due);
-  if (ahead) return seen.slice(0, CARDS_PER_SESSION);
+  if (ahead && seen.length) return seen.slice(0, CARDS_PER_SESSION);
   const due = seen.filter((w) => isDue(cards.get(w.id), now));
   const fresh = words.filter((w) => !cards.has(w.id));
   return [...due, ...fresh].slice(0, CARDS_PER_SESSION);
@@ -64,7 +64,8 @@ export function recordAnswer(prev, id, correct, now = Date.now()) {
 
 /** Tìm từ đang học trong câu ví dụ, kể cả khi đã chia: [phần trước, từ, phần sau], hoặc null. */
 export function findWord(sentence, word) {
-  const plain = word.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "check-in" cũng khớp với "check in" trong câu.
+  const plain = word.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[- ]+/g, '[- ]');
   if (!plain) return null;
   const stem = plain.length > 4 ? plain.replace(/(?:e|y)$/, '') : plain;
   const m = new RegExp(`\\b${plain}\\b`, 'i').exec(sentence) ?? new RegExp(`\\b${stem}[a-z]*`, 'i').exec(sentence);

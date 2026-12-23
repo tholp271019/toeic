@@ -3,7 +3,7 @@ import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak } from './speech.js';
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
-import { band, bigWord, button, go, h, heading, icon, linkButton, meter, toast } from './ui.js';
+import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, toast } from './ui.js';
 import { missingScreen } from './view-home.js';
 
 const { cards, answers } = store;
@@ -90,9 +90,8 @@ export function cardsScreen(scope, option) {
         queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
         h('button', { type: 'button', class: `card ${motion}`, onclick: () => show(!open, 'turned') },
           h('span', { class: 'card-top' }, h('span', null, word.pos), h('span', null, card ? `Hộp ${card.box}` : 'Từ mới')),
-          h('span', { class: 'card-body' }, bigWord(word.word),
-            open && [h('span', { class: 'meaning' }, word.meaning_vi), exampleLines(word)]),
-          !open && h('span', { class: 'hint' }, 'Chạm để lật')),
+          h('span', { class: 'card-body' }, h('span', { class: 'head' }, bigWord(word.word), ipa(word)),
+            open && [h('span', { class: 'meaning' }, word.meaning_vi), exampleLines(word)])),
         h('div', { class: 'card-audio' }, sayButton(word.word, { label: 'Nghe từ' }),
           open && word.example_en && sayButton(word.example_en, { label: 'Nghe câu' }))),
       h('div', { class: 'session-foot' }, open

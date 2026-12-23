@@ -5,7 +5,7 @@ import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
 import { buildDeck, describeWait } from './study.js';
-import { backLink, band, bigWord, button, h, heading, icon, linkButton, meter, page, saveFile, toast } from './ui.js';
+import { backLink, band, bigWord, button, h, heading, icon, ipa, linkButton, longList, meter, page, saveFile, toast } from './ui.js';
 
 const { units, cards, answers } = store;
 const enc = encodeURIComponent;
@@ -37,7 +37,7 @@ function deck(scope) {
     queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
     h('span', { class: 'card' },
       h('span', { class: 'card-top' }, h('span', null, word.pos), h('span', null, boxLabel(word))),
-      bigWord(word.word, true),
+      h('span', { class: 'head' }, bigWord(word.word, true), ipa(word)),
       h('span', { class: 'btn primary' }, `Học ${queue.length} thẻ`)));
 }
 
@@ -83,6 +83,23 @@ const ring = (value, max) => {
   return h('span', { class: 'ring', style: `--part: ${part}`, 'aria-hidden': 'true' }, `${part}%`);
 };
 
+const unitRow = ({ unit, s }) => h('li', null, h('a', { class: 'unit-link', href: `#/unit/${enc(unit.unit_id)}` },
+  ring(s.seen, s.words),
+  h('span', null, h('h3', { class: 'clamp' }, unit.title),
+    h('span', { class: 'muted small' }, [s.words && `${s.seen}/${s.words} từ đã học`, s.questions && `${s.questions} câu hỏi`].filter(Boolean).join(', '))),
+  icon('next')));
+
+const NEXT_UNITS = 4;
+function unitSections() {
+  const all = store.sortedUnits().map((unit) => ({ unit, s: summarize(unit.unit_id) }));
+  const list = longList(`Tất cả ${all.length} phần`, all.map(unitRow));
+  if (list.tagName === 'UL') return h('section', null, h('h2', null, 'Các phần'), list);
+  // Nhiều phần: đưa phần đang học dở lên trước, rồi tới phần chưa học.
+  const open = all.filter(({ s }) => s.seen < s.words).sort((a, b) => (b.s.seen > 0) - (a.s.seen > 0));
+  return h('section', null, h('h2', null, 'Các phần'),
+    open.length > 0 && h('ul', { class: 'list' }, open.slice(0, NEXT_UNITS).map(unitRow)), list);
+}
+
 export function homeScreen() {
   if (!units.size) {
     return [band('', heading('Chưa có dữ liệu'), h('p', null, 'Nạp một bộ từ vựng và câu hỏi để bắt đầu.')),
@@ -97,15 +114,7 @@ export function homeScreen() {
       installHint(),
       studyTiles('*', all),
       progressPanel(all),
-      h('section', null, h('h2', null, 'Các phần'),
-        h('ul', { class: 'list' }, store.sortedUnits().map((u) => {
-          const s = summarize(u.unit_id);
-          return h('li', null, h('a', { class: 'unit-link', href: `#/unit/${enc(u.unit_id)}` },
-            ring(s.seen, s.words),
-            h('span', null, h('h3', { class: 'clamp' }, u.title),
-              h('span', { class: 'muted small' }, `${s.seen}/${s.words} từ đã học, ${s.questions} câu hỏi`)),
-            icon('next')));
-        })))),
+      unitSections()),
   ];
 }
 
@@ -118,7 +127,7 @@ export const wordRow = (w, extra) => {
   return h('li', { class: `item ${say ? 'with-say' : ''}` }, say,
     h('div', null,
       h('div', { class: 'item-head' }, h('h3', { class: 'en', lang: 'en' }, w.word), extra),
-      h('p', { class: 'small' }, h('span', { class: 'muted' }, `${w.pos}. `), w.meaning_vi)));
+      h('p', { class: 'small' }, ipa(w), h('span', { class: 'muted' }, `${w.pos}. `), w.meaning_vi)));
 };
 
 export function unitScreen(id) {
@@ -180,7 +189,7 @@ export function statsScreen() {
       boxChart(),
       practiceStats(),
       units.size > 0 && h('section', null, h('h2', null, 'Theo từng phần'),
-        h('ul', { class: 'list' }, store.sortedUnits().map((u) => {
+        longList(`Xem ${units.size} phần`, store.sortedUnits().map((u) => {
           const s = summarize(u.unit_id);
           return h('li', { class: 'item' },
             h('h3', { class: 'clamp' }, u.title),

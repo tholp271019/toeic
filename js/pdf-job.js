@@ -1,12 +1,12 @@
 // Lượt tạo dữ liệu từ PDF. Nằm ngoài màn hình để vẫn chạy khi người dùng chuyển sang tab khác trong app.
 // Mỗi nhóm trang xong là lưu ngay, nên dừng giữa chừng không mất phần đã làm.
 import { askAboutPages, modelQueue, removeFile, uploadPdf } from './gemini.js';
-import { INSTRUCTIONS, SCHEMA, buildUnit, doneRanges, pdfPrefix, pdfUnitId, planGroups, promptFor } from './pdf.js';
+import { INSTRUCTIONS, SCHEMA, buildUnits, doneRanges, pdfPrefix, pdfUnitId, planGroups, promptFor, unitBefore } from './pdf.js';
 import * as store from './store.js';
 
 export const job = {
   running: false,
-  rows: [],       // { from, to, state: 'wait' | 'work' | 'done' | 'empty' | 'error', text, unitId }
+  rows: [],       // { from, to, state: 'wait' | 'work' | 'done' | 'empty' | 'error', text, made }
   note: '',       // đang làm gì
   result: null,   // { ok, text } khi lượt kết thúc
   onchange: null,
@@ -46,6 +46,7 @@ export async function startJob({ file, from, to, size, key }) {
   };
   const options = { signal, onwait };
 
+  const madeSoFar = () => rows.reduce((n, r) => n + (r.made ?? 0), 0);
   const models = modelQueue();
   let uploaded = null;
   let lock = await keepAwake();
@@ -60,21 +61,23 @@ export async function startJob({ file, from, to, size, key }) {
       const row = rows[i];
       row.state = 'work';
       try {
+        const before = unitBefore(prefix, row.from, store.units.values());
         const { model, data } = await askAboutPages({
           uploaded, from: row.from, to: row.to, key,
-          instructions: INSTRUCTIONS, prompt: promptFor(row.from, row.to), schema: SCHEMA, models,
+          instructions: INSTRUCTIONS, prompt: promptFor(row.from, row.to, before?.title), schema: SCHEMA, models,
         }, { ...options, onmodel: (name) => note(`Đang đọc trang ${row.from}-${row.to} bằng ${name}. Có thể mất vài phút…`) });
-        const { unit, dropped } = buildUnit(data, { unitId: pdfUnitId(prefix, row.from, row.to), from: row.from, to: row.to });
-        if (!unit) {
+        const { units, dropped } = buildUnits(data, { groupId: pdfUnitId(prefix, row.from, row.to), from: row.from, to: row.to, before });
+        if (!units.length) {
           Object.assign(row, { state: 'empty', text: 'Không có nội dung phù hợp' });
           continue;
         }
-        const saved = await store.addUnit(unit.unit_id, unit);
-        if (saved.errors.length) throw Object.assign(new Error(saved.errors[0]), { scope: 'group' });
+        const failed = (await store.saveUnits(units)).find((r) => r.errors.length);
+        if (failed) throw Object.assign(new Error(failed.errors[0]), { scope: 'group' });
         const skipped = dropped ? `, bỏ ${dropped} mục sai định dạng` : '';
+        const total = (key) => units.reduce((n, u) => n + u[key].length, 0);
         Object.assign(row, {
-          state: 'done', unitId: unit.unit_id,
-          text: `${unit.title} (${unit.vocabulary.length} từ, ${unit.questions.length} câu hỏi${skipped}). Soạn bằng ${model}.`,
+          state: 'done', made: units.filter((u) => u.unit_id !== before?.unit_id).length,
+          text: `${units.map((u) => u.title).join('; ')} (${total('vocabulary')} từ, ${total('questions')} câu hỏi${skipped}). Soạn bằng ${model}.`,
         });
       } catch (err) {
         if (err.scope === 'split' && row.to > row.from) {
@@ -92,14 +95,14 @@ export async function startJob({ file, from, to, size, key }) {
         Object.assign(row, { state: 'error', text: err.message });
       }
     }
-    const made = rows.filter((r) => r.state === 'done').length;
+    const made = madeSoFar();
     const failed = rows.filter((r) => r.state === 'error').length;
     job.result = {
       ok: !failed,
       text: `Đã tạo ${made} phần.${failed ? ` ${failed} nhóm trang bị lỗi, bấm tạo lần nữa để làm lại các nhóm này.` : ''}`,
     };
   } catch (err) {
-    const made = rows.filter((r) => r.state === 'done').length;
+    const made = madeSoFar();
     const kept = made ? ` ${made} phần đã tạo được giữ lại, bấm tạo lần nữa để làm tiếp.` : '';
     job.result = { ok: false, text: `${err.name === 'AbortError' ? 'Đã dừng.' : err.message}${kept}` };
   } finally {

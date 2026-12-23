@@ -60,6 +60,12 @@ export async function getAll(name) {
 export const put = (name, value) => write([name], (tx) => tx.objectStore(name).put(value));
 export const remove = (name, key) => write([name], (tx) => tx.objectStore(name).delete(key));
 
+export const swapUnits = (removeIds, list) => write(['units'], (tx) => {
+  const store = tx.objectStore('units');
+  for (const id of removeIds) store.delete(id);
+  for (const unit of list) store.put(unit);
+});
+
 export const replaceAll = (data) => write(Object.keys(STORES), (tx) => {
   for (const name of Object.keys(STORES)) {
     const store = tx.objectStore(name);

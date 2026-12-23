@@ -28,6 +28,8 @@ test('báo lỗi dữ liệu sai', () => {
   }
   assert.match(broken((u) => { u.vocabulary[1].id = u.vocabulary[0].id; })[0], /trùng với Từ vựng #1/);
   assert.match(broken((u) => u.questions[0].choices.pop())[0], /đúng 4 đáp án/);
+  assert.match(broken((u) => { u.vocabulary[0].ipa = 5; })[0], /Từ vựng #1: "ipa" phải là chuỗi/);
+  assert.deepEqual(broken((u) => { delete u.vocabulary[0].ipa; }), []); // phiên âm không bắt buộc
   assert.match(broken((u) => delete u.questions)[0], /thiếu trường "questions"/);
   for (const junk of [null, [], 3, 'x', { units: [] }]) assert.equal(validateUnit(junk).length, 1);
 });
@@ -65,6 +67,9 @@ test('bộ thẻ: đến hạn trước, từ mới sau, bỏ thẻ chưa tới 
   const words = ['new', 'later', 'due2', 'due1'].map((id) => ({ id }));
   const cards = new Map([['later', { box: 2, due: NOW + 1 }], ['due2', { box: 2, due: 20 }], ['due1', { box: 2, due: 10 }]]);
   assert.deepEqual(buildDeck(words, cards, { now: NOW }).map((w) => w.id), ['due1', 'due2', 'new']);
+  const two = [{ id: 'a' }, { id: 'b' }];
+  assert.deepEqual(buildDeck(two, new Map(), { ahead: true }), two); // chưa học thẻ nào thì ôn trước hạn là học từ mới
+  assert.deepEqual(buildDeck(two, new Map([['b', { due: 1e15 }]]), { ahead: true }), [two[1]]);
 });
 
 test('chế độ câu sai chỉ lấy câu có lần làm gần nhất sai', () => {
@@ -93,4 +98,6 @@ test('tìm từ đang học trong câu ví dụ', () => {
   assert.equal(hit('He bought it.', 'buy'), null);
   assert.equal(hit('What? (a+b)', 'a+b'), 'a+b');
   assert.deepEqual(findWord('We sign it.', 'sign'), ['We ', 'sign', ' it.']);
+  assert.equal(hit('Guests can check in early.', 'check-in'), 'check in');
+  assert.equal(hit('Our on-time record is good.', 'on-time'), 'on-time');
 });

@@ -66,6 +66,19 @@ export function bigWord(word, marked = false) {
   return el;
 }
 
+export const ipa = (word) => (word.ipa ? h('span', { class: 'ipa' }, word.ipa) : null);
+
+const FOLD_ABOVE = 8;
+const unfolded = new Set(); // các danh sách đang mở, để quay lại trang vẫn thấy như cũ
+/** Danh sách dài thì gập lại, để không đẩy phần còn lại của trang xuống quá xa. */
+export function longList(label, rows) {
+  if (rows.length <= FOLD_ABOVE) return h('ul', { class: 'list' }, rows);
+  return h('details', {
+    class: 'list', open: unfolded.has(label),
+    ontoggle: (e) => (e.target.open ? unfolded.add(label) : unfolded.delete(label)),
+  }, h('summary', { class: 'action fold' }, h('b', null, label), icon('next')), h('ul', null, rows));
+}
+
 /** Đi tới một địa chỉ, kể cả khi đang ở đúng địa chỉ đó (bắt đầu lượt mới). */
 export function go(hash) {
   if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));

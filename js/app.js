@@ -10,6 +10,7 @@ import { drillScreen, practiceScreen } from './view-practice.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
+const SEED_VERSION = '2'; // tăng khi sửa nội dung trong data/, để máy đã cài nhận bản mới
 const screen = document.getElementById('screen');
 
 const ROUTES = {
@@ -32,7 +33,11 @@ function parseRoute() {
   return { name: 'home', args: [] };
 }
 
+let homeScroll = 0; // vị trí danh sách phần, để quay lại đúng chỗ sau khi xem một phần
+
 function render() {
+  const from = document.body.dataset.screen;
+  if (from === 'home') homeScroll = scrollY;
   const { name, args } = parseRoute();
   const { view, tab } = ROUTES[name];
   document.body.dataset.screen = name;
@@ -42,7 +47,7 @@ function render() {
     else a.removeAttribute('aria-current');
   }
   screen.replaceChildren(...view(...args));
-  scrollTo(0, 0);
+  scrollTo(0, name === 'home' && from === 'unit' ? homeScroll : 0);
 }
 
 addEventListener('hashchange', () => {
@@ -56,6 +61,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hush();
   else if (document.body.dataset.screen === 'home') render();
 });
+
+// Bộ mẫu đi kèm có bản mới: cập nhật ngầm phần còn giữ. Không có mạng thì để lần mở sau.
+async function updateSeed() {
+  const report = await store.importFromUrl(DEFAULT_INDEX_URL, { updateOnly: true });
+  if (report.some((r) => r.errors.length)) return;
+  localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
+  if (report.length && document.body.dataset.screen === 'home') render();
+}
 
 async function start() {
   unlockOnTap();
@@ -73,12 +86,14 @@ async function start() {
   navigator.storage?.persist?.().catch(() => {});
 
   // Lần mở đầu tiên: nạp sẵn bộ dữ liệu đi kèm.
-  if (!store.units.size && !localStorage.getItem(FLAG_SEEDED)) {
+  const seeded = localStorage.getItem(FLAG_SEEDED);
+  if (!store.units.size && !seeded) {
     const report = await store.importFromUrl(DEFAULT_INDEX_URL);
     for (const r of report) if (r.errors.length) console.warn(r.name, r.errors);
   }
-  if (store.units.size) localStorage.setItem(FLAG_SEEDED, '1');
+  if (store.units.size && !seeded) localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
   render();
+  if (seeded && seeded !== SEED_VERSION) updateSeed();
 }
 
 start();

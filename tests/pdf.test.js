@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
-import { buildUnit, countPages, doneRanges, pdfPrefix, pdfUnitId, planGroups } from '../js/pdf.js';
+import { buildUnits, countPages, doneRanges, pdfPrefix, pdfUnitId, planGroups, unitBefore } from '../js/pdf.js';
 import { askAboutPages, readInteraction, toError } from '../js/gemini.js';
 import { validateUnit } from '../js/validate.js';
 
@@ -33,23 +33,48 @@ test('chia nhóm trang và làm tiếp phần còn lại', () => {
   assert.deepEqual(doneRanges(prefix, ids), [[1, 5], [11, 20]]);
   assert.deepEqual(planGroups(1, 25, 10, doneRanges(prefix, ids)), [{ from: 6, to: 10 }, { from: 21, to: 25 }]);
   assert.deepEqual(planGroups(1, 5, 10, [[1, 5]]), []);
+  const byTopic = [`${pdfUnitId(prefix, 1, 10)}-s01`, `${pdfUnitId(prefix, 1, 10)}-s02`, pdfUnitId(prefix, 11, 20)];
+  assert.deepEqual(doneRanges(prefix, byTopic), [[1, 10], [11, 20]]);
+  const units = byTopic.map((unit_id) => ({ unit_id }));
+  assert.equal(unitBefore(prefix, 11, units), units[1]);
+  assert.equal(unitBefore(prefix, 21, units), null); // phần kiểu cũ không phải là một topic
+  assert.equal(unitBefore(prefix, 5, units), null);
 });
 
 const word = (w) => ({ word: w, pos: 'noun', meaning_vi: 'x', example_en: 'e', example_vi: 'v' });
 const quiz = (extra) => ({ type: 'part5', question: 'A ____ b', choices: ['(A) a', '(B) b', '(C) c', '(D) d'], answer_index: 1, explanation_vi: 'g', ...extra });
 
+const ids = { groupId: 'f-p001-010', from: 1, to: 10, stamp: 's' };
+
 test('dựng phần: đúng định dạng, bỏ mục hỏng, bỏ từ lặp', () => {
-  const raw = {
-    title: ' T ', vocabulary: [word('Deal'), word('deal'), word(''), word('plan')],
+  const section = {
+    title: ' T ',
+    vocabulary: [{ ...word('Deal'), ipa: ' diːl ' }, word('deal'), { ...word('deal'), pos: 'verb' }, word(''), { ...word('plan'), ipa: '[plæn]' }],
     questions: [quiz(), quiz({ answer_index: 4 }), quiz({ choices: ['a', 'b', 'c'] }), quiz({ choices: ['a', 'a', 'b', 'c'] })],
   };
-  const { unit, dropped } = buildUnit(raw, { unitId: 'f-p001-010', from: 1, to: 10, stamp: 's' });
+  const { units: [unit, ...more], dropped } = buildUnits({ sections: [section, { title: 'rỗng', vocabulary: [], questions: [] }] }, ids);
   assert.deepEqual(validateUnit(unit), []);
-  assert.equal(dropped, 4);
-  assert.deepEqual(unit.vocabulary.map((v) => [v.id, v.word]), [['f-p001-010-s-v001', 'Deal'], ['f-p001-010-s-v002', 'plan']]);
+  assert.deepEqual([more.length, dropped, unit.unit_id, unit.title, unit.source_pages], [0, 4, 'f-p001-010-s01', 'T', '1-10']);
+  assert.deepEqual(unit.vocabulary.map((v) => [v.id, v.word, v.pos, v.ipa]), [
+    ['f-p001-010-s01-s-v001', 'Deal', 'noun', '/diːl/'], ['f-p001-010-s01-s-v002', 'deal', 'verb', undefined], ['f-p001-010-s01-s-v003', 'plan', 'noun', '/plæn/']]);
   assert.deepEqual(unit.questions.map((q) => q.choices), [['a', 'b', 'c', 'd']]);
-  assert.equal(unit.source_pages, '1-10');
-  for (const junk of [null, {}, { vocabulary: 'x', questions: [null] }]) assert.equal(buildUnit(junk, { unitId: 'u', from: 1, to: 2 }).unit, null);
+  for (const junk of [null, {}, { sections: 'x' }, { sections: [null, { vocabulary: 'x', questions: [null] }] }]) assert.deepEqual(buildUnits(junk, ids).units, []);
+});
+
+test('chia theo topic, nối topic bị ngắt giữa hai nhóm trang', () => {
+  const part = (title, ...words) => ({ title, vocabulary: words.map(word), questions: [quiz()] });
+  const first = buildUnits({ sections: [part('1. Contracts', 'deal'), part('2. Marketing', 'brand')] }, ids).units;
+  assert.deepEqual(first.map((u) => [u.unit_id, u.title]), [['f-p001-010-s01', '1. Contracts'], ['f-p001-010-s02', '2. Marketing']]);
+
+  const next = { groupId: 'f-p011-020', from: 11, to: 20, before: first[1], stamp: 's' };
+  const { units } = buildUnits({ sections: [part('2. marketing', 'brand', 'slogan'), part('3. Warranties', 'claim')] }, next);
+  assert.deepEqual(units.map((u) => [u.unit_id, u.source_pages, u.vocabulary.map((v) => v.word), u.questions.length]), [
+    ['f-p001-010-s02', '1-20', ['brand', 'slogan'], 2], ['f-p011-020-s02', '11-20', ['claim'], 1]]);
+  assert.equal(first[1].vocabulary.length, 1); // không sửa phần đang lưu
+  units.forEach((u, i) => assert.deepEqual(validateUnit(u, [first[0], ...units.slice(0, i)]), []));
+
+  const only = buildUnits({ sections: [part('2. Marketing', 'slogan')] }, next).units;
+  assert.deepEqual(only.map((u) => u.unit_id), ['f-p011-020-s01']);
 });
 
 test('phân loại lỗi của Gemini', () => {

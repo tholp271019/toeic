@@ -1,14 +1,22 @@
 // Trang Dữ liệu: nạp, xóa, chuyển sang máy khác, sao lưu.
 import { DEFAULT_INDEX_URL } from './config.js';
 import * as store from './store.js';
-import { action, actionDetails, ask, band, filePicker, h, heading, icon, page, saveFile, toast } from './ui.js';
+import { action, actionDetails, ask, band, filePicker, h, heading, icon, longList, page, saveFile, toast } from './ui.js';
 
 const { units } = store;
 const KEY_URL = 'toeic.indexUrl';
 const MAX_ERRORS = 8;
 
+const MAX_LINES = 5;
+
 function reportView(report) {
-  return report.map((r) => {
+  const done = report.filter((r) => !r.errors.length);
+  const removed = done.reduce((n, r) => n + (r.removed ?? 0), 0);
+  const total = (key) => done.reduce((n, r) => n + r.unit[key].length, 0);
+  const summary = done.length > MAX_LINES && h('div', { class: 'note good' }, h('p', null,
+    h('b', null, `Đã nạp ${done.length} phần: `), `${total('vocabulary')} từ, ${total('questions')} câu hỏi.`,
+    removed > 0 && ` Thay cho ${removed} phần cũ, tiến độ học vẫn giữ nguyên.`));
+  return [summary, ...report.filter((r) => !summary || r.errors.length).map((r) => {
     if (!r.errors.length) {
       return h('div', { class: 'note good' }, h('p', null, h('b', null, `${r.replaced ? 'Đã cập nhật' : 'Đã nạp'}: `),
         `${r.unit.title} (${r.unit.vocabulary.length} từ, ${r.unit.questions.length} câu hỏi)`));
@@ -17,7 +25,7 @@ function reportView(report) {
     return h('div', { class: 'note bad' },
       h('p', null, h('b', null, `Không nạp ${r.name}. `), 'Dữ liệu đang có không thay đổi.'),
       h('ul', null, r.errors.slice(0, MAX_ERRORS).map((e) => h('li', null, e)), rest > 0 && h('li', null, `và ${rest} lỗi khác`)));
-  });
+  })].filter(Boolean);
 }
 
 const today = () => {
@@ -40,7 +48,7 @@ export function dataScreen() {
     count.textContent = `${units.size} phần, ${all.reduce((n, u) => n + u.vocabulary.length, 0)} từ, ${all.reduce((n, u) => n + u.questions.length, 0)} câu hỏi`;
     unitList.hidden = !units.size;
     unitList.replaceChildren(h('h2', null, 'Đang có trên máy này'),
-      h('ul', { class: 'list' }, store.sortedUnits().map((u) => h('li', { class: 'unit-tools' },
+      longList(`Xem ${units.size} phần`, store.sortedUnits().map((u) => h('li', { class: 'unit-tools' },
         h('div', null, h('h3', { class: 'clamp' }, u.title),
           h('p', { class: 'muted small' }, u.source_pages && `Trang ${u.source_pages}, `, `${u.vocabulary.length} từ, ${u.questions.length} câu hỏi`)),
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Xóa ${u.title}`, onclick: () => removeUnit(u) }, icon('trash'))))));
@@ -125,12 +133,12 @@ export function dataScreen() {
             h('form', { class: 'stack', onsubmit: loadUrl },
               h('label', { for: 'index-url', class: 'small' }, 'Địa chỉ file index hoặc file phần'), url,
               h('button', { class: 'btn primary' }, 'Tải'))))),
-      unitList,
       h('section', null, h('h2', null, 'Chuyển máy và sao lưu'),
         h('p', { class: 'muted small' }, 'Dữ liệu chỉ nằm trong trình duyệt đang mở. Máy khác, trình duyệt khác hay địa chỉ khác không thấy được, nên cần chuyển bằng file.'),
         rows(
           units.size > 0 && action('send', 'Lưu tất cả phần ra file', 'Mở ở máy khác bằng "Chọn file JSON"', () => save('toeic-du-lieu', store.makeBundle())),
           action('save', 'Xuất bản sao lưu', 'Gồm cả tiến độ học', () => save('toeic-sao-luu', store.makeBackup())),
-          filePicker((open) => action('restore', 'Nhập bản sao lưu', 'Thay toàn bộ dữ liệu trên máy này', open), { onfiles: importBackup })))),
+          filePicker((open) => action('restore', 'Nhập bản sao lưu', 'Thay toàn bộ dữ liệu trên máy này', open), { onfiles: importBackup }))),
+      unitList),
   ];
 }

@@ -23,7 +23,7 @@ export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.
 export const GEMINI_THINKING = 'medium';        // low | medium | high
 export const GEMINI_MAX_OUTPUT_TOKENS = 65536;  // giới hạn của model, tính cả phần suy nghĩ
 export const PDF_RESOLUTION = 'high';           // low | medium | high: càng cao càng đọc rõ chữ nhỏ, càng tốn token
-export const PAGES_PER_UNIT = 10;               // số trang mặc định cho mỗi phần
+export const PAGES_PER_UNIT = 10;               // số trang mặc định cho mỗi lần gửi Gemini
 export const PDF_MAX_MB = 50;                   // giới hạn của Gemini cho một file PDF
 
 export const RETRY_LIMIT = 6;                          // số lần thử tối đa cho mỗi yêu cầu
