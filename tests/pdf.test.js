@@ -86,6 +86,9 @@ test('phân loại lỗi của Gemini', () => {
   assert.equal(toError(429, '{"error":{"code":"rate_limit_exceeded"}}').retry, true);
   assert.equal(toError(429, '{"error":{"code":"quota_exceeded"}}').retry, false);
   assert.equal(toError(429, '{"error":{"details":[{"violations":[{"quotaId":"RequestsPerDayPerModel-FreeTier"}]}]}}').retry, false);
+  const said = 'Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 14h39m18s';
+  assert.equal(toError(429, JSON.stringify({ error: { code: 'rate_limit_exceeded', message: said } })).model, 'spent');
+  assert.equal(toError(429, JSON.stringify({ error: { message: 'limit: 10 requests per minute' } })).retry, true);
   assert.equal(toError(503, '<html>').retry, true);
   assert.equal(toError(400, '{"error":{"code":"recitation"}}').scope, 'group');
 });

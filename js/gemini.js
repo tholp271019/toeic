@@ -49,7 +49,9 @@ export function toError(status, text) {
     const quotaIds = details.flatMap((d) => d.violations ?? []).map((v) => String(v.quotaId ?? ''));
     const delay = parseFloat(details.find((d) => d.retryDelay)?.retryDelay);
     const wait = Number.isFinite(delay) ? Math.ceil(delay) : null;
-    if (code === 'quota_exceeded' || quotaIds.some((id) => /PerDay/i.test(id)) || wait > RETRY_MAX_WAIT) {
+    // Có khi Google chỉ nói hết hạn mức ngày trong câu chữ: "limit: 20 requests per day".
+    const daily = code === 'quota_exceeded' || quotaIds.some((id) => /PerDay/i.test(id)) || /\bper day\b/i.test(error.message);
+    if (daily || wait > RETRY_MAX_WAIT) {
       return new GeminiError(`Đã hết hạn mức Gemini hôm nay. Hãy làm tiếp vào ngày mai.${said}`, { model: 'spent' });
     }
     return new GeminiError(`Gemini vẫn báo quá giới hạn tốc độ sau ${RETRY_LIMIT} lần thử. Hãy làm tiếp sau.${said}`, { retry: true, wait });
