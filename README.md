@@ -31,6 +31,7 @@ Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng.
 - Chạm vào thẻ để lật. Mặt sau có từ loại, nghĩa và câu ví dụ.
 - Kéo sang phải là **Nhớ**, kéo sang trái là **Quên**. Trên máy tính dùng được chuột, phím ← → và phím cách.
 - Số ở góc trên là từ hiện tại trên tổng số từ của lượt, ví dụ 3/20. Hết lượt, các từ quên quay lại thành một vòng ôn riêng, đến khi nhớ hết.
+- Màn hình thẻ đứng yên, không cuộn lên xuống. Nội dung dài thì chữ tự nhỏ lại cho vừa thẻ.
 - **Hoàn tác** đưa thẻ vừa kéo trở lại, cùng với lịch ôn cũ của nó.
 
 ## Giao diện
@@ -53,6 +54,7 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 
 - Từ đã học được hỏi trước, ưu tiên từ ở hộp thấp. Từ làm sai mà đã có thẻ thì đến hạn ngay trong flashcard; làm đúng không đổi lịch ôn.
 - Giọng đọc là giọng có sẵn của máy hoặc trình duyệt (Web Speech API). iPhone có sẵn giọng Mỹ, Anh, Úc. Máy không có giọng tiếng Anh thì app ẩn các bài nghe.
+- Tốc độ nghe có 5 mức từ 0,5× đến 1,5×, chọn ngay dưới flashcard, trong bài nghe, hoặc ở mục **Phát âm**. Đổi một chỗ thì áp dụng khắp app.
 
 ## Thêm nội dung
 
@@ -104,6 +106,14 @@ Cần biết:
 
 Đổi model, độ nét đọc trang và thời gian chờ trong `js/config.js`.
 
+## Tạo file bằng ChatGPT hoặc Codex
+
+[docs/loi-nhac-chatgpt.txt](docs/loi-nhac-chatgpt.txt) là lời nhắc soạn sẵn, kèm khuôn file và đoạn tự kiểm tra.
+
+1. Mở một cuộc trò chuyện mới, đính kèm file PDF và file lời nhắc.
+2. Nhắn: "Làm theo file lời nhắc, trang 21 đến 30." Mỗi lần chừng 10 đến 30 trang, vì làm quá nhiều một lúc dễ sót từ.
+3. Tải file `.json` về, rồi vào **Dữ liệu → Chọn file JSON**. File sai khuôn thì app báo rõ lỗi và không thay đổi gì.
+
 ## Chuyển dữ liệu sang máy khác
 
 Dữ liệu chỉ nằm trong trình duyệt đang mở, theo từng địa chỉ. Bản chạy ở `localhost`, bản trên GitHub Pages và app trên iPhone không thấy dữ liệu của nhau.
@@ -151,6 +161,7 @@ js/pdf-job.js           lượt tạo: từng nhóm trang, lưu, làm tiếp
 js/pdf.js               đếm trang, chia nhóm, lời dặn cho Gemini, dựng file phần
 js/gemini.js            gọi Gemini API, chờ và thử lại
 data/                   index.json và các file phần
+docs/                   lời nhắc cho ChatGPT hoặc Codex
 icons/
 tests/                  chạy bằng: node --test
 ```

@@ -3,6 +3,10 @@ import { h, icon, toast } from './ui.js';
 
 const KEY_ACCENT = 'toeic.accent';
 const KEY_AUTO = 'toeic.autoSpeak';
+const KEY_SPEED = 'toeic.speed';
+const SLOW = 0.6; // nút Nghe chậm
+/** Các tốc độ đọc: [số lần so với bình thường, tên]. */
+export const SPEEDS = [[0.5, 'Rất chậm'], [0.75, 'Chậm'], [1, 'Bình thường'], [1.25, 'Nhanh'], [1.5, 'Rất nhanh']];
 const ACCENTS = { 'en-US': 'Mỹ', 'en-GB': 'Anh', 'en-AU': 'Úc', 'en-CA': 'Canada' }; // bốn giọng trong đề TOEIC
 const synth = globalThis.speechSynthesis;
 
@@ -33,6 +37,12 @@ export const onVoicesReady = (run) => synth?.addEventListener?.('voiceschanged',
 export const accent = () => localStorage.getItem(KEY_ACCENT) ?? 'en-US';
 export const autoSpeak = () => localStorage.getItem(KEY_AUTO) !== 'off';
 export const setAutoSpeak = (on) => localStorage.setItem(KEY_AUTO, on ? 'on' : 'off');
+export const speed = () => {
+  const saved = Number(localStorage.getItem(KEY_SPEED));
+  return SPEEDS.some(([value]) => value === saved) ? saved : 1;
+};
+export const setSpeed = (value) => localStorage.setItem(KEY_SPEED, value);
+export const speedText = (value) => `${String(value).replace('.', ',')}×`;
 export function setAccent(value) {
   localStorage.setItem(KEY_ACCENT, value);
   newVoice();
@@ -75,7 +85,7 @@ export function speak(text, { slow = false, asked = false, el } = {}) {
   const utterance = new SpeechSynthesisUtterance(text);
   if (voice) utterance.voice = voice;
   utterance.lang = voice ? langOf(voice) : lang;
-  utterance.rate = slow ? 0.6 : 0.95;
+  utterance.rate = slow ? Math.min(SLOW, speed()) : speed();
   const mark = (on) => el?.classList.toggle('playing', on);
   utterance.onstart = () => { clearTimeout(watchdog); mark(true); };
   utterance.onend = () => mark(false);
@@ -116,4 +126,19 @@ export function sayButton(text, { label, kind = '', slow = false } = {}) {
     onclick: () => speak(text, { slow, asked: true, el }),
   }, icon('sound'), label);
   return el;
+}
+
+/** Nút chọn tốc độ. Chọn xong thì đọc lại `text` để nghe thử ngay. */
+export function speedPicker(text) {
+  if (!canSpeak()) return null;
+  const shown = h('span', { 'aria-hidden': 'true' }, speedText(speed()));
+  return h('label', { class: 'speed' }, icon('speed'), shown, h('select', {
+    'aria-label': 'Tốc độ nghe',
+    onchange: (e) => {
+      setSpeed(e.target.value);
+      shown.textContent = speedText(speed());
+      e.target.blur(); // trả phím mũi tên lại cho lượt học
+      speak(text, { asked: true });
+    },
+  }, SPEEDS.map(([value, name]) => h('option', { value, selected: value === speed() }, `${speedText(value)} ${name}`))));
 }

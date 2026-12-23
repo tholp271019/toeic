@@ -2,7 +2,7 @@
 // Dữ liệu trong data/: ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu.
 // Thêm file mới vào giao diện thì thêm vào SHELL và tăng số phiên bản.
 const PREFIX = 'toeic-pwa-';
-const CACHE = `${PREFIX}v7`;
+const CACHE = `${PREFIX}v8`;
 
 const SHELL = [
   'index.html', 'manifest.webmanifest', 'css/style.css',

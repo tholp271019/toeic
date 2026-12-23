@@ -100,3 +100,10 @@ test('tìm từ đang học trong câu ví dụ', () => {
   assert.equal(hit('Guests can check in early.', 'check-in'), 'check in');
   assert.equal(hit('Our on-time record is good.', 'on-time'), 'on-time');
 });
+
+test('lời nhắc ChatGPT: mẫu trong đó nạp được vào app', () => {
+  const guide = readFileSync(new URL('../docs/loi-nhac-chatgpt.txt', import.meta.url), 'utf8');
+  const { units } = JSON.parse(guide.slice(guide.indexOf('\n{\n'), guide.indexOf('\n}\n') + 2));
+  assert.ok(units.length);
+  for (const unit of units) assert.deepEqual(validateUnit(unit), []);
+});

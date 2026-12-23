@@ -190,13 +190,13 @@ body.in-session #tabs { display: none; }
   font: inherit;
   text-align: left;
 }
-.word { font-family: var(--english); font-size: clamp(24px, calc((100vw - 104px) / var(--len, 8) / .57), 50px); line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
+.word { font-family: var(--english); font-size: calc(clamp(24px, calc((100vw - 104px) / var(--len, 8) / .57), 50px) * var(--fit, 1)); line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
 .deck .card { gap: 22px; }
 .deck .btn { text-align: center; }
 /* Từ và phiên âm nằm giữa thẻ. */
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
 .ipa { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 400; color: var(--muted); }
-.head .ipa { font-size: 19px; line-height: 1.35; }
+.head .ipa { font-size: calc(19px * var(--fit, 1)); line-height: 1.35; }
 .item .ipa, .note .ipa { display: inline-block; }
 .item .ipa { margin-right: 8px; }
 .note .ipa { margin: 0 8px 0 4px; font-size: 16px; }
@@ -306,6 +306,9 @@ input[type="text"], input[type="password"] {
 
 /* Flashcard: thẻ sáng trên mặt bàn tối, không có gì khác để nhìn */
 body[data-screen="cards"] { background: var(--desk); overscroll-behavior: none; }
+/* Đang học thẻ thì màn hình đứng yên: không cuộn, không nảy, mọi cử chỉ dành cho thẻ. */
+.session.still { position: fixed; inset: 0; min-height: 0; overflow: hidden; touch-action: none; }
+.still > .wrap, .still .stage { min-height: 0; }
 .on-band { background: var(--band); color: var(--on-band); overflow-x: clip; }
 .on-band :focus-visible { outline-color: var(--marker); }
 .on-band > .wrap { padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
@@ -314,30 +317,41 @@ body[data-screen="cards"] { background: var(--desk); overscroll-behavior: none; 
 .on-band .meter i { background: var(--on-band-soft); transition: width .3s; }
 .stage { position: relative; flex: 1; display: flex; padding-bottom: 14px; color: var(--ink); }
 .stage .peek { inset: 6px 4px 6px; }
-.swipe { position: relative; flex: 1; min-width: 0; display: grid; perspective: 1600px; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swipe { position: relative; flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); perspective: 1600px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .swipe:focus { outline: none; }
 .swipe:active { cursor: grabbing; }
 .swipe.settling { transition: transform .23s cubic-bezier(.3, .7, .4, 1); }
-.flip { display: grid; min-width: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .42s cubic-bezier(.25, .7, .25, 1); }
+.flip { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .42s cubic-bezier(.25, .7, .25, 1); }
 .flip.open { transform: rotateY(180deg); }
 /* Khoảng trống trên và dưới bằng nhau nên từ luôn nằm chính giữa, nút nghe ở đáy. */
-.face { grid-area: 1 / 1; min-width: 0; min-height: 340px; padding: 22px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.face { grid-area: 1 / 1; min-width: 0; min-height: 0; padding: 22px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .face::before { content: ""; flex: 1 1 0; }
 .face.back { transform: rotateY(180deg); }
-.card-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; text-align: center; }
+/* `--fit` do js/view-session.js đặt: nội dung dài thì chữ nhỏ lại cho vừa thẻ. */
+.card-body { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(18px * var(--fit, 1)); text-align: center; }
+.card-body .muted { font-size: calc(17px * var(--fit, 1)); }
 .face-audio { flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; align-content: flex-end; gap: 8px; margin-inline: -12px; padding-top: 18px; }
-.meaning { font-size: 24px; font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
+.meaning { font-size: calc(24px * var(--fit, 1)); font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
 .sense { display: grid; justify-items: center; gap: 6px; }
-.pos { color: var(--accent); font-size: 15px; line-height: 1.4; font-weight: 600; }
-.example { display: grid; gap: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
-.example .en { font-size: 20px; line-height: 1.5; }
+.pos { color: var(--accent); font-size: calc(15px * var(--fit, 1)); line-height: 1.4; font-weight: 600; }
+.example { display: grid; gap: calc(6px * var(--fit, 1)); padding-top: calc(18px * var(--fit, 1)); border-top: 1px solid var(--line); }
+.example .en { font-size: calc(20px * var(--fit, 1)); line-height: 1.5; }
+/* Máy nằm ngang: từ và nghĩa bên trái, câu ví dụ bên phải. */
+@media (max-height: 460px) and (min-width: 560px) {
+  .face { padding: 14px 22px; }
+  .face-audio { padding-top: 10px; }
+  .face.back .card-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; column-gap: 28px; }
+  .face.back .example { grid-area: 1 / 2 / span 2; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line); }
+}
 /* `--pull` do js/swipe.js đặt: kéo càng xa chữ càng rõ. */
 .stamp { position: absolute; top: 26px; padding: 6px 18px; border: 3px solid; border-radius: 14px; background: var(--surface); font-size: 30px; line-height: 1.25; font-weight: 750; pointer-events: none; opacity: 0; }
 .stamp.good { left: 22px; color: var(--good); opacity: var(--pull, 0); transform: rotate(-8deg); }
 .stamp.bad { right: 22px; color: var(--bad); opacity: calc(-1 * var(--pull, 0)); transform: rotate(8deg); }
-.under-card { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 16px; min-height: 44px; color: var(--on-band-soft); font-size: 15px; line-height: 1.4; text-align: center; }
-.under-card p { text-wrap: balance; }
+.under-card { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--on-band-soft); font-size: 15px; line-height: 1.4; }
+.under-card p { flex: 1; text-wrap: balance; }
 .under-card p:empty { display: none; }
+.under-card .quiet { margin-left: -14px; }
+.under-card p:not(:empty) + .quiet { margin-left: 0; }
 .quiet { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .quiet:active { background: rgb(255 255 255 / .12); }
 .quiet .icon { width: 19px; height: 19px; }
@@ -362,12 +376,19 @@ body[data-screen="cards"] { background: var(--desk); overscroll-behavior: none; 
 .say.round { width: 56px; height: 56px; border-radius: 50%; }
 .say.round .icon { width: 26px; height: 26px; }
 .say:active { transform: scale(.94); }
+/* Nhãn chỉ hiện số; ô chọn thật nằm đè lên và trong suốt, nên chạm vào là mở bảng chọn của máy. */
+.speed { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 11px; border-radius: 22px; background: var(--tint); color: var(--accent); font: 650 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+.speed .icon { width: 21px; height: 21px; }
+.speed select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.speed:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+.under-card .speed { background: rgb(255 255 255 / .12); color: inherit; font-weight: 600; }
 .say.playing { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
 /* Trả lời xong thì chỉ giữ lựa chọn đã bấm và đáp án đúng, để thấy hết phần giải thích. */
 body[data-screen="drill"] .choice:disabled:not(.right, .picked) { display: none; }
 .note.answer { scroll-margin-bottom: 96px; }
 .note .say { background: var(--surface); }
-.audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 2px 5px; }
+.audio-row { display: flex; align-items: center; gap: 16px; padding: 2px 5px; }
+.audio-side { display: grid; justify-items: start; gap: 8px; }
 .with-say { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
 .with-say > div { display: grid; gap: 4px; }
 

@@ -1,7 +1,7 @@
 // Hai kiểu lượt học: flashcard và quiz.
 import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
-import { autoSpeak, newVoice, sayButton, speak } from './speech.js';
+import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
 import { swipeable } from './swipe.js';
 import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
@@ -9,6 +9,7 @@ import { missingScreen } from './view-home.js';
 
 const { cards, answers } = store;
 const LETTERS = 'ABCD';
+const SMALLEST = 55; // % cỡ chữ nhỏ nhất trên thẻ
 const enc = encodeURIComponent;
 
 export const sessionHead = (scope, title, middle, right, exit = homeOf(scope)) => h('div', { class: 'session-head' },
@@ -48,6 +49,16 @@ export function exampleLines(word) {
     h('span', { class: 'muted' }, word.example_vi));
 }
 
+/** Thu nhỏ dần nội dung cho đến khi vừa mặt thẻ, vì màn hình thẻ không cuộn. */
+function fit(faces) {
+  for (const face of faces) {
+    for (let size = 100; size >= SMALLEST; size -= 5) {
+      face.style.setProperty('--fit', size / 100);
+      if (face.scrollHeight <= face.clientHeight) break;
+    }
+  }
+}
+
 export function cardsScreen(scope, option) {
   const words = wordsIn(scope);
   if (!words.length) return missingScreen();
@@ -59,7 +70,11 @@ export function cardsScreen(scope, option) {
       h('div', { class: 'stack' }, linkButton('Ôn trước hạn', `#/cards/${enc(scope)}/ahead`, 'marker'), linkButton('Xong', homeOf(scope))))];
   }
 
-  const root = h('div', { class: 'session on-band' });
+  const root = h('div', { class: 'session on-band still' });
+  // iPhone vẫn nảy trang khi kéo dọc, kể cả lúc không có gì để cuộn.
+  root.addEventListener('touchmove', (e) => {
+    if (root.classList.contains('still') && e.cancelable) e.preventDefault();
+  }, { passive: false });
   // Lượt đầu đi hết `list`. Các từ quên dồn vào `missed` rồi thành vòng ôn lại, đến khi nhớ hết.
   let state = { list: queue, index: 0, missed: [] };
   const forgotten = new Set();
@@ -142,9 +157,11 @@ export function cardsScreen(scope, option) {
       h('div', { class: 'under-card' },
         h('p', null, guide()),
         undo.length > 0 && h('button', { type: 'button', class: 'quiet', onclick: goBack }, icon('restore'), 'Hoàn tác'),
+        speedPicker(word.word),
         // Cho VoiceOver và bàn phím: chỉ hiện ra khi được chọn.
         h('div', { class: 'aids' }, button('Lật thẻ', turn), button('Quên', () => grade(-1)), button('Nhớ', () => grade(1))))));
     card = { word, flip, front, back, drag: swipeable(swipe, grade) };
+    new ResizeObserver(() => fit([front, back])).observe(swipe); // chạy ngay lần đầu, trước khi thẻ hiện ra
     swipe.focus({ preventScroll: true });
     newVoice();
     if (autoSpeak()) speak(word.word);
@@ -159,7 +176,8 @@ export function cardsScreen(scope, option) {
   const KEYS = { ArrowLeft: () => grade(-1), ArrowRight: () => grade(1), ' ': turn };
   document.addEventListener('keydown', function onkey(e) {
     if (!root.isConnected) return document.removeEventListener('keydown', onkey);
-    if (!root.querySelector('.swipe') || !KEYS[e.key] || e.repeat || (e.key === ' ' && e.target.closest('button, a'))) return;
+    if (!root.querySelector('.swipe') || !KEYS[e.key] || e.repeat || e.target.closest('select')
+      || (e.key === ' ' && e.target.closest('button, a'))) return;
     e.preventDefault();
     KEYS[e.key]();
   });
@@ -167,6 +185,7 @@ export function cardsScreen(scope, option) {
   function finish() {
     const s = summarize(scope);
     const more = s.due + s.fresh;
+    root.classList.remove('still');
     root.replaceChildren(...notice(scope, `Xong ${total} từ`,
       more ? `Còn ${more} từ đang chờ. Học tiếp hoặc nghỉ một lát đều được.` : 'Bạn đã ôn hết các từ đến hạn.',
       h('ul', { class: 'tally' },

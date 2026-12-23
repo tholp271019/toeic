@@ -1,7 +1,7 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
 import { TYPES, buildPractice, isArranged, withoutAudio } from './practice.js';
 import { homeOf, summarize, wordsIn } from './scope.js';
-import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, speak, speaksOffline } from './speech.js';
+import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { isDue, recordAnswer } from './study.js';
 import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
@@ -24,19 +24,24 @@ const typeSection = (scope, title, audio) => h('section', null, h('h2', null, ti
 
 function voicePanel() {
   const panel = h('div', { class: 'panel' });
+  const sample = 'Please listen carefully to the announcement.';
+  const choose = (title, name, options, chosen, save) => h('fieldset', null, h('legend', null, title),
+    h('div', { class: 'segments' }, options.map(([value, label, spoken]) => h('label', null,
+      h('input', {
+        type: 'radio', name, value, checked: value === chosen, 'aria-label': spoken,
+        onchange: () => { save(value); speak(sample, { asked: true }); },
+      }), h('span', null, label)))));
   const draw = () => {
     const found = accents();
     const options = found.length > 1 ? [...found, ['mix', 'Trộn']] : found;
     panel.replaceChildren(
-      options.length > 1 && h('fieldset', null, h('legend', null, 'Giọng'),
-        h('div', { class: 'segments' }, options.map(([value, label]) => h('label', null,
-          h('input', {
-            type: 'radio', name: 'accent', value, checked: value === accent(),
-            onchange: () => { setAccent(value); speak('Please listen carefully to the announcement.', { asked: true }); },
-          }), h('span', null, label))))) || '',
+      ...[
+        options.length > 1 && choose('Giọng', 'accent', options, accent(), setAccent),
+        choose('Tốc độ', 'speed', SPEEDS.map(([value, name]) => [value, speedText(value), `${speedText(value)} ${name}`]), speed(), setSpeed),
+      ].filter(Boolean),
       h('label', { class: 'switch' }, h('span', null, 'Tự đọc từ khi học flashcard'),
         h('input', { type: 'checkbox', role: 'switch', checked: autoSpeak(), onchange: (e) => setAutoSpeak(e.target.checked) })),
-      h('div', { class: 'row' }, sayButton('Please listen carefully to the announcement.', { label: 'Nghe thử' })),
+      h('div', { class: 'row' }, sayButton(sample, { label: 'Nghe thử' })),
       h('p', { class: 'muted small' }, speaksOffline() ? 'Giọng có sẵn trong máy, dùng được khi không có mạng. ' : 'Giọng đọc của trình duyệt này cần có mạng. ',
         'Không nghe thấy thì tăng âm lượng và thử tắt chế độ im lặng.'));
   };
@@ -78,7 +83,8 @@ export function practiceScreen(scope = '*') {
 
 const ask = (text) => h('h2', { class: 'ask', tabindex: '-1' }, text);
 const audioRow = (text) => h('div', { class: 'audio-row' },
-  sayButton(text, { kind: 'big' }), sayButton(text, { label: 'Nghe chậm', slow: true }));
+  sayButton(text, { kind: 'big' }),
+  h('div', { class: 'audio-side' }, sayButton(text, { label: 'Nghe chậm', slow: true }), speedPicker(text)));
 
 function choiceView(ex, { body, finish }) {
   const listen = ex.type === 'listen';
