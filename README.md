@@ -1,0 +1,109 @@
+# Ôn thi TOEIC (PWA)
+
+App học từ vựng bằng flashcard và luyện quiz TOEIC. Chạy hoàn toàn trên trình duyệt, không cần backend, không cần bước build.
+
+## Chạy thử trên máy tính
+
+```
+python -m http.server 5173
+```
+
+Mở http://localhost:5173. Mở thẳng `index.html` bằng cách nhấp đúp sẽ không chạy, vì trình duyệt chặn module JavaScript từ `file://`.
+
+## Đưa lên GitHub Pages
+
+1. Tạo repo và đẩy toàn bộ thư mục này lên nhánh `main`.
+2. Vào **Settings > Pages**, chọn **Deploy from a branch**, nhánh `main`, thư mục `/ (root)`.
+3. Mở địa chỉ `https://<tên-tài-khoản>.github.io/<tên-repo>/`.
+
+Trang GitHub Pages là công khai. Nếu dữ liệu lấy từ sách có bản quyền, đừng đưa vào `data/`; hãy nạp file JSON từ máy trong tab **Dữ liệu**.
+
+## Cài trên iPhone
+
+1. Mở địa chỉ trên bằng Safari.
+2. Bấm **Chia sẻ > Thêm vào MH chính**.
+3. Mở app từ Màn hình chính một lần khi còn mạng, để app lưu giao diện và dữ liệu.
+
+Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng. Nếu đã học trong Safari, dùng **Xuất bản sao lưu** rồi **Nhập bản sao lưu** trong app.
+
+## Thêm nội dung
+
+- **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ này**.
+- **Từ máy**: **Dữ liệu > Chọn file JSON**, chọn được nhiều file cùng lúc.
+
+Kiểm tra mọi file trong `data/` trước khi đẩy lên:
+
+```
+node --test
+```
+
+Quy tắc kiểm tra:
+
+- Mọi trường trong định dạng đều bắt buộc. `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
+- `choices` có đúng 4 đáp án khác nhau, `answer_index` từ 0 đến 3.
+- `id` không trùng trong một phần và giữa các phần.
+- Một file có lỗi thì cả file đó không được nạp, dữ liệu đang có giữ nguyên.
+
+Tiến độ gắn với `id`, nên khi sửa nội dung hãy giữ nguyên `id`.
+
+## Tạo từ PDF bằng Gemini
+
+1. Tạo khóa API tại https://aistudio.google.com/apikey.
+2. Trong app, vào **Dữ liệu > Tạo từ PDF**, dán khóa, chọn file PDF (tối đa 50 MB, 1.000 trang) và khoảng trang.
+3. Mỗi nhóm trang (mặc định 10) thành một phần. Nên thử với 10 trang trước, xem kết quả rồi mới làm cả sách.
+
+Cách hoạt động:
+
+- PDF được tải lên Google một lần, sau đó app hỏi từng nhóm trang. App xóa file trên Google khi xong; nếu xóa không được, Google tự xóa sau 48 giờ.
+- Gặp lỗi 429, lỗi máy chủ hoặc mất mạng thì app chờ rồi thử lại, tối đa 6 lần. Mọi model đều hết hạn mức ngày thì app dừng.
+- Model chính quá tải (lỗi 503) hoặc hết hạn mức ngày thì app chuyển sang model dự phòng. Mục Tiến trình ghi rõ phần nào soạn bằng model nào.
+- Phần nào xong được lưu ngay. Bấm tạo lần nữa với cùng file thì app chỉ làm các trang còn thiếu.
+- Kết quả quá dài thì app tự chia đôi nhóm trang. Mục sai định dạng bị bỏ, các mục còn lại vẫn dùng được.
+- Sách dạng danh sách từ thì Gemini lấy mọi từ có trong trang. Sách khác thì chọn tối đa 30 từ hữu ích cho mỗi phần.
+- Trang có sẵn câu hỏi thì Gemini chép lại. Trang chỉ có lý thuyết thì Gemini soạn tối đa 10 câu Part 5 mới.
+
+Cần biết:
+
+- **Khóa API** nằm trong localStorage của trình duyệt, không có trong mã nguồn hay bản sao lưu. Các trang khác trên cùng địa chỉ `<tên-tài-khoản>.github.io` đọc được localStorage này, nên chỉ dùng khi bạn tin mọi trang ở đó.
+- **Gói miễn phí**: Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm.
+- **Đáp án do AI soạn** có thể sai.
+- Trên iPhone, giữ app mở và màn hình sáng khi đang tạo.
+
+Đổi model, độ nét đọc trang và thời gian chờ trong `js/config.js`.
+
+Tạo trên máy tính rồi học trên iPhone: mở phần đó, bấm **Lưu phần này thành file JSON**, chuyển file sang iPhone và nạp bằng **Chọn file JSON**. Cách này không ghi đè tiến độ trên iPhone, còn **Nhập bản sao lưu** thì có.
+
+## Lịch ôn (Leitner 5 hộp)
+
+| Nút | Hộp | Ôn lại |
+| --- | --- | --- |
+| Quên | Về hộp 1 | 10 phút, và gặp lại ngay trong lượt học |
+| Khó | Giữ nguyên | Ngày mai |
+| Nhớ | Lên một hộp | Hộp 2: 2 ngày, 3: 4 ngày, 4: 8 ngày, 5: 16 ngày |
+
+Từ ở hộp 4 và 5 được tính là đã thuộc. Các con số nằm trong `js/config.js`.
+
+## Cấu trúc
+
+```
+index.html              khung trang
+manifest.webmanifest    thông tin cài đặt PWA
+sw.js                   chạy offline
+css/style.css
+js/config.js            các giá trị cấu hình
+js/app.js               các màn hình và điều hướng
+js/ui.js                công cụ dựng giao diện
+js/study.js             Leitner, chọn thẻ và câu hỏi
+js/store.js             trạng thái, nạp dữ liệu, sao lưu
+js/db.js                IndexedDB
+js/validate.js          kiểm tra dữ liệu
+js/pdf-screen.js        màn hình Tạo từ PDF
+js/pdf-job.js           lượt tạo: từng nhóm trang, lưu, làm tiếp
+js/pdf.js               đếm trang, chia nhóm, lời dặn cho Gemini, dựng file phần
+js/gemini.js            gọi Gemini API, chờ và thử lại
+data/                   index.json và các file phần
+icons/
+tests/                  chạy bằng: node --test
+```
+
+Sau khi đẩy bản mới, app hiện bản cũ ở lần mở đầu và bản mới ở lần mở kế tiếp.

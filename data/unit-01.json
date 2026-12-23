@@ -1,0 +1,299 @@
+{
+  "unit_id": "unit-01",
+  "title": "Part 5 - Grammar: Tenses",
+  "source_pages": "1-15",
+  "vocabulary": [
+    {
+      "id": "unit-01-v001",
+      "word": "allocate",
+      "pos": "verb",
+      "meaning_vi": "phân bổ",
+      "example_en": "The budget was allocated to marketing.",
+      "example_vi": "Ngân sách được phân bổ cho marketing."
+    },
+    {
+      "id": "unit-01-v002",
+      "word": "deadline",
+      "pos": "noun",
+      "meaning_vi": "hạn chót",
+      "example_en": "We must meet the deadline for the project.",
+      "example_vi": "Chúng ta phải kịp hạn chót của dự án."
+    },
+    {
+      "id": "unit-01-v003",
+      "word": "invoice",
+      "pos": "noun",
+      "meaning_vi": "hóa đơn",
+      "example_en": "Please send the invoice to our accounting department.",
+      "example_vi": "Vui lòng gửi hóa đơn đến phòng kế toán của chúng tôi."
+    },
+    {
+      "id": "unit-01-v004",
+      "word": "negotiate",
+      "pos": "verb",
+      "meaning_vi": "đàm phán, thương lượng",
+      "example_en": "They negotiated a better price with the supplier.",
+      "example_vi": "Họ đã thương lượng được giá tốt hơn với nhà cung cấp."
+    },
+    {
+      "id": "unit-01-v005",
+      "word": "comply",
+      "pos": "verb",
+      "meaning_vi": "tuân thủ",
+      "example_en": "All employees must comply with the safety rules.",
+      "example_vi": "Mọi nhân viên phải tuân thủ các quy định an toàn."
+    },
+    {
+      "id": "unit-01-v006",
+      "word": "revenue",
+      "pos": "noun",
+      "meaning_vi": "doanh thu",
+      "example_en": "The company's revenue increased by ten percent.",
+      "example_vi": "Doanh thu của công ty tăng mười phần trăm."
+    },
+    {
+      "id": "unit-01-v007",
+      "word": "available",
+      "pos": "adjective",
+      "meaning_vi": "có sẵn; rảnh",
+      "example_en": "The manager is available for a meeting at noon.",
+      "example_vi": "Người quản lý rảnh để họp vào buổi trưa."
+    },
+    {
+      "id": "unit-01-v008",
+      "word": "postpone",
+      "pos": "verb",
+      "meaning_vi": "hoãn lại",
+      "example_en": "The seminar was postponed until next week.",
+      "example_vi": "Buổi hội thảo được hoãn đến tuần sau."
+    },
+    {
+      "id": "unit-01-v009",
+      "word": "applicant",
+      "pos": "noun",
+      "meaning_vi": "người nộp đơn, ứng viên",
+      "example_en": "Each applicant must submit two references.",
+      "example_vi": "Mỗi ứng viên phải nộp hai thư giới thiệu."
+    },
+    {
+      "id": "unit-01-v010",
+      "word": "reimburse",
+      "pos": "verb",
+      "meaning_vi": "hoàn tiền, bồi hoàn",
+      "example_en": "The company will reimburse your travel expenses.",
+      "example_vi": "Công ty sẽ hoàn lại chi phí đi lại cho bạn."
+    },
+    {
+      "id": "unit-01-v011",
+      "word": "inventory",
+      "pos": "noun",
+      "meaning_vi": "hàng tồn kho",
+      "example_en": "The store checks its inventory every month.",
+      "example_vi": "Cửa hàng kiểm tra hàng tồn kho mỗi tháng."
+    },
+    {
+      "id": "unit-01-v012",
+      "word": "temporary",
+      "pos": "adjective",
+      "meaning_vi": "tạm thời",
+      "example_en": "She was hired for a temporary position.",
+      "example_vi": "Cô ấy được tuyển vào một vị trí tạm thời."
+    },
+    {
+      "id": "unit-01-v013",
+      "word": "promptly",
+      "pos": "adverb",
+      "meaning_vi": "ngay lập tức, đúng giờ",
+      "example_en": "Customer complaints should be handled promptly.",
+      "example_vi": "Khiếu nại của khách hàng cần được xử lý ngay."
+    },
+    {
+      "id": "unit-01-v014",
+      "word": "expand",
+      "pos": "verb",
+      "meaning_vi": "mở rộng",
+      "example_en": "The firm plans to expand into Asian markets.",
+      "example_vi": "Công ty dự định mở rộng sang các thị trường châu Á."
+    },
+    {
+      "id": "unit-01-v015",
+      "word": "contract",
+      "pos": "noun",
+      "meaning_vi": "hợp đồng",
+      "example_en": "Both parties signed the contract yesterday.",
+      "example_vi": "Hai bên đã ký hợp đồng hôm qua."
+    },
+    {
+      "id": "unit-01-v016",
+      "word": "efficient",
+      "pos": "adjective",
+      "meaning_vi": "hiệu quả, năng suất",
+      "example_en": "The new software makes our work more efficient.",
+      "example_vi": "Phần mềm mới giúp công việc của chúng tôi hiệu quả hơn."
+    },
+    {
+      "id": "unit-01-v017",
+      "word": "attend",
+      "pos": "verb",
+      "meaning_vi": "tham dự",
+      "example_en": "Over two hundred people attended the conference.",
+      "example_vi": "Hơn hai trăm người đã tham dự hội nghị."
+    },
+    {
+      "id": "unit-01-v018",
+      "word": "warranty",
+      "pos": "noun",
+      "meaning_vi": "bảo hành",
+      "example_en": "This printer comes with a two-year warranty.",
+      "example_vi": "Máy in này được bảo hành hai năm."
+    },
+    {
+      "id": "unit-01-v019",
+      "word": "significantly",
+      "pos": "adverb",
+      "meaning_vi": "đáng kể",
+      "example_en": "Sales have improved significantly this quarter.",
+      "example_vi": "Doanh số đã cải thiện đáng kể trong quý này."
+    },
+    {
+      "id": "unit-01-v020",
+      "word": "supervisor",
+      "pos": "noun",
+      "meaning_vi": "người giám sát, cấp trên trực tiếp",
+      "example_en": "Ask your supervisor before leaving early.",
+      "example_vi": "Hãy hỏi cấp trên của bạn trước khi về sớm."
+    }
+  ],
+  "questions": [
+    {
+      "id": "unit-01-q001",
+      "type": "part5",
+      "question": "The marketing team ____ the new campaign last Monday.",
+      "choices": [
+        "launches",
+        "launched",
+        "has launched",
+        "will launch"
+      ],
+      "answer_index": 1,
+      "explanation_vi": "'last Monday' là mốc thời gian đã kết thúc trong quá khứ nên dùng thì quá khứ đơn: launched."
+    },
+    {
+      "id": "unit-01-q002",
+      "type": "part5",
+      "question": "Ms. Carter ____ for the company since 2015.",
+      "choices": [
+        "works",
+        "worked",
+        "is working",
+        "has worked"
+      ],
+      "answer_index": 3,
+      "explanation_vi": "'since + mốc thời gian' chỉ hành động bắt đầu trong quá khứ và kéo dài đến hiện tại nên dùng thì hiện tại hoàn thành: has worked."
+    },
+    {
+      "id": "unit-01-q003",
+      "type": "part5",
+      "question": "By the time the client arrived, the staff ____ the conference room.",
+      "choices": [
+        "had prepared",
+        "has prepared",
+        "prepares",
+        "will prepare"
+      ],
+      "answer_index": 0,
+      "explanation_vi": "'By the time + quá khứ đơn' cho biết hành động ở mệnh đề chính đã xong trước đó nên dùng thì quá khứ hoàn thành: had prepared."
+    },
+    {
+      "id": "unit-01-q004",
+      "type": "part5",
+      "question": "The finance department ____ the quarterly report by the end of next month.",
+      "choices": [
+        "completed",
+        "has completed",
+        "will have completed",
+        "had completed"
+      ],
+      "answer_index": 2,
+      "explanation_vi": "'by the end of next month' chỉ hành động sẽ hoàn tất trước một mốc trong tương lai nên dùng thì tương lai hoàn thành: will have completed."
+    },
+    {
+      "id": "unit-01-q005",
+      "type": "part5",
+      "question": "Mr. Tanaka usually ____ the weekly meeting on Tuesday mornings.",
+      "choices": [
+        "lead",
+        "leads",
+        "leading",
+        "to lead"
+      ],
+      "answer_index": 1,
+      "explanation_vi": "'usually' chỉ thói quen nên dùng thì hiện tại đơn. Chủ ngữ số ít 'Mr. Tanaka' cần động từ thêm -s: leads."
+    },
+    {
+      "id": "unit-01-q006",
+      "type": "part5",
+      "question": "Please be quiet; the director ____ an important client at the moment.",
+      "choices": [
+        "is calling",
+        "called",
+        "calls",
+        "had called"
+      ],
+      "answer_index": 0,
+      "explanation_vi": "'at the moment' chỉ hành động đang diễn ra lúc nói nên dùng thì hiện tại tiếp diễn: is calling."
+    },
+    {
+      "id": "unit-01-q007",
+      "type": "part5",
+      "question": "If the shipment ____ late, we will contact the supplier immediately.",
+      "choices": [
+        "arrived",
+        "will arrive",
+        "arrives",
+        "had arrived"
+      ],
+      "answer_index": 2,
+      "explanation_vi": "Câu điều kiện loại 1: mệnh đề 'if' dùng thì hiện tại đơn, mệnh đề chính dùng 'will + động từ nguyên mẫu'. Vì vậy chọn arrives."
+    },
+    {
+      "id": "unit-01-q008",
+      "type": "part5",
+      "question": "While the technicians ____ the server, the power went out.",
+      "choices": [
+        "repair",
+        "have repaired",
+        "will repair",
+        "were repairing"
+      ],
+      "answer_index": 3,
+      "explanation_vi": "Hành động đang diễn ra thì một hành động khác xen vào ('went out'). Mệnh đề 'while' dùng thì quá khứ tiếp diễn: were repairing."
+    },
+    {
+      "id": "unit-01-q009",
+      "type": "part5",
+      "question": "The new safety regulations ____ into effect next January.",
+      "choices": [
+        "will go",
+        "went",
+        "have gone",
+        "going"
+      ],
+      "answer_index": 0,
+      "explanation_vi": "'next January' là mốc thời gian tương lai nên dùng thì tương lai đơn: will go. 'going' không thể đứng một mình làm động từ chính."
+    },
+    {
+      "id": "unit-01-q010",
+      "type": "part5",
+      "question": "The annual report ____ to all shareholders yesterday afternoon.",
+      "choices": [
+        "sent",
+        "was sent",
+        "is sent",
+        "has sent"
+      ],
+      "answer_index": 1,
+      "explanation_vi": "Bản báo cáo được gửi nên cần thể bị động, và 'yesterday afternoon' cần thì quá khứ đơn: was sent."
+    }
+  ]
+}

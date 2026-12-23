@@ -1,0 +1,125 @@
+// Kiểm tra dữ liệu trước khi lưu. Mọi hàm trả về mảng lỗi; mảng rỗng nghĩa là hợp lệ.
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isFilled = (v) => typeof v === 'string' && v.trim() !== '';
+
+// Trường bắt buộc phải có nội dung, và trường bắt buộc nhưng được phép là chuỗi rỗng.
+const VOCAB_FILLED = ['id', 'word', 'pos', 'meaning_vi'];
+const VOCAB_TEXT = ['example_en', 'example_vi'];
+const QUESTION_FILLED = ['id', 'type', 'question'];
+const QUESTION_TEXT = ['explanation_vi'];
+
+function checkFields(obj, filled, text, where, errors) {
+  for (const key of [...filled, ...text]) {
+    if (!(key in obj)) errors.push(`${where}: thiếu trường "${key}"`);
+    else if (typeof obj[key] !== 'string') errors.push(`${where}: "${key}" phải là chuỗi`);
+    else if (filled.includes(key) && !isFilled(obj[key])) errors.push(`${where}: "${key}" đang để trống`);
+  }
+}
+
+/**
+ * @param unit nội dung một file phần
+ * @param otherUnits các phần khác đang có, để phát hiện id trùng giữa các phần
+ */
+export function validateUnit(unit, otherUnits = []) {
+  if (!isObject(unit)) return ['File không chứa một đối tượng JSON'];
+  if ('cards' in unit && 'answers' in unit) return ['Đây là bản sao lưu. Hãy dùng nút "Nhập bản sao lưu"'];
+  if (Array.isArray(unit.units)) {
+    return ['Đây là file index. Hãy chọn các file phần (unit-XX.json), hoặc tải file index bằng URL'];
+  }
+
+  const errors = [];
+  checkFields(unit, ['unit_id', 'title'], ['source_pages'], 'Phần', errors);
+
+  const owner = new Map();
+  for (const other of otherUnits) {
+    if (other.unit_id === unit.unit_id) continue; // nạp lại cùng phần = thay thế
+    for (const item of [...other.vocabulary, ...other.questions]) owner.set(item.id, other.unit_id);
+  }
+  const seen = new Map();
+  const checkId = (id, where) => {
+    if (!isFilled(id)) return;
+    if (seen.has(id)) errors.push(`${where}: id "${id}" trùng với ${seen.get(id)}`);
+    else if (owner.has(id)) errors.push(`${where}: id "${id}" đã có trong phần "${owner.get(id)}"`);
+    else seen.set(id, where);
+  };
+
+  for (const key of ['vocabulary', 'questions']) {
+    if (!(key in unit)) errors.push(`Phần: thiếu trường "${key}"`);
+    else if (!Array.isArray(unit[key])) errors.push(`Phần: "${key}" phải là một mảng`);
+  }
+
+  if (Array.isArray(unit.vocabulary)) {
+    unit.vocabulary.forEach((v, i) => {
+      const where = `Từ vựng #${i + 1}`;
+      if (!isObject(v)) return errors.push(`${where}: phải là một đối tượng`);
+      checkFields(v, VOCAB_FILLED, VOCAB_TEXT, where, errors);
+      checkId(v.id, where);
+    });
+  }
+
+  if (Array.isArray(unit.questions)) {
+    unit.questions.forEach((q, i) => {
+      const where = `Câu hỏi #${i + 1}`;
+      if (!isObject(q)) return errors.push(`${where}: phải là một đối tượng`);
+      checkFields(q, QUESTION_FILLED, QUESTION_TEXT, where, errors);
+      checkId(q.id, where);
+
+      if (!('choices' in q)) errors.push(`${where}: thiếu trường "choices"`);
+      else if (!Array.isArray(q.choices) || q.choices.length !== 4 || !q.choices.every(isFilled)) {
+        errors.push(`${where}: "choices" phải gồm đúng 4 đáp án có nội dung`);
+      } else if (new Set(q.choices.map((c) => c.trim())).size !== 4) {
+        errors.push(`${where}: "choices" có đáp án bị lặp`);
+      }
+
+      if (!('answer_index' in q)) errors.push(`${where}: thiếu trường "answer_index"`);
+      else if (!Number.isInteger(q.answer_index) || q.answer_index < 0 || q.answer_index > 3) {
+        errors.push(`${where}: "answer_index" là ${JSON.stringify(q.answer_index)}, phải là số nguyên từ 0 đến 3`);
+      }
+    });
+  }
+
+  if (!errors.length && !unit.vocabulary.length && !unit.questions.length) {
+    errors.push('Phần không có từ vựng hay câu hỏi nào');
+  }
+  return errors;
+}
+
+export function validateIndex(index) {
+  if (!isObject(index) || !Array.isArray(index.units)) return ['File index phải có dạng { "units": ["unit-01.json"] }'];
+  if (!index.units.length) return ['File index không liệt kê phần nào'];
+  if (!index.units.every(isFilled)) return ['Mỗi mục trong "units" phải là tên file'];
+  return [];
+}
+
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+
+export function validateBackup(data) {
+  if (!isObject(data) || data.app !== 'toeic-pwa') return ['Đây không phải bản sao lưu của app này'];
+  if (data.version !== 1) return [`Không hỗ trợ bản sao lưu phiên bản ${JSON.stringify(data.version)}`];
+  for (const key of ['units', 'cards', 'answers']) {
+    if (!Array.isArray(data[key])) return [`Bản sao lưu thiếu mảng "${key}"`];
+  }
+
+  const errors = [];
+  const checked = [];
+  const unitIds = new Set();
+  data.units.forEach((unit, i) => {
+    const found = validateUnit(unit, checked);
+    errors.push(...found.map((e) => `Phần thứ ${i + 1}: ${e}`));
+    if (found.length) return;
+    if (unitIds.has(unit.unit_id)) errors.push(`Phần thứ ${i + 1}: unit_id "${unit.unit_id}" bị lặp`);
+    unitIds.add(unit.unit_id);
+    checked.push(unit);
+  });
+  data.cards.forEach((c, i) => {
+    const ok = isObject(c) && isFilled(c.id) && Number.isInteger(c.box) && c.box >= 1 && c.box <= 5 && Number.isFinite(c.due);
+    if (!ok) errors.push(`Tiến độ thẻ #${i + 1} không hợp lệ`);
+  });
+  data.answers.forEach((a, i) => {
+    const ok = isObject(a) && isFilled(a.id) && isCount(a.attempts) && isCount(a.correct)
+      && a.correct <= a.attempts && typeof a.last_correct === 'boolean' && Number.isFinite(a.last_at);
+    if (!ok) errors.push(`Kết quả quiz #${i + 1} không hợp lệ`);
+  });
+  return errors;
+}

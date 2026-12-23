@@ -1,0 +1,7 @@
+# Sách và dữ liệu cá nhân: không đưa lên repo công khai
+pdf/
+*.pdf
+toeic-sao-luu-*.json
+
+# Cấu hình riêng của máy
+.claude/

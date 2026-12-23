@@ -1,0 +1,67 @@
+// Giao diện: trả bản đã lưu ngay, đồng thời tải bản mới cho lần mở sau.
+// Dữ liệu trong data/: ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu.
+// Thêm file mới vào giao diện thì thêm vào SHELL và tăng số phiên bản.
+const PREFIX = 'toeic-pwa-';
+const CACHE = `${PREFIX}v3`;
+
+const SHELL = [
+  'index.html', 'manifest.webmanifest', 'css/style.css',
+  'js/app.js', 'js/config.js', 'js/db.js', 'js/gemini.js', 'js/pdf.js', 'js/pdf-job.js', 'js/pdf-screen.js',
+  'js/store.js', 'js/study.js', 'js/ui.js', 'js/validate.js',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+];
+const DATA_URL = new URL('data/', self.registration.scope).href;
+const INDEX_URL = new URL('index.html', self.registration.scope).href;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    // Chỉ xóa cache của app này: các trang GitHub Pages khác của bạn dùng chung tên miền.
+    for (const key of await caches.keys()) {
+      if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+async function fetchAndStore(request, key = request) {
+  const cache = await caches.open(CACHE);
+  const response = await fetch(request);
+  if (response.ok) await cache.put(key, response.clone());
+  return response;
+}
+
+async function networkFirst(request) {
+  try {
+    return await fetchAndStore(request);
+  } catch (err) {
+    const saved = await (await caches.open(CACHE)).match(request);
+    if (saved) return saved;
+    throw err;
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
+  if (request.url.startsWith(DATA_URL)) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
+  const path = new URL(request.url);
+  const isPage = request.mode === 'navigate' && (path.href.split(/[?#]/)[0] === self.registration.scope || path.pathname.endsWith('/index.html'));
+  if (request.mode === 'navigate' && !isPage) return; // trang khác, ví dụ mở thẳng README
+  const key = isPage ? INDEX_URL : request.url;
+  const fresh = fetchAndStore(isPage ? new Request(INDEX_URL, { cache: 'no-cache' }) : new Request(request, { cache: 'no-cache' }), key);
+  event.waitUntil(fresh.catch(() => {}));
+  event.respondWith(caches.open(CACHE).then((cache) => cache.match(key)).then((saved) => saved ?? fresh));
+});
