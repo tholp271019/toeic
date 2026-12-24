@@ -6,6 +6,7 @@ import * as store from './store.js';
 import { TYPES } from './practice.js';
 import { deck, progressPanel, questSection, studyTiles } from './pieces.js';
 import { bookShelf } from './view-book.js';
+import { forestCard } from './view-forest.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
 import { band, button, h, heading, icon, linkButton, meter, page } from './ui.js';
@@ -45,7 +46,8 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
-      questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards' }, 'Xem thưởng')),
+      all.words > 0 && forestCard(),
+      questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng')),
       fadingSection(3),
       studyTiles('*', all),
       bookShelf(),

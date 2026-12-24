@@ -20,6 +20,10 @@ export const DAY_GEMS = 1;                // xong cả các nhiệm vụ trong n
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
 export const WEEK_GEMS = 5;
 export const MILESTONES = [[3, 3], [7, 5], [14, 10], [30, 20], [60, 30], [100, 50], [200, 80], [365, 120]]; // [số ngày, kim cương]
+// Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
+export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
+export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức
+export const TREE_LEVELS = 6;             // mức trưởng thành, tức là sau 30 ngày chuỗi
 export const NEW_GOALS = [5, 10, 15, 20, 30]; // các mức chọn cho số từ mới mỗi ngày
 export const NEW_GOAL = 10;
 export const REVIEW_QUEST_MAX = 40;       // nghỉ lâu ngày thì nhiệm vụ ôn vẫn vừa sức

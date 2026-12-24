@@ -41,7 +41,7 @@ const ICONS = {
   keep: '<path d="M12 3.500l7 2.500v5.500c0 4.300-3 7.300-7 9-4-1.700-7-4.700-7-9V6zM9 12l2.200 2.200 4-4.200"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   // Ba hình có màu riêng, giống nhau ở mọi giao diện.
-  flame: '<path fill="#ff9142" stroke="#b84a00" stroke-width="1.600" d="M12.200 2.800c.4 3.600 5.600 5.600 5.600 11.200a5.800 5.800 0 0 1-11.600 0c0-2.200 1-3.700 2.100-4.800.2 1.500.9 2.300 1.900 2.600-.2-3.200.2-6.500 2-9z"/>',
+sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g stroke="#2f7a3f" stroke-width="1.500"><path fill="#8fdc7c" d="M12 12.500C12 7.500 9 4.800 3 4.500c0 5.500 3 8 9 8z"/><path fill="#5cc06c" d="M12 15.500c0-4 2.800-6.500 9-6.500 0 4.800-3.200 6.500-9 6.500z"/></g><path stroke="#a5713f" stroke-width="2.200" d="M7.500 20.800h9"/>',
   gold: '<circle cx="12" cy="12" r="8.800" fill="#f7c244" stroke="#9a6200" stroke-width="1.600"/><circle cx="12" cy="12" r="4.800" stroke="#9a6200" stroke-width="1.600"/>',
   gem: '<path fill="#6fd0ee" stroke="#125f7d" stroke-width="1.600" d="M7.500 4.500h9L21 10l-9 10.500L3 10z"/><path stroke="#125f7d" stroke-width="1.600" d="M3 10h18M9 10l3 10.500L15 10"/>',
   swap: '<path d="M4 8.500h13M13.500 5l3.500 3.500-3.500 3.500M20 15.500H7M10.500 12l-3.500 3.500 3.500 3.500"/>',
@@ -51,7 +51,6 @@ const ICONS = {
   cross: '<path d="M9.200 3.500h5.600v17H9.200zM3.500 9.200h17v5.600h-17z"/>',
   hint: '<path d="M9.500 18h5M10.500 21h3M9.300 15.500c0-1.200-.4-2-1.300-2.900a5.600 5.600 0 1 1 8 0c-.9.900-1.300 1.700-1.300 2.900z"/>',
   party: '<path d="M4 20l4-10.500 6.500 6.500zM14 3.500v3M20.500 10h-3M19 4.500l-3.500 3.500M17 14.500l2.500 1M9.500 7l-1-2.500"/>',
-  plant: '<path d="M12 19.500V11M12 12c0-4-2.500-6-7.500-6 0 4.500 2.500 6 7.500 6zM12 15c0-3 2.200-4.800 7-4.800 0 3.600-2.700 4.800-7 4.800zM7.500 20h9"/>',
   erase: '<path d="M9 5.500h11.500v13H9L3.500 12zM12 9.500l5 5M17 9.500l-5 5"/>',
   // Sáu huy hiệu.
   star: '<path fill="#ffd24a" stroke="#9a6200" stroke-width="1.600" d="M12 3l2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17l-5.500 3 1.200-6.200L3.100 9.500l6.200-.8z"/>',
@@ -110,8 +109,8 @@ const POS = {
 /** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
-export const COINS = { gold: 'vàng', gem: 'kim cương', flame: 'ngày liên tiếp' };
-/** Một con số có hình đồng vàng, kim cương hoặc ngọn lửa đứng trước. */
+export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp' };
+/** Một con số có hình đồng vàng, kim cương hoặc mầm cây đứng trước. */
 export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
   h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));
 

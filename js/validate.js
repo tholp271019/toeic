@@ -153,8 +153,7 @@ export function validateBackup(data) {
       && [...w.wishes, ...w.spent].every((x) => isObject(x) && isFilled(x.title) && isCount(x.price) && ['gold', 'gem'].includes(x.coin))
       // Các mục thêm sau: ví cũ chưa có.
       && (w.swaps === undefined || isCount(w.swaps)) && (w.items === undefined || (Array.isArray(w.items) && w.items.every(isFilled)))
-      && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
-      && (w.planted === undefined || typeof w.planted === 'string');
+      && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });
   return errors;

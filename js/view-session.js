@@ -1,4 +1,5 @@
 // Hai kiểu lượt học: flashcard và quiz.
+import { frame } from './decor.js';
 import { canPay } from './game.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, undoWord } from './progress.js';
 import { homeOf, questionsIn, wordsIn } from './scope.js';
@@ -144,9 +145,9 @@ export function cardsScreen(scope, only) {
     const word = list[index];
     const left = list.length - index;
     const head = () => h('span', { class: 'head' }, bigWord(word.word), ipa(word));
-    const front = h('div', { class: 'card face' }, h('div', { class: 'card-body' }, head()),
+    const front = h('div', { class: 'card face' }, frame(), h('div', { class: 'card-body' }, head()),
       h('div', { class: 'face-audio' }, sayButton(word.word, { kind: 'round' })));
-    const back = h('div', { class: 'card face back', inert: true },
+    const back = h('div', { class: 'card face back', inert: true }, frame(),
       h('div', { class: 'card-body' }, head(),
         h('div', { class: 'sense' }, h('span', { class: 'pos' }, posName(word.pos)), h('p', { class: 'meaning' }, word.meaning_vi)),
         exampleLines(word)),

@@ -1,12 +1,12 @@
 // Cửa hàng: đổi vàng và kim cương lấy phần thưởng tự đặt, vé, trò chơi và đồ trang trí.
 import { FREEZE } from './config.js';
-import { applyWear, has, party, treePicture } from './decor.js';
+import { applyWear, frame, has, party } from './decor.js';
 import { addDays, brokenStreak, canPay, dayKey, leaveFrom } from './game.js';
 import { doubleGold, purchase, repairStreak, setWear, setWishes, takeLeave } from './progress.js';
 import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
 import { COINS, amount, ask, askChoices, button, h, icon, linkButton, longList, toast } from './ui.js';
-import { BADGES, CROSS, DOUBLE, FONTS, HINT, LEAVE, PARTY, PATTERNS, REPAIR, SPRINT, SWAP, TREE } from './wares.js';
+import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, LEAVE, PARTY, PATTERNS, REPAIR, SPRINT, SWAP } from './wares.js';
 
 const IDEAS = [['Xem một tập phim', 300, 'gold'], ['Một ly trà sữa', 500, 'gold'], ['Đi ăn món mình thích', 1200, 'gold'], ['Mua một món đồ nhỏ', 30, 'gem']];
 const cost = (item) => `${item.price} ${COINS[item.coin]}`;
@@ -138,9 +138,10 @@ export function shopSide(redraw) {
         : has(item) ? button('Dùng mẫu này', () => wear({ [kind]: item.id }), 'compact')
           : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
   }));
-  const card = (attrs, word) => h('span', { class: 'look-desk', 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, h('b', { class: 'sample-word' }, word)));
-  const fonts = choices('font', FONTS, (item) => card({ 'data-font': item.id }, 'journey'));
-  const patterns = choices('pattern', PATTERNS, (item) => card({ 'data-pattern': item.id, 'data-font': 'plain' }, 'journey'));
+  const card = (attrs, around) => h('span', { class: 'look-desk', 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
+  const frames = choices('frame', FRAMES, (item) => card({ 'data-font': 'plain' }, frame(item.id)));
+  const fonts = choices('font', FONTS, (item) => card({ 'data-font': item.id }));
+  const patterns = choices('pattern', PATTERNS, (item) => card({ 'data-pattern': item.id, 'data-font': 'plain' }));
 
   const badges = h('ul', { class: 'badges' }, BADGES.map((item) => {
     const worn = wallet.wear.badge === item.id;
@@ -151,10 +152,7 @@ export function shopSide(redraw) {
 
   const partyOn = wallet.wear.party !== false;
   const extras = [
-    has(TREE) ? null : h('div', { class: 'panel tree-offer' }, treePicture(5), h('div', { class: 'stack' }, h('b', null, TREE.title),
-      h('p', { class: 'muted small' }, 'Gieo một hạt. Mỗi ngày học đủ 10 lượt là cây lớn thêm, đến khi ra hoa, kết quả.'),
-      priceButton(TREE, () => take(TREE, `Dùng ${cost(TREE)} để gieo hạt. Cây nằm ở mục Nhiệm vụ.`, { extra: { planted: dayKey() } })))),
-    h('ul', { class: 'list' }, has(TREE) && ware('plant', TREE.title, 'Đang lớn ở mục Nhiệm vụ.', linkButton('Xem cây', '#/rewards', 'compact')),
+    h('ul', { class: 'list' },
       ware('party', PARTY.title, 'Tung pháo giấy mỗi khi bạn xong một nhiệm vụ.',
         has(PARTY) ? h('label', { class: 'switch' }, h('span', { class: 'sr-only' }, 'Bật pháo giấy'), h('input', { type: 'checkbox', role: 'switch', checked: partyOn, onchange: () => wear({ party: !partyOn }) }))
           : priceButton(PARTY, () => take(PARTY, `Dùng ${cost(PARTY)} để mở hiệu ứng này.`, { after: () => party({ asked: true }) })))),
@@ -171,8 +169,8 @@ export function shopSide(redraw) {
 
   const shelves = [
     ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games],
-    ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Huy hiệu', 'Huy hiệu', badges],
-    ['Cây và pháo giấy', 'Cây', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],
+    ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Huy hiệu', 'Huy hiệu', badges],
+    ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],
   ].filter(([, , content]) => content).map(([title, short, content]) => ({ short, el: h('section', { class: 'shelf' }, h('h2', { tabindex: '-1' }, title), content) }));
   return [
     h('nav', { class: 'chips', 'aria-label': 'Các quầy trong cửa hàng' }, shelves.map(({ short, el }) => h('button', {

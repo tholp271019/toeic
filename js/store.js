@@ -1,6 +1,6 @@
 // Trạng thái trong bộ nhớ, luôn ghi xuống IndexedDB trước rồi mới cập nhật.
 import * as db from './db.js';
-import { newWallet } from './game.js';
+import { newWallet, openWallet } from './game.js';
 import { validateUnit, validateIndex, validateBackup } from './validate.js';
 import { isZip, listZip } from './zip.js';
 
@@ -25,7 +25,7 @@ export async function loadState() {
   fill(cards, c, 'id');
   fill(answers, a, 'id');
   fill(days, d, 'day');
-  wallet = { ...newWallet(), ...w };
+  wallet = openWallet(w);
   media.clear();
   for (const name of m) media.add(name);
 }

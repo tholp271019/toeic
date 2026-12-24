@@ -1,8 +1,8 @@
 // Luật của chuỗi ngày, nhiệm vụ và thưởng. Không đụng tới DOM hay bộ nhớ.
 import {
-  DAY_GEMS, DAY_GOLD, DAY_MOVES, FREEZE, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, WEEK_DAYS, WEEK_GEMS,
+  DAY_GEMS, DAY_GOLD, DAY_MOVES, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, TREE_LEVELS, TREE_WORDS, WEEK_DAYS, WEEK_GEMS,
 } from './config.js';
-import { LEAVE, REPAIR, SWAP, TREE_DAYS } from './wares.js';
+import { LEAVE, REPAIR, SWAP } from './wares.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 /** Ngày theo giờ của máy, dạng "2026-12-25". */
@@ -18,13 +18,19 @@ export function addDays(key, n) {
 }
 
 /**
- * `looks`: các giao diện màu đã mua. `items`: các món mua một lần khác. `wear`: kiểu chữ, nền thẻ, huy hiệu đang dùng.
- * `planted`: ngày trồng cây.
+ * `looks`: các giao diện màu đã mua. `items`: các món mua một lần khác. `wear`: khung, kiểu chữ, nền thẻ, huy hiệu đang dùng.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, planted: '', wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, wishes: [], spent: [],
 });
+const OLD_TREE = { id: 'tree', gems: 30 };
+/** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
+export function openWallet(row) {
+  const wallet = { ...newWallet(), ...row };
+  if (!wallet.items.includes(OLD_TREE.id)) return wallet;
+  return { ...wallet, items: wallet.items.filter((id) => id !== OLD_TREE.id), gems: wallet.gems + OLD_TREE.gems };
+}
 /**
  * `moves`: số lượt học trong ngày. `gold`: vàng nhận từ các lượt học. Các số còn lại là tiến độ của từng loại nhiệm vụ.
  * Có thể có thêm: `frozen` (nghỉ mà vẫn giữ chuỗi), `leave` (nghỉ có báo trước), `double` (vàng gấp đôi).
@@ -75,13 +81,6 @@ export function brokenStreak(days, today) {
   return { count, days: rows, gems: MILESTONES.filter(([n]) => n > lost && n <= count).reduce((sum, [, gems]) => sum + gems, 0) };
 }
 
-/** Cây lớn theo số ngày đã học từ lúc trồng: { days, level, next }. `next` là số ngày để lên bậc kế tiếp. */
-export function growth(days, planted) {
-  const count = [...days.values()].filter((day) => day.done && day.day >= planted).length;
-  const level = TREE_DAYS.findLastIndex((n) => n <= count);
-  return { days: count, level, next: TREE_DAYS[level + 1] };
-}
-
 /** Bảy ngày của tuần có `today`, bắt đầu từ thứ Hai. */
 export function weekOf(today) {
   const monday = addDays(today, -((toDate(today).getDay() + 6) % 7));
@@ -91,6 +90,47 @@ export const doneInWeek = (days, today) => weekOf(today).filter((key) => days.ge
 
 /** Cột mốc kế tiếp: [số ngày, kim cương], hoặc undefined khi đã qua hết. */
 export const nextMilestone = (streak) => MILESTONES.find(([n]) => n > streak);
+
+/* ---------- Khu rừng ---------- */
+
+/** Các quãng học không đứt, mỗi quãng là danh sách ngày đã học. Quãng cuối là chuỗi hiện tại, rỗng khi chuỗi đã đứt. */
+function runsOf(days, today) {
+  const runs = [[]];
+  const first = [...days.values()].filter((day) => day.done).map((day) => day.day).sort()[0];
+  for (let key = first ?? today; key <= today; key = addDays(key, 1)) {
+    const day = days.get(key);
+    if (day?.done) runs.at(-1).push(key);
+    else if (!day?.frozen && key !== today && runs.at(-1).length) runs.push([]);
+  }
+  return runs;
+}
+
+/** Mức của cây trồng ngày `planted`, và số ngày chuỗi đã góp cho mức kế tiếp. Đứt chuỗi thì mất phần đang góp, mức đã đạt vẫn giữ. */
+function growthOf(runs, planted, today) {
+  const counts = runs.map((run) => run.filter((key) => key >= planted).length);
+  const level = Math.min(TREE_LEVELS, counts.reduce((sum, n) => sum + Math.floor(n / GROW_DAYS), 0));
+  const grown = level === TREE_LEVELS;
+  return { level, days: grown ? 0 : counts.at(-1) % GROW_DAYS, thirsty: !grown && !runs.at(-1).length && planted < today };
+}
+
+/**
+ * Khu rừng tính từ nhật ký ngày: cứ TREE_WORDS từ mới thì có một cây, cứ GROW_DAYS ngày chuỗi thì cây lớn một mức.
+ * `learned`: số từ đã học. Từ học trước khi app có nhật ký thì tính vào ngày đầu tiên của nhật ký.
+ * Trả về `trees`: [{ number, planted, level, days, thirsty }], và `words`: số từ đã góp cho cây kế tiếp.
+ */
+export function forestOf(days, learned, today) {
+  const rows = [...days.values()].filter((day) => day.moves > 0 && day.day <= today).sort((a, b) => (a.day < b.day ? -1 : 1));
+  if (!rows.length) rows.push(newDay(today));
+  const runs = runsOf(days, today);
+  let words = Math.max(0, learned - rows.reduce((sum, day) => sum + day.fresh, 0));
+  const trees = [];
+  for (const { day, fresh } of rows) {
+    words += fresh;
+    const growth = growthOf(runs, day, today);
+    while ((trees.length + 1) * TREE_WORDS <= words) trees.push({ number: trees.length + 1, planted: day, ...growth });
+  }
+  return { trees, words: words % TREE_WORDS };
+}
 
 /* ---------- Nhiệm vụ ---------- */
 

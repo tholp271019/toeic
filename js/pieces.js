@@ -1,6 +1,6 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
 import { DAY_GEMS } from './config.js';
-import { party } from './decor.js';
+import { frame, party } from './decor.js';
 import { questGold } from './game.js';
 import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
@@ -8,6 +8,7 @@ import { sayButton } from './speech.js';
 import { cards } from './store.js';
 import { TYPES } from './practice.js';
 import { describeWait } from './study.js';
+import { forestNews } from './view-forest.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
 const enc = encodeURIComponent;
@@ -43,7 +44,7 @@ export function deck(scope) {
   const [word] = queue;
   return h('a', { class: 'deck', href: `#/cards/${enc(scope)}` },
     queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
-    h('span', { class: 'card' },
+    h('span', { class: 'card' }, frame(),
       h('span', { class: 'head' }, bigWord(word.word, true), ipa(word)),
       h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }
@@ -110,13 +111,14 @@ export function questSection(title, extra) {
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, quests, streak }) {
-  if (!gold && !gems && !streak) return null;
+export function earnings({ gold, gems, quests, streak, planted, grown }) {
+  if (!gold && !gems && !streak && !planted.length) return null;
   if (quests.length) party();
   return h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
-    streak > 0 && h('p', null, icon('flame'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
-    quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)));
+    streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
+    quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
+    forestNews({ planted, grown }));
 }
 
 /* ---------- Từ vựng ---------- */

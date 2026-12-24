@@ -1,6 +1,6 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
 import { MOVE_GOLD } from './config.js';
-import { brokenStreak, buy, dayKey, daysToFreeze, leaveFrom, newDay, planQuests, play, streakOf, swapChoices, unplay } from './game.js';
+import { brokenStreak, buy, dayKey, daysToFreeze, forestOf, leaveFrom, newDay, planQuests, play, streakOf, swapChoices, unplay } from './game.js';
 import { memoryOf } from './memory.js';
 import { summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
@@ -24,6 +24,8 @@ export function today(now = Date.now()) {
   return day.quests.length ? day : { ...day, quests: planQuests(key, summarize('*'), store.wallet.goal) };
 }
 export const streak = (now = Date.now()) => streakOf(days, dayKey(now));
+/** Khu rừng hiện tại, xem forestOf trong js/game.js. */
+export const forest = () => forestOf(days, cards.size, dayKey());
 /** Số từ mới còn lại trong mục tiêu hôm nay. */
 export const newLeft = () => Math.max(0, store.wallet.goal - today().fresh);
 
@@ -106,7 +108,7 @@ export const purchase = (item, extra) => inTurn(async () => {
   if (next) await store.saveProgress({ wallet: { ...next, ...extra } });
   return Boolean(next);
 });
-/** Đổi kiểu chữ, nền thẻ, huy hiệu hoặc hiệu ứng đang dùng. */
+/** Đổi khung, kiểu chữ, nền thẻ, huy hiệu hoặc hiệu ứng đang dùng. */
 export const setWear = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wear: { ...store.wallet.wear, ...change } } }));
 
 // Các món ghi thẳng vào nhật ký ngày. `rows` trả về các dòng cần ghi, hoặc null khi không dùng được.
@@ -140,14 +142,17 @@ export const swapQuest = (from, to) => inTurn(async () => {
 export const setWishes = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wishes: change(store.wallet.wishes) } }));
 
 /** Số dư lúc bắt đầu một lượt học, để cuối lượt biết đã được gì. */
-export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, day: today() });
+export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, day: today(), trees: forest().trees });
 export function earnedSince(start) {
   const now = today();
+  const { trees } = forest();
   const paidBefore = start.day.day === now.day ? start.day.quests.filter((q) => q.paid).map((q) => q.key) : [];
   return {
     gold: Math.max(0, store.wallet.gold - start.gold),
     gems: Math.max(0, store.wallet.gems - start.gems),
     quests: now.quests.filter((q) => q.paid && !paidBefore.includes(q.key)),
     streak: now.done && !(start.day.day === now.day && start.day.done) ? streak() : 0,
+    planted: trees.slice(start.trees.length),
+    grown: trees.filter((tree, i) => i < start.trees.length && tree.level > start.trees[i].level),
   };
 }

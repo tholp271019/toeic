@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { daysUntil, firstMemory, memoryOf, nextMemory, recallAfter, recallOf } from '../js/memory.js';
 import { buildCrossword, cellsOf, crosswordWords } from '../js/crossword.js';
-import { addDays, brokenStreak, buy, dayKey, daysToFreeze, doneInWeek, growth, leaveFrom, newDay, newWallet, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf } from '../js/game.js';
+import { addDays, brokenStreak, buy, dayKey, daysToFreeze, doneInWeek, forestOf, leaveFrom, newDay, newWallet, openWallet, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf } from '../js/game.js';
 import { DAY_GOLD, DAY_MOVES, FREEZE, WEEK_GEMS } from '../js/config.js';
 import { validateBackup } from '../js/validate.js';
-import { BADGES, CROSS, FONTS, HINT, PARTY, PATTERNS, SPRINT, SWAP, TREE, TREE_DAYS } from '../js/wares.js';
+import { BADGES, CROSS, FONTS, FRAMES, HINT, PARTY, PATTERNS, SPRINT, SWAP } from '../js/wares.js';
 
 const DAY = 86_400_000;
 const near = (a, b, gap = 1e-3) => assert.ok(Math.abs(a - b) <= gap, `${a} khác ${b}`);
@@ -218,19 +218,50 @@ test('mua các món mới: vé có giới hạn, món mua một lần, gợi ý 
   assert.deepEqual([played.items, buy(played, SPRINT)], [['sprint'], null]);
   const helped = buy(played, HINT);
   assert.deepEqual([helped.gold, helped.spent.length], [played.gold - HINT.price, played.spent.length]);
-  const ids = [SPRINT, CROSS, PARTY, TREE, ...FONTS, ...PATTERNS, ...BADGES].filter((x) => x.price).map((x) => x.id);
+  const ids = [SPRINT, CROSS, PARTY, ...FRAMES, ...FONTS, ...PATTERNS, ...BADGES].filter((x) => x.price).map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length); // cùng nằm trong wallet.items nên không được trùng
   assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [{ ...helped, wear: { badge: 'owl' }, records: { sprint: 12 }, planted: '2026-12-25' }] }), []);
-  const { swaps, items, wear, records, planted, ...old } = newWallet();
+  const { swaps, items, wear, records, ...old } = newWallet();
   assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [old] }), []);
 });
 
-test('cây lớn theo số ngày học từ lúc trồng', () => {
-  const days = done('2026-12-20', '2026-12-25', '2026-12-26', '2026-12-29');
-  assert.deepEqual(growth(days, '2026-12-25'), { days: 3, level: 2, next: 7 });
-  assert.deepEqual(growth(days, '2027-01-01'), { days: 0, level: 0, next: 1 });
-  const long = done(...Array.from({ length: 130 }, (_, i) => addDays('2026-01-01', i)));
-  assert.deepEqual(growth(long, '2026-01-01'), { days: 130, level: TREE_DAYS.length - 1, next: undefined });
+const log = (fresh, from, count, extra) => Array.from({ length: count }, (_, i) => [addDays(from, i), { ...newDay(addDays(from, i)), moves: 12, fresh, done: true, ...extra }]);
+
+test('khu rừng: mỗi 10 từ mới một cây, kể cả từ học trước khi có nhật ký', () => {
+  const plant = (days, learned, today = '2026-12-25') => { const { trees, words } = forestOf(new Map(days), learned, today); return [trees.map((t) => t.planted.slice(5)), words]; };
+  assert.deepEqual(plant([], 0), [[], 0]);
+  assert.deepEqual(plant([], 27), [['12-25', '12-25'], 7]);
+  assert.deepEqual(plant(log(4, '2026-12-21', 5), 20), [['12-23', '12-25'], 0]); // cộng dồn qua các ngày
+  assert.deepEqual(plant(log(5, '2026-12-24', 2), 25), [['12-24', '12-24'], 5]); // 15 từ học từ trước, tính vào ngày đầu
+  assert.deepEqual(plant(log(25, '2026-12-25', 1), 25), [['12-25', '12-25'], 5]);
+  assert.deepEqual(forestOf(new Map(log(3, '2026-12-01', 10)), 30, '2026-12-25').trees.map((t) => t.number), [1, 2, 3]);
+});
+
+test('cây lớn một mức sau mỗi 5 ngày chuỗi, 30 ngày thì trưởng thành', () => {
+  const first = (count, today = addDays('2026-11-01', count - 1)) => { const { level, days, thirsty } = forestOf(new Map(log(10, '2026-11-01', count)), count * 10, today).trees[0]; return [level, days, thirsty]; };
+  assert.deepEqual([1, 4, 5, 9, 10, 29, 30, 60].map((n) => first(n).slice(0, 2)), [[0, 1], [0, 4], [1, 0], [1, 4], [2, 0], [5, 4], [6, 0], [6, 0]]);
+  assert.deepEqual(first(7, '2026-11-08'), [1, 2, false]); // hôm nay chưa học thì chuỗi vẫn còn
+  assert.deepEqual(first(7, '2026-11-09'), [1, 0, true]); // đứt chuỗi: giữ mức, mất phần đang góp
+  assert.deepEqual(first(30, '2026-12-25'), [6, 0, false]); // đã trưởng thành thì không sợ nữa
+  const levels = forestOf(new Map(log(10, '2026-11-01', 12)), 120, '2026-11-12').trees.map((t) => t.level);
+  assert.deepEqual(levels, [2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0]); // cây trồng sau thì nhỏ hơn
+});
+
+test('cây và chuỗi đứt: học lại thì góp từ đầu mức, thẻ giữ chuỗi và nối chuỗi thì không mất gì', () => {
+  const days = new Map([...log(10, '2026-11-01', 8), ...log(0, '2026-11-10', 3)]); // lỡ ngày 9
+  const first = (today) => { const { level, days: n, thirsty } = forestOf(days, 80, today).trees[0]; return [level, n, thirsty]; };
+  assert.deepEqual(first('2026-11-12'), [1, 3, false]);
+  days.set('2026-11-09', { ...newDay('2026-11-09'), frozen: true });
+  assert.deepEqual(first('2026-11-12'), [2, 1, false]); // 11 ngày liền
+  const today = forestOf(new Map([['2026-12-25', { ...newDay('2026-12-25'), moves: 5, fresh: 5 }]]), 10, '2026-12-25').trees;
+  assert.deepEqual([today.length, today[0].thirsty], [1, false]); // vừa trồng hôm nay, chưa đủ lượt
+});
+
+test('ví cũ đã mua cây thì được trả lại kim cương, một lần', () => {
+  const old = { ...newWallet(), gems: 4, items: ['sprint', 'tree'], planted: '2026-12-25' };
+  const now = openWallet(old);
+  assert.deepEqual([now.gems, now.items], [34, ['sprint']]);
+  assert.deepEqual([openWallet(now).gems, openWallet(undefined).gems, openWallet({ id: 'me', gold: 7 }).items], [34, 0, []]);
 });
 
 test('ô chữ: mọi hàng chữ liền nhau đều là từ trong danh sách, và vừa lưới', () => {

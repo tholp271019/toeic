@@ -1,7 +1,7 @@
-// Các món trang trí: kiểu chữ và nền thẻ, huy hiệu, pháo giấy, cây lớn theo ngày học.
+// Các món trang trí: khung, kiểu chữ và nền thẻ, huy hiệu, pháo giấy.
 import * as store from './store.js';
 import { h, icon, svg } from './ui.js';
-import { BADGES, PARTY } from './wares.js';
+import { BADGES, FRAMES, PARTY } from './wares.js';
 
 export const has = (item) => !item.price || store.wallet.items.includes(item.id);
 
@@ -16,6 +16,43 @@ export function applyWear() {
 export function badge() {
   const worn = BADGES.find((b) => b.id === store.wallet.wear.badge);
   return worn && h('span', { class: 'badge', role: 'img', 'aria-label': `Huy hiệu ${worn.title}` }, icon(worn.id));
+}
+
+/* ---------- Khung thẻ ---------- */
+
+// Hình ở góc, vẽ cho góc trên bên trái trong ô 80 × 80; ba góc kia là hình lật lại. Viền giữa các góc nằm trong css/style.css.
+const leaf = (x, y, turn, size, fill) => svg('path', { d: `M0 0Q${size * 0.45} ${-size * 0.48} ${size} 0Q${size * 0.45} ${size * 0.48} 0 0z`, transform: `translate(${x} ${y}) rotate(${turn})`, fill });
+const flower = (x, y, size) => [
+  [0, 72, 144, 216, 288].map((turn) => svg('ellipse', { cx: 0, cy: -size * 0.56, rx: size * 0.37, ry: size * 0.5, transform: `translate(${x} ${y}) rotate(${turn + x})`, fill: '#f6a9c6', stroke: '#df7ea4', 'stroke-width': 0.8 })),
+  svg('circle', { cx: x, cy: y, r: size * 0.22, fill: '#c94f7c' })];
+const line = (d, stroke, width) => svg('path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const spark = (x, y, r, fill) => svg('path', { d: `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`, fill });
+const NIGHT = '#3f3a97';
+
+const CORNERS = {
+  vine: () => [
+    line('M9 78V26Q9 9 26 9H78M26 9Q29 27 17 29Q11 28 14 21', '#4f9a58', 2),
+    [[9, 34, 20], [9, 48, -28], [9, 62, 20]].map(([x, y, turn], i) => [leaf(x, y, turn, 13 - i, '#5fb46b'), i < 2 && leaf(x, y + 5, 180 - turn, 8, '#3f8a4f')]),
+    [[34, 9, 70], [48, 9, 118], [62, 9, 70]].map(([x, y, turn], i) => [leaf(x, y, turn, 13 - i, '#5fb46b'), i < 2 && leaf(x + 5, y, -turn, 8, '#3f8a4f')]),
+    leaf(13, 13, 45, 17, '#7cc985')],
+  bloom: (place) => (place === 'tr' || place === 'bl'
+    ? [line('M2 74Q8 44 24 26Q42 12 76 5M24 26Q34 28 41 36M14 47Q22 48 26 55', '#8a5f45', 2.4),
+      flower(15, 47, 10), flower(27, 23, 13), flower(52, 12, 10), flower(43, 38, 7), svg('circle', { cx: 73, cy: 6, r: 3.6, fill: '#f6a9c6' }), svg('circle', { cx: 5, cy: 68, r: 3.6, fill: '#f6a9c6' }), svg('circle', { cx: 27, cy: 57, r: 3, fill: '#f6a9c6' })]
+    : [leaf(18, 26, 30, 9, '#f6a9c6'), leaf(38, 17, 100, 8, '#f3bccf'), leaf(17, 48, 75, 7, '#f3bccf')]),
+  night: (place) => (place === 'tr'
+    ? [svg('path', { d: 'M0 0H46Q46 46 0 46z', fill: NIGHT }), svg('path', { d: 'M27 9A12 12 0 1 0 30 29A10 10 0 0 1 27 9z', fill: '#ffe08a' }), spark(34, 14, 4, '#fff')]
+    : [svg('path', { d: 'M0 0H34Q34 34 0 34z', fill: NIGHT }), spark(16, 16, 9, '#ffe08a')]),
+  gold: () => [
+    line('M7 78V7H78', '#c2923a', 3), line('M13 78V32H20V20H32V13H78', '#c2923a', 1.4),
+    [18, 32, 45, 58, 72].map((deg) => { const a = (deg * Math.PI) / 180; return line(`M${10 + 3 * Math.cos(a)} ${10 + 3 * Math.sin(a)}L${10 + 15 * Math.cos(a)} ${10 + 15 * Math.sin(a)}`, '#dcb25c', 1.4); }),
+    svg('path', { d: 'M29 23L35 29L29 35L23 29z', fill: '#dcb25c', stroke: '#a97b26', 'stroke-width': 1 })],
+};
+
+/** Khung của thẻ từ: một lớp nằm dưới chữ. Không truyền `id` thì là khung đang dùng; không có khung thì trả về null. */
+export function frame(id = store.wallet.wear.frame) {
+  if (!FRAMES.some((item) => item.id === id && item.price)) return null;
+  return h('span', { class: 'frame', 'data-frame': id, 'aria-hidden': 'true' },
+    CORNERS[id] && ['tl', 'tr', 'br', 'bl'].map((place) => svg('svg', { class: `corner ${place}`, viewBox: '0 0 80 80' }, CORNERS[id](place))));
 }
 
 /* ---------- Pháo giấy ---------- */
@@ -65,52 +102,4 @@ export function party({ asked = false } = {}) {
     requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
-}
-
-/* ---------- Cây ---------- */
-
-const GROUND = 176;
-const MIDDLE = 120;
-const LEAF = ['#4fa564', '#3b8a52', '#6bbd7b'];
-const DRY = ['#b5a65c', '#988a48', '#cabd7c'];
-
-// Mỗi bậc: chiều cao thân, bề ngang gốc, và các cụm lá [lệch ngang, cao so với ngọn, bán kính].
-const SHAPES = [
-  null, null, null,
-  [58, 6, [[0, -4, 19], [-15, 10, 13], [15, 11, 13]]],
-  [72, 8, [[0, -8, 24], [-22, 9, 18], [22, 9, 18], [0, 13, 18]]],
-  [84, 11, [[0, -14, 28], [-28, 4, 23], [28, 4, 23], [-13, 18, 20], [15, 19, 20]]],
-  [92, 13, [[0, -18, 31], [-32, 0, 27], [32, 0, 27], [-46, 21, 18], [46, 21, 18], [0, 17, 26]]],
-  [98, 15, [[0, -20, 34], [-36, -3, 30], [36, -3, 30], [-54, 21, 22], [54, 21, 22], [-18, 20, 25], [20, 21, 25]]],
-];
-const DOTS = [[-30, -8], [10, -28], [34, 6], [-8, 6], [-50, 20], [50, 22], [-14, -36], [22, 24], [-26, 26], [38, -18]];
-export const TREE_NAMES = ['Hạt vừa gieo', 'Mầm non', 'Cây con', 'Cây nhỏ', 'Cây đang lớn', 'Cây xanh tốt', 'Cây nở hoa', 'Cây trĩu quả'];
-
-const SKY = [128, 118, 96, 70, 48, 20, 6, 0]; // cắt bớt phần trống phía trên khi cây còn thấp
-
-/** Hình cây ở một bậc. `thirsty`: chuỗi vừa đứt nên lá ngả vàng. */
-export function treePicture(level, thirsty) {
-  const [leaf, shade, light] = thirsty ? DRY : LEAF;
-  const parts = [
-    svg('ellipse', { cx: MIDDLE, cy: GROUND + 5, rx: 84, ry: 11, class: 'soil' }),
-    svg('path', { d: `M${MIDDLE - 26} ${GROUND + 3}q26 -15 52 0z`, fill: '#8a6242' }),
-  ];
-  const blade = (x, y, side, size, fill) => svg('path', { d: `M${x} ${y}q${side * size * 0.3} ${-size * 0.75} ${side * size} ${-size * 0.62}q${-side * size * 0.1} ${size * 0.72} ${-side * size} ${size * 0.62}z`, fill });
-  if (level === 0) parts.push(svg('ellipse', { cx: MIDDLE, cy: GROUND - 7, rx: 7, ry: 5, fill: '#c79a5e', stroke: '#8a6242', 'stroke-width': 1.5 }));
-  else if (level < 3) {
-    const tall = level === 1 ? 26 : 48;
-    const top = GROUND - tall;
-    parts.push(svg('path', { d: `M${MIDDLE} ${GROUND - 3}V${top}`, stroke: shade, 'stroke-width': 3.5, 'stroke-linecap': 'round' }),
-      blade(MIDDLE, top + 3, -1, 21, leaf), blade(MIDDLE, top + 3, 1, 21, light));
-    if (level === 2) parts.push(blade(MIDDLE, top + 24, 1, 18, leaf), blade(MIDDLE, top + 30, -1, 18, light));
-  } else {
-    const [tall, wide, clumps] = SHAPES[level];
-    const top = GROUND - tall;
-    parts.push(svg('path', { d: `M${MIDDLE - wide} ${GROUND - 1}Q${MIDDLE - wide / 2.4} ${GROUND - tall * 0.4} ${MIDDLE - wide / 3} ${top}h${(wide * 2) / 3}Q${MIDDLE + wide / 2.4} ${GROUND - tall * 0.4} ${MIDDLE + wide} ${GROUND - 1}z`, fill: '#8a6242' }));
-    for (const [x, y, r] of clumps) parts.push(svg('circle', { cx: MIDDLE + x, cy: top + y + 3, r, fill: shade }));
-    for (const [x, y, r] of clumps) parts.push(svg('circle', { cx: MIDDLE + x, cy: top + y, r: r - 1.5, fill: leaf }));
-    for (const [x, y, r] of clumps.slice(0, 3)) parts.push(svg('circle', { cx: MIDDLE + x - r * 0.25, cy: top + y - r * 0.3, r: r * 0.42, fill: light }));
-    if (level >= 6) for (const [x, y] of DOTS) parts.push(svg('circle', { cx: MIDDLE + x, cy: top + y, r: level === 6 ? 4.2 : 5.6, fill: level === 6 ? '#ffd0e0' : '#ff8a4c', stroke: level === 6 ? '#e4849f' : '#b84a00', 'stroke-width': 1.4 }));
-  }
-  return svg('svg', { class: 'tree', viewBox: `0 ${SKY[level]} 240 ${194 - SKY[level]}`, role: 'img', 'aria-label': `${TREE_NAMES[level]}${thirsty ? ', đang thiếu nước' : ''}` }, parts);
 }

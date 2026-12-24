@@ -11,10 +11,17 @@ export const SPRINT = { kind: 'item', id: 'sprint', title: 'Thử thách 60 giâ
 export const CROSS = { kind: 'item', id: 'cross', title: 'Ô chữ', price: 500, coin: 'gold', size: 10, words: 8 }; // lưới tối đa size × size ô
 
 export const PARTY = { kind: 'item', id: 'party', title: 'Pháo giấy ăn mừng', price: 300, coin: 'gold' };
-export const TREE = { kind: 'item', id: 'tree', title: 'Cây của bạn', price: 30, coin: 'gem' };
-export const TREE_DAYS = [0, 1, 3, 7, 14, 30, 60, 100]; // học đủ chừng này ngày thì cây lên một bậc
 
 // Mẫu đầu tiên của mỗi loại là mẫu gốc, không mất gì. Hình của từng mẫu nằm trong css/style.css.
+const frame = (id, title, detail, price, coin = 'gold') => ({ kind: 'item', id, title, detail, price, coin });
+export const FRAMES = [
+  { id: 'plain', title: 'Không khung', detail: 'Mặt thẻ gốc' },
+  frame('line', 'Viền kép', 'Hai nét mảnh, gọn gàng', 200), frame('stitch', 'Chỉ khâu', 'Như miếng vải may tay', 200),
+  frame('mail', 'Thư máy bay', 'Sọc đỏ xanh của phong bì', 400), frame('film', 'Cuộn phim', 'Hai dải lỗ hai bên', 400),
+  frame('wood', 'Khung gỗ', 'Như bức tranh treo tường', 400), frame('vine', 'Dây leo', 'Lá xanh quấn bốn góc', 600),
+  frame('bloom', 'Hoa anh đào', 'Hai cành hoa ở góc', 600), frame('night', 'Trời sao', 'Viền đêm, trăng và sao', 15, 'gem'),
+  frame('gold', 'Mạ vàng', 'Góc trang trí cổ điển', 20, 'gem'),
+];
 const font = (id, title, detail) => ({ kind: 'item', id, title, detail, price: 300, coin: 'gold' });
 export const FONTS = [
   { id: 'plain', title: 'Có chân', detail: 'Kiểu gốc, như chữ in sách' },
