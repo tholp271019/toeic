@@ -80,7 +80,7 @@ export function progressPanel(s) {
 const QUESTS = {
   review: { icon: 'curve', title: (n) => `Ôn ${n} từ sắp quên`, href: '#/review' },
   fresh: { icon: 'book', title: (n) => `Học ${n} từ mới`, href: '#/cards/*/new' },
-  quiz: { icon: 'file', title: (n) => `Trả lời đúng ${n} câu hỏi`, href: '#/quiz/*' },
+  quiz: { icon: 'file', title: (n) => `Đúng ${n} câu về từ đã học`, href: '#/drill/*/learned' },
   drill: { icon: 'practice', title: (n) => `Làm ${n} bài luyện tập`, href: '#/drill/*/mix' },
   fixed: { icon: 'restore', title: (n) => `Sửa ${n} câu từng làm sai`, href: '#/quiz/*/wrong' },
   moves: { icon: 'check', title: (n) => `Học đủ ${n} lượt bất kỳ`, href: '#/practice' },

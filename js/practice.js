@@ -105,8 +105,11 @@ function board(words) {
   return picked.length < 2 ? null : { type: 'match', words: picked, meanings: scramble(picked) };
 }
 
-/** Một lượt bài tập. `type` là một dạng trong TYPES hoặc "mix"; `pool` là nguồn cho các lựa chọn sai. */
-export function buildPractice(type, words, pool, { cards = new Map(), audio = true } = {}) {
+/**
+ * Một lượt bài tập. `type` là một dạng trong TYPES hoặc "mix"; `pool` là nguồn cho các lựa chọn sai.
+ * `repeat`: ít từ thì hỏi lại từ đó bằng dạng khác cho đủ lượt.
+ */
+export function buildPractice(type, words, pool, { cards = new Map(), audio = true, repeat = false } = {}) {
   let list = practiceOrder(words, cards);
   if (type === 'match') {
     const boards = [];
@@ -121,17 +124,24 @@ export function buildPractice(type, words, pool, { cards = new Map(), audio = tr
 
   const mixed = type === 'mix';
   const types = mixed ? shuffle(Object.keys(MAKERS).filter((t) => audio || !TYPES[t].audio)) : [type];
-  const size = mixed && list.length >= PRACTICE_SIZE ? PRACTICE_SIZE - 1 : PRACTICE_SIZE;
+  const paired = mixed && list.length >= (repeat ? MATCH_PAIRS : PRACTICE_SIZE);
+  const size = paired ? PRACTICE_SIZE - 1 : PRACTICE_SIZE;
   const out = [];
-  for (const word of list) {
-    if (out.length === size) break;
-    for (let i = 0; i < types.length; i++) {
-      const made = MAKERS[types[(out.length + i) % types.length]](word, pool);
-      if (made) { out.push(made); break; }
+  const asked = new Set();
+  let before;
+  do {
+    before = out.length;
+    for (const word of list) {
+      if (out.length === size) break;
+      for (let i = 0; i < types.length; i++) {
+        const next = types[(out.length + i) % types.length];
+        const made = !asked.has(next + word.id) && MAKERS[next](word, pool);
+        if (made) { out.push(made); asked.add(next + word.id); break; }
+      }
     }
-  }
+  } while (repeat && out.length < size && out.length > before);
   // Lượt trộn khép lại bằng một bảng nối cặp, ôn lại chính các từ vừa gặp.
-  if (mixed && out.length === size) out.push(board(out.map((ex) => ex.word)));
+  if (paired && out.length === size) out.push(board(out.map((ex) => ex.word)));
   return out.filter(Boolean);
 }
 

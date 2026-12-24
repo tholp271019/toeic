@@ -1,6 +1,6 @@
 // Luật của chuỗi ngày, nhiệm vụ và thưởng. Không đụng tới DOM hay bộ nhớ.
 import {
-  DAY_GEMS, DAY_GOLD, DAY_MOVES, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, TREE_LEVELS, TREE_WORDS, WEEK_DAYS, WEEK_GEMS,
+  DAY_GEMS, DAY_GOLD, DAY_MOVES, FREEZE, GROW_DAYS, LEARNED_MIN, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, TREE_LEVELS, TREE_WORDS, WEEK_DAYS, WEEK_GEMS,
 } from './config.js';
 import { FIRST_SEEDS, LEAVE, REPAIR, SWAP } from './wares.js';
 
@@ -147,7 +147,7 @@ const quest = (key, target) => ({ key, target, gold: QUEST_GOLD[key], paid: fals
 // Mọi loại nhiệm vụ làm được với những gì đang có. `day`: tiến độ đã có trong ngày.
 const possible = (s, goal, day) => [
   quest('review', Math.min(day.review + s.due, REVIEW_QUEST_MAX)), quest('fresh', Math.min(goal, day.fresh + s.fresh)),
-  quest('quiz', s.questions >= 10 ? 10 : 0), quest('drill', s.words >= 10 ? 10 : 0), quest('fixed', s.wrong >= 5 ? 5 : 0),
+  quest('quiz', s.seen + Math.min(goal, s.fresh) >= LEARNED_MIN ? 10 : 0), quest('drill', s.words >= 10 ? 10 : 0), quest('fixed', s.wrong >= 5 ? 5 : 0),
 ].filter((q) => q.target > day[q.key]);
 
 /**

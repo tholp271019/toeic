@@ -68,11 +68,11 @@ export const answerQuestion = (id, right, { hinted = false } = {}) => inTurn(asy
   await store.saveProgress({ answers: [recordAnswer(before, id, right, now)], days: [made.day], wallet: made.wallet });
 });
 
-/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay. `score`: điểm của trò chơi, để giữ kỷ lục. */
-export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score } = {}) => inTurn(async () => {
+/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. */
+export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score, learned = false } = {}) => inTurn(async () => {
   const now = Date.now();
   const id = `practice:${type}`;
-  const made = play(days, store.wallet, today(now), { add: { moves: 1, drill: 1 }, gold });
+  const made = play(days, store.wallet, today(now), { add: { moves: 1, drill: 1, quiz: learned && right ? 1 : 0 }, gold });
   const { records } = made.wallet;
   await store.saveProgress({
     answers: [recordAnswer(answers.get(id), id, right, now)],

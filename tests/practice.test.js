@@ -44,6 +44,21 @@ test('lượt trộn có 10 bài, mỗi từ một lần, kết thúc bằng n�
   assert.ok(list.map((ex) => withoutAudio(ex, vocabulary)).every((ex) => !TYPES[ex.type].audio));
 }));
 
+test('ít từ đã học thì hỏi lại bằng dạng khác cho đủ 10 bài', () => repeat(() => {
+  for (const audio of [true, false]) {
+    for (const count of [5, 6, 7, 10]) {
+      const few = vocabulary.slice(0, count);
+      const list = buildPractice('mix', few, vocabulary, { audio, repeat: true });
+      assert.equal(list.length, 10, `${count} từ`);
+      assert.equal(list.at(-1).type, 'match');
+      const asked = list.slice(0, -1).map((ex) => ex.type + ex.word.id);
+      assert.equal(new Set(asked).size, 9, 'không hỏi lại y hệt');
+      assert.ok(list.every((ex) => (ex.words ?? [ex.word]).every((w) => few.includes(w))));
+    }
+  }
+  assert.ok(buildPractice('mix', vocabulary.slice(0, 1), vocabulary, { repeat: true }).length >= 3);
+}));
+
 test('luyện lại vài từ sai vẫn được, kể cả khi chỉ có một từ', () => {
   assert.equal(buildPractice('mix', vocabulary.slice(0, 1), vocabulary).length, 1);
   assert.equal(buildPractice('mix', vocabulary.slice(0, 3), vocabulary).length, 3);

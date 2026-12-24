@@ -69,14 +69,18 @@ test('thẻ giữ chuỗi: chỉ dùng khi cứu được cả quãng nghỉ', (
 });
 
 test('nhiệm vụ trong ngày hợp với những gì đang có', () => {
-  const s = { due: 12, fresh: 900, questions: 500, words: 955, wrong: 0 };
+  const s = { due: 12, fresh: 900, seen: 55, words: 955, wrong: 0 };
   const plan = (x, goal = 10, day = '2026-12-25') => planQuests(day, { ...s, ...x }, goal).map((q) => `${q.key} ${q.target}`);
   assert.deepEqual(plan().slice(0, 2), ['review 12', 'fresh 10']);
   assert.equal(plan().length, 3);
   assert.equal(plan({ due: 300 })[0], 'review 40');
   assert.deepEqual(plan({ due: 0, fresh: 4 })[0], 'fresh 4');
   assert.notEqual(plan()[2], plan({}, 10, '2026-12-26')[2]); // mỗi ngày một khác
-  assert.deepEqual(plan({ due: 0, fresh: 0, questions: 0, words: 0 }), []);
+  assert.deepEqual(plan({ due: 0, fresh: 0, seen: 0, words: 0 }), []);
+  // Câu hỏi chỉ về từ đã học: phải có đủ từ đã học, hoặc sẽ có sau khi học từ mới hôm nay.
+  const asks = (x, goal) => ['2026-12-25', '2026-12-26'].some((day) => plan({ due: 0, ...x }, goal, day).includes('quiz 10'));
+  assert.ok(asks({ seen: 5, fresh: 0, words: 5 }) && asks({ seen: 0 }) && asks({ seen: 0 }, 5));
+  assert.ok(!asks({ seen: 4, fresh: 0, words: 4 }));
   assert.deepEqual(planQuests('2026-12-25', s, 10), planQuests('2026-12-25', s, 10));
 });
 
@@ -140,7 +144,7 @@ test('đổi thưởng: trừ đúng ví, không đủ thì không đổi', () =
 test('bản sao lưu: có nhật ký và ví thì kiểm tra, bản cũ không có vẫn nhận', () => {
   const base = { app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [] };
   assert.deepEqual(validateBackup(base), []);
-  const { day, wallet } = study(12, { quests: planQuests('2026-12-25', { due: 0, fresh: 9, questions: 0, words: 0, wrong: 0 }, 5) });
+  const { day, wallet } = study(12, { quests: planQuests('2026-12-25', { due: 0, fresh: 9, seen: 0, words: 0, wrong: 0 }, 5) });
   const card = { id: 'a', box: 2, due: DAY, stability: 2.3, difficulty: 2.1, last_at: 0 };
   assert.deepEqual(validateBackup({ ...base, cards: [card], days: [day], wallet: [wallet] }), []);
   assert.equal(validateBackup({ ...base, cards: [{ ...card, stability: -1 }] }).length, 1);
@@ -198,7 +202,7 @@ test('nối lại chuỗi vừa đứt, trả bù cột mốc bị bỏ qua', ()
 });
 
 test('đổi nhiệm vụ: chỉ gợi ý việc khác và chưa làm xong', () => {
-  const s = { due: 12, fresh: 900, questions: 500, words: 955, wrong: 9 };
+  const s = { due: 12, fresh: 900, seen: 55, words: 955, wrong: 9 };
   const day = { ...newDay('2026-12-25'), quests: planQuests('2026-12-25', s, 10) };
   const keys = (d, x = s) => swapChoices(d, x, 10).map((q) => q.key);
   assert.equal(keys(day).length, 3);
@@ -206,7 +210,7 @@ test('đổi nhiệm vụ: chỉ gợi ý việc khác và chưa làm xong', () 
   assert.ok(!keys({ ...day, quiz: 10, drill: 10, fixed: 5 }).some((key) => ['quiz', 'drill', 'fixed'].includes(key)));
   const any = (moves) => swapChoices({ ...day, moves }, s, 10).at(-1).target;
   assert.deepEqual([any(0), any(9), any(12), any(40)], [20, 20, 30, 50]); // luôn còn ít nhất 10 lượt để làm
-  const nothing = { due: 0, fresh: 0, questions: 0, words: 0, wrong: 0 };
+  const nothing = { due: 0, fresh: 0, seen: 0, words: 0, wrong: 0 };
   assert.deepEqual(keys({ ...day, quests: [] }, nothing), ['moves']);
 });
 

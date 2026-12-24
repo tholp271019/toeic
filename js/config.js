@@ -26,6 +26,7 @@ export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn
 export const TREE_LEVELS = 6;             // mức trưởng thành, tức là sau 30 ngày chuỗi
 export const NEW_GOALS = [5, 10, 15, 20, 30]; // các mức chọn cho số từ mới mỗi ngày
 export const NEW_GOAL = 10;
+export const LEARNED_MIN = 5;             // số từ đã học tối thiểu để có nhiệm vụ hỏi về từ đã học
 export const REVIEW_QUEST_MAX = 40;       // nghỉ lâu ngày thì nhiệm vụ ôn vẫn vừa sức
 export const FREEZE = { price: 200, coin: 'gold', max: 2 }; // giá các món khác nằm trong js/wares.js
 

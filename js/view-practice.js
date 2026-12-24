@@ -1,6 +1,6 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
 import { TYPES, buildPractice, isArranged, withoutAudio } from './practice.js';
-import { earnedSince, finishDrill, mark } from './progress.js';
+import { earnedSince, finishDrill, mark, today } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
@@ -14,6 +14,8 @@ const { cards, units } = store;
 const enc = encodeURIComponent;
 const MIX_TITLE = 'Trộn các dạng';
 const MIN_WORDS = 4; // đủ cho bốn lựa chọn khác nhau
+const LEARNED = 'learned'; // lượt trộn chỉ gồm từ đã học
+const LEARNED_POOL = 12; // từ mức này thì các lựa chọn sai cũng lấy trong số từ đã học
 
 /* ---------- Trang chọn dạng bài ---------- */
 
@@ -250,11 +252,20 @@ const VIEWS = {
 
 /* ---------- Lượt luyện tập ---------- */
 
+/** `type`: một dạng trong TYPES, 'mix' (trộn các dạng) hoặc 'learned' (trộn, chỉ hỏi từ đã học). */
 export function drillScreen(scope, type) {
-  const words = wordsIn(scope);
-  const pool = wordsIn('*');
-  const known = type === 'mix' || Object.hasOwn(TYPES, type);
-  if (!known || !words.length || pool.length < MIN_WORDS) return missingScreen();
+  const all = wordsIn('*');
+  const isLearned = type === LEARNED;
+  const words = wordsIn(scope).filter((w) => !isLearned || cards.has(w.id));
+  if (isLearned && !words.length && all.length) {
+    return [notice(scope, 'Chưa có từ nào đã học', 'Các câu ở đây chỉ hỏi về từ bạn đã học. Học vài từ mới trước, rồi quay lại.',
+      h('div', { class: 'stack' }, linkButton('Học từ mới', `#/cards/${enc(scope)}/new`, 'marker'), linkButton('Để sau', homeOf(scope))))];
+  }
+  const known = isLearned || type === 'mix' || Object.hasOwn(TYPES, type);
+  if (!known || !words.length || all.length < MIN_WORDS) return missingScreen();
+  const pool = isLearned && words.length >= LEARNED_POOL ? words : all;
+  const mixed = isLearned || type === 'mix';
+  const exit = isLearned ? homeOf(scope) : `#/practice/${enc(scope)}`;
 
   const root = h('div', { class: 'session' });
   let exercises;
@@ -264,7 +275,7 @@ export function drillScreen(scope, type) {
 
   function begin(from, kind) {
     start = mark();
-    exercises = buildPractice(kind, from, pool, { cards, audio: canSpeak() });
+    exercises = buildPractice(kind, from, pool, { cards, audio: canSpeak(), repeat: isLearned && from === words });
     results = [];
     missed = new Map();
     if (exercises.length) return show(0);
@@ -277,7 +288,7 @@ export function drillScreen(scope, type) {
   // Lưu ngầm: lỗi lưu không được chặn lượt học.
   function save(ex, ok, wrongWords) {
     // Xếp sai câu chưa chắc là quên từ.
-    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords).catch(() => toast('Chưa lưu được kết quả bài này.'));
+    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords, { learned: (ex.words ?? [ex.word]).every((w) => cards.has(w.id)) }).catch(() => toast('Chưa lưu được kết quả bài này.'));
   }
 
   function show(index) {
@@ -288,7 +299,7 @@ export function drillScreen(scope, type) {
     const body = h('div', { class: 'wrap fill quiz' });
     const top = h('div');
     const drawTop = () => top.replaceChildren(
-      band('slim', sessionHead(scope, title, answerStrip(results, exercises.length, index), `${index + 1}/${exercises.length}`, `#/practice/${enc(scope)}`)));
+      band('slim', sessionHead(scope, title, answerStrip(results, exercises.length, index), `${index + 1}/${exercises.length}`, exit)));
 
     function finish(ok, wrongWords = ok ? [] : [ex.word]) {
       results.push(ok);
@@ -318,7 +329,7 @@ export function drillScreen(scope, type) {
     root.className = 'session';
     root.replaceChildren(top, body);
     VIEWS[ex.type](ex, { body, finish });
-    if (audio && type === 'mix') {
+    if (audio && mixed) {
       body.append(h('button', {
         type: 'button', class: 'skip', onclick: () => {
           exercises = exercises.map((e, i) => (i < index ? e : withoutAudio(e, pool)));
@@ -335,23 +346,26 @@ export function drillScreen(scope, type) {
     await saving; // chờ ghi xong bài cuối rồi mới tính thưởng
     const right = results.filter(Boolean).length;
     const review = [...missed.values()];
+    const day = today();
+    const quest = isLearned && day.quests.find((q) => q.key === 'quiz' && !q.paid);
     root.replaceChildren(
-      band('', sessionHead(scope, 'Kết quả', null, '', `#/practice/${enc(scope)}`),
+      band('', sessionHead(scope, 'Kết quả', null, '', exit),
         h('p', { class: 'score' }, `${right}/${results.length}`),
         answerStrip(results, results.length, -1),
         h('p', null, review.length ? 'Luyện lại các từ sai ngay thì dễ nhớ hơn.' : 'Bạn làm đúng tất cả.'),
+        quest && h('p', null, `Nhiệm vụ hôm nay: đúng ${day.quiz}/${quest.target} câu.`),
         earnings(earnedSince(start))),
       h('div', { class: 'wrap page' },
         h('div', { class: 'stack' },
           review.length > 0 && button('Luyện lại từ sai', () => begin(review, 'mix'), 'primary'),
           button('Làm lượt mới', () => go(`#/drill/${enc(scope)}/${type}`), review.length ? '' : 'primary'),
-          linkButton('Chọn dạng khác', `#/practice/${enc(scope)}`)),
+          linkButton(isLearned ? 'Xong' : 'Chọn dạng khác', exit)),
         review.length > 0 && h('section', null, h('h2', null, 'Từ cần xem lại'),
           h('ul', { class: 'list' }, review.map((w) => wordRow(w))))));
     scrollTo(0, 0);
     root.querySelector('h1').focus();
   }
 
-  begin(words, type);
+  begin(words, isLearned ? 'mix' : type);
   return [root];
 }

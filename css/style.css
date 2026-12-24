@@ -634,6 +634,7 @@ a.purse:active { background: rgb(255 255 255 / .24); }
 .week .now { color: var(--on-band); font-weight: 700; }
 .week .now i { box-shadow: inset 0 0 0 2px var(--on-band); }
 .goal-row { grid-template-columns: auto minmax(0, 1fr); }
+.goal .item-head b { text-wrap: balance; }
 .goal { display: grid; gap: 6px; }
 .goal .item-head { align-items: flex-start; }
 .goal small { font-variant-numeric: tabular-nums; }
