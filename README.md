@@ -56,8 +56,11 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 - **Chuỗi**: học đủ 10 lượt thì ngày đó được tính. Một lượt là một thẻ, một câu quiz hoặc một bài luyện tập.
 - **Khu rừng**: cứ 10 từ mới thì trồng được một cây, cộng dồn qua các ngày. Cứ 5 ngày chuỗi thì mọi cây lớn thêm một mức, đủ 30 ngày là trưởng thành. Đứt chuỗi thì cây chưa trưởng thành ngả vàng và phải góp lại từ đầu mức đang lên; mức đã đạt thì không mất. Thẻ giữ chuỗi, vé nghỉ phép và nối lại chuỗi cũng giữ cho cây. Mục **Giống cây muốn trồng** chọn giống cho cây kế tiếp; cây đã trồng giữ nguyên giống. Rừng tính thẳng từ nhật ký ngày và số từ đã học, trong ví chỉ lưu các lần chọn giống.
 - **Nhiệm vụ**: mỗi ngày ba việc, gồm ôn từ đến hạn, học từ mới theo mục tiêu, và một việc đổi theo ngày. Việc "Đúng 10 câu về từ đã học" mở một lượt trộn các dạng bài, chỉ hỏi những từ đã có thẻ; câu trong sách làm đúng cũng được tính. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
-- **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Một từ hay một câu chỉ tính công một lần mỗi ngày.
-- **Kim cương**: xong hết nhiệm vụ trong ngày, học đủ 5 ngày trong tuần, và các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày.
+- **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Thứ Bảy hằng tuần mọi con số này gấp đôi. Một từ hay một câu chỉ tính công một lần mỗi ngày.
+- **Kim cương**: xong hết nhiệm vụ trong ngày được 1, còn lại nằm trong rương.
+- **Rương** có số kim cương ngẫu nhiên, mở ra mới biết: học đủ 5 ngày trong tuần, các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày, xong nhiệm vụ Chủ nhật, và đạt bài kiểm tra cuối tháng.
+- **Chủ nhật** có thêm ba nhiệm vụ: học đủ 40 lượt, đúng 20 câu về từ đã học, đúng 10 bài nghe.
+- **Bài kiểm tra** mở vào ngày cuối tháng: 35 câu lấy từ sách đã nạp, mỗi part 5 câu. Đoạn nghe chỉ phát một lần, nộp bài mới biết đúng sai, làm dở thì làm tiếp được. Đúng trên 70% thì được rương 50 đến 100 vàng và 5 đến 10 kim cương, mỗi tháng một lần; chưa đạt thì trong ngày được làm đề khác.
 - **Cửa hàng** có các quầy:
   - *Phần thưởng của bạn*: tự đặt tên và giá cho một món ngoài đời.
   - *Giữ nhịp học*: thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), vé đổi nhiệm vụ (giữ tối đa 3), vé nghỉ phép (3 ngày liền, đặt trước tới 14 ngày), nhân đôi vàng (một ngày), nối lại chuỗi (chuỗi từ 3 ngày, đứt trong 2 ngày qua).
@@ -227,6 +230,7 @@ js/view-look.js         trang Giao diện
 js/view-review.js       trang Ôn tập, danh sách từ sắp quên
 js/view-rewards.js      trang Thưởng
 js/view-forest.js       khu rừng
+js/view-exam.js         bài kiểm tra cuối tháng
 js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, ô chữ
 js/swipe.js             thao tác kéo thẻ
@@ -238,6 +242,8 @@ js/memory.js            đường cong quên (FSRS-6)
 js/game.js              luật chuỗi ngày, khu rừng, nhiệm vụ, ví
 js/wares.js             các món trong Cửa hàng và giá
 js/crossword.js         xếp ô chữ
+js/exam.js              ra đề kiểm tra từ câu trong sách
+js/chest.js             hình rương và màn mở rương
 js/decor.js             khung và kiểu thẻ, huy hiệu, pháo giấy
 js/forest.js            hình vẽ khoảnh rừng
 js/trees.js             hình vẽ các giống cây ở từng mức

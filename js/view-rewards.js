@@ -1,10 +1,12 @@
 // Trang Thưởng: khu rừng (js/view-forest.js), nhiệm vụ, và cửa hàng (js/view-shop.js).
-import { DAY_GOLD, DAY_MOVES, NEW_GOALS, WEEK_DAYS, WEEK_GEMS } from './config.js';
+import { chestReward, chestSection } from './chest.js';
+import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { badge } from './decor.js';
-import { brokenStreak, dayKey, doneInWeek, nextMilestone, weekOf } from './game.js';
-import { goalRow, questSection, questTitle } from './pieces.js';
+import { brokenStreak, dayKey, daysTo, doneInWeek, isDouble, nextMilestone, nextSaturday, nextSunday, weekOf } from './game.js';
+import { goalRow, questSection, questTitle, sundaySection } from './pieces.js';
 import { questChoices, setGoal, streak, swapQuest, today } from './progress.js';
 import * as store from './store.js';
+import { examNote, examState } from './view-exam.js';
 import { forestSection, levelsSection, seedsSection } from './view-forest.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
@@ -64,15 +66,39 @@ function forestSide(redraw) {
     forestSection(), seedsSection(redraw), levelsSection()];
 }
 
+/** Những ngày có thưởng sắp tới: thứ Bảy, Chủ nhật và ngày kiểm tra. */
+function comingSection() {
+  const now = dayKey();
+  const exam = examState();
+  const when = (key) => {
+    const left = daysTo(now, key);
+    const date = key.split('-').slice(1).reverse().map(Number).join('/');
+    return left <= 0 ? 'Hôm nay' : left === 1 ? `Ngày mai, ${date}` : `Ngày ${date}, còn ${left} ngày`;
+  };
+  const row = (name, title, detail, reward, href) => {
+    const body = [h('span', { class: 'action-icon' }, icon(name)), h('span', null, h('b', null, title), h('small', null, detail), reward)];
+    return h('li', null, href ? h('a', { class: 'action coming', href }, body, icon('next')) : h('div', { class: 'action coming' }, body));
+  };
+  const { result } = exam;
+  return h('section', null, h('h2', null, 'Lịch thưởng'),
+    h('ul', { class: 'list' },
+      row('double', 'Thứ Bảy nhân đôi vàng', when(nextSaturday(now))),
+      row('gift', 'Nhiệm vụ Chủ nhật', when(nextSunday(now)), chestReward({ gems: SUNDAY_CHEST })),
+      row('file', 'Bài kiểm tra cuối tháng', result ? `${result.passed ? 'Đã đạt' : 'Chưa đạt'}, đúng ${result.right}/${result.total} câu` : when(exam.day), chestReward(EXAM), '#/exam')));
+}
+
 function questsSide(redraw) {
   const count = streak();
   const aim = nextMilestone(count);
   return [
+    chestSection(redraw), examNote(),
     h('div', { class: 'stack' }, questSection('Nhiệm vụ hôm nay') ?? h('p', { class: 'note' }, 'Nạp một bộ từ vựng để có nhiệm vụ mỗi ngày.'), swapButton(redraw)),
+    sundaySection(),
     h('section', null, h('h2', null, 'Đường dài'),
       h('ul', { class: 'list' },
-        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: amount('gem', WEEK_GEMS, '+') }),
-        aim && goalRow({ name: 'keep', title: `Chuỗi ${aim[0]} ngày`, value: count, target: aim[0], reward: amount('gem', aim[1], '+') }))),
+        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: chestReward({ gems: WEEK_CHEST }) }),
+        aim && goalRow({ name: 'keep', title: `Chuỗi ${aim[0]} ngày`, value: count, target: aim[0], reward: chestReward({ gems: aim[1] }) }))),
+    comingSection(),
     h('section', null, h('h2', null, 'Mục tiêu mỗi ngày'),
       h('div', { class: 'panel' },
         h('fieldset', null, h('legend', null, 'Số từ mới'),
@@ -80,7 +106,7 @@ function questsSide(redraw) {
             h('input', { type: 'radio', name: 'goal', value: n, checked: n === store.wallet.goal, onchange: () => setGoal(n).then(redraw, () => toast('Chưa lưu được mục tiêu.')) }),
             h('span', null, String(n)))))),
         h('p', { class: 'muted small' }, 'Càng học nhiều từ mới thì vài ngày sau càng nhiều từ phải ôn. Ôn không kịp thì giảm số này.'))),
-    h('p', { class: 'muted small' }, `Mỗi thẻ được 1 vàng, mỗi câu quiz hoặc bài luyện tập đúng được 2 vàng, tối đa ${DAY_GOLD} vàng một ngày. Vàng từ nhiệm vụ tính riêng. Ngày nhân đôi thì mọi con số này gấp đôi.`),
+    h('p', { class: 'muted small' }, `Mỗi thẻ được 1 vàng, mỗi câu quiz hoặc bài luyện tập đúng được 2 vàng, tối đa ${DAY_GOLD} vàng một ngày. Vàng từ nhiệm vụ tính riêng. Ngày nhân đôi thì mọi con số này gấp đôi. Vàng và kim cương trong rương là ngẫu nhiên, mở ra mới biết.`),
   ];
 }
 
@@ -93,7 +119,7 @@ export function rewardsScreen(side = '', shelf = '') {
     const count = streak();
     root.replaceChildren(
       band('', heading(count ? `Chuỗi ${count} ngày` : 'Thưởng'), h('p', null, streakText(count)),
-        weekStrip(), purse(), today().double && h('p', { class: 'doubled' }, icon('double'), 'Hôm nay vàng được nhân đôi'),
+        weekStrip(), purse(), isDouble(today()) && h('p', { class: 'doubled' }, icon('double'), 'Hôm nay vàng được nhân đôi'),
         h('nav', { class: 'sides', 'aria-label': 'Mục thưởng' }, SIDES.map(link))),
       page(content(draw)));
   }

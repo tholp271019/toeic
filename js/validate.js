@@ -111,6 +111,8 @@ export function validateIndex(index) {
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 const DAY_COUNTS = ['moves', 'fresh', 'review', 'quiz', 'drill', 'fixed', 'gold'];
 
+const isSpan = (span) => span === undefined || (Array.isArray(span) && span.length === 2 && span.every(isCount) && span[0] <= span[1]);
+
 export function validateBackup(data) {
   if (!isObject(data) || data.app !== 'toeic-pwa') return ['Đây không phải bản sao lưu của app này'];
   if (data.version !== 1) return [`Không hỗ trợ bản sao lưu phiên bản ${JSON.stringify(data.version)}`];
@@ -144,7 +146,9 @@ export function validateBackup(data) {
   if (!Array.isArray(days) || !Array.isArray(wallet)) return [...errors, 'Nhật ký ngày học không hợp lệ'];
   days.forEach((d, i) => {
     const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))
-      && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold));
+      && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold))
+      && (d.hear === undefined || isCount(d.hear))
+      && (d.extra === undefined || (Array.isArray(d.extra) && d.extra.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target))));
     if (!ok) errors.push(`Ngày học #${i + 1} không hợp lệ`);
   });
   wallet.forEach((w) => {
@@ -154,7 +158,9 @@ export function validateBackup(data) {
       // Các mục thêm sau: ví cũ chưa có.
       && (w.swaps === undefined || isCount(w.swaps)) && (w.items === undefined || (Array.isArray(w.items) && w.items.every(isFilled)))
       && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
-      && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))));
+      && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))))
+      && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems))))
+      && (w.exams === undefined || (isObject(w.exams) && Object.values(w.exams).every((x) => isObject(x) && isCount(x.right) && isCount(x.total))));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });
   return errors;

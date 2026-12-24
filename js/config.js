@@ -18,8 +18,13 @@ export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi th�
 export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 20, drill: 20, fixed: 20, moves: 20 };
 export const DAY_GEMS = 1;                // xong cả các nhiệm vụ trong ngày
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
-export const WEEK_GEMS = 5;
-export const MILESTONES = [[3, 3], [7, 5], [14, 10], [30, 20], [60, 30], [100, 50], [200, 80], [365, 120]]; // [số ngày, kim cương]
+// Số kim cương trong rương: [ít nhất, nhiều nhất]. Mở ra mới biết được bao nhiêu.
+export const WEEK_CHEST = [1, 10];
+export const SUNDAY_CHEST = [1, 10];
+export const MILESTONES = [[3, [1, 10]], [7, [1, 10]], [14, [5, 15]], [30, [10, 30]], [60, [15, 45]], [100, [25, 75]], [200, [40, 120]], [365, [60, 180]]]; // [số ngày, kim cương trong rương]
+export const SUNDAY_QUESTS = { moves: 40, quiz: 20, hear: 10, drill: 20 }; // đích của các nhiệm vụ Chủ nhật
+// Bài kiểm tra ngày cuối tháng: số câu mỗi part, phải đúng nhiều hơn tỉ lệ `pass`, và phần thưởng trong rương.
+export const EXAM = { each: 5, pass: 0.7, gold: [50, 100], gems: [5, 10] };
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

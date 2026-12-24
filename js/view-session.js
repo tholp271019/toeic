@@ -228,7 +228,7 @@ function solvedText(q) {
 }
 
 // Trả lời xong thì điền đáp án đúng vào chỗ trống của câu.
-function questionText(q, answered) {
+export function questionText(q, answered) {
   const blank = findBlank(q);
   if (blank) return h('span', { class: 'ask-blank', lang: 'vi' }, `Chỗ trống (${blank.number})`);
   const parts = q.question.split(/_{2,}/);
@@ -236,7 +236,7 @@ function questionText(q, answered) {
 }
 
 /** Đoạn văn của câu. Bài Part 6 có nhiều chỗ trống đánh số: tô đúng chỗ đang hỏi, trả lời xong thì điền vào. */
-function passageBox(q, answered) {
+export function passageBox(q, answered) {
   const blank = findBlank(q);
   const text = blank ? [blank.before, h('mark', null, answered ? q.choices[q.answer_index] : blank.text), blank.after] : q.passage;
   return h('div', { class: 'passage', lang: 'en', tabindex: '0', role: 'region', 'aria-label': 'Đoạn văn' }, text);
@@ -247,6 +247,14 @@ function thumbnail(name) {
   loadPicture(el, name);
   return el;
 }
+
+/** Các câu sai kèm đáp án đúng và lời giải, ở cuối trang kết quả. */
+export const missedSection = (missed) => missed.length > 0 && h('section', null, h('h2', null, 'Xem lại câu sai'),
+  h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
+    q.image && store.media.has(q.image) && thumbnail(q.image),
+    h('p', { class: 'en', lang: 'en' }, solvedText(q)),
+    !/_{2,}/.test(q.question) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
+    h('p', { class: 'muted small' }, q.explanation_vi)))));
 
 const QUIZ = { all: 'Bài tập', rest: 'Bài tập', wrong: 'Câu đã sai' };
 const MAX_DOTS = 20; // nhiều câu hơn thì thay dãy chấm bằng thanh tiến độ
@@ -294,7 +302,7 @@ export function quizScreen(scope, mode) {
       if (busy) return;
       busy = true;
       try {
-        await answerQuestion(q.id, i === q.answer_index, { hinted: hinted.has(q) });
+        await answerQuestion(q.id, i === q.answer_index, { hinted: hinted.has(q), listened: Boolean(hear) });
         results.push(i);
         show(index);
       } catch {
@@ -361,12 +369,7 @@ export function quizScreen(scope, mode) {
           missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),
           button(inOrder ? 'Làm lại từ đầu' : 'Làm lượt mới', () => go(again), missed.length ? '' : 'primary'),
           linkButton('Xong', exit)),
-        missed.length > 0 && h('section', null, h('h2', null, 'Xem lại câu sai'),
-          h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
-            q.image && store.media.has(q.image) && thumbnail(q.image),
-            h('p', { class: 'en', lang: 'en' }, solvedText(q)),
-            !/_{2,}/.test(q.question) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
-            h('p', { class: 'muted small' }, q.explanation_vi)))))));
+        missedSection(missed)));
     scrollTo(0, 0);
     root.querySelector('h1').focus();
   }

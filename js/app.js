@@ -15,6 +15,8 @@ import { lookScreen, paintBar } from './view-look.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { reviewScreen } from './view-review.js';
 import { rewardsScreen } from './view-rewards.js';
+import { markChests } from './chest.js';
+import { examScreen } from './view-exam.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
@@ -35,6 +37,7 @@ const ROUTES = {
   cards: { view: cardsScreen },
   quiz: { view: quizScreen },
   drill: { view: drillScreen },
+  exam: { view: examScreen },
   sprint: { view: sprintScreen },
   cross: { view: crossScreen },
 };
@@ -66,6 +69,7 @@ function render() {
     else a.removeAttribute('aria-current');
   }
   screen.replaceChildren(...view(...args));
+  markChests();
   paintBar();
   shown = location.hash;
   const back = (name === 'home' && from === 'book') || (name === 'book' && from === 'unit');

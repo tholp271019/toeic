@@ -3,8 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { daysUntil, firstMemory, memoryOf, nextMemory, recallAfter, recallOf } from '../js/memory.js';
 import { buildCrossword, cellsOf, crosswordWords } from '../js/crossword.js';
-import { addDays, brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, doneInWeek, forestOf, leaveFrom, newDay, newWallet, openWallet, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf } from '../js/game.js';
-import { DAY_GOLD, DAY_MOVES, FREEZE, WEEK_GEMS } from '../js/config.js';
+import {
+  addDays, brokenStreak, buy, chooseSeeds, dayKey, daysTo, daysToFreeze, doneInWeek, examDay, forestOf, goldOf, gradeExam, isDouble, isPass, leaveFrom,
+  newDay, newWallet, nextSaturday, nextSunday, openChest, openWallet, planExtra, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf,
+} from '../js/game.js';
+import { DAY_GOLD, DAY_MOVES, FREEZE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { validateBackup } from '../js/validate.js';
 import { BADGES, CROSS, FIRST_SEEDS, FONTS, FRAMES, HINT, PARTY, PATTERNS, SEEDS, SPRINT, SWAP } from '../js/wares.js';
 
@@ -117,13 +120,13 @@ test('vàng từ lượt học có mức tối đa mỗi ngày', () => {
   assert.equal(unplay(last.wallet, last.day, last.undo).wallet.gold, DAY_GOLD); // hoàn tác lượt không có vàng
 });
 
-test('đủ lượt thì tính ngày; cột mốc chuỗi và mốc tuần trả kim cương một lần', () => {
+test('đủ lượt thì tính ngày; cột mốc chuỗi và mốc tuần trao rương một lần', () => {
   assert.equal(study(DAY_MOVES - 1).day.done, false);
   assert.equal(study(DAY_MOVES).day.done, true);
   const three = study(DAY_MOVES + 5, { days: done('2026-12-23', '2026-12-24') });
-  assert.deepEqual([three.wallet.gems, three.wallet.best], [3, 3]);
+  assert.deepEqual([three.wallet.gems, three.wallet.best, three.wallet.chests.map((c) => [c.title, c.gems])], [0, 3, [['Chuỗi 3 ngày', [1, 10]]]]);
   const week = done('2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24');
-  assert.equal(study(DAY_MOVES, { days: week }).wallet.gems, WEEK_GEMS);
+  assert.deepEqual(study(DAY_MOVES, { days: week }).wallet.chests.map((c) => [c.id, c.gems]), [['week:2026-12-25', WEEK_CHEST]]);
   assert.equal(doneInWeek(week, '2026-12-25'), 4);
 });
 
@@ -151,6 +154,62 @@ test('bản sao lưu: có nhật ký và ví thì kiểm tra, bản cũ không c
   assert.equal(validateBackup({ ...base, days: [{ ...day, moves: -1 }] }).length, 1);
   assert.equal(validateBackup({ ...base, days: {} }).length, 1);
   assert.equal(validateBackup({ ...base, wallet: [{ ...wallet, gold: 1.5 }] }).length, 1);
+});
+
+/* ---------- Rương, cuối tuần, bài kiểm tra ---------- */
+
+test('rương: số nhận được luôn nằm trong khoảng, mở xong thì hết', () => {
+  const box = { id: 'exam:2026-12', title: 'Kiểm tra', gold: [50, 100], gems: [5, 10] };
+  const wallet = { ...newWallet(), gold: 7, gems: 1, chests: [box, { id: 'week:x', title: 'Tuần', gems: [1, 10] }] };
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const { got, wallet: after } = openChest(wallet, 'exam:2026-12');
+    assert.ok(got.gold >= 50 && got.gold <= 100 && got.gems >= 5 && got.gems <= 10);
+    assert.deepEqual([after.gold, after.gems, after.chests.length], [7 + got.gold, 1 + got.gems, 1]);
+    seen.add(openChest(wallet, 'week:x').got.gems);
+  }
+  assert.deepEqual([...seen].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual([openChest(wallet, 'week:x', () => 0).got, openChest(wallet, 'week:x', () => 0.9999).got], [{ gold: 0, gems: 1 }, { gold: 0, gems: 10 }]);
+  assert.equal(openChest(openChest(wallet, 'week:x').wallet, 'week:x'), null);
+  const base = { app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [] };
+  assert.deepEqual(validateBackup({ ...base, wallet: [{ ...wallet, exams: { '2026-12': { right: 26, total: 35, passed: true } } }] }), []);
+  assert.equal(validateBackup({ ...base, wallet: [{ ...wallet, chests: [{ id: 'a', title: 'b', gems: [5, 1] }] }] }).length, 1);
+});
+
+test('thứ Bảy tự nhân đôi vàng, các ngày khác thì không', () => {
+  assert.deepEqual(['25', '26', '27'].map((d) => isDouble(newDay(`2026-12-${d}`))), [false, true, false]);
+  const saturday = study(120, { key: '2026-12-26', move: step({ moves: 1 }, 2) });
+  assert.equal(saturday.wallet.gold, 2 * DAY_GOLD);
+  const quests = [{ key: 'fresh', target: 3, gold: 30, paid: false }, { key: 'moves', target: 2, gold: 20, paid: false }];
+  assert.deepEqual(goldOf(study(2, { quests }).day), { moves: 2, movesMax: 100, quests: 20, questsMax: 50 });
+  assert.deepEqual(goldOf(study(3, { quests, key: '2026-12-26' }).day), { moves: 6, movesMax: 200, quests: 100, questsMax: 100 });
+});
+
+test('Chủ nhật có nhiệm vụ thưởng thêm, xong hết thì được một rương', () => {
+  const s = { due: 12, fresh: 900, seen: 55, words: 955, wrong: 0 };
+  assert.deepEqual(['2026-12-26', '2026-12-28'].map((d) => planExtra(d, s, 10, true)), [undefined, undefined]);
+  assert.deepEqual(planExtra('2026-12-27', s, 10, true).map((q) => q.key), ['moves', 'quiz', 'hear']);
+  assert.deepEqual(planExtra('2026-12-27', s, 10, false).map((q) => q.key), ['moves', 'quiz', 'drill']);
+  assert.equal(planExtra('2026-12-27', { ...s, words: 0 }, 10, true), undefined);
+  const { hear, ...old } = newDay('2026-12-27'); // ngày ghi bởi bản cũ chưa có mục bài nghe
+  const days = new Map([['2026-12-27', { ...old, done: true, extra: planExtra('2026-12-27', s, 10, true) }]]);
+  const move = step({ moves: 2, quiz: 1, hear: 1 }, 2);
+  assert.deepEqual(study(19, { days, key: '2026-12-27', move }).wallet.chests, []);
+  const { day, wallet } = study(30, { days, key: '2026-12-27', move });
+  assert.deepEqual([day.hear, day.extraDone, wallet.chests.map((c) => [c.id, c.gems])], [30, true, [['sunday:2026-12-27', SUNDAY_CHEST]]]);
+});
+
+test('ngày kiểm tra là ngày cuối tháng, đạt thì được rương một lần mỗi tháng', () => {
+  assert.deepEqual(['2026-12-25', '2026-12-31', '2027-02-03', '2028-02-29'].map(examDay), ['2026-12-31', '2026-12-31', '2027-02-28', '2028-02-29']);
+  assert.deepEqual([nextSaturday('2026-12-25'), nextSaturday('2026-12-26'), nextSunday('2026-12-28'), daysTo('2026-12-25', '2027-01-03')], ['2026-12-26', '2026-12-26', '2027-01-03', 9]);
+  assert.deepEqual([24, 25].map((n) => isPass(n, 35)), [false, true]);
+  let wallet = gradeExam(newWallet(), '2026-12-31', 24, 35);
+  assert.deepEqual([wallet.chests, wallet.exams['2026-12']], [[], { right: 24, total: 35, passed: false }]);
+  wallet = gradeExam(wallet, '2026-12-31', 30, 35);
+  assert.deepEqual(wallet.chests, [{ id: 'exam:2026-12', title: 'Bài kiểm tra cuối tháng', gold: [50, 100], gems: [5, 10] }]);
+  wallet = gradeExam(wallet, '2026-12-31', 33, 35);
+  assert.deepEqual([wallet.chests.length, wallet.exams['2026-12']], [1, { right: 33, total: 35, passed: true }]);
+  assert.equal(gradeExam(wallet, '2027-01-31', 28, 35).chests.length, 2);
 });
 
 /* ---------- Các món trong Cửa hàng ---------- */
@@ -190,12 +249,12 @@ test('nối lại chuỗi vừa đứt, trả bù cột mốc bị bỏ qua', ()
   const six = ['17', '18', '19', '20', '21', '22'].map((d) => `2026-12-${d}`);
   const days = done(...six);
   assert.equal(brokenStreak(days, '2026-12-23'), null); // chưa đứt
-  assert.deepEqual([brokenStreak(days, '2026-12-24').count, brokenStreak(days, '2026-12-24').gems], [6, 0]);
+  assert.deepEqual([brokenStreak(days, '2026-12-24').count, brokenStreak(days, '2026-12-24').chests], [6, []]);
   assert.deepEqual(brokenStreak(days, '2026-12-25').days.map((d) => [d.day, d.frozen]), [['2026-12-24', true], ['2026-12-23', true]]);
   assert.equal(brokenStreak(days, '2026-12-26'), null); // quá hai ngày
   days.set('2026-12-24', { ...newDay('2026-12-24'), done: true }).set('2026-12-25', { ...newDay('2026-12-25'), done: true });
   const back = brokenStreak(days, '2026-12-25'); // lỡ ngày 23, học lại ngày 24 và 25
-  assert.deepEqual([back.count, back.gems, back.days.length], [8, 5, 1]); // cột mốc 7 ngày
+  assert.deepEqual([back.count, back.chests.map((c) => c.title), back.days.length], [8, ['Chuỗi 7 ngày'], 1]); // cột mốc 7 ngày
   assert.equal(brokenStreak(done('2026-12-22', '2026-12-23'), '2026-12-25'), null); // chuỗi quá ngắn
   for (const row of back.days) days.set(row.day, row);
   assert.equal(brokenStreak(days, '2026-12-25'), null); // nối rồi thì thôi
@@ -225,7 +284,7 @@ test('mua các món mới: vé có giới hạn, món mua một lần, gợi ý 
   const ids = [SPRINT, CROSS, PARTY, ...SEEDS, ...FRAMES, ...FONTS, ...PATTERNS, ...BADGES].filter((x) => x.price).map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length); // cùng nằm trong wallet.items nên không được trùng
   assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [{ ...helped, wear: { badge: 'owl' }, records: { sprint: 12 }, planted: '2026-12-25' }] }), []);
-  const { swaps, items, wear, records, seeds, ...old } = newWallet();
+  const { swaps, items, wear, records, seeds, chests, exams, ...old } = newWallet();
   assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [old] }), []);
 });
 

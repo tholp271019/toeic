@@ -1,7 +1,7 @@
 // Cửa hàng: đổi vàng và kim cương lấy phần thưởng tự đặt, vé, trò chơi và đồ trang trí.
 import { FREEZE, TREE_LEVELS } from './config.js';
 import { applyWear, frame, has, party } from './decor.js';
-import { addDays, brokenStreak, canPay, dayKey, leaveFrom } from './game.js';
+import { addDays, brokenStreak, canPay, dayKey, isDouble, leaveFrom, newDay } from './game.js';
 import { doubleGold, forest, purchase, repairStreak, seedsFrom, setSeeds, setWear, setWishes, takeLeave } from './progress.js';
 import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
@@ -107,7 +107,7 @@ export function shopSide(redraw) {
   const freeze = { kind: 'freeze', title: 'Thẻ giữ chuỗi', ...FREEZE };
   const broken = brokenStreak(store.days, dayKey());
   const canLeave = (key) => Boolean(leaveFrom(store.days, key));
-  const canDouble = (key) => !store.days.get(key)?.double;
+  const canDouble = (key) => !isDouble(store.days.get(key) ?? newDay(key));
   const doubled = !canDouble(dayKey());
   const tickets = h('ul', { class: 'list' },
     ware('keep', freeze.title, `Lỡ một ngày thì thẻ tự cứu chuỗi. Đang có ${wallet.freezes}/${FREEZE.max}.`,
@@ -116,7 +116,7 @@ export function shopSide(redraw) {
       wallet.swaps >= SWAP.max ? done('Đã đủ') : priceButton(SWAP, () => take(SWAP, `Dùng ${cost(SWAP)} để mua một vé. Dùng vé ở mục Nhiệm vụ.`))),
     ware('leave', LEAVE.title, `Báo trước ${LEAVE.days} ngày liền không học mà chuỗi vẫn giữ.`,
       priceButton(LEAVE, () => pickDay(LEAVE, `Dùng ${cost(LEAVE)} để nghỉ ${LEAVE.days} ngày liền. Ngày nào vẫn học thì ngày đó vẫn được tính vào chuỗi.`, canLeave, takeLeave), !nextDays(LEAVE.ahead, canLeave).length)),
-    ware('double', DOUBLE.title, doubled ? 'Hôm nay đang được nhân đôi.' : 'Mọi khoản vàng kiếm được trong một ngày tăng gấp đôi.',
+    ware('double', DOUBLE.title, doubled ? 'Hôm nay đang được nhân đôi.' : 'Thứ Bảy đã nhân đôi sẵn. Mua để nhân đôi thêm một ngày khác.',
       priceButton(DOUBLE, () => pickDay(DOUBLE, `Dùng ${cost(DOUBLE)} để nhân đôi vàng trong một ngày. Vàng đã nhận trước lúc đổi thì giữ nguyên.`, canDouble, doubleGold), !nextDays(DOUBLE.ahead, canDouble).length)),
     ware('link', REPAIR.title, broken ? `Chuỗi vừa đứt sẽ trở lại ${broken.count} ngày.` : `Cứu chuỗi từ ${REPAIR.min} ngày trở lên, vừa đứt trong ${REPAIR.within} ngày qua.`,
       priceButton(REPAIR, () => ask({ title: REPAIR.title, body: `Dùng ${cost(REPAIR)} để nối lại chuỗi ${broken.count} ngày.`, action: 'Nối lại' })

@@ -288,7 +288,7 @@ export function drillScreen(scope, type) {
   // Lưu ngầm: lỗi lưu không được chặn lượt học.
   function save(ex, ok, wrongWords) {
     // Xếp sai câu chưa chắc là quên từ.
-    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords, { learned: (ex.words ?? [ex.word]).every((w) => cards.has(w.id)) }).catch(() => toast('Chưa lưu được kết quả bài này.'));
+    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords, { learned: (ex.words ?? [ex.word]).every((w) => cards.has(w.id)), listened: TYPES[ex.type].audio }).catch(() => toast('Chưa lưu được kết quả bài này.'));
   }
 
   function show(index) {

@@ -57,6 +57,7 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   clover: '<path stroke="#1f6b3a" stroke-width="1.800" d="M12 12c.2 3.500 1.200 6.300 3.500 8.500"/><g fill="#62c47c" stroke="#1f6b3a" stroke-width="1.500"><circle cx="8.300" cy="8.300" r="3.700"/><circle cx="15.700" cy="8.300" r="3.700"/><circle cx="8.300" cy="14.200" r="3.500"/><circle cx="15.700" cy="14.200" r="3.500"/></g><circle cx="12" cy="11.300" r="1.700" fill="#62c47c" stroke="none"/>',
   owl: '<path fill="#b98ae0" stroke="#5a2f86" stroke-width="1.600" d="M5.200 4l3.600 2.200h6.400L18.800 4v10a6.800 6.800 0 0 1-13.600 0z"/><g fill="#fff" stroke="#5a2f86" stroke-width="1.400"><circle cx="9" cy="11" r="2.700"/><circle cx="15" cy="11" r="2.700"/></g><g fill="#2d1547" stroke="none"><circle cx="9.300" cy="11" r="1.200"/><circle cx="14.700" cy="11" r="1.200"/></g><path fill="#ffb03a" stroke="none" d="M10.900 13.500h2.200L12 15.800z"/>',
   rocket: '<path fill="#ff9142" stroke="none" d="M9.800 16h4.400L12 21.800z"/><path fill="#f06464" stroke="#8c2740" stroke-width="1.500" d="M7.800 10.500L4.500 15v2.500l4-1.500zM16.200 10.500l3.300 4.500v2.500l-4-1.500z"/><path fill="#e9edff" stroke="#3b4a8f" stroke-width="1.600" d="M12 2.500c3.600 2.800 4.600 6.500 4.200 13.500H7.800c-.4-7 .6-10.700 4.200-13.500z"/><circle cx="12" cy="9.300" r="1.900" fill="#5aa9f2" stroke="#3b4a8f" stroke-width="1.400"/>',
+  chest: '<path fill="#cd7c3d" stroke="#6e3a14" stroke-width="1.500" d="M3.500 11V8.500C3.500 6 5 4.500 7.500 4.500h9C19 4.500 20.500 6 20.500 8.500V11z"/><path fill="#b86a32" stroke="#6e3a14" stroke-width="1.500" d="M3.500 11h17v8h-17z"/><rect x="9.800" y="9" width="4.400" height="5" rx="1.100" fill="#ffc93c" stroke="#6e3a14" stroke-width="1.200"/>',
   cup: '<path stroke="#9a6200" stroke-width="1.700" d="M7.200 5.500H4c0 3.600 1.300 5.300 3.900 5.600M16.800 5.500H20c0 3.600-1.300 5.300-3.900 5.600M12 14.500V18"/><path fill="#ffd24a" stroke="#9a6200" stroke-width="1.600" d="M7 3.500h10v6a5 5 0 0 1-10 0zM8 18h8v2.800H8z"/>',
   crown: '<path fill="#ffc53d" stroke="#8f5600" stroke-width="1.600" d="M4 18.800L3.200 8l4.900 3.900L12 4.800l3.900 7.100L20.800 8 20 18.800z"/><circle cx="12" cy="14.800" r="1.600" fill="#f0567a" stroke="none"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
@@ -110,7 +111,7 @@ const POS = {
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
 export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp' };
-/** Một con số có hình đồng vàng, kim cương hoặc mầm cây đứng trước. */
+/** Một con số có hình đồng vàng, kim cương hoặc mầm cây đứng trước. `n` cũng có thể là một khoảng, như "1–10". */
 export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
   h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));
 

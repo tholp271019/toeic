@@ -4,8 +4,9 @@ import { newLeft } from './progress.js';
 import { bookScope, books, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
-import { deck, progressPanel, questSection, studyTiles } from './pieces.js';
+import { deck, progressPanel, questSection, studyTiles, sundaySection } from './pieces.js';
 import { bookShelf } from './view-book.js';
+import { examNote } from './view-exam.js';
 import { forestCard } from './view-forest.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
@@ -46,8 +47,10 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
+      examNote(),
       all.words > 0 && forestCard(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng')),
+      sundaySection(),
       fadingSection(3),
       studyTiles('*', all),
       bookShelf(),

@@ -1,7 +1,8 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
-import { DAY_GEMS } from './config.js';
+import { chestReward, markChests, wonChest } from './chest.js';
+import { DAY_GEMS, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
-import { questGold } from './game.js';
+import { goldOf, isDouble, questGold } from './game.js';
 import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
@@ -85,6 +86,11 @@ const QUESTS = {
   fixed: { icon: 'restore', title: (n) => `Sửa ${n} câu từng làm sai`, href: '#/quiz/*/wrong' },
   moves: { icon: 'check', title: (n) => `Học đủ ${n} lượt bất kỳ`, href: '#/practice' },
 };
+/** Nhiệm vụ Chủ nhật có hai loại chỉ gặp ở đây. */
+const EXTRA = {
+  moves: { ...QUESTS.moves, title: (n) => `Học đủ ${n} lượt trong ngày` }, quiz: QUESTS.quiz, drill: QUESTS.drill,
+  hear: { icon: 'listen', title: (n) => `Đúng ${n} bài nghe`, href: '#/drill/*/listen' },
+};
 export const questTitle = (quest) => QUESTS[quest.key].title(quest.target);
 
 /** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. */
@@ -97,12 +103,33 @@ export function goalRow({ name, title, value, target, reward, href, paid }) {
   return h('li', null, href && !done ? h('a', { class: 'action goal-row', href }, body) : h('div', { class: 'action goal-row' }, body));
 }
 
+/** Vàng trong ngày so với mức tối đa. */
+function goldRow(day) {
+  const { moves, movesMax, quests, questsMax } = goldOf(day);
+  return h('li', null, h('div', { class: 'action goal-row' }, h('span', { class: 'action-icon' }, icon('gold')),
+    h('span', { class: 'goal' }, h('span', { class: 'item-head' }, h('b', null, 'Vàng hôm nay'), h('b', { class: 'count' }, `${moves + quests}/${movesMax + questsMax}`)),
+      meter(moves + quests, movesMax + questsMax),
+      h('small', null, `Lượt học ${moves}/${movesMax}, nhiệm vụ ${quests}/${questsMax}.${isDouble(day) ? ' Hôm nay nhân đôi.' : ''}`))));
+}
+
+/** Nhiệm vụ thưởng thêm của Chủ nhật. */
+export function sundaySection() {
+  const day = today();
+  if (!day.extra) return null;
+  const done = day.extra.filter((q) => (day[q.key] ?? 0) >= q.target).length;
+  return h('section', null, h('h2', null, 'Nhiệm vụ Chủ nhật'),
+    h('ul', { class: 'list' },
+      day.extra.map((q) => goalRow({ name: EXTRA[q.key].icon, title: EXTRA[q.key].title(q.target), href: EXTRA[q.key].href, value: Math.min(day[q.key] ?? 0, q.target), target: q.target })),
+      goalRow({ name: 'gift', title: `Xong cả ${day.extra.length} để nhận rương`, value: done, target: day.extra.length, paid: Boolean(day.extraDone), reward: chestReward({ gems: SUNDAY_CHEST }) })));
+}
+
 export function questSection(title, extra) {
   const day = today();
   if (!day.quests.length) return null;
   const paid = day.quests.filter((q) => q.paid).length;
   return h('section', null, h('div', { class: 'item-head' }, h('h2', null, title), extra),
     h('ul', { class: 'list' },
+      goldRow(day),
       day.quests.map((quest) => goalRow({
         ...quest, name: QUESTS[quest.key].icon, title: questTitle(quest), href: QUESTS[quest.key].href,
         value: Math.min(day[quest.key], quest.target), reward: amount('gold', questGold(quest, day), '+'),
@@ -111,14 +138,15 @@ export function questSection(title, extra) {
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, quests, streak, planted, grown }) {
-  if (!gold && !gems && !streak && !planted.length) return null;
+export function earnings({ gold, gems, chests, quests, streak, planted, grown }) {
+  markChests();
+  if (!gold && !gems && !chests.length && !streak && !planted.length) return null;
   if (quests.length) party();
   return h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
-    forestNews({ planted, grown }));
+    chests.map(wonChest), forestNews({ planted, grown }));
 }
 
 /* ---------- Từ vựng ---------- */
