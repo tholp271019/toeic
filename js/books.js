@@ -32,3 +32,21 @@ export function bookFromFile(name) {
   const text = name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
   return /\p{L}{2}/u.test(text) ? text.slice(0, 80) : '';
 }
+
+/* ---------- Bài tập theo part của đề TOEIC ---------- */
+
+export const PARTS = {
+  part1: 'Part 1: Mô tả hình', part2: 'Part 2: Hỏi và đáp', part3: 'Part 3: Hội thoại', part4: 'Part 4: Bài nói ngắn',
+  part5: 'Part 5: Điền câu', part6: 'Part 6: Điền đoạn văn', part7: 'Part 7: Đọc hiểu', other: 'Bài tập khác',
+};
+/** Part của một bài tập. Bài trộn nhiều part thì là 'other'. */
+export function partOf(unit) {
+  const types = new Set(unit.questions.map((q) => q.type));
+  const [only] = types;
+  return types.size === 1 && Object.hasOwn(PARTS, only) ? only : 'other';
+}
+/** Các part có trong những bài này, theo thứ tự của đề. */
+export const partsIn = (units) => {
+  const found = new Set(units.filter((u) => u.questions.length).map(partOf));
+  return Object.keys(PARTS).filter((part) => found.has(part));
+};

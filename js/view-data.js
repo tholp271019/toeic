@@ -18,7 +18,13 @@ function reportView(report) {
   const summary = done.length > MAX_LINES && h('div', { class: 'note good' }, h('p', null,
     h('b', null, `Đã nạp ${done.length} phần: `), `${total('vocabulary')} từ, ${total('questions')} câu hỏi.`,
     removed > 0 && ` Thay cho ${removed} phần cũ, tiến độ học vẫn giữ nguyên.`));
-  return [summary, ...report.filter((r) => !summary || r.errors.length).map((r) => {
+  const questions = done.flatMap((r) => r.unit.questions);
+  const files = store.mediaOf(questions);
+  const missing = store.missingMedia(questions).length;
+  const mediaNote = files.length > 0 && (missing
+    ? h('div', { class: 'note bad' }, h('p', null, h('b', null, `Thiếu ${missing} file nghe hoặc hình. `), 'File JSON chỉ có chữ. Hãy nạp gói ZIP của sách để có đủ.'))
+    : h('div', { class: 'note good' }, h('p', null, `Có đủ ${files.filter((f) => /\.(mp3|m4a|aac|wav)$/i.test(f)).length} file nghe và ${files.filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).length} hình.`)));
+  return [summary, mediaNote, ...report.filter((r) => !summary || r.errors.length).map((r) => {
     if (!r.errors.length) {
       return h('div', { class: 'note good' }, h('p', null, h('b', null, `${r.replaced ? 'Đã cập nhật' : 'Đã nạp'}: `),
         `${r.unit.title} (${r.unit.vocabulary.length} từ, ${r.unit.questions.length} câu hỏi)`));
@@ -131,8 +137,8 @@ export function dataScreen() {
       report,
       h('section', null, h('h2', null, 'Nạp thêm'),
         rows(
-          filePicker((open) => action('file', 'Chọn file JSON', 'Nạp một hoặc nhiều phần, giữ nguyên tiến độ', open),
-            { multiple: true, onfiles: (files) => run(() => store.importFiles(files)) }),
+          filePicker((open) => action('file', 'Chọn file JSON hoặc ZIP', 'Nạp một hoặc nhiều phần, giữ nguyên tiến độ', open),
+            { multiple: true, accept: '.json,application/json,.zip,application/zip', onfiles: (files) => run(() => store.importFiles(files)) }),
           action('book', 'Tạo từ PDF', 'Gemini soạn từ vựng và câu hỏi từ sách', '#/pdf'),
           actionDetails('link', 'Tải từ địa chỉ', 'Bộ mẫu đi kèm app, hoặc địa chỉ của bạn',
             h('form', { class: 'stack', onsubmit: loadUrl },
@@ -141,8 +147,8 @@ export function dataScreen() {
       h('section', null, h('h2', null, 'Chuyển máy và sao lưu'),
         h('p', { class: 'muted small' }, 'Dữ liệu chỉ nằm trong trình duyệt đang mở. Máy khác, trình duyệt khác hay địa chỉ khác không thấy được, nên cần chuyển bằng file.'),
         rows(
-          units.size > 0 && action('send', 'Lưu tất cả phần ra file', 'Mở ở máy khác bằng "Chọn file JSON"', () => save('toeic-du-lieu', store.makeBundle())),
-          action('save', 'Xuất bản sao lưu', 'Gồm cả tiến độ học', () => save('toeic-sao-luu', store.makeBackup())),
+          units.size > 0 && action('send', 'Lưu tất cả phần ra file', 'Chỉ phần chữ, không kèm file nghe và hình', () => save('toeic-du-lieu', store.makeBundle())),
+          action('save', 'Xuất bản sao lưu', 'Gồm cả tiến độ học, không kèm file nghe và hình', () => save('toeic-sao-luu', store.makeBackup())),
           filePicker((open) => action('restore', 'Nhập bản sao lưu', 'Thay toàn bộ dữ liệu trên máy này', open), { onfiles: importBackup }))),
       unitList),
   ];

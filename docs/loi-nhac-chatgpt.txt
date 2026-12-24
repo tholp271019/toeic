@@ -27,7 +27,10 @@ EXERCISES
 - passages: each text that questions refer to (letter, memo, notice, article, talk), once, with its line breaks. For two texts used together, put both in one passage. Leave "passages" out when there are none.
 - passage_index: 0-based index into "passages". Leave it out when the question needs no passage.
 - Part 6: keep every blank in the passage as ____ followed by its printed number, such as "____ (6)", and write the question as "Blank (6)".
-- Listening questions: include them only when the book prints the script, and use the script as the passage. Skip questions that need a photo.
+- Listening questions: include them only when the book prints the script (often at the back of the book). My app reads the script aloud.
+  - Part 1: skip, it needs photos.
+  - Part 2: question is the spoken question, choices are the 3 spoken answers.
+  - Part 3 and 4: the script is the passage. Start each speaker's turn on a new line with "M:" or "W:".
 - type: "part2" to "part7", or "other".
 - question: its text without the number. Write each blank as ____ (four underscores).
 - choices: 2 to 4 different answers as printed, the text only, without (A), (B), (C), (D). A "choose a or b" item has 2 choices and a ____ in the question, a true/false item has "True" and "False".

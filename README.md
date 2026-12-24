@@ -68,7 +68,7 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 ## Thêm nội dung
 
 - **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ**.
-- **Từ máy**: **Dữ liệu > Chọn file JSON**, chọn được nhiều file cùng lúc.
+- **Từ máy**: **Dữ liệu > Chọn file JSON hoặc ZIP**, chọn được nhiều file cùng lúc. Bài nghe và bài có hình cần gói ZIP, xem bên dưới.
 
 Kiểm tra mọi file trong `data/` trước khi đẩy lên:
 
@@ -78,7 +78,7 @@ node --test
 
 Quy tắc kiểm tra:
 
-- Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`), `book` (tên sách) và `passages`, `passage_index` (bài đọc). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
+- Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`), `book` (tên sách), `passages`, `passage_index` (bài đọc) và `audio`, `image` (file nghe, hình). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
 - `choices` có từ 2 đến 4 đáp án khác nhau, `answer_index` tính từ 0.
 - `passages` của một phần là danh sách đoạn văn. Câu hỏi dùng đoạn nào thì ghi `passage_index`, tính từ 0. Bài Part 6 ghi chỗ trống là `____ (6)` trong đoạn văn và `Blank (6)` trong câu hỏi.
 - Bài tập để riêng là một phần có `vocabulary` rỗng.
@@ -90,6 +90,32 @@ Tiến độ gắn với `id`, nên khi sửa nội dung hãy giữ nguyên `id`
 Một file có thể gộp nhiều phần: `{ "units": [ … ] }`. Thêm `"replaces": ["unit_id cũ", …]` để gỡ các phần cũ trong cùng một lần nạp, ví dụ khi chia lại một phần lớn thành từng topic. File gộp được nạp trọn vẹn hoặc không nạp gì.
 
 Khi sửa nội dung trong `data/`, tăng `SEED_VERSION` trong `js/app.js` để máy đã cài nhận bản mới.
+
+### Bài nghe và hình: gói ZIP
+
+JSON chỉ chứa chữ. Bài có file nghe hoặc hình thì đóng gói tất cả vào một file ZIP:
+
+```
+data.json              { "units": [ … ] }
+nghe/t-1-1.mp3
+hinh/t-1.jpg
+```
+
+Câu hỏi ghi đường dẫn trong gói: `"audio": "nghe/t-1-1.mp3"`, `"image": "hinh/t-1.jpg"`. Nhận MP3, M4A, WAV, JPG, PNG, WebP. Các câu chung một đoạn nghe thì ghi cùng một file, app phát liền mạch qua các câu đó.
+
+`type` quyết định cách hiện:
+
+| `type` | Trước khi trả lời |
+| --- | --- |
+| `part1`, `part2` | chỉ có tiếng (và hình), không hiện câu hỏi và đáp án |
+| `part3`, `part4` | hiện câu hỏi và đáp án; lời thoại (đoạn trong `passages`) xem được sau khi trả lời |
+| `part5`, `part6`, `part7` | hiện hết |
+
+Bài nghe không có `audio` thì máy đọc lời thoại thay. Dòng bắt đầu bằng `M:` đọc giọng trầm, `W:` giọng cao.
+
+File nghe và hình lưu trong máy nên nghe được khi không có mạng. Chúng không có trong bản sao lưu và trong các file JSON app xuất ra; chuyển máy thì nạp lại gói ZIP. Xóa một bộ sách thì file của bộ đó cũng bị xóa.
+
+Bộ sách có từ hai part trở lên thì mục **Bài tập** chia theo từng part của đề, Part 1 đến Part 7.
 
 ## Tạo từ PDF bằng Gemini
 
@@ -124,7 +150,7 @@ Cần biết:
 
 1. Mở một cuộc trò chuyện mới, đính kèm file PDF và file lời nhắc.
 2. Nhắn: "Làm theo file lời nhắc, trang 21 đến 30." Mỗi lần chừng 10 đến 30 trang, vì làm quá nhiều một lúc dễ sót từ.
-3. Tải file `.json` về, rồi vào **Dữ liệu → Chọn file JSON**. File sai khuôn thì app báo rõ lỗi và không thay đổi gì.
+3. Tải file `.json` về, rồi vào **Dữ liệu → Chọn file JSON hoặc ZIP**. File sai khuôn thì app báo rõ lỗi và không thay đổi gì.
 
 ## Chuyển dữ liệu sang máy khác
 
@@ -132,7 +158,7 @@ Dữ liệu chỉ nằm trong trình duyệt đang mở, theo từng địa ch�
 
 1. Ở máy có dữ liệu: **Dữ liệu > Lưu tất cả phần ra file**.
 2. Chuyển file sang máy kia, ví dụ qua iCloud Drive.
-3. Ở máy kia: **Dữ liệu > Chọn file JSON**. Tiến độ đang có được giữ nguyên.
+3. Ở máy kia: **Dữ liệu > Chọn file JSON hoặc ZIP**. Tiến độ đang có được giữ nguyên.
 
 **Nhập bản sao lưu** thì khác: nó thay toàn bộ dữ liệu và tiến độ.
 
@@ -168,6 +194,8 @@ js/ui.js                công cụ dựng giao diện
 js/study.js             Leitner, chọn thẻ và câu hỏi
 js/practice.js          dựng bài tập từ danh sách từ
 js/speech.js            phát âm
+js/listening.js         phát file nghe, hiện hình của câu hỏi
+js/zip.js               đọc gói ZIP
 js/store.js             trạng thái, nạp dữ liệu, sao lưu
 js/db.js                IndexedDB
 js/validate.js          kiểm tra dữ liệu

@@ -33,6 +33,8 @@ const ICONS = {
   order: '<path d="M3 5h7v5H3zM13 5h8v5h-8zM3 14h10v5H3zM16 14h5v5h-5z"/>',
   speed: '<path d="M5.500 18.500a9 9 0 1 1 13 0M12 13l4-4.500"/><circle cx="12" cy="13" r="1.200"/>',
   look: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h7M12 12h8.500M12 16h7"/>',
+  play: '<path fill="currentColor" d="M8.500 5.500v13l10-6.500z"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };

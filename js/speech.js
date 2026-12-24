@@ -104,11 +104,52 @@ export function speak(text, { slow = false, asked = false, el } = {}) {
   else play(); // gọi thẳng trong lượt chạm: iOS chỉ cho phát lần đầu như vậy
 }
 
+/** Chia một đoạn dài thành các câu: có trình duyệt tự ngắt khi một lượt đọc kéo quá 15 giây. */
+export function sentences(text) {
+  const out = [];
+  for (const piece of text.match(/[^.!?]+[.!?]*["”’']?\s*|[.!?]+\s*/g) ?? []) {
+    // "Mr." hay "A." không phải hết câu, nên đoạn quá ngắn thì nối với đoạn sau.
+    if (out.length && out.at(-1).length < 40) out[out.length - 1] += piece;
+    else out.push(piece);
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
+}
+
+/** Đọc cả đoạn thoại. "M:" và "W:" đầu dòng là người nói: không đọc ra, chỉ đổi giọng trầm hay cao. */
+export function speakScript(text, ondone) {
+  if (!synth) return ondone();
+  hush();
+  const voice = pickVoice(synth.getVoices(), lang, navigator.onLine) ?? voicesNow()[0];
+  let pitch = 1;
+  const queue = text.split('\n').flatMap((line) => {
+    const who = /^([MW])\d?\s*:\s*/.exec(line);
+    if (who) pitch = who[1] === 'M' ? 0.8 : 1.15;
+    return sentences(line.slice(who?.[0].length ?? 0)).map((sentence) => {
+      const u = new SpeechSynthesisUtterance(sentence);
+      if (voice) u.voice = voice;
+      u.lang = voice ? langOf(voice) : lang;
+      u.rate = speed();
+      u.pitch = pitch;
+      return u;
+    });
+  });
+  if (!queue.length) return ondone();
+  let over = false;
+  const done = () => { if (!over) { over = true; ondone(); } };
+  for (const u of queue) u.onerror = done;
+  queue.at(-1).onend = done;
+  current = queue;
+  const play = () => queue.forEach((u) => synth.speak(u));
+  const wait = quietUntil - Date.now();
+  if (wait > 0) timer = setTimeout(play, wait);
+  else play();
+}
+
 /** iOS chỉ cho phát tiếng sau một lần chạm. Đọc một câu câm lúc bấm vào lượt học để các từ sau tự đọc được. */
 export function unlockOnTap() {
   if (!synth) return;
   const unlock = (event) => {
-    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"]')) return;
+    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"], a[href^="#/quiz"]')) return;
     removeEventListener('click', unlock, true);
     const silent = new SpeechSynthesisUtterance('a');
     silent.volume = 0;
@@ -128,9 +169,9 @@ export function sayButton(text, { label, kind = '', slow = false } = {}) {
   return el;
 }
 
-/** Nút chọn tốc độ. Chọn xong thì đọc lại `text` để nghe thử ngay. */
+/** Nút chọn tốc độ. Chọn xong thì đọc lại `text` để nghe thử ngay, hoặc gọi `text` nếu đó là một hàm. */
 export function speedPicker(text) {
-  if (!canSpeak()) return null;
+  if (typeof text !== 'function' && !canSpeak()) return null;
   const shown = h('span', { 'aria-hidden': 'true' }, speedText(speed()));
   return h('label', { class: 'speed' }, icon('speed'), shown, h('select', {
     'aria-label': 'Tốc độ nghe',
@@ -138,7 +179,8 @@ export function speedPicker(text) {
       setSpeed(e.target.value);
       shown.textContent = speedText(speed());
       e.target.blur(); // trả phím mũi tên lại cho lượt học
-      speak(text, { asked: true });
+      if (typeof text === 'function') text();
+      else speak(text, { asked: true });
     },
   }, SPEEDS.map(([value, name]) => h('option', { value, selected: value === speed() }, `${speedText(value)} ${name}`))));
 }

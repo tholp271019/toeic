@@ -9,6 +9,7 @@ const VOCAB_TEXT = ['example_en', 'example_vi'];
 const VOCAB_OPTIONAL = ['ipa']; // có thì phải là chuỗi
 const QUESTION_FILLED = ['id', 'type', 'question'];
 const QUESTION_TEXT = ['explanation_vi'];
+const QUESTION_FILES = ['audio', 'image']; // tên file nghe và hình trong gói ZIP, không bắt buộc
 
 const MIN_CHOICES = 2; // sách có cả bài chọn 1 trong 2 từ, và Đúng/Sai
 const MAX_CHOICES = 4;
@@ -71,6 +72,7 @@ export function validateUnit(unit, otherUnits = []) {
       const where = `Câu hỏi #${i + 1}`;
       if (!isObject(q)) return errors.push(`${where}: phải là một đối tượng`);
       checkFields(q, QUESTION_FILLED, QUESTION_TEXT, where, errors);
+      for (const key of QUESTION_FILES) if (key in q && !isFilled(q[key])) errors.push(`${where}: "${key}" phải là tên file`);
       checkId(q.id, where);
 
       if (!('choices' in q)) errors.push(`${where}: thiếu trường "choices"`);

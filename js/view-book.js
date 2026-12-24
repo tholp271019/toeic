@@ -1,6 +1,6 @@
 // Trang một bộ sách, trang một topic từ vựng, và trang một bài tập.
-import { LOOSE, bookOf } from './books.js';
-import { bookLink, bookScope, books, homeOf, questionsIn, summarize } from './scope.js';
+import { LOOSE, PARTS, bookOf, partOf, partsIn } from './books.js';
+import { bookLink, bookScope, books, homeOf, partScope, questionsIn, summarize, unitsIn } from './scope.js';
 import * as store from './store.js';
 import { boxDots, deck, missingScreen, progressPanel, ring, studyTiles, todayText, wordRow } from './pieces.js';
 import { ask, askText, backLink, band, button, h, heading, icon, linkButton, meter, page, saveFile, toast } from './ui.js';
@@ -21,6 +21,36 @@ const topicRow = ({ unit, s }) => row(homeOf(unit.unit_id), ring(s.seen, s.words
 
 const exerciseRow = ({ unit, s }) => row(homeOf(unit.unit_id, EXERCISES), ring(s.answered, s.questions), unit.title,
   s.answered ? `Đã làm ${s.answered}/${s.questions} câu, đúng ${s.right}` : `${s.questions} câu`);
+
+/** Mỗi part một dòng, chia thành phần nghe và phần đọc như trong đề. */
+function partSections(name, parts) {
+  const groups = [['Phần nghe', ['part1', 'part2', 'part3', 'part4']], ['Phần đọc', ['part5', 'part6', 'part7']], ['Ngoài các part', ['other']]];
+  return groups.map(([title, own]) => {
+    const rows = own.filter((part) => parts.includes(part)).map((part) => {
+      const s = summarize(partScope(part, name));
+      return row(bookLink(name, part), ring(s.answered, s.questions), PARTS[part],
+        s.answered ? `Đã làm ${s.answered}/${s.questions} câu, đúng ${s.right}` : `${unitsIn(partScope(part, name)).length} bài, ${s.questions} câu`);
+    });
+    return rows.length > 0 && h('section', null, h('h2', null, title), h('ul', { class: 'list' }, rows));
+  });
+}
+
+const mixButtons = (scope, s) => [
+  linkButton('Trộn các câu', `#/quiz/${enc(scope)}`, 'primary'),
+  s.wrong > 0 && linkButton(`Làm lại ${s.wrong} câu sai`, `#/quiz/${enc(scope)}/wrong`)];
+
+/** Các bài tập cùng một part của bộ sách. */
+function partScreen(name, part) {
+  const scope = partScope(part, name);
+  const sets = unitsIn(scope).map((unit) => ({ unit, s: summarize(unit.unit_id) }));
+  if (!sets.length) return missingScreen();
+  const s = summarize(scope);
+  return [
+    band('under', backLink(name, bookLink(name, EXERCISES)), heading(PARTS[part]), h('p', null, `${sets.length} bài tập, ${s.questions} câu`)),
+    page(scoreCard(s, mixButtons(scope, s)),
+      h('section', null, h('h2', null, 'Các bài tập'), h('ul', { class: 'list' }, sets.map(exerciseRow)))),
+  ];
+}
 
 function sideLinks(name, side, s) {
   const link = (to, label, count) => h('a', { href: bookLink(name, to), 'aria-current': to === side && 'page' }, h('b', null, label), h('small', null, count));
@@ -45,12 +75,14 @@ async function rename(name, side) {
 export function bookScreen(name = '', wanted = '') {
   const list = books().get(name);
   if (!list) return missingScreen();
+  if (Object.hasOwn(PARTS, wanted)) return partScreen(name, wanted);
   const scope = bookScope(name);
   const s = summarize(scope);
   const all = list.map((unit) => ({ unit, s: summarize(unit.unit_id) }));
   const topics = all.filter((x) => x.s.words);
   const sets = all.filter((x) => x.s.questions);
   const side = (wanted === EXERCISES && sets.length) || !topics.length ? EXERCISES : '';
+  const parts = partsIn(list);
   const counts = [topics.length && `${topics.length} topic`, sets.length && `${sets.length} bài tập`].filter(Boolean).join(', ');
 
   return [
@@ -59,19 +91,23 @@ export function bookScreen(name = '', wanted = '') {
       h('button', { type: 'button', class: 'band-tool', onclick: () => rename(name, side) }, icon('practice'), 'Đổi tên')),
     page(
       ...(side === EXERCISES ? [
-        scoreCard(s,
-          linkButton('Trộn các câu', `#/quiz/${enc(scope)}`, 'primary'),
-          s.wrong > 0 && linkButton(`Làm lại ${s.wrong} câu sai`, `#/quiz/${enc(scope)}/wrong`)),
-        h('section', null, h('h2', null, 'Các bài tập'), h('ul', { class: 'list' }, sets.map(exerciseRow))),
+        scoreCard(s, mixButtons(scope, s)),
+        // Sách chỉ có một part thì vào thẳng danh sách bài.
+        parts.length > 1 ? partSections(name, parts) : h('section', null, h('h2', null, 'Các bài tập'), h('ul', { class: 'list' }, sets.map(exerciseRow))),
       ] : [
         deck(scope),
         studyTiles(scope, { ...s, questions: 0, wrong: 0 }),
         progressPanel(s),
         h('section', null, h('h2', null, 'Các topic'), h('ul', { class: 'list' }, topics.map(topicRow))),
       ]),
-      button('Lưu bộ này thành file JSON', () => saveJson(name, store.makeBundle(list)))),
+      button('Lưu bộ này thành file JSON', () => saveJson(name, store.makeBundle(list))),
+      withoutMedia(questionsIn(scope))),
   ];
 }
+
+/** Nhắc rằng file JSON chỉ có chữ, khi phần được lưu có file nghe hoặc hình. */
+const withoutMedia = (questions) => store.mediaOf(questions).length > 0
+  && h('p', { class: 'muted small' }, 'File JSON chỉ có chữ, không kèm file nghe và hình. Để chuyển sang máy khác, hãy dùng gói ZIP của sách.');
 
 /* ---------- Bài tập ---------- */
 
@@ -99,10 +135,14 @@ function exerciseScreen(unit) {
   const started = s.answered > 0;
   const unfinished = started && s.answered < s.questions;
   const book = bookOf(unit);
+  const part = partOf(unit);
+  const back = partsIn(books().get(book)).length > 1 ? [PARTS[part], bookLink(book, part)] : [book, bookLink(book, EXERCISES)];
+  const missing = store.missingMedia(unit.questions).length;
   return [
-    band('under', backLink(book, bookLink(book, EXERCISES)), heading(unit.title),
+    band('under', backLink(...back), heading(unit.title),
       h('p', null, unit.source_pages && `Trang ${unit.source_pages}. `, `${s.questions} câu theo thứ tự trong sách.`)),
     page(
+      missing > 0 && h('p', { class: 'note bad' }, `Máy này thiếu ${missing} file nghe hoặc hình của bài. Hãy nạp gói ZIP của sách ở trang Dữ liệu.`),
       scoreCard(s,
         !started && linkButton('Bắt đầu làm', quiz('all'), 'primary'),
         unfinished && linkButton('Làm tiếp', quiz('rest'), 'primary'),
@@ -110,7 +150,8 @@ function exerciseScreen(unit) {
         started && linkButton('Làm lại từ đầu', quiz('all'))),
       started && answerSheet(questionsIn(id)),
       s.words > 0 && linkButton('Xem từ vựng của topic này', homeOf(id)),
-      button('Lưu bài này thành file JSON', () => saveJson(id, unit))),
+      button('Lưu bài này thành file JSON', () => saveJson(id, unit)),
+      withoutMedia(unit.questions)),
   ];
 }
 

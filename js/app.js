@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { band, h, heading } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
+import { stopListening, unlockAudio } from './listening.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { homeScreen, statsScreen } from './view-home.js';
@@ -61,14 +62,14 @@ function render() {
 }
 
 addEventListener('hashchange', () => {
-  hush();
+  stopListening();
   render();
   // Lượt học tự đặt con trỏ vào thẻ hoặc câu hỏi; các trang khác thì đặt vào tiêu đề.
   if (ROUTES[parseRoute().name].tab) screen.querySelector('h1')?.focus({ preventScroll: true });
 });
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hush();
+  if (document.hidden) hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
   else if (document.body.dataset.screen === 'home') render();
 });
 
@@ -84,6 +85,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 
 async function start() {
   unlockOnTap();
+  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"]')) unlockAudio(); }, true);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Không bật được chế độ offline:', err));
   }

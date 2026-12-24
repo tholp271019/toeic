@@ -1,5 +1,6 @@
 // Hai kiểu lượt học: flashcard và quiz.
 import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
+import { listening, loadPicture, picture, stopListening } from './listening.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
 import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
@@ -26,7 +27,8 @@ export const answerStrip = (results, total, current) => h('div', { class: 'answe
   Array.from({ length: total }, (_, i) =>
     h('i', { class: i < results.length ? (results[i] ? 'right' : 'wrong') : i === current && 'now' })));
 
-export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('div', { class: 'choices' }, choices.map((text, i) => {
+// Đáp án để trống (bài nghe chưa trả lời) thì chỉ hiện chữ cái, xếp thành một hàng.
+export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('div', { class: `choices ${choices.some(Boolean) ? '' : 'letters'}` }, choices.map((text, i) => {
   const answered = picked !== undefined;
   const right = answered && i === answer;
   const wrong = answered && i === picked && !right;
@@ -34,7 +36,7 @@ export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('d
     type: 'button', disabled: answered, onclick: () => onpick(i),
     class: `choice ${lang} ${right ? 'right' : ''} ${wrong ? 'wrong' : ''} ${i === picked ? 'picked' : ''}`,
   },
-  h('span', { class: 'bubble' }, LETTERS[i]), h('span', { lang }, text),
+  h('span', { class: 'bubble' }, LETTERS[i]), text && h('span', { lang }, text),
   right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
 }));
 
@@ -232,6 +234,12 @@ function passageBox(q, answered) {
   return h('div', { class: 'passage', lang: 'en', tabindex: '0', role: 'region', 'aria-label': 'Đoạn văn' }, text);
 }
 
+function thumbnail(name) {
+  const el = h('img', { class: 'picture small', alt: 'Hình của câu hỏi' });
+  loadPicture(el, name);
+  return el;
+}
+
 const QUIZ = { all: 'Bài tập', rest: 'Bài tập', wrong: 'Câu đã sai' };
 const MAX_DOTS = 20; // nhiều câu hơn thì thay dãy chấm bằng thanh tiến độ
 
@@ -266,7 +274,10 @@ export function quizScreen(scope, mode) {
     const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
     // Câu sau chung đoạn văn thì giữ nguyên chỗ đang đọc.
     const readTo = root.querySelector('.passage')?.scrollTop ?? 0;
-    const samePassage = q.passage && (answered || list[index - 1]?.passage === q.passage);
+    const hear = listening(q);
+    if (!hear) stopListening();
+    const hidden = hear?.prompt && !answered; // chưa trả lời thì chưa cho xem chữ
+    const samePassage = !hear && q.passage && (answered || list[index - 1]?.passage === q.passage);
     let busy = false;
 
     async function pick(i) {
@@ -285,13 +296,17 @@ export function quizScreen(scope, mode) {
     root.replaceChildren(
       band('slim', sessionHead(scope, title, strip(index), `${index + 1}/${list.length}`, exit)),
       h('div', { class: 'wrap fill quiz' },
-        q.passage && passageBox(q, answered),
-        h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, questionText(q, answered)),
-        choiceList(q.choices, q.answer_index, picked, pick),
+        q.image && picture(q.image),
+        hear ? hear.player : q.passage && passageBox(q, answered),
+        h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
+        choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
         answered && h('div', { class: `note answer ${isRight(index) ? 'good' : 'bad'}`, tabindex: '-1' },
           h('b', null, isRight(index) ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`),
           q.explanation_vi && h('p', null, q.explanation_vi),
           spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' }))),
+        // Câu sau có thể chung đoạn nghe này, nên lời thoại chỉ hiện khi bấm xem.
+        answered && hear && q.passage && h('details', { class: 'script' },
+          h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage)),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? finish() : show(index + 1)), 'primary'))));
 
@@ -304,6 +319,7 @@ export function quizScreen(scope, mode) {
   }
 
   function finish() {
+    stopListening();
     const missed = list.filter((_, i) => !isRight(i));
     root.replaceChildren(
       band('', sessionHead(scope, 'Kết quả', null, '', exit),
@@ -317,6 +333,7 @@ export function quizScreen(scope, mode) {
           linkButton('Xong', exit)),
         missed.length > 0 && h('section', null, h('h2', null, 'Xem lại câu sai'),
           h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
+            q.image && store.media.has(q.image) && thumbnail(q.image),
             h('p', { class: 'en', lang: 'en' }, solvedText(q)),
             !/_{2,}/.test(q.question) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
             h('p', { class: 'muted small' }, q.explanation_vi)))))));

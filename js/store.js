@@ -1,10 +1,13 @@
 // Trạng thái trong bộ nhớ, luôn ghi xuống IndexedDB trước rồi mới cập nhật.
 import * as db from './db.js';
 import { validateUnit, validateIndex, validateBackup } from './validate.js';
+import { isZip, listZip } from './zip.js';
 
 export const units = new Map();
 export const cards = new Map();
 export const answers = new Map();
+/** Tên các file nghe và hình đang có. Nội dung chỉ đọc khi cần. */
+export const media = new Set();
 
 const fill = (map, rows, key) => {
   map.clear();
@@ -12,10 +15,34 @@ const fill = (map, rows, key) => {
 };
 
 export async function loadState() {
-  const [u, c, a] = await Promise.all(['units', 'cards', 'answers'].map(db.getAll));
+  const [u, c, a, m] = await Promise.all([db.getAll('units'), db.getAll('cards'), db.getAll('answers'), db.getKeys('media')]);
   fill(units, u, 'unit_id');
   fill(cards, c, 'id');
   fill(answers, a, 'id');
+  media.clear();
+  for (const name of m) media.add(name);
+}
+
+const MEDIA_TYPES = {
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+};
+const mediaType = (name) => MEDIA_TYPES[name.split('.').pop().toLowerCase()];
+
+/** Một file nghe hoặc hình, dạng Blob. */
+export async function readMedia(name) {
+  const file = await db.get('media', name);
+  if (!file) throw new Error(`Không có file ${name}`);
+  return new Blob([file.data], { type: mediaType(name) });
+}
+
+export const mediaOf = (questions) => [...new Set(questions.flatMap((q) => [q.audio, q.image]).filter(Boolean))];
+export const missingMedia = (questions) => mediaOf(questions).filter((name) => !media.has(name));
+
+/** File nghe và hình không còn câu nào dùng, khi danh sách phần là `list`. */
+function unusedMedia(list) {
+  const used = new Set(mediaOf(list.flatMap((u) => u.questions)));
+  return [...media].filter((name) => !used.has(name));
 }
 
 export const sortedUnits = () =>
@@ -38,8 +65,10 @@ export async function saveAnswer(answer) {
 }
 
 export async function deleteUnits(ids) {
-  await db.swapUnits(ids, []);
+  const drop = unusedMedia([...units.values()].filter((u) => !ids.includes(u.unit_id)));
+  await db.swapUnits(ids, [], { drop });
   for (const id of ids) units.delete(id);
+  for (const name of drop) media.delete(name);
 }
 
 /** Đặt tên sách cho nhiều phần. Đặt trùng tên một bộ đang có là gộp vào bộ đó. */
@@ -62,9 +91,10 @@ function parseJson(text) {
  * Lưu nhiều phần trong một giao dịch: hợp lệ hết thì mới ghi, nên không bao giờ dở dang.
  * Phần nạp lại mà không ghi tên sách thì giữ tên sách đang có.
  * `remove`: các phần được thay thế. Tiến độ gắn với id của từ, nên không mất khi từ chuyển sang phần khác.
+ * `files`: file nghe và hình đi kèm, [{ name, data }]. Chỉ giữ các file có câu hỏi dùng tới.
  * Trả về báo cáo cho từng phần; có lỗi thì chỉ gồm các phần lỗi.
  */
-export async function saveUnits(list, { remove = [], loadedNow = new Set(), names = [] } = {}) {
+export async function saveUnits(list, { remove = [], loadedNow = new Set(), names = [], files = [] } = {}) {
   const gone = remove.filter((id) => units.has(id));
   const incoming = new Set(list.map((u) => u?.unit_id));
   const kept = [...units.values()].filter((u) => !gone.includes(u.unit_id) && !incoming.has(u.unit_id));
@@ -81,7 +111,12 @@ export async function saveUnits(list, { remove = [], loadedNow = new Set(), name
   if (bad.length) return bad;
 
   const report = good.map((unit, i) => ({ name: names[i] ?? unit.unit_id, unit, replaced: units.has(unit.unit_id), errors: [] }));
-  await db.swapUnits(gone, good);
+  const wanted = new Set(mediaOf(good.flatMap((u) => u.questions)));
+  const fresh = files.filter((file) => wanted.has(file.name));
+  const drop = unusedMedia([...kept, ...good]);
+  await db.swapUnits(gone, good, { media: fresh, drop });
+  for (const name of drop) media.delete(name);
+  for (const file of fresh) media.add(file.name);
   for (const id of gone) units.delete(id);
   for (const unit of good) {
     units.set(unit.unit_id, unit);
@@ -109,16 +144,32 @@ const isBundle = (data) => Array.isArray(data?.units) && !('cards' in data)
 /** Mọi phần đang có, gộp vào một file để nạp trên máy khác. Không kèm tiến độ. */
 export const makeBundle = (list = sortedUnits()) => ({ units: list });
 
+/** Gói ZIP: các file JSON trong gói được gộp làm một lần nạp, kèm file nghe và hình. */
+async function readPackage(file) {
+  const list = await listZip(file);
+  const texts = list.filter((entry) => /\.json$/i.test(entry.name));
+  if (!texts.length) throw new Error('Trong file ZIP không có file JSON nào');
+  const parts = [];
+  for (const entry of texts) parts.push(parseJson(new TextDecoder().decode(await entry.read())));
+  const files = [];
+  for (const entry of list) if (mediaType(entry.name)) files.push({ name: entry.name, data: await entry.read() });
+  return {
+    units: parts.flatMap((data) => (isBundle(data) ? data.units : [data])),
+    replaces: parts.flatMap((data) => (Array.isArray(data?.replaces) ? data.replaces : [])),
+    files,
+  };
+}
+
 export async function importFiles(files) {
   const loadedNow = new Set();
   const report = [];
   for (const file of files) {
-    const read = await attempt(file.name, async () => ({ data: parseJson(await file.text()) }));
+    const read = await attempt(file.name, async () => ({ data: await isZip(file) ? await readPackage(file) : parseJson(await file.text()) }));
     if (read.errors) {
       report.push(read);
     } else if (isBundle(read.data)) {
       const remove = Array.isArray(read.data.replaces) ? read.data.replaces : [];
-      report.push(...[await attempt(file.name, () => saveUnits(read.data.units, { remove, loadedNow }))].flat());
+      report.push(...[await attempt(file.name, () => saveUnits(read.data.units, { remove, loadedNow, files: read.data.files }))].flat());
     } else {
       report.push(await attempt(file.name, () => addUnit(file.name, read.data, loadedNow)));
     }
