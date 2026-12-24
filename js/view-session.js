@@ -1,13 +1,15 @@
 // Hai kiểu lượt học: flashcard và quiz.
-import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, undoWord } from './progress.js';
+import { canPay } from './game.js';
+import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, undoWord } from './progress.js';
 import { homeOf, questionsIn, wordsIn } from './scope.js';
 import { listening, loadPicture, picture, stopListening } from './listening.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
-import { findWord, pickQuestions } from './study.js';
+import { findWord, pickQuestions, shuffle } from './study.js';
 import { swipeable } from './swipe.js';
-import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
+import { amount, band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
+import { HINT } from './wares.js';
 
 const { answers } = store;
 const LETTERS = 'ABCD';
@@ -267,6 +269,7 @@ export function quizScreen(scope, mode) {
   const start = mark();
   const results = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const isRight = (i) => results[i] === list[i].answer_index;
+  const hinted = new Set(); // các câu đã dùng gợi ý
 
   const strip = (current) => (list.length > MAX_DOTS ? meter(results.length, list.length)
     : answerStrip(results.map((_, i) => isRight(i)), list.length, current));
@@ -290,7 +293,7 @@ export function quizScreen(scope, mode) {
       if (busy) return;
       busy = true;
       try {
-        await answerQuestion(q.id, i === q.answer_index);
+        await answerQuestion(q.id, i === q.answer_index, { hinted: hinted.has(q) });
         results.push(i);
         show(index);
       } catch {
@@ -299,6 +302,24 @@ export function quizScreen(scope, mode) {
       }
     }
 
+    // Gợi ý chỉ làm mờ các đáp án ngay tại chỗ, để đoạn nghe và chỗ đang đọc không bị đụng tới.
+    const extra = q.choices.length - 2;
+    async function hint() {
+      hintButton.disabled = true;
+      if (!await purchase(HINT).catch(() => false)) {
+        hintButton.disabled = false;
+        return toast('Chưa mua được gợi ý. Hãy thử lại.');
+      }
+      hinted.add(q);
+      const wrong = shuffle(q.choices.map((_, i) => i).filter((i) => i !== q.answer_index)).slice(0, extra);
+      const options = root.querySelectorAll('.choice');
+      for (const i of wrong) { options[i].disabled = true; options[i].classList.add('out'); }
+      hintButton.replaceWith(h('p', { class: 'muted small', role: 'status' }, 'Đã bớt đáp án sai. Câu này không được cộng vàng.'));
+    }
+    const hintButton = !answered && extra > 0 && h('button', {
+      type: 'button', class: 'btn compact price', disabled: !canPay(store.wallet, HINT), onclick: hint,
+    }, icon('hint'), `Bớt ${extra} đáp án sai`, amount(HINT.coin, HINT.price));
+
     root.replaceChildren(
       band('slim', sessionHead(scope, title, strip(index), `${index + 1}/${list.length}`, exit)),
       h('div', { class: 'wrap fill quiz' },
@@ -306,6 +327,7 @@ export function quizScreen(scope, mode) {
         hear ? hear.player : q.passage && passageBox(q, answered),
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
         choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
+        hintButton,
         answered && h('div', { class: `note answer ${isRight(index) ? 'good' : 'bad'}`, tabindex: '-1' },
           h('b', null, isRight(index) ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`),
           q.explanation_vi && h('p', null, q.explanation_vi),

@@ -57,9 +57,15 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 - **Nhiệm vụ**: mỗi ngày ba việc, gồm ôn từ đến hạn, học từ mới theo mục tiêu, và một việc đổi theo ngày. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
 - **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Một từ hay một câu chỉ tính công một lần mỗi ngày.
 - **Kim cương**: xong hết nhiệm vụ trong ngày, học đủ 5 ngày trong tuần, và các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày.
-- **Cửa hàng**: phần thưởng tự đặt, thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), và ba giao diện màu.
+- **Cửa hàng** có các quầy:
+  - *Phần thưởng của bạn*: tự đặt tên và giá cho một món ngoài đời.
+  - *Giữ nhịp học*: thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), vé đổi nhiệm vụ (giữ tối đa 3), vé nghỉ phép (3 ngày liền, đặt trước tới 14 ngày), nhân đôi vàng (một ngày), nối lại chuỗi (chuỗi từ 3 ngày, đứt trong 2 ngày qua).
+  - *Trò chơi và gợi ý*: thử thách 60 giây và ô chữ (mở một lần, chơi ở trang Luyện tập, chỉ dùng từ đã học), gợi ý trong quiz (trả vàng mỗi lần, câu đó không được cộng vàng và không tính vào nhiệm vụ).
+  - *Trang trí*: kiểu chữ và nền cho thẻ từ, huy hiệu cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, cây lớn theo số ngày học, ba giao diện màu.
 
-Mọi mức thưởng và giá nằm trong `js/config.js`, luật nằm trong `js/game.js`. Nhật ký ngày và ví có trong bản sao lưu.
+Kiểu chữ dùng phông có sẵn trong máy, nên trông hơi khác nhau giữa iPhone và máy tính.
+
+Mức thưởng nằm trong `js/config.js`, giá các món nằm trong `js/wares.js`, luật nằm trong `js/game.js`. Nhật ký ngày và ví có trong bản sao lưu.
 
 App không gửi được thông báo khi đang đóng: việc đó cần máy chủ. Lời nhắc chỉ hiện khi mở app.
 
@@ -217,7 +223,9 @@ js/view-practice.js     trang Luyện tập và các dạng bài
 js/view-data.js         trang Dữ liệu
 js/view-look.js         trang Giao diện
 js/view-review.js       trang Ôn tập, danh sách từ sắp quên
-js/view-rewards.js      trang Thưởng và Cửa hàng
+js/view-rewards.js      trang Thưởng
+js/view-shop.js         Cửa hàng
+js/view-games.js        thử thách 60 giây, ô chữ
 js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
 js/scope.js             số liệu của một phần, một bộ hoặc tất cả
@@ -225,6 +233,9 @@ js/ui.js                công cụ dựng giao diện
 js/study.js             chấm thẻ, chọn thẻ và câu hỏi
 js/memory.js            đường cong quên (FSRS-6)
 js/game.js              luật chuỗi ngày, nhiệm vụ, ví
+js/wares.js             các món trong Cửa hàng và giá
+js/crossword.js         xếp ô chữ
+js/decor.js             kiểu thẻ, huy hiệu, pháo giấy, cây
 js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví
 js/practice.js          dựng bài tập từ danh sách từ
 js/speech.js            phát âm

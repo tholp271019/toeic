@@ -59,15 +59,15 @@ export const sortedUnits = () =>
  * Lưu tiến độ trong một giao dịch, để thẻ, nhật ký ngày và ví không bao giờ lệch nhau.
  * `forget`: id các từ đưa về trạng thái chưa học.
  */
-export async function saveProgress({ cards: newCards = [], answers: newAnswers = [], day, wallet: newPurse, forget = [] }) {
+export async function saveProgress({ cards: newCards = [], answers: newAnswers = [], days: newDays = [], wallet: newPurse, forget = [] }) {
   await db.change({
-    put: { cards: newCards, answers: newAnswers, days: day ? [day] : [], wallet: newPurse ? [newPurse] : [] },
+    put: { cards: newCards, answers: newAnswers, days: newDays, wallet: newPurse ? [newPurse] : [] },
     drop: { cards: forget },
   });
   for (const card of newCards) cards.set(card.id, card);
   for (const id of forget) cards.delete(id);
   for (const answer of newAnswers) answers.set(answer.id, answer);
-  if (day) days.set(day.day, day);
+  for (const day of newDays) days.set(day.day, day);
   if (newPurse) wallet = newPurse;
 }
 

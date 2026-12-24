@@ -2,14 +2,14 @@
 // Dữ liệu trong data/: ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu.
 // Thêm file mới vào giao diện thì thêm vào SHELL và tăng số phiên bản.
 const PREFIX = 'toeic-pwa-';
-const CACHE = `${PREFIX}v12`;
+const CACHE = `${PREFIX}v13`;
 
 const SHELL = [
   'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/books.js', 'js/config.js', 'js/db.js', 'js/game.js', 'js/gemini.js', 'js/listening.js', 'js/memory.js', 'js/pdf.js', 'js/pdf-job.js', 'js/pdf-screen.js',
+  'js/app.js', 'js/books.js', 'js/config.js', 'js/crossword.js', 'js/db.js', 'js/decor.js', 'js/game.js', 'js/gemini.js', 'js/listening.js', 'js/memory.js', 'js/pdf.js', 'js/pdf-job.js', 'js/pdf-screen.js',
   'js/pieces.js', 'js/practice.js', 'js/progress.js', 'js/scope.js', 'js/speech.js', 'js/store.js', 'js/study.js', 'js/swipe.js', 'js/ui.js', 'js/validate.js',
   'js/view-book.js', 'js/view-home.js', 'js/view-session.js', 'js/view-data.js', 'js/view-practice.js', 'js/view-look.js',
-  'js/view-review.js', 'js/view-rewards.js', 'js/zip.js',
+  'js/view-games.js', 'js/view-review.js', 'js/view-rewards.js', 'js/view-shop.js', 'js/wares.js', 'js/zip.js',
   'icons/books-180.png', 'icons/books-192.png', 'icons/books-512.png', 'icons/books-maskable-512.png',
 ];
 const DATA_URL = new URL('data/', self.registration.scope).href;

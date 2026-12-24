@@ -94,6 +94,9 @@ const MAKERS = {
   },
 };
 
+/** Một câu chọn nghĩa cho thử thách tính giờ, hoặc null khi không đủ lựa chọn sai. */
+export const quickChoice = (word, pool) => MAKERS.listen(word, pool);
+
 function board(words) {
   const picked = [];
   for (const w of words) {

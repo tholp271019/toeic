@@ -1,5 +1,6 @@
 // Khởi động và điều hướng. Mỗi màn hình là một hàm trả về các phần tử để đặt vào #screen.
 import { DEFAULT_INDEX_URL } from './config.js';
+import { applyWear } from './decor.js';
 import { keepStreak } from './progress.js';
 import * as store from './store.js';
 import { band, h, heading, toast } from './ui.js';
@@ -8,6 +9,7 @@ import { dataScreen } from './view-data.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
+import { crossScreen, sprintScreen } from './view-games.js';
 import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
@@ -33,6 +35,8 @@ const ROUTES = {
   cards: { view: cardsScreen },
   quiz: { view: quizScreen },
   drill: { view: drillScreen },
+  sprint: { view: sprintScreen },
+  cross: { view: crossScreen },
 };
 
 function parseRoute() {
@@ -56,6 +60,7 @@ function render() {
   const { view, tab } = ROUTES[name];
   document.body.dataset.screen = name;
   document.body.classList.toggle('in-session', !tab);
+  applyWear();
   for (const a of document.querySelectorAll('#tabs a')) {
     if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

@@ -15,7 +15,7 @@ export const MASTERED_BOX = 4;            // từ mức này trở lên tính l�
 export const DAY_MOVES = 10;              // số lượt học để một ngày được tính vào chuỗi
 export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ các lượt học, chưa tính nhiệm vụ
 export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
-export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 20, drill: 20, fixed: 20 };
+export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 20, drill: 20, fixed: 20, moves: 20 };
 export const DAY_GEMS = 1;                // xong cả các nhiệm vụ trong ngày
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
 export const WEEK_GEMS = 5;
@@ -23,7 +23,7 @@ export const MILESTONES = [[3, 3], [7, 5], [14, 10], [30, 20], [60, 30], [100, 5
 export const NEW_GOALS = [5, 10, 15, 20, 30]; // các mức chọn cho số từ mới mỗi ngày
 export const NEW_GOAL = 10;
 export const REVIEW_QUEST_MAX = 40;       // nghỉ lâu ngày thì nhiệm vụ ôn vẫn vừa sức
-export const FREEZE = { price: 200, coin: 'gold', max: 2 };
+export const FREEZE = { price: 200, coin: 'gold', max: 2 }; // giá các món khác nằm trong js/wares.js
 
 export const CARDS_PER_SESSION = 20;
 export const QUESTIONS_PER_SESSION = 20;

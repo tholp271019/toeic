@@ -44,12 +44,36 @@ const ICONS = {
   flame: '<path fill="#ff9142" stroke="#b84a00" stroke-width="1.600" d="M12.200 2.800c.4 3.600 5.600 5.600 5.600 11.200a5.800 5.800 0 0 1-11.600 0c0-2.200 1-3.700 2.100-4.800.2 1.500.9 2.300 1.900 2.600-.2-3.200.2-6.500 2-9z"/>',
   gold: '<circle cx="12" cy="12" r="8.800" fill="#f7c244" stroke="#9a6200" stroke-width="1.600"/><circle cx="12" cy="12" r="4.800" stroke="#9a6200" stroke-width="1.600"/>',
   gem: '<path fill="#6fd0ee" stroke="#125f7d" stroke-width="1.600" d="M7.500 4.500h9L21 10l-9 10.500L3 10z"/><path stroke="#125f7d" stroke-width="1.600" d="M3 10h18M9 10l3 10.500L15 10"/>',
+  swap: '<path d="M4 8.500h13M13.500 5l3.500 3.500-3.500 3.500M20 15.500H7M10.500 12l-3.500 3.500 3.500 3.500"/>',
+  leave: '<path d="M4 8h16v11.500H4zM9 8V4.500h6V8M4 13h6M14 13h6M10 11.500h4v3h-4z"/>',
+  double: '<path d="M3.500 9.500l6 8M9.500 9.500l-6 8M13.500 9c.3-3.500 7-3.500 7 .3 0 2.700-7 4.200-7 8.200h7.200"/>',
+  sprint: '<circle cx="12" cy="13.500" r="7"/><path d="M12 13.500V9.500M9.500 3h5M12 3v3.500M18 6.500l1.500 1.500"/>',
+  cross: '<path d="M9.200 3.500h5.600v17H9.200zM3.500 9.200h17v5.600h-17z"/>',
+  hint: '<path d="M9.500 18h5M10.500 21h3M9.300 15.500c0-1.200-.4-2-1.300-2.900a5.600 5.600 0 1 1 8 0c-.9.900-1.300 1.700-1.300 2.900z"/>',
+  party: '<path d="M4 20l4-10.500 6.500 6.500zM14 3.500v3M20.500 10h-3M19 4.500l-3.500 3.500M17 14.500l2.500 1M9.500 7l-1-2.500"/>',
+  plant: '<path d="M12 19.500V11M12 12c0-4-2.500-6-7.500-6 0 4.500 2.500 6 7.500 6zM12 15c0-3 2.200-4.800 7-4.800 0 3.600-2.700 4.800-7 4.800zM7.500 20h9"/>',
+  erase: '<path d="M9 5.500h11.500v13H9L3.500 12zM12 9.500l5 5M17 9.500l-5 5"/>',
+  // Sáu huy hiệu.
+  star: '<path fill="#ffd24a" stroke="#9a6200" stroke-width="1.600" d="M12 3l2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17l-5.500 3 1.200-6.200L3.100 9.500l6.200-.8z"/>',
+  clover: '<path stroke="#1f6b3a" stroke-width="1.800" d="M12 12c.2 3.500 1.200 6.300 3.500 8.500"/><g fill="#62c47c" stroke="#1f6b3a" stroke-width="1.500"><circle cx="8.300" cy="8.300" r="3.700"/><circle cx="15.700" cy="8.300" r="3.700"/><circle cx="8.300" cy="14.200" r="3.500"/><circle cx="15.700" cy="14.200" r="3.500"/></g><circle cx="12" cy="11.300" r="1.700" fill="#62c47c" stroke="none"/>',
+  owl: '<path fill="#b98ae0" stroke="#5a2f86" stroke-width="1.600" d="M5.200 4l3.600 2.200h6.400L18.800 4v10a6.800 6.800 0 0 1-13.600 0z"/><g fill="#fff" stroke="#5a2f86" stroke-width="1.400"><circle cx="9" cy="11" r="2.700"/><circle cx="15" cy="11" r="2.700"/></g><g fill="#2d1547" stroke="none"><circle cx="9.300" cy="11" r="1.200"/><circle cx="14.700" cy="11" r="1.200"/></g><path fill="#ffb03a" stroke="none" d="M10.900 13.500h2.200L12 15.800z"/>',
+  rocket: '<path fill="#ff9142" stroke="none" d="M9.800 16h4.400L12 21.800z"/><path fill="#f06464" stroke="#8c2740" stroke-width="1.500" d="M7.800 10.500L4.500 15v2.500l4-1.500zM16.200 10.500l3.300 4.500v2.500l-4-1.500z"/><path fill="#e9edff" stroke="#3b4a8f" stroke-width="1.600" d="M12 2.500c3.600 2.800 4.600 6.500 4.200 13.500H7.800c-.4-7 .6-10.700 4.200-13.500z"/><circle cx="12" cy="9.300" r="1.900" fill="#5aa9f2" stroke="#3b4a8f" stroke-width="1.400"/>',
+  cup: '<path stroke="#9a6200" stroke-width="1.700" d="M7.200 5.500H4c0 3.600 1.300 5.300 3.900 5.600M16.800 5.500H20c0 3.600-1.300 5.300-3.900 5.600M12 14.500V18"/><path fill="#ffd24a" stroke="#9a6200" stroke-width="1.600" d="M7 3.500h10v6a5 5 0 0 1-10 0zM8 18h8v2.800H8z"/>',
+  crown: '<path fill="#ffc53d" stroke="#8f5600" stroke-width="1.600" d="M4 18.800L3.200 8l4.900 3.900L12 4.800l3.900 7.100L20.800 8 20 18.800z"/><circle cx="12" cy="14.800" r="1.600" fill="#f0567a" stroke="none"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };
 export function icon(name) {
   const template = document.createElement('template');
   template.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; // chỉ dùng hằng số ở trên
   return template.content.firstChild;
+}
+
+/** Phần tử SVG vẽ bằng số liệu. */
+export function svg(tag, props, ...children) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(props)) el.setAttribute(key, value);
+  el.append(...children.flat(Infinity).filter(Boolean));
+  return el;
 }
 
 /** Mảng xanh đầu màn hình và phần nội dung bên dưới. */
@@ -86,7 +110,7 @@ const POS = {
 /** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
-const COINS = { gold: 'vàng', gem: 'kim cương', flame: 'ngày liên tiếp' };
+export const COINS = { gold: 'vàng', gem: 'kim cương', flame: 'ngày liên tiếp' };
 /** Một con số có hình đồng vàng, kim cương hoặc ngọn lửa đứng trước. */
 export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
   h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));
@@ -148,6 +172,22 @@ export function askText({ title, label, value = '', options = [], hint, action }
     document.body.append(dialog);
     dialog.showModal();
     input.select();
+  });
+}
+
+/** Hỏi chọn trong một hoặc vài danh sách. `fields`: [{ name, label, options: [[giá trị, chữ]] }]. Trả về { name: giá trị }, hoặc null khi hủy. */
+export function askChoices({ title, body, fields, action }) {
+  return new Promise((resolve) => {
+    let answer = null;
+    const lists = fields.map(({ name, options }) => h('select', { id: `ask-${name}`, name }, options.map(([value, text]) => h('option', { value }, text))));
+    const dialog = h('dialog', { 'aria-label': title },
+      h('form', { method: 'dialog', class: 'stack', onsubmit: () => { answer = Object.fromEntries(lists.map((el) => [el.name, el.value])); } },
+        h('h2', null, title), h('p', null, body),
+        fields.map(({ name, label }, i) => h('div', { class: 'field' }, h('label', { for: `ask-${name}`, class: 'small' }, label), lists[i])),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Hủy'), h('button', { class: 'btn primary' }, action))));
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(answer); });
+    document.body.append(dialog);
+    dialog.showModal();
   });
 }
 

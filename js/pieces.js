@@ -1,5 +1,7 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
 import { DAY_GEMS } from './config.js';
+import { party } from './decor.js';
+import { questGold } from './game.js';
 import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
@@ -80,6 +82,7 @@ const QUESTS = {
   quiz: { icon: 'file', title: (n) => `Trả lời đúng ${n} câu hỏi`, href: '#/quiz/*' },
   drill: { icon: 'practice', title: (n) => `Làm ${n} bài luyện tập`, href: '#/drill/*/mix' },
   fixed: { icon: 'restore', title: (n) => `Sửa ${n} câu từng làm sai`, href: '#/quiz/*/wrong' },
+  moves: { icon: 'check', title: (n) => `Học đủ ${n} lượt bất kỳ`, href: '#/practice' },
 };
 export const questTitle = (quest) => QUESTS[quest.key].title(quest.target);
 
@@ -101,14 +104,15 @@ export function questSection(title, extra) {
     h('ul', { class: 'list' },
       day.quests.map((quest) => goalRow({
         ...quest, name: QUESTS[quest.key].icon, title: questTitle(quest), href: QUESTS[quest.key].href,
-        value: Math.min(day[quest.key], quest.target), reward: amount('gold', quest.gold, '+'),
+        value: Math.min(day[quest.key], quest.target), reward: amount('gold', questGold(quest, day), '+'),
       })),
       day.quests.length > 1 && goalRow({ name: 'gift', title: `Xong cả ${day.quests.length} nhiệm vụ`, value: paid, target: day.quests.length, paid: day.bonus, reward: amount('gem', DAY_GEMS, '+') })));
 }
 
-/** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. */
+/** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
 export function earnings({ gold, gems, quests, streak }) {
   if (!gold && !gems && !streak) return null;
+  if (quests.length) party();
   return h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
     streak > 0 && h('p', null, icon('flame'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),

@@ -6,7 +6,7 @@ import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
 import { cards } from './store.js';
 import { dueWords, forecast } from './study.js';
-import { band, h, heading, ipa, linkButton, longList, page } from './ui.js';
+import { band, h, heading, ipa, linkButton, longList, page, svg } from './ui.js';
 
 const DAY = 86_400_000;
 const CURVE_DAYS = 30;
@@ -45,14 +45,6 @@ function weekAhead(learned) {
         h('div', { class: 'plot' }, String(n), h('i', { style: `height: ${n ? Math.max(4, Math.round((n / top) * 84)) : 0}px` })),
         h('span', null, label(i))))),
       h('p', { class: 'muted small' }, 'Số từ đến hạn ôn mỗi ngày, tính theo lịch lúc này.')));
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-function svg(tag, props, text) {
-  const el = document.createElementNS(SVG, tag);
-  for (const [key, value] of Object.entries(props)) el.setAttribute(key, value);
-  if (text) el.textContent = text;
-  return el;
 }
 
 function curve(learned) {

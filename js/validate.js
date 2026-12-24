@@ -150,7 +150,11 @@ export function validateBackup(data) {
   wallet.forEach((w) => {
     const ok = isObject(w) && w.id === 'me' && ['gold', 'gems', 'freezes', 'best', 'goal'].every((key) => isCount(w[key]))
       && ['looks', 'wishes', 'spent'].every((key) => Array.isArray(w[key])) && w.looks.every(isFilled)
-      && [...w.wishes, ...w.spent].every((x) => isObject(x) && isFilled(x.title) && isCount(x.price) && ['gold', 'gem'].includes(x.coin));
+      && [...w.wishes, ...w.spent].every((x) => isObject(x) && isFilled(x.title) && isCount(x.price) && ['gold', 'gem'].includes(x.coin))
+      // Các mục thêm sau: ví cũ chưa có.
+      && (w.swaps === undefined || isCount(w.swaps)) && (w.items === undefined || (Array.isArray(w.items) && w.items.every(isFilled)))
+      && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
+      && (w.planted === undefined || typeof w.planted === 'string');
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });
   return errors;

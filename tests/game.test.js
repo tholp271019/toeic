@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { daysUntil, firstMemory, memoryOf, nextMemory, recallAfter, recallOf } from '../js/memory.js';
-import { addDays, buy, dayKey, daysToFreeze, doneInWeek, newDay, newWallet, planQuests, play, streakOf, unplay, weekOf } from '../js/game.js';
+import { buildCrossword, cellsOf, crosswordWords } from '../js/crossword.js';
+import { addDays, brokenStreak, buy, dayKey, daysToFreeze, doneInWeek, growth, leaveFrom, newDay, newWallet, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf } from '../js/game.js';
 import { DAY_GOLD, DAY_MOVES, FREEZE, WEEK_GEMS } from '../js/config.js';
 import { validateBackup } from '../js/validate.js';
+import { BADGES, CROSS, FONTS, HINT, PARTY, PATTERNS, SPRINT, SWAP, TREE, TREE_DAYS } from '../js/wares.js';
 
 const DAY = 86_400_000;
 const near = (a, b, gap = 1e-3) => assert.ok(Math.abs(a - b) <= gap, `${a} khác ${b}`);
@@ -145,4 +147,113 @@ test('bản sao lưu: có nhật ký và ví thì kiểm tra, bản cũ không c
   assert.equal(validateBackup({ ...base, days: [{ ...day, moves: -1 }] }).length, 1);
   assert.equal(validateBackup({ ...base, days: {} }).length, 1);
   assert.equal(validateBackup({ ...base, wallet: [{ ...wallet, gold: 1.5 }] }).length, 1);
+});
+
+/* ---------- Các món trong Cửa hàng ---------- */
+
+test('nhân đôi vàng: cả lượt học, mức tối đa và nhiệm vụ đều gấp đôi, nhiệm vụ đã trả thì giữ nguyên', () => {
+  const quests = [{ key: 'fresh', target: 3, gold: 30, paid: false }, { key: 'moves', target: 2, gold: 20, paid: false }];
+  const half = study(2, { quests });
+  assert.equal(half.wallet.gold, 22);
+  let { day, wallet } = half;
+  day = { ...day, double: true };
+  assert.deepEqual(day.quests.map((q) => questGold(q, day)), [60, 20]);
+  ({ day, wallet } = play(new Map(), wallet, day, step({ moves: 1, fresh: 1 }, 1)));
+  assert.equal(wallet.gold, 22 + 2 + 60);
+  assert.deepEqual(day.quests.map((q) => questGold(q, day)), [60, 20]);
+  const days = new Map([['2026-12-25', { ...newDay('2026-12-25'), double: true }]]);
+  assert.equal(study(120, { days, move: step({ moves: 1 }, 2) }).wallet.gold, 2 * DAY_GOLD);
+  const made = play(new Map(), wallet, day, step({ moves: 1 }, 1));
+  assert.equal(unplay(made.wallet, made.day, made.undo).wallet.gold, wallet.gold);
+});
+
+test('nghỉ phép: giữ chuỗi các ngày báo trước, không chồng lên ngày đã học hoặc đã nghỉ', () => {
+  const days = done('2026-12-23', '2026-12-24');
+  assert.equal(leaveFrom(days, '2026-12-24'), null);
+  const rows = leaveFrom(days, '2026-12-25');
+  assert.deepEqual(rows.map((r) => r.day), ['2026-12-25', '2026-12-26', '2026-12-27']);
+  for (const row of rows) days.set(row.day, row);
+  assert.equal(leaveFrom(days, '2026-12-27'), null);
+  assert.equal(streakOf(days, '2026-12-28'), 2);
+  assert.deepEqual(daysToFreeze(days, 2, '2026-12-28'), []); // không tốn thêm thẻ giữ chuỗi
+  assert.equal(streakOf(days, '2026-12-29'), 0); // hết phép mà không học thì đứt
+  const worked = study(DAY_MOVES, { days, key: '2026-12-26' });
+  assert.deepEqual([worked.day.done, worked.day.leave], [true, true]);
+  assert.equal(streakOf(days.set('2026-12-26', worked.day), '2026-12-28'), 3);
+});
+
+test('nối lại chuỗi vừa đứt, trả bù cột mốc bị bỏ qua', () => {
+  const six = ['17', '18', '19', '20', '21', '22'].map((d) => `2026-12-${d}`);
+  const days = done(...six);
+  assert.equal(brokenStreak(days, '2026-12-23'), null); // chưa đứt
+  assert.deepEqual([brokenStreak(days, '2026-12-24').count, brokenStreak(days, '2026-12-24').gems], [6, 0]);
+  assert.deepEqual(brokenStreak(days, '2026-12-25').days.map((d) => [d.day, d.frozen]), [['2026-12-24', true], ['2026-12-23', true]]);
+  assert.equal(brokenStreak(days, '2026-12-26'), null); // quá hai ngày
+  days.set('2026-12-24', { ...newDay('2026-12-24'), done: true }).set('2026-12-25', { ...newDay('2026-12-25'), done: true });
+  const back = brokenStreak(days, '2026-12-25'); // lỡ ngày 23, học lại ngày 24 và 25
+  assert.deepEqual([back.count, back.gems, back.days.length], [8, 5, 1]); // cột mốc 7 ngày
+  assert.equal(brokenStreak(done('2026-12-22', '2026-12-23'), '2026-12-25'), null); // chuỗi quá ngắn
+  for (const row of back.days) days.set(row.day, row);
+  assert.equal(brokenStreak(days, '2026-12-25'), null); // nối rồi thì thôi
+});
+
+test('đổi nhiệm vụ: chỉ gợi ý việc khác và chưa làm xong', () => {
+  const s = { due: 12, fresh: 900, questions: 500, words: 955, wrong: 9 };
+  const day = { ...newDay('2026-12-25'), quests: planQuests('2026-12-25', s, 10) };
+  const keys = (d, x = s) => swapChoices(d, x, 10).map((q) => q.key);
+  assert.equal(keys(day).length, 3);
+  assert.ok(keys(day).every((key) => !day.quests.some((q) => q.key === key)));
+  assert.ok(!keys({ ...day, quiz: 10, drill: 10, fixed: 5 }).some((key) => ['quiz', 'drill', 'fixed'].includes(key)));
+  const any = (moves) => swapChoices({ ...day, moves }, s, 10).at(-1).target;
+  assert.deepEqual([any(0), any(9), any(12), any(40)], [20, 20, 30, 50]); // luôn còn ít nhất 10 lượt để làm
+  const nothing = { due: 0, fresh: 0, questions: 0, words: 0, wrong: 0 };
+  assert.deepEqual(keys({ ...day, quests: [] }, nothing), ['moves']);
+});
+
+test('mua các món mới: vé có giới hạn, món mua một lần, gợi ý không ghi vào lịch sử', () => {
+  let wallet = { ...newWallet(), gold: 1000, gems: 50 };
+  for (let i = 0; i < SWAP.max; i++) wallet = buy(wallet, SWAP);
+  assert.deepEqual([wallet.swaps, wallet.gold, buy(wallet, SWAP)], [SWAP.max, 1000 - SWAP.max * SWAP.price, null]);
+  const played = buy(wallet, SPRINT);
+  assert.deepEqual([played.items, buy(played, SPRINT)], [['sprint'], null]);
+  const helped = buy(played, HINT);
+  assert.deepEqual([helped.gold, helped.spent.length], [played.gold - HINT.price, played.spent.length]);
+  const ids = [SPRINT, CROSS, PARTY, TREE, ...FONTS, ...PATTERNS, ...BADGES].filter((x) => x.price).map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length); // cùng nằm trong wallet.items nên không được trùng
+  assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [{ ...helped, wear: { badge: 'owl' }, records: { sprint: 12 }, planted: '2026-12-25' }] }), []);
+  const { swaps, items, wear, records, planted, ...old } = newWallet();
+  assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [old] }), []);
+});
+
+test('cây lớn theo số ngày học từ lúc trồng', () => {
+  const days = done('2026-12-20', '2026-12-25', '2026-12-26', '2026-12-29');
+  assert.deepEqual(growth(days, '2026-12-25'), { days: 3, level: 2, next: 7 });
+  assert.deepEqual(growth(days, '2027-01-01'), { days: 0, level: 0, next: 1 });
+  const long = done(...Array.from({ length: 130 }, (_, i) => addDays('2026-01-01', i)));
+  assert.deepEqual(growth(long, '2026-01-01'), { days: 130, level: TREE_DAYS.length - 1, next: undefined });
+});
+
+test('ô chữ: mọi hàng chữ liền nhau đều là từ trong danh sách, và vừa lưới', () => {
+  const list = 'invoice schedule budget deadline customer refund inventory agenda office branch permit supply vendor receipt garden market travel ticket luggage platform counter manager'
+    .split(' ').map((text) => ({ text, word: { word: text } }));
+  for (let round = 0; round < 25; round++) {
+    const { rows, cols, entries } = buildCrossword(list, { size: 10 });
+    assert.ok(rows <= 10 && cols <= 10 && entries.length >= 5, `${rows}x${cols}, ${entries.length} từ`);
+    const grid = new Map();
+    for (const entry of entries) cellsOf(entry).forEach((cell, i) => { assert.equal(grid.get(cell) ?? entry.text[i], entry.text[i]); grid.set(cell, entry.text[i]); });
+    const found = [];
+    for (const down of [false, true]) {
+      for (let a = 0; a < (down ? cols : rows); a++) {
+        const line = Array.from({ length: down ? rows : cols }, (_, b) => grid.get(down ? `${b},${a}` : `${a},${b}`) ?? ' ').join('');
+        found.push(...line.split(/ +/).filter((run) => run.length > 1));
+      }
+    }
+    assert.deepEqual(found.sort(), entries.map((e) => e.text).sort());
+    assert.equal(new Set(entries.map((e) => e.text)).size, entries.length);
+    const starts = new Map(entries.map((e) => [e.number, `${e.row},${e.col}`]));
+    for (const e of entries) assert.equal(starts.get(e.number), `${e.row},${e.col}`);
+  }
+  assert.equal(buildCrossword([{ text: 'abc', word: {} }, { text: 'xyz', word: {} }], { size: 10 }), null);
+  assert.equal(buildCrossword([], { size: 10 }), null);
+  assert.deepEqual(crosswordWords([{ word: 'Take off' }, { word: 'ID' }, { word: 'Refund' }, { word: 'refund' }, { word: 'accommodation' }], 10).map((x) => x.text), ['refund']);
 });
