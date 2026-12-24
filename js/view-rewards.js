@@ -5,7 +5,7 @@ import { brokenStreak, dayKey, doneInWeek, nextMilestone, weekOf } from './game.
 import { goalRow, questSection, questTitle } from './pieces.js';
 import { questChoices, setGoal, streak, swapQuest, today } from './progress.js';
 import * as store from './store.js';
-import { forestSection, levelsSection } from './view-forest.js';
+import { forestSection, levelsSection, seedsSection } from './view-forest.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
 import { REPAIR } from './wares.js';
@@ -56,12 +56,12 @@ function swapButton(redraw) {
   });
 }
 
-function forestSide() {
+function forestSide(redraw) {
   const broken = brokenStreak(store.days, dayKey());
   return [
     broken && h('div', { class: 'note' }, h('p', null, h('b', null, `Chuỗi ${broken.count} ngày vừa đứt. `), `Nối lại được với ${REPAIR.price} kim cương, trong vòng ${REPAIR.within} ngày kể từ ngày lỡ. Cây cũng lấy lại phần đã góp.`),
       linkButton('Tới Cửa hàng', '#/rewards/shop', 'compact')),
-    forestSection(), levelsSection()];
+    forestSection(), seedsSection(redraw), levelsSection()];
 }
 
 function questsSide(redraw) {
@@ -84,7 +84,8 @@ function questsSide(redraw) {
   ];
 }
 
-export function rewardsScreen(side = '') {
+/** `shelf`: quầy cần cuộn tới trong Cửa hàng, ví dụ 'seeds'. */
+export function rewardsScreen(side = '', shelf = '') {
   const root = h('div');
   const link = ([to, label]) => h('a', { href: `#/rewards${to && `/${to}`}`, 'aria-current': to === side && 'page' }, h('b', null, label));
   const content = { quests: questsSide, shop: shopSide }[side] ?? forestSide;
@@ -97,5 +98,6 @@ export function rewardsScreen(side = '') {
       page(content(draw)));
   }
   draw();
+  if (shelf) requestAnimationFrame(() => root.querySelector(`[data-shelf="${CSS.escape(shelf)}"]`)?.scrollIntoView());
   return [root];
 }

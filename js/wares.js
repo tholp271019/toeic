@@ -13,6 +13,19 @@ export const CROSS = { kind: 'item', id: 'cross', title: 'Ô chữ', price: 500,
 export const PARTY = { kind: 'item', id: 'party', title: 'Pháo giấy ăn mừng', price: 300, coin: 'gold' };
 
 // Mẫu đầu tiên của mỗi loại là mẫu gốc, không mất gì. Hình của từng mẫu nằm trong css/style.css.
+// Giống cây cho khu rừng, hình vẽ nằm trong js/trees.js. Bốn giống đầu có sẵn.
+const seed = (id, title, detail, price, coin = 'gold') => ({ kind: 'item', id, title, detail, price, coin });
+export const SEEDS = [
+  { id: 'oak', title: 'Sồi' }, { id: 'pine', title: 'Thông' }, { id: 'cherry', title: 'Anh đào' }, { id: 'maple', title: 'Phong' },
+  seed('birch', 'Bạch dương', 'Thân trắng, lá vàng rực', 300), seed('cactus', 'Xương rồng', 'Càng lớn càng thêm nhánh', 300),
+  seed('bamboo', 'Tre', 'Từ mụt măng thành cả bụi', 400), seed('palm', 'Dừa', 'Tàu lá xòe, sai quả', 500),
+  seed('willow', 'Liễu rủ', 'Cành mềm buông xuống', 500), seed('phuong', 'Phượng vĩ', 'Đỏ rực như mùa hè', 700),
+  seed('mai', 'Mai vàng', 'Nở vàng như ngày Tết', 700), seed('mushroom', 'Nấm khổng lồ', 'Mũ đỏ chấm trắng', 15, 'gem'),
+  seed('noel', 'Thông Noel', 'Có đèn, sao và hộp quà', 20, 'gem'), seed('crystal', 'Pha lê', 'Đổi sang tím khi trưởng thành', 30, 'gem'),
+];
+/** Thứ tự trồng khi người học chưa chọn giống lần nào. */
+export const FIRST_SEEDS = ['oak', 'pine', 'cherry', 'oak', 'maple', 'pine', 'maple', 'oak', 'cherry', 'pine', 'cherry'];
+
 const frame = (id, title, detail, price, coin = 'gold') => ({ kind: 'item', id, title, detail, price, coin });
 export const FRAMES = [
   { id: 'plain', title: 'Không khung', detail: 'Mặt thẻ gốc' },

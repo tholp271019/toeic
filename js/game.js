@@ -2,7 +2,7 @@
 import {
   DAY_GEMS, DAY_GOLD, DAY_MOVES, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, TREE_LEVELS, TREE_WORDS, WEEK_DAYS, WEEK_GEMS,
 } from './config.js';
-import { LEAVE, REPAIR, SWAP } from './wares.js';
+import { FIRST_SEEDS, LEAVE, REPAIR, SWAP } from './wares.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 /** Ngày theo giờ của máy, dạng "2026-12-25". */
@@ -19,10 +19,11 @@ export function addDays(key, n) {
 
 /**
  * `looks`: các giao diện màu đã mua. `items`: các món mua một lần khác. `wear`: khung, kiểu chữ, nền thẻ, huy hiệu đang dùng.
+ * `seeds`: các lần chọn giống cây, xem seedOf.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, seeds: [], wishes: [], spent: [],
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
@@ -113,12 +114,20 @@ function growthOf(runs, planted, today) {
   return { level, days: grown ? 0 : counts.at(-1) % GROW_DAYS, thirsty: !grown && !runs.at(-1).length && planted < today };
 }
 
+/** Giống của cây thứ `number`. `seeds`: [{ from, kinds }], mỗi lần chọn có hiệu lực từ cây thứ `from`; nhiều giống thì trồng xen kẽ. */
+export function seedOf(seeds, number) {
+  const kinds = seeds.findLast((choice) => choice.from <= number)?.kinds ?? FIRST_SEEDS;
+  return kinds[(number - 1) % kinds.length];
+}
+/** Chọn giống cho cây thứ `number` trở đi. Các cây đã trồng giữ nguyên giống. */
+export const chooseSeeds = (seeds, number, kinds) => [...seeds.filter((choice) => choice.from < number), { from: number, kinds }];
+
 /**
  * Khu rừng tính từ nhật ký ngày: cứ TREE_WORDS từ mới thì có một cây, cứ GROW_DAYS ngày chuỗi thì cây lớn một mức.
  * `learned`: số từ đã học. Từ học trước khi app có nhật ký thì tính vào ngày đầu tiên của nhật ký.
- * Trả về `trees`: [{ number, planted, level, days, thirsty }], và `words`: số từ đã góp cho cây kế tiếp.
+ * Trả về `trees`: [{ number, species, planted, level, days, thirsty }], `words`: số từ đã góp cho cây kế tiếp, và `next`: giống của cây đó.
  */
-export function forestOf(days, learned, today) {
+export function forestOf(days, learned, today, seeds = []) {
   const rows = [...days.values()].filter((day) => day.moves > 0 && day.day <= today).sort((a, b) => (a.day < b.day ? -1 : 1));
   if (!rows.length) rows.push(newDay(today));
   const runs = runsOf(days, today);
@@ -127,9 +136,9 @@ export function forestOf(days, learned, today) {
   for (const { day, fresh } of rows) {
     words += fresh;
     const growth = growthOf(runs, day, today);
-    while ((trees.length + 1) * TREE_WORDS <= words) trees.push({ number: trees.length + 1, planted: day, ...growth });
+    while ((trees.length + 1) * TREE_WORDS <= words) trees.push({ number: trees.length + 1, species: seedOf(seeds, trees.length + 1), planted: day, ...growth });
   }
-  return { trees, words: words % TREE_WORDS };
+  return { trees, words: words % TREE_WORDS, next: seedOf(seeds, trees.length + 1) };
 }
 
 /* ---------- Nhiệm vụ ---------- */

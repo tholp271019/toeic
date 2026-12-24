@@ -54,7 +54,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 ## Chuỗi ngày, nhiệm vụ và thưởng
 
 - **Chuỗi**: học đủ 10 lượt thì ngày đó được tính. Một lượt là một thẻ, một câu quiz hoặc một bài luyện tập.
-- **Khu rừng**: cứ 10 từ mới thì trồng được một cây, cộng dồn qua các ngày. Cứ 5 ngày chuỗi thì mọi cây lớn thêm một mức, đủ 30 ngày là trưởng thành. Đứt chuỗi thì cây chưa trưởng thành ngả vàng và phải góp lại từ đầu mức đang lên; mức đã đạt thì không mất. Thẻ giữ chuỗi, vé nghỉ phép và nối lại chuỗi cũng giữ cho cây. Rừng tính thẳng từ nhật ký ngày và số từ đã học, không lưu riêng.
+- **Khu rừng**: cứ 10 từ mới thì trồng được một cây, cộng dồn qua các ngày. Cứ 5 ngày chuỗi thì mọi cây lớn thêm một mức, đủ 30 ngày là trưởng thành. Đứt chuỗi thì cây chưa trưởng thành ngả vàng và phải góp lại từ đầu mức đang lên; mức đã đạt thì không mất. Thẻ giữ chuỗi, vé nghỉ phép và nối lại chuỗi cũng giữ cho cây. Mục **Giống cây muốn trồng** chọn giống cho cây kế tiếp; cây đã trồng giữ nguyên giống. Rừng tính thẳng từ nhật ký ngày và số từ đã học, trong ví chỉ lưu các lần chọn giống.
 - **Nhiệm vụ**: mỗi ngày ba việc, gồm ôn từ đến hạn, học từ mới theo mục tiêu, và một việc đổi theo ngày. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
 - **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Một từ hay một câu chỉ tính công một lần mỗi ngày.
 - **Kim cương**: xong hết nhiệm vụ trong ngày, học đủ 5 ngày trong tuần, và các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày.
@@ -62,6 +62,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
   - *Phần thưởng của bạn*: tự đặt tên và giá cho một món ngoài đời.
   - *Giữ nhịp học*: thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), vé đổi nhiệm vụ (giữ tối đa 3), vé nghỉ phép (3 ngày liền, đặt trước tới 14 ngày), nhân đôi vàng (một ngày), nối lại chuỗi (chuỗi từ 3 ngày, đứt trong 2 ngày qua).
   - *Trò chơi và gợi ý*: thử thách 60 giây và ô chữ (mở một lần, chơi ở trang Luyện tập, chỉ dùng từ đã học), gợi ý trong quiz (trả vàng mỗi lần, câu đó không được cộng vàng và không tính vào nhiệm vụ).
+  - *Giống cây*: 10 giống cho khu rừng, ngoài bốn giống có sẵn (sồi, thông, anh đào, phong).
   - *Trang trí*: khung, kiểu chữ và nền cho thẻ từ, huy hiệu cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, ba giao diện màu.
 
 Kiểu chữ dùng phông có sẵn trong máy, nên trông hơi khác nhau giữa iPhone và máy tính.
@@ -238,7 +239,8 @@ js/game.js              luật chuỗi ngày, khu rừng, nhiệm vụ, ví
 js/wares.js             các món trong Cửa hàng và giá
 js/crossword.js         xếp ô chữ
 js/decor.js             khung và kiểu thẻ, huy hiệu, pháo giấy
-js/forest.js            hình vẽ cây và khoảnh rừng
+js/forest.js            hình vẽ khoảnh rừng
+js/trees.js             hình vẽ các giống cây ở từng mức
 js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví
 js/practice.js          dựng bài tập từ danh sách từ
 js/speech.js            phát âm

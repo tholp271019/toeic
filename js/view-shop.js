@@ -1,12 +1,13 @@
 // Cửa hàng: đổi vàng và kim cương lấy phần thưởng tự đặt, vé, trò chơi và đồ trang trí.
-import { FREEZE } from './config.js';
+import { FREEZE, TREE_LEVELS } from './config.js';
 import { applyWear, frame, has, party } from './decor.js';
 import { addDays, brokenStreak, canPay, dayKey, leaveFrom } from './game.js';
-import { doubleGold, purchase, repairStreak, setWear, setWishes, takeLeave } from './progress.js';
+import { doubleGold, forest, purchase, repairStreak, seedsFrom, setSeeds, setWear, setWishes, takeLeave } from './progress.js';
 import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
+import { seedName, treePicture } from './trees.js';
 import { COINS, amount, ask, askChoices, button, h, icon, linkButton, longList, toast } from './ui.js';
-import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, LEAVE, PARTY, PATTERNS, REPAIR, SPRINT, SWAP } from './wares.js';
+import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, LEAVE, PARTY, PATTERNS, REPAIR, SEEDS, SPRINT, SWAP } from './wares.js';
 
 const IDEAS = [['Xem một tập phim', 300, 'gold'], ['Một ly trà sữa', 500, 'gold'], ['Đi ăn món mình thích', 1200, 'gold'], ['Mua một món đồ nhỏ', 30, 'gem']];
 const cost = (item) => `${item.price} ${COINS[item.coin]}`;
@@ -130,6 +131,16 @@ export function shopSide(redraw) {
     game(CROSS, 'cross', 'Ô chữ dựng từ các từ bạn đã học.', '#/cross'),
     ware('hint', HINT.title, 'Bớt 2 đáp án sai. Mua ngay dưới câu hỏi khi cần.', h('span', { class: 'per-use' }, amount(HINT.coin, HINT.price))));
 
+  /* Giống cây: mua xong là trồng từ cây kế tiếp */
+  const { trees } = forest();
+  const planting = wallet.seeds.findLast((choice) => choice.from <= trees.length + 1)?.kinds ?? [];
+  const plant = (item) => setSeeds([item.id]).then(() => { redraw(); toast(`Cây kế tiếp: ${seedName(item.id)}.`); }, () => toast('Chưa lưu được. Hãy thử lại.'));
+  const seeds = h('div', { class: 'looks' }, SEEDS.filter((item) => item.price).map((item) => h('div', { class: 'look' },
+    h('span', { class: 'seed-bed wide', 'aria-hidden': 'true' }, treePicture(item.id, 3), treePicture(item.id, TREE_LEVELS)), h('b', null, item.title), h('span', { class: 'muted small' }, item.detail),
+    planting.length === 1 && planting[0] === item.id ? h('b', { class: 'state-done small' }, 'Đang trồng')
+      : has(item) ? button('Trồng', () => plant(item), 'compact')
+        : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở giống này, trồng bao nhiêu cây cũng được. Cây kế tiếp trong rừng sẽ là giống này.`, { extra: seedsFrom([item.id]) })))));
+
   /* Đồ trang trí: mua xong là dùng luôn */
   const choices = (kind, list, sample) => h('div', { class: 'looks' }, list.map((item) => {
     const using = (wallet.wear[kind] ?? 'plain') === item.id;
@@ -169,9 +180,10 @@ export function shopSide(redraw) {
 
   const shelves = [
     ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games],
+    ['Giống cây', 'Giống cây', seeds, 'seeds'],
     ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Huy hiệu', 'Huy hiệu', badges],
     ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],
-  ].filter(([, , content]) => content).map(([title, short, content]) => ({ short, el: h('section', { class: 'shelf' }, h('h2', { tabindex: '-1' }, title), content) }));
+  ].filter(([, , content]) => content).map(([title, short, content, id]) => ({ short, el: h('section', { class: 'shelf', 'data-shelf': id }, h('h2', { tabindex: '-1' }, title), content) }));
   return [
     h('nav', { class: 'chips', 'aria-label': 'Các quầy trong cửa hàng' }, shelves.map(({ short, el }) => h('button', {
       type: 'button', onclick: () => { el.scrollIntoView(); el.querySelector('h2').focus({ preventScroll: true }); },

@@ -1,6 +1,6 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
 import { MOVE_GOLD } from './config.js';
-import { brokenStreak, buy, dayKey, daysToFreeze, forestOf, leaveFrom, newDay, planQuests, play, streakOf, swapChoices, unplay } from './game.js';
+import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, leaveFrom, newDay, planQuests, play, streakOf, swapChoices, unplay } from './game.js';
 import { memoryOf } from './memory.js';
 import { summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
@@ -25,7 +25,7 @@ export function today(now = Date.now()) {
 }
 export const streak = (now = Date.now()) => streakOf(days, dayKey(now));
 /** Khu rừng hiện tại, xem forestOf trong js/game.js. */
-export const forest = () => forestOf(days, cards.size, dayKey());
+export const forest = () => forestOf(days, cards.size, dayKey(), store.wallet.seeds);
 /** Số từ mới còn lại trong mục tiêu hôm nay. */
 export const newLeft = () => Math.max(0, store.wallet.goal - today().fresh);
 
@@ -110,6 +110,10 @@ export const purchase = (item, extra) => inTurn(async () => {
 });
 /** Đổi khung, kiểu chữ, nền thẻ, huy hiệu hoặc hiệu ứng đang dùng. */
 export const setWear = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wear: { ...store.wallet.wear, ...change } } }));
+
+/** Phần của ví sau khi chọn giống cho cây kế tiếp trở đi. */
+export const seedsFrom = (kinds) => ({ seeds: chooseSeeds(store.wallet.seeds, forest().trees.length + 1, kinds) });
+export const setSeeds = (kinds) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, ...seedsFrom(kinds) } }));
 
 // Các món ghi thẳng vào nhật ký ngày. `rows` trả về các dòng cần ghi, hoặc null khi không dùng được.
 const buyDays = (item, rows) => inTurn(async () => {
