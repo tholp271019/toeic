@@ -26,6 +26,15 @@ Trang GitHub Pages là công khai. Nếu dữ liệu lấy từ sách có bản 
 
 Nên cài trước khi học: Safari và app đã cài giữ dữ liệu riêng. Nếu đã học trong Safari, dùng **Xuất bản sao lưu** rồi **Nhập bản sao lưu** trong app.
 
+### Đổi sang icon mới
+
+App đã cài trên iPhone giữ icon lúc cài, không tự đổi theo bản mới. Muốn có icon mới thì thêm lại app:
+
+1. Trong app cũ, vào **Dữ liệu > Xuất bản sao lưu**, lưu file vào Tệp.
+2. Mở địa chỉ app bằng Safari, tải lại trang một lần, rồi **Chia sẻ > Thêm vào MH chính**. Xem trước ở bước này phải hiện icon mới.
+3. Trong app mới, vào **Dữ liệu > Nhập bản sao lưu**, chọn file vừa lưu. Bộ nào có file nghe và hình thì nạp lại gói ZIP, vì bản sao lưu không kèm chúng.
+4. Kiểm tra tiến độ trong app mới rồi mới xóa app cũ. Giữ file sao lưu và gói ZIP trong Tệp.
+
 ## Flashcard
 
 - Chạm vào thẻ để lật. Mặt sau có từ loại, nghĩa và câu ví dụ.
@@ -205,7 +214,7 @@ js/pdf.js               đếm trang, chia nhóm, lời dặn cho Gemini, dựng
 js/gemini.js            gọi Gemini API, chờ và thử lại
 data/                   index.json và các file phần
 docs/                   lời nhắc cho ChatGPT hoặc Codex
-icons/
+icons/                  icon của app, books.svg là bản gốc để xuất ra PNG
 tests/                  chạy bằng: node --test
 ```
 
