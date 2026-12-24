@@ -1,10 +1,12 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
+import { DAY_GEMS } from './config.js';
+import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
 import { cards } from './store.js';
 import { TYPES } from './practice.js';
-import { buildDeck, describeWait } from './study.js';
-import { band, bigWord, h, heading, icon, ipa, linkButton, page, posName } from './ui.js';
+import { describeWait } from './study.js';
+import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
 const enc = encodeURIComponent;
 
@@ -14,18 +16,27 @@ export function todayText(s) {
   return [s.due && `${s.due} thẻ đến hạn`, s.fresh && `${s.fresh} từ mới`].filter(Boolean).join(', ');
 }
 
+/** Khi nào có thẻ tiếp theo, chỉ xét các từ đã học. */
+export function nextReview(words) {
+  const next = Math.min(...words.map((w) => cards.get(w.id)?.due ?? Infinity));
+  return next < Infinity ? `Thẻ tiếp theo đến hạn sau ${describeWait(next)}.` : 'Chưa học từ nào.';
+}
+/** Các nút học tiếp khi đã hết phần của hôm nay. */
+export const moreCards = (scope, words) => [
+  words.some((w) => !cards.has(w.id)) && linkButton('Học thêm từ mới', `#/cards/${enc(scope)}/new`, 'primary'),
+  words.some((w) => cards.has(w.id)) && linkButton('Ôn trước hạn', `#/cards/${enc(scope)}/ahead`)];
+
 /** Chồng thẻ: từ kế tiếp nằm trên cùng, bấm vào là học. */
 export function deck(scope) {
   const words = wordsIn(scope);
   if (!words.length) return null;
-  const queue = buildDeck(words, cards);
+  const queue = deckOf(scope);
   if (!queue.length) {
-    const next = Math.min(...words.map((w) => cards.get(w.id).due));
     return h('div', { class: 'card' },
       h('div', { class: 'stack' },
-        h('p', { class: 'meaning' }, 'Xong lượt hôm nay'),
-        h('p', { class: 'muted' }, `Thẻ tiếp theo đến hạn sau ${describeWait(next)}.`),
-        linkButton('Ôn trước hạn', `#/cards/${enc(scope)}/ahead`)));
+        h('p', { class: 'meaning' }, 'Xong phần từ vựng hôm nay'),
+        h('p', { class: 'muted' }, nextReview(words)),
+        moreCards(scope, words)));
   }
   const [word] = queue;
   return h('a', { class: 'deck', href: `#/cards/${enc(scope)}` },
@@ -61,12 +72,57 @@ export function progressPanel(s) {
         h('li', null, h('i', { class: `c-${kind}` }), h('span', null, h('b', null, String(n)), ` ${label}`))))));
 }
 
+/* ---------- Nhiệm vụ trong ngày ---------- */
+
+const QUESTS = {
+  review: { icon: 'curve', title: (n) => `Ôn ${n} từ sắp quên`, href: '#/review' },
+  fresh: { icon: 'book', title: (n) => `Học ${n} từ mới`, href: '#/cards/*/new' },
+  quiz: { icon: 'file', title: (n) => `Trả lời đúng ${n} câu hỏi`, href: '#/quiz/*' },
+  drill: { icon: 'practice', title: (n) => `Làm ${n} bài luyện tập`, href: '#/drill/*/mix' },
+  fixed: { icon: 'restore', title: (n) => `Sửa ${n} câu từng làm sai`, href: '#/quiz/*/wrong' },
+};
+export const questTitle = (quest) => QUESTS[quest.key].title(quest.target);
+
+/** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. */
+export function goalRow({ name, title, value, target, reward, href, paid }) {
+  const done = paid ?? value >= target;
+  const body = [
+    h('span', { class: `action-icon ${done ? 'done' : ''}` }, icon(done ? 'check' : name)),
+    h('span', { class: 'goal' }, h('span', { class: 'item-head' }, h('b', null, title), reward),
+      meter(done ? target : value, target), h('small', null, done ? 'Đã xong' : `${value}/${target}`))];
+  return h('li', null, href && !done ? h('a', { class: 'action goal-row', href }, body) : h('div', { class: 'action goal-row' }, body));
+}
+
+export function questSection(title, extra) {
+  const day = today();
+  if (!day.quests.length) return null;
+  const paid = day.quests.filter((q) => q.paid).length;
+  return h('section', null, h('div', { class: 'item-head' }, h('h2', null, title), extra),
+    h('ul', { class: 'list' },
+      day.quests.map((quest) => goalRow({
+        ...quest, name: QUESTS[quest.key].icon, title: questTitle(quest), href: QUESTS[quest.key].href,
+        value: Math.min(day[quest.key], quest.target), reward: amount('gold', quest.gold, '+'),
+      })),
+      day.quests.length > 1 && goalRow({ name: 'gift', title: `Xong cả ${day.quests.length} nhiệm vụ`, value: paid, target: day.quests.length, paid: day.bonus, reward: amount('gem', DAY_GEMS, '+') })));
+}
+
+/** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. */
+export function earnings({ gold, gems, quests, streak }) {
+  if (!gold && !gems && !streak) return null;
+  return h('div', { class: 'earned' },
+    h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
+    streak > 0 && h('p', null, icon('flame'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
+    quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)));
+}
+
+/* ---------- Từ vựng ---------- */
+
 export const ring = (value, max) => {
   const part = max ? Math.round((value / max) * 100) : 0;
   return h('span', { class: 'ring', style: `--part: ${part}`, 'aria-hidden': 'true' }, `${part}%`);
 };
 
-export const boxDots = (box) => h('span', { class: 'box-dots', role: 'img', 'aria-label': box ? `Hộp ${box} trên 5` : 'Từ mới' },
+export const boxDots = (box) => h('span', { class: 'box-dots', role: 'img', 'aria-label': box ? `Mức nhớ ${box} trên 5` : 'Từ mới' },
   [1, 2, 3, 4, 5].map((n) => h('i', { class: n <= box && 'on' })));
 
 /** Một từ trong danh sách: nút loa, từ, nghĩa. */

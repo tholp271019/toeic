@@ -36,6 +36,14 @@ const ICONS = {
   play: '<path fill="currentColor" d="M8.500 5.500v13l10-6.500z"/>',
   pause: '<path d="M9 6v12M15 6v12"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  curve: '<path d="M4 4v16h16M7.500 6c1 6.500 4.500 9.500 12 10"/>',
+  gift: '<path d="M4 11.500h16V20H4zM3 7.500h18v4H3zM12 7.500V20M12 7.500C9 7.500 7 6.500 7.500 4.800 8 3 11 3.500 12 7.500c1-4 4-4.500 4.500-2.700.5 1.700-1.500 2.700-4.500 2.700"/>',
+  keep: '<path d="M12 3.500l7 2.500v5.500c0 4.300-3 7.300-7 9-4-1.700-7-4.700-7-9V6zM9 12l2.200 2.200 4-4.200"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  // Ba hình có màu riêng, giống nhau ở mọi giao diện.
+  flame: '<path fill="#ff9142" stroke="#b84a00" stroke-width="1.600" d="M12.200 2.800c.4 3.600 5.600 5.600 5.600 11.200a5.800 5.800 0 0 1-11.600 0c0-2.200 1-3.700 2.100-4.800.2 1.500.9 2.300 1.900 2.600-.2-3.200.2-6.500 2-9z"/>',
+  gold: '<circle cx="12" cy="12" r="8.800" fill="#f7c244" stroke="#9a6200" stroke-width="1.600"/><circle cx="12" cy="12" r="4.800" stroke="#9a6200" stroke-width="1.600"/>',
+  gem: '<path fill="#6fd0ee" stroke="#125f7d" stroke-width="1.600" d="M7.500 4.500h9L21 10l-9 10.500L3 10z"/><path stroke="#125f7d" stroke-width="1.600" d="M3 10h18M9 10l3 10.500L15 10"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };
 export function icon(name) {
@@ -77,6 +85,11 @@ const POS = {
 };
 /** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
+
+const COINS = { gold: 'vàng', gem: 'kim cương', flame: 'ngày liên tiếp' };
+/** Một con số có hình đồng vàng, kim cương hoặc ngọn lửa đứng trước. */
+export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
+  h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));
 
 export const ipa = (word) => (word.ipa ? h('span', { class: 'ipa' }, word.ipa) : null);
 

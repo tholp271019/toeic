@@ -109,6 +109,7 @@ export function validateIndex(index) {
 }
 
 const isCount = (n) => Number.isInteger(n) && n >= 0;
+const DAY_COUNTS = ['moves', 'fresh', 'review', 'quiz', 'drill', 'fixed', 'gold'];
 
 export function validateBackup(data) {
   if (!isObject(data) || data.app !== 'toeic-pwa') return ['Đây không phải bản sao lưu của app này'];
@@ -129,13 +130,28 @@ export function validateBackup(data) {
     checked.push(unit);
   });
   data.cards.forEach((c, i) => {
-    const ok = isObject(c) && isFilled(c.id) && Number.isInteger(c.box) && c.box >= 1 && c.box <= 5 && Number.isFinite(c.due);
+    const ok = isObject(c) && isFilled(c.id) && Number.isInteger(c.box) && c.box >= 1 && c.box <= 5 && Number.isFinite(c.due)
+      && (c.stability === undefined || (c.stability > 0 && c.difficulty >= 1 && c.difficulty <= 10 && Number.isFinite(c.last_at)));
     if (!ok) errors.push(`Tiến độ thẻ #${i + 1} không hợp lệ`);
   });
   data.answers.forEach((a, i) => {
     const ok = isObject(a) && isFilled(a.id) && isCount(a.attempts) && isCount(a.correct)
       && a.correct <= a.attempts && typeof a.last_correct === 'boolean' && Number.isFinite(a.last_at);
     if (!ok) errors.push(`Kết quả quiz #${i + 1} không hợp lệ`);
+  });
+  // Bản sao lưu cũ chưa có nhật ký ngày và ví.
+  const { days = [], wallet = [] } = data;
+  if (!Array.isArray(days) || !Array.isArray(wallet)) return [...errors, 'Nhật ký ngày học không hợp lệ'];
+  days.forEach((d, i) => {
+    const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))
+      && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold));
+    if (!ok) errors.push(`Ngày học #${i + 1} không hợp lệ`);
+  });
+  wallet.forEach((w) => {
+    const ok = isObject(w) && w.id === 'me' && ['gold', 'gems', 'freezes', 'best', 'goal'].every((key) => isCount(w[key]))
+      && ['looks', 'wishes', 'spent'].every((key) => Array.isArray(w[key])) && w.looks.every(isFilled)
+      && [...w.wishes, ...w.spent].every((x) => isObject(x) && isFilled(x.title) && isCount(x.price) && ['gold', 'gem'].includes(x.coin));
+    if (!ok) errors.push('Ví thưởng không hợp lệ');
   });
   return errors;
 }

@@ -1,14 +1,14 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
 import { TYPES, buildPractice, isArranged, withoutAudio } from './practice.js';
+import { earnedSince, finishDrill, mark } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
-import { isDue, recordAnswer } from './study.js';
 import { action, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
-import { missingScreen, wordRow } from './pieces.js';
+import { earnings, missingScreen, wordRow } from './pieces.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
 
-const { cards, answers, units } = store;
+const { cards, units } = store;
 const enc = encodeURIComponent;
 const MIX_TITLE = 'Trộn các dạng';
 const MIN_WORDS = 4; // đủ cho bốn lựa chọn khác nhau
@@ -73,6 +73,7 @@ export function practiceScreen(scope = '*') {
       canSpeak() ? typeSection(scope, 'Luyện nghe', true)
         : h('div', { class: 'note' }, h('p', null, 'Trình duyệt này không có giọng đọc tiếng Anh, nên các bài nghe đang ẩn. Trên máy tính, hãy thử mở bằng Microsoft Edge.')),
       typeSection(scope, 'Luyện từ và câu', false),
+      scope === '*' && h('ul', { class: 'list' }, h('li', null, action('curve', 'Ôn từ sắp quên', s.due ? `${s.due} từ đến hạn hôm nay` : 'Lịch ôn theo đường cong quên', '#/review'))),
       quizzes,
       canSpeak() && voicePanel(),
       h('p', { class: 'muted small' }, 'Từ làm sai mà bạn đã học sẽ quay lại trong lượt flashcard kế tiếp.')),
@@ -243,8 +244,10 @@ export function drillScreen(scope, type) {
   let exercises;
   let results;
   let missed;
+  let start;
 
   function begin(from, kind) {
+    start = mark();
     exercises = buildPractice(kind, from, pool, { cards, audio: canSpeak() });
     results = [];
     missed = new Map();
@@ -254,17 +257,11 @@ export function drillScreen(scope, type) {
     root.className = 'session on-band';
   }
 
+  let saving;
   // Lưu ngầm: lỗi lưu không được chặn lượt học.
   function save(ex, ok, wrongWords) {
-    const id = `practice:${ex.type}`;
-    const jobs = [store.saveAnswer(recordAnswer(answers.get(id), id, ok))];
-    if (ex.type !== 'order') { // xếp sai câu chưa chắc là quên từ
-      for (const w of wrongWords) {
-        const card = cards.get(w.id);
-        if (card && !isDue(card)) jobs.push(store.saveCard({ ...card, due: Date.now() }));
-      }
-    }
-    Promise.all(jobs).catch(() => toast('Chưa lưu được kết quả bài này.'));
+    // Xếp sai câu chưa chắc là quên từ.
+    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords).catch(() => toast('Chưa lưu được kết quả bài này.'));
   }
 
   function show(index) {
@@ -318,14 +315,16 @@ export function drillScreen(scope, type) {
     scrollTo(0, 0);
   }
 
-  function result() {
+  async function result() {
+    await saving; // chờ ghi xong bài cuối rồi mới tính thưởng
     const right = results.filter(Boolean).length;
     const review = [...missed.values()];
     root.replaceChildren(
       band('', sessionHead(scope, 'Kết quả', null, '', `#/practice/${enc(scope)}`),
         h('p', { class: 'score' }, `${right}/${results.length}`),
         answerStrip(results, results.length, -1),
-        h('p', null, review.length ? 'Luyện lại các từ sai ngay thì dễ nhớ hơn.' : 'Bạn làm đúng tất cả.')),
+        h('p', null, review.length ? 'Luyện lại các từ sai ngay thì dễ nhớ hơn.' : 'Bạn làm đúng tất cả.'),
+        earnings(earnedSince(start))),
       h('div', { class: 'wrap page' },
         h('div', { class: 'stack' },
           review.length > 0 && button('Luyện lại từ sai', () => begin(review, 'mix'), 'primary'),

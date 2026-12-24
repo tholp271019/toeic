@@ -1,14 +1,15 @@
 // Hai kiểu lượt học: flashcard và quiz.
-import { homeOf, questionsIn, summarize, wordsIn } from './scope.js';
+import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, undoWord } from './progress.js';
+import { homeOf, questionsIn, wordsIn } from './scope.js';
 import { listening, loadPicture, picture, stopListening } from './listening.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
-import { buildDeck, describeWait, findWord, gradeCard, pickQuestions, recordAnswer } from './study.js';
+import { findWord, pickQuestions } from './study.js';
 import { swipeable } from './swipe.js';
 import { band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
-import { missingScreen } from './pieces.js';
+import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
 
-const { cards, answers } = store;
+const { answers } = store;
 const LETTERS = 'ABCD';
 const SMALLEST = 55; // % cỡ chữ nhỏ nhất trên thẻ
 const enc = encodeURIComponent;
@@ -61,16 +62,17 @@ function fit(faces) {
   }
 }
 
-export function cardsScreen(scope, option) {
+/** `only`: 'due', 'new' hoặc 'ahead', xem buildDeck. Không có thì ôn từ đến hạn trước rồi học từ mới. */
+export function cardsScreen(scope, only) {
   const words = wordsIn(scope);
   if (!words.length) return missingScreen();
-  const queue = buildDeck(words, cards, { ahead: option === 'ahead' });
+  const queue = deckOf(scope, only);
   const total = queue.length;
   if (!total) {
-    const next = Math.min(...words.map((w) => cards.get(w.id).due));
-    return [notice(scope, 'Đã ôn hết', `Thẻ tiếp theo đến hạn sau ${describeWait(next)}.`,
-      h('div', { class: 'stack' }, linkButton('Ôn trước hạn', `#/cards/${enc(scope)}/ahead`, 'marker'), linkButton('Xong', homeOf(scope))))];
+    return [notice(scope, only === 'new' ? 'Hết từ mới' : 'Đã ôn hết', nextReview(words),
+      h('div', { class: 'stack' }, only !== 'new' && moreCards(scope, words), linkButton('Xong', homeOf(scope))))];
   }
+  const start = mark();
 
   const root = h('div', { class: 'session on-band still' });
   // iPhone vẫn nảy trang khi kéo dọc, kể cả lúc không có gì để cuộn.
@@ -88,17 +90,18 @@ export function cardsScreen(scope, option) {
     if (busy) return;
     busy = true;
     const { word, drag } = card;
-    const before = { state, card: cards.get(word.id), wasForgotten: forgotten.has(word.id), side };
+    const before = { state, wasForgotten: forgotten.has(word.id), side };
     const good = side > 0;
+    let saved;
     try {
-      await Promise.all([store.saveCard(gradeCard(before.card, word.id, good ? 'good' : 'forgot')), drag.leave(side)]);
+      [saved] = await Promise.all([gradeWord(word, good), drag.leave(side)]);
     } catch {
       drag.reset();
       toast('Chưa lưu được tiến độ. Hãy kéo lại.');
       busy = false;
       return;
     }
-    undo.push({ ...before, word });
+    undo.push({ ...before, saved });
     if (!good) forgotten.add(word.id);
     const missed = good ? state.missed : [...state.missed, word];
     const index = state.index + 1;
@@ -114,10 +117,10 @@ export function cardsScreen(scope, option) {
     busy = true;
     const last = undo.at(-1);
     try {
-      await (last.card ? store.saveCard(last.card) : store.removeCard(last.word.id));
+      await undoWord(last.saved);
       undo.pop();
       state = last.state;
-      if (!last.wasForgotten) forgotten.delete(last.word.id);
+      if (!last.wasForgotten) forgotten.delete(last.saved.id);
       show(last.side > 0 ? 'from-right' : 'from-left');
     } catch {
       toast('Chưa hoàn tác được. Hãy thử lại.');
@@ -185,16 +188,18 @@ export function cardsScreen(scope, option) {
   });
 
   function finish() {
-    const s = summarize(scope);
-    const more = s.due + s.fresh;
+    // Đủ mục tiêu từ mới trong ngày thì không mời học thêm.
+    const enough = only === 'ahead' || (only === 'new' && scope === '*' && !newLeft());
+    const more = enough ? 0 : deckOf(scope, only).length;
     root.classList.remove('still');
     root.replaceChildren(...notice(scope, `Xong ${total} từ`,
-      more ? `Còn ${more} từ đang chờ. Học tiếp hoặc nghỉ một lát đều được.` : 'Bạn đã ôn hết các từ đến hạn.',
+      more ? 'Vẫn còn từ đang chờ. Học tiếp hoặc nghỉ một lát đều được.' : nextReview(words),
+      earnings(earnedSince(start)),
       h('ul', { class: 'tally' },
         h('li', { class: 'good' }, h('b', null, String(total - forgotten.size)), 'Nhớ ngay'),
         h('li', { class: 'bad' }, h('b', null, String(forgotten.size)), 'Phải ôn lại')),
       h('div', { class: 'stack' },
-        more > 0 && button('Học tiếp', () => go(`#/cards/${enc(scope)}`), 'marker'),
+        more > 0 && button('Học tiếp', () => go(`#/cards/${enc(scope)}${only ? `/${only}` : ''}`), 'marker'),
         linkButton('Xong', homeOf(scope)))).childNodes);
     root.querySelector('h1').focus();
   }
@@ -259,6 +264,7 @@ export function quizScreen(scope, mode) {
   }
 
   const root = h('div', { class: 'session' });
+  const start = mark();
   const results = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const isRight = (i) => results[i] === list[i].answer_index;
 
@@ -284,7 +290,7 @@ export function quizScreen(scope, mode) {
       if (busy) return;
       busy = true;
       try {
-        await store.saveAnswer(recordAnswer(answers.get(q.id), q.id, i === q.answer_index));
+        await answerQuestion(q.id, i === q.answer_index);
         results.push(i);
         show(index);
       } catch {
@@ -325,7 +331,8 @@ export function quizScreen(scope, mode) {
       band('', sessionHead(scope, 'Kết quả', null, '', exit),
         h('p', { class: 'score' }, `${list.length - missed.length}/${list.length}`),
         list.length <= MAX_DOTS && strip(-1),
-        h('p', null, missed.length ? 'Các câu sai được giữ lại đến khi bạn làm đúng.' : 'Bạn làm đúng tất cả.')),
+        h('p', null, missed.length ? 'Các câu sai được giữ lại đến khi bạn làm đúng.' : 'Bạn làm đúng tất cả.'),
+        earnings(earnedSince(start))),
       h('div', { class: 'wrap page' },
         h('div', { class: 'stack' },
           missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),

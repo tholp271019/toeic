@@ -3,10 +3,27 @@
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
 
-// Leitner 5 hộp: số ngày chờ trước lần ôn tiếp theo khi thẻ nằm ở hộp 2..5.
-export const BOX_DAYS = { 2: 2, 3: 4, 4: 8, 5: 16 };
-export const FORGOT_MINUTES = 10; // "Quên": về hộp 1, ôn lại sau vài phút
-export const MASTERED_BOX = 4;    // Từ hộp này trở lên tính là "đã thuộc"
+// Lịch ôn theo đường cong quên, xem js/memory.js.
+export const KEEP_RECALL = 0.9;           // ôn lại khi khả năng nhớ giảm còn 90%
+export const MAX_WAIT_DAYS = 180;         // không để từ nào quá nửa năm mới gặp lại
+export const FORGOT_MINUTES = 10;         // "Quên": gặp lại sau vài phút
+export const LEVEL_DAYS = [7, 21, 60];    // nhớ được từ 7, 21, 60 ngày trở lên là mức 3, 4, 5
+export const MASTERED_BOX = 4;            // từ mức này trở lên tính là "đã thuộc"
+
+/* ---------- Chuỗi ngày, nhiệm vụ, thưởng ---------- */
+
+export const DAY_MOVES = 10;              // số lượt học để một ngày được tính vào chuỗi
+export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ các lượt học, chưa tính nhiệm vụ
+export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
+export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 20, drill: 20, fixed: 20 };
+export const DAY_GEMS = 1;                // xong cả các nhiệm vụ trong ngày
+export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
+export const WEEK_GEMS = 5;
+export const MILESTONES = [[3, 3], [7, 5], [14, 10], [30, 20], [60, 30], [100, 50], [200, 80], [365, 120]]; // [số ngày, kim cương]
+export const NEW_GOALS = [5, 10, 15, 20, 30]; // các mức chọn cho số từ mới mỗi ngày
+export const NEW_GOAL = 10;
+export const REVIEW_QUEST_MAX = 40;       // nghỉ lâu ngày thì nhiệm vụ ôn vẫn vừa sức
+export const FREEZE = { price: 200, coin: 'gold', max: 2 };
 
 export const CARDS_PER_SESSION = 20;
 export const QUESTIONS_PER_SESSION = 20;

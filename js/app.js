@@ -1,7 +1,8 @@
 // Khởi động và điều hướng. Mỗi màn hình là một hàm trả về các phần tử để đặt vào #screen.
 import { DEFAULT_INDEX_URL } from './config.js';
+import { keepStreak } from './progress.js';
 import * as store from './store.js';
-import { band, h, heading } from './ui.js';
+import { band, h, heading, toast } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
 import { stopListening, unlockAudio } from './listening.js';
@@ -10,6 +11,8 @@ import { bookScreen, unitScreen } from './view-book.js';
 import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
+import { reviewScreen } from './view-review.js';
+import { rewardsScreen } from './view-rewards.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
@@ -22,6 +25,8 @@ const ROUTES = {
   unit: { view: unitScreen, tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },
+  review: { view: reviewScreen, tab: '#/practice' },
+  rewards: { view: rewardsScreen, tab: '#/rewards' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
   pdf: { view: pdfScreen, tab: '#/data' },
@@ -40,6 +45,7 @@ function parseRoute() {
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
 const LISTS = ['home', 'book'];
+const DAILY = ['home', 'review', 'rewards']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';
 
@@ -70,8 +76,14 @@ addEventListener('hashchange', () => {
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
-  else if (document.body.dataset.screen === 'home') render();
+  else if (DAILY.includes(document.body.dataset.screen)) rescueStreak().then(render);
 });
+
+// Lỡ ngày nào mà có thẻ giữ chuỗi thì dùng ngay khi mở app, để số hiện ra luôn đúng.
+async function rescueStreak() {
+  const used = await keepStreak().catch(() => 0);
+  if (used) toast(`Đã dùng ${used} thẻ giữ chuỗi cho những ngày bạn nghỉ.`);
+}
 
 // Bộ mẫu đi kèm có bản mới: cập nhật ngầm phần còn giữ. Không có mạng thì để lần mở sau.
 async function updateSeed() {
@@ -106,6 +118,7 @@ async function start() {
     for (const r of report) if (r.errors.length) console.warn(r.name, r.errors);
   }
   if (store.units.size && !seeded) localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
+  await rescueStreak();
   render();
   if (seeded && seeded !== SEED_VERSION) updateSeed();
 }

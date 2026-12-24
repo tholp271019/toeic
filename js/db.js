@@ -1,8 +1,9 @@
-// Lớp mỏng bọc IndexedDB. Bốn kho: units (nội dung), cards (tiến độ thẻ), answers (kết quả quiz), media (file nghe và hình).
+// Lớp mỏng bọc IndexedDB. Các kho: units (nội dung), cards (tiến độ thẻ), answers (kết quả quiz), media (file nghe và hình),
+// days (nhật ký từng ngày học), wallet (một dòng: vàng, kim cương và các thứ đã đổi).
 const DB_NAME = 'toeic-pwa';
-const DB_VERSION = 2; // 2: thêm kho media
-const STORES = { units: 'unit_id', cards: 'id', answers: 'id', media: 'name' };
-const BACKED_UP = ['units', 'cards', 'answers']; // file nghe và hình quá lớn cho bản sao lưu
+const DB_VERSION = 3; // 2: thêm kho media; 3: thêm days và wallet
+const STORES = { units: 'unit_id', cards: 'id', answers: 'id', media: 'name', days: 'day', wallet: 'id' };
+const BACKED_UP = ['units', 'cards', 'answers', 'days', 'wallet']; // file nghe và hình quá lớn cho bản sao lưu
 
 let opening = null;
 
@@ -66,8 +67,11 @@ export const getAll = (name) => read(name, (store) => store.getAll());
 export const getKeys = (name) => read(name, (store) => store.getAllKeys());
 export const get = (name, key) => read(name, (store) => store.get(key));
 
-export const put = (name, value) => write([name], (tx) => tx.objectStore(name).put(value));
-export const remove = (name, key) => write([name], (tx) => tx.objectStore(name).delete(key));
+/** Ghi và xóa ở nhiều kho trong cùng một giao dịch. `put`: { tên kho: [dòng] }, `drop`: { tên kho: [khóa] }. */
+export const change = ({ put = {}, drop = {} }) => write([...new Set([...Object.keys(put), ...Object.keys(drop)])], (tx) => {
+  for (const [name, rows] of Object.entries(put)) for (const row of rows) tx.objectStore(name).put(row);
+  for (const [name, keys] of Object.entries(drop)) for (const key of keys) tx.objectStore(name).delete(key);
+});
 
 /** Gỡ và ghi nhiều phần, kèm file nghe và hình của chúng: `media` để ghi, `drop` là tên các file cần xóa. */
 export const swapUnits = (removeIds, list, { media = [], drop = [] } = {}) => write(['units', 'media'], (tx) => {
@@ -81,6 +85,7 @@ export const swapUnits = (removeIds, list, { media = [], drop = [] } = {}) => wr
 
 export const replaceAll = (data) => write(BACKED_UP, (tx) => {
   for (const name of BACKED_UP) {
+    if (!data[name]) continue; // bản sao lưu cũ chưa có nhật ký và ví: giữ những gì đang có
     const store = tx.objectStore(name);
     store.clear();
     for (const row of data[name]) store.put(row);

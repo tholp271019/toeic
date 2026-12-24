@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateUnit, validateIndex, validateBackup } from '../js/validate.js';
 import { LOOSE, bookFromFile, bookOf, groupBooks } from '../js/books.js';
-import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord } from '../js/study.js';
+import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord, forecast } from '../js/study.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const sample = () => read('unit-01.json');
@@ -47,21 +47,47 @@ test('id trùng giữa hai phần bị chặn, nạp lại cùng phần thì kh�
   assert.deepEqual(validateUnit(sample(), [sample()]), []);
 });
 
-test('Leitner: Quên, Nhớ', () => {
-  assert.deepEqual(gradeCard({ id: 'a', box: 4, due: 0 }, 'a', 'forgot', NOW), { id: 'a', box: 1, due: NOW + 600_000 });
+test('lịch ôn: mỗi lần nhớ được thì hẹn xa hơn, quên thì gặp lại sớm', () => {
+  const midnight = (n) => new Date(2026, 0, 10 + n).getTime();
   let card;
-  const boxes = [];
   let now = NOW;
+  const waits = [];
+  const boxes = [];
   for (let i = 0; i < 5; i++) {
     card = gradeCard(card, 'a', 'good', now);
+    waits.push(Math.round((card.due - now) / 86_400_000));
     boxes.push(card.box);
-    assert.ok(card.due > now);
-    now = card.due;
+    now = card.due + 9 * 3_600_000; // học lại lúc 9 giờ sáng ngày đến hạn
   }
+  assert.ok(waits.every((n, i) => i === 0 || n > waits[i - 1] || n >= 179), waits.join());
   assert.deepEqual(boxes, [2, 3, 4, 5, 5]);
-  const early = { id: 'a', box: 3, due: NOW + 1 };
-  assert.deepEqual(gradeCard(early, 'a', 'good', NOW), early);
-  assert.equal(gradeCard({ id: 'a', box: 1, due: NOW + 1 }, 'a', 'good', NOW).box, 2);
+  assert.equal(gradeCard(undefined, 'a', 'good', NOW).due, midnight(2));
+
+  const forgot = gradeCard(card, 'a', 'forgot', now);
+  assert.deepEqual([forgot.box, forgot.due], [1, now + 600_000]);
+  assert.ok(forgot.stability < card.stability);
+  const back = gradeCard(forgot, 'a', 'good', now + 900_000); // nhớ lại ngay trong lượt
+  assert.ok(back.box > 1 && back.due > now + 3_600_000);
+
+  const today = gradeCard(undefined, 'a', 'good', NOW);
+  assert.deepEqual(gradeCard(today, 'a', 'good', NOW + 60_000), today); // gặp lại trong ngày thì giữ lịch
+  const early = gradeCard(today, 'a', 'good', midnight(1) + 1);
+  assert.ok(early.due >= today.due); // ôn trước hạn không kéo lịch lại gần
+});
+
+test('thẻ của bản cũ chấm tiếp được, không hỏng số liệu', () => {
+  for (let box = 1; box <= 5; box++) {
+    for (const rating of ['good', 'forgot']) {
+      const next = gradeCard({ id: 'a', box, due: NOW - 1000 }, 'a', rating, NOW);
+      assert.ok(next.stability > 0 && next.difficulty >= 1 && next.due > NOW && next.last_at === NOW, `${box} ${rating}`);
+      assert.deepEqual(validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [next], answers: [] }), []);
+    }
+  }
+});
+
+test('dự báo số thẻ đến hạn theo ngày', () => {
+  const at = (n) => ({ due: new Date(2026, 0, 10 + n).getTime() });
+  assert.deepEqual(forecast([at(-3), at(0), at(1), at(1), at(6), at(7)], 7, NOW), [2, 2, 0, 0, 0, 0, 1]);
 });
 
 test('nhãn thời gian chờ', () => {
@@ -71,11 +97,14 @@ test('nhãn thời gian chờ', () => {
 
 test('bộ thẻ: đến hạn trước, từ mới sau, bỏ thẻ chưa tới hạn', () => {
   const words = ['new', 'later', 'due2', 'due1'].map((id) => ({ id }));
-  const cards = new Map([['later', { box: 2, due: NOW + 1 }], ['due2', { box: 2, due: 20 }], ['due1', { box: 2, due: 10 }]]);
-  assert.deepEqual(buildDeck(words, cards, { now: NOW }).map((w) => w.id), ['due1', 'due2', 'new']);
-  const two = [{ id: 'a' }, { id: 'b' }];
-  assert.deepEqual(buildDeck(two, new Map(), { ahead: true }), two); // chưa học thẻ nào thì ôn trước hạn là học từ mới
-  assert.deepEqual(buildDeck(two, new Map([['b', { due: 1e15 }]]), { ahead: true }), [two[1]]);
+  const DAY = 86_400_000;
+  const cards = new Map([['later', { box: 2, due: NOW + 1 }], ['due2', { box: 5, due: NOW - DAY }], ['due1', { box: 2, due: NOW - DAY }]]);
+  const ids = (options) => buildDeck(words, cards, { now: NOW, ...options }).map((w) => w.id);
+  assert.deepEqual(ids(), ['due1', 'due2', 'new']); // cùng trễ một ngày, từ kém bền hơn đứng trước
+  assert.deepEqual(ids({ newLimit: 0 }), ['due1', 'due2']);
+  assert.deepEqual(ids({ only: 'due' }), ['due1', 'due2']);
+  assert.deepEqual(ids({ only: 'new' }), ['new']);
+  assert.deepEqual(ids({ only: 'ahead' }), ['due1', 'due2', 'later']);
 });
 
 test('chế độ câu sai chỉ lấy câu có lần làm gần nhất sai', () => {

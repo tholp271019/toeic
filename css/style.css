@@ -7,7 +7,7 @@
   --edge: 20px;
 }
 
-/* ---------- Bốn giao diện màu ----------
+/* ---------- Các giao diện màu ----------
    `band` là mảng đầu trang, `desk` là mặt bàn tối quanh thẻ trong lượt học.
    Cả hai luôn đủ tối, vì đồng hồ của iPhone nằm trên đó và luôn là chữ trắng. */
 :root, [data-theme="cobalt"] {
@@ -31,6 +31,28 @@
   --good: #1d6b3f; --good-bg: #d5efdc; --bad: #a93643; --bad-bg: #f9e2e2;
   --seq-1: #86b89f; --seq-2: #2a6a51; --shade: 22 58 42;
 }
+/* Ba giao diện mở bằng vàng hoặc kim cương. */
+[data-theme="sea"] {
+  --bg: #e8f2f4; --surface: #fafdfe; --sunken: #d5e6ea; --line: #c3d8dd; --ink: #10282f; --muted: #466069;
+  --band: #146074; --on-band: #ffffff; --on-band-soft: #cdeaf2; --desk: #17404c;
+  --accent: #0f6379; --on-accent: #ffffff; --tint: #d8eef3; --marker: #ffcf5c; --on-marker: #10282f;
+  --good: #196b45; --good-bg: #d7f0e0; --bad: #ad3040; --bad-bg: #fbe2e3;
+  --seq-1: #7fb6c5; --seq-2: #0f6379; --shade: 10 58 72;
+}
+[data-theme="clay"] {
+  --bg: #f7eee9; --surface: #fffbf8; --sunken: #ecdcd3; --line: #dfcabe; --ink: #33201a; --muted: #705850;
+  --band: #98452f; --on-band: #ffffff; --on-band-soft: #fbdccf; --desk: #56291d;
+  --accent: #9c4227; --on-accent: #ffffff; --tint: #fae5dc; --marker: #ffd56a; --on-marker: #33201a;
+  --good: #2a6a3c; --good-bg: #e0f0dd; --bad: #a52a3f; --bad-bg: #fbe0e2;
+  --seq-1: #d99c84; --seq-2: #9c4227; --shade: 92 40 22;
+}
+[data-theme="plum"] {
+  --bg: #f4eef4; --surface: #fffbff; --sunken: #e7dbe8; --line: #d9c9db; --ink: #2b1a30; --muted: #6b5570;
+  --band: #6d3a78; --on-band: #ffffff; --on-band-soft: #f0d9f4; --desk: #43264b;
+  --accent: #77408a; --on-accent: #ffffff; --tint: #f2e3f6; --marker: #ffd166; --on-marker: #2b1a30;
+  --good: #1f6b47; --good-bg: #dcf1e4; --bad: #b02a48; --bad-bg: #fde3e8;
+  --seq-1: #c39bd0; --seq-2: #77408a; --shade: 62 28 74;
+}
 @media (prefers-color-scheme: dark) {
   :root, [data-theme="cobalt"] {
     --bg: #0f1329; --surface: #1b2144; --sunken: #2a3260; --line: #333c6b; --ink: #eef1ff; --muted: #a8b1d6;
@@ -52,6 +74,27 @@
     --accent: #8fd0b0; --on-accent: #0f1814; --tint: #234236; --marker: #ead063; --on-marker: #14211a;
     --good: #93dba5; --good-bg: #1d4230; --bad: #f5a0a4; --bad-bg: #47262a;
     --seq-1: #4c8069; --seq-2: #93d3b4; --shade: 0 0 0;
+  }
+  [data-theme="sea"] {
+    --bg: #0b1518; --surface: #142327; --sunken: #213538; --line: #2c454b; --ink: #e1f0f3; --muted: #9bb6bd;
+    --band: #17505f; --on-band: #ffffff; --on-band-soft: #c4e3ea; --desk: #070f11;
+    --accent: #82cfe2; --on-accent: #0b1518; --tint: #1c3f49; --marker: #eec65c; --on-marker: #10282f;
+    --good: #8fdba9; --good-bg: #1a3f2e; --bad: #ffa1a6; --bad-bg: #47252a;
+    --seq-1: #3f7c8c; --seq-2: #82cfe2; --shade: 0 0 0;
+  }
+  [data-theme="clay"] {
+    --bg: #1a110e; --surface: #2a1d18; --sunken: #3d2b24; --line: #4b372f; --ink: #f5e7e0; --muted: #c3aa9f;
+    --band: #5e2f22; --on-band: #ffffff; --on-band-soft: #f0d2c6; --desk: #110a08;
+    --accent: #f2a98d; --on-accent: #24130d; --tint: #47281e; --marker: #efc25a; --on-marker: #2a1d18;
+    --good: #a0d4a0; --good-bg: #283a22; --bad: #ff9ea6; --bad-bg: #4c2229;
+    --seq-1: #99573f; --seq-2: #f2a98d; --shade: 0 0 0;
+  }
+  [data-theme="plum"] {
+    --bg: #161018; --surface: #241a27; --sunken: #35273a; --line: #443349; --ink: #f1e6f3; --muted: #b9a5be;
+    --band: #4c2c56; --on-band: #ffffff; --on-band-soft: #e6cfec; --desk: #0f0a11;
+    --accent: #dba8ea; --on-accent: #1d1021; --tint: #3d2746; --marker: #f2c356; --on-marker: #241a27;
+    --good: #93d8ae; --good-bg: #1f3b2d; --bad: #ff9fb0; --bad-bg: #4c2230;
+    --seq-1: #80538e; --seq-2: #dba8ea; --shade: 0 0 0;
   }
 }
 [data-theme="night"] {
@@ -293,6 +336,7 @@ input[type="text"], input[type="password"] {
 .state-work { color: var(--accent); font-weight: 650; }
 .state-done { color: var(--good); font-weight: 650; }
 .state-error { color: var(--bad); font-weight: 650; }
+.state-error:empty { display: none; }
 .state-wait, .state-empty { color: var(--muted); }
 
 /* ---------- Lượt học ---------- */
@@ -574,3 +618,47 @@ dialog::backdrop { background: rgb(10 14 42 / .55); }
 .parts { border-top: 1px solid var(--line); }
 .parts li + li { box-shadow: inset 0 1px 0 var(--line); }
 .parts-foot { padding: 8px 16px 16px; }
+
+/* ---------- Chuỗi ngày, nhiệm vụ, thưởng ---------- */
+.amount { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amount .icon { width: 21px; height: 21px; }
+.purse { display: flex; flex-wrap: wrap; justify-self: start; gap: 6px 16px; margin-top: 8px; min-height: 40px; align-items: center; color: inherit; text-decoration: none; }
+a.purse { padding: 0 14px 0 10px; border-radius: 20px; background: rgb(255 255 255 / .14); }
+a.purse:active { background: rgb(255 255 255 / .24); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 14px; max-width: 420px; }
+.week li { display: grid; justify-items: center; gap: 6px; font-size: 14px; color: var(--on-band-soft); }
+.week i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgb(255 255 255 / .12); }
+.week .icon { width: 22px; height: 22px; }
+.week .done i { background: var(--on-band); }
+.week .kept i { color: var(--on-band); }
+.week .now { color: var(--on-band); font-weight: 700; }
+.week .now i { box-shadow: inset 0 0 0 2px var(--on-band); }
+.goal-row { grid-template-columns: auto minmax(0, 1fr); }
+.goal { display: grid; gap: 6px; }
+.goal .item-head { align-items: flex-start; }
+.goal small { font-variant-numeric: tabular-nums; }
+.action-icon.done { background: var(--good-bg); color: var(--good); }
+.recall { font-size: 15px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.earned { display: grid; gap: 8px; }
+.earned .amount { font-size: 24px; }
+.earned .row { gap: 6px 20px; }
+.earned .amount .icon { width: 28px; height: 28px; }
+.earned p { display: flex; align-items: center; gap: 8px; color: inherit; }
+.earned p .icon { width: 21px; height: 21px; }
+.ware { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 68px; padding: 10px 8px 10px 14px; }
+.ware b { line-height: 1.35; overflow-wrap: anywhere; }
+.ware small { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.ware > :nth-child(3):last-child { margin-right: 8px; }
+.btn.price { justify-self: end; padding: 6px 12px; }
+.look .btn { margin-top: 8px; justify-self: start; }
+.ideas { display: grid; gap: 8px; }
+.idea { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--tint); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.idea:active { filter: brightness(.95); }
+.columns.seven { grid-template-columns: repeat(7, 1fr); }
+.curve { width: 100%; height: auto; font: 600 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+.curve .soft { font-size: 12.500px; font-weight: 500; fill: var(--muted); }
+.curve path { fill: none; }
+.curve .axis { stroke: var(--line); stroke-width: 1.500; }
+.curve .aim { stroke: var(--muted); stroke-width: 1.500; stroke-dasharray: 4 5; }
+.curve .fall { stroke: var(--seq-2); stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round; }
+.curve .dot { fill: var(--seq-2); stroke: var(--surface); stroke-width: 2; }

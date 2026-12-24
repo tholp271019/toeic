@@ -1,11 +1,16 @@
 // Trạng thái trong bộ nhớ, luôn ghi xuống IndexedDB trước rồi mới cập nhật.
 import * as db from './db.js';
+import { newWallet } from './game.js';
 import { validateUnit, validateIndex, validateBackup } from './validate.js';
 import { isZip, listZip } from './zip.js';
 
 export const units = new Map();
 export const cards = new Map();
 export const answers = new Map();
+/** Nhật ký từng ngày học, theo khóa "2026-12-25". */
+export const days = new Map();
+/** Vàng, kim cương, thẻ giữ chuỗi và những thứ đã đổi. */
+export let wallet = newWallet();
 /** Tên các file nghe và hình đang có. Nội dung chỉ đọc khi cần. */
 export const media = new Set();
 
@@ -15,10 +20,12 @@ const fill = (map, rows, key) => {
 };
 
 export async function loadState() {
-  const [u, c, a, m] = await Promise.all([db.getAll('units'), db.getAll('cards'), db.getAll('answers'), db.getKeys('media')]);
+  const [u, c, a, d, [w], m] = await Promise.all([...['units', 'cards', 'answers', 'days', 'wallet'].map(db.getAll), db.getKeys('media')]);
   fill(units, u, 'unit_id');
   fill(cards, c, 'id');
   fill(answers, a, 'id');
+  fill(days, d, 'day');
+  wallet = { ...newWallet(), ...w };
   media.clear();
   for (const name of m) media.add(name);
 }
@@ -48,20 +55,20 @@ function unusedMedia(list) {
 export const sortedUnits = () =>
   [...units.values()].sort((a, b) => a.unit_id.localeCompare(b.unit_id, 'en', { numeric: true }));
 
-export async function saveCard(card) {
-  await db.put('cards', card);
-  cards.set(card.id, card);
-}
-
-/** Đưa một từ về trạng thái chưa học. */
-export async function removeCard(id) {
-  await db.remove('cards', id);
-  cards.delete(id);
-}
-
-export async function saveAnswer(answer) {
-  await db.put('answers', answer);
-  answers.set(answer.id, answer);
+/**
+ * Lưu tiến độ trong một giao dịch, để thẻ, nhật ký ngày và ví không bao giờ lệch nhau.
+ * `forget`: id các từ đưa về trạng thái chưa học.
+ */
+export async function saveProgress({ cards: newCards = [], answers: newAnswers = [], day, wallet: newPurse, forget = [] }) {
+  await db.change({
+    put: { cards: newCards, answers: newAnswers, days: day ? [day] : [], wallet: newPurse ? [newPurse] : [] },
+    drop: { cards: forget },
+  });
+  for (const card of newCards) cards.set(card.id, card);
+  for (const id of forget) cards.delete(id);
+  for (const answer of newAnswers) answers.set(answer.id, answer);
+  if (day) days.set(day.day, day);
+  if (newPurse) wallet = newPurse;
 }
 
 export async function deleteUnits(ids) {
@@ -236,6 +243,8 @@ export const makeBackup = () => ({
   units: sortedUnits(),
   cards: [...cards.values()],
   answers: [...answers.values()],
+  days: [...days.values()],
+  wallet: [wallet],
 });
 
 /** Đọc và kiểm tra bản sao lưu, chưa ghi gì. */

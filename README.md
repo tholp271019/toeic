@@ -43,9 +43,29 @@ App đã cài trên iPhone giữ icon lúc cài, không tự đổi theo bản m
 - Màn hình thẻ đứng yên, không cuộn lên xuống. Nội dung dài thì chữ tự nhỏ lại cho vừa thẻ.
 - **Hoàn tác** đưa thẻ vừa kéo trở lại, cùng với lịch ôn cũ của nó.
 
+## Ôn tập theo đường cong quên
+
+Mỗi từ có một "độ bền" riêng: số ngày để khả năng còn nhớ giảm từ 100% xuống 90%. App hẹn ôn đúng vào lúc đó. Nhớ được thì độ bền tăng, nên khoảng chờ dài dần (thường là 2, 11, rồi 46 ngày); quên thì từ quay lại sau 10 phút và được ôn dày hơn. Ôn khi đã sắp quên thì độ bền tăng nhiều hơn ôn sớm.
+
+Trang **Ôn tập** (từ trang Học hoặc Luyện tập) có danh sách từ sắp quên, số từ phải ôn trong bảy ngày tới, và đường ước tính trí nhớ nếu bỏ ôn.
+
+Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-repetition/py-fsrs), viết lại trong `js/memory.js`. Phần trăm nhớ là ước tính theo tham số chung, không phải đo riêng cho từng người. Thẻ học ở bản cũ (5 hộp) được đổi sang cách tính mới ở lần trả lời kế tiếp.
+
+## Chuỗi ngày, nhiệm vụ và thưởng
+
+- **Chuỗi**: học đủ 10 lượt thì ngày đó được tính. Một lượt là một thẻ, một câu quiz hoặc một bài luyện tập.
+- **Nhiệm vụ**: mỗi ngày ba việc, gồm ôn từ đến hạn, học từ mới theo mục tiêu, và một việc đổi theo ngày. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
+- **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Một từ hay một câu chỉ tính công một lần mỗi ngày.
+- **Kim cương**: xong hết nhiệm vụ trong ngày, học đủ 5 ngày trong tuần, và các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày.
+- **Cửa hàng**: phần thưởng tự đặt, thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), và ba giao diện màu.
+
+Mọi mức thưởng và giá nằm trong `js/config.js`, luật nằm trong `js/game.js`. Nhật ký ngày và ví có trong bản sao lưu.
+
+App không gửi được thông báo khi đang đóng: việc đó cần máy chủ. Lời nhắc chỉ hiện khi mở app.
+
 ## Giao diện
 
-Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng đầu tự chuyển sáng hoặc tối theo máy, Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
+Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
 
 ## Bộ sách và bài tập
 
@@ -70,7 +90,7 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 | Ghép chữ | nhìn nghĩa, ghép thành từ |
 | Xếp câu | sắp các từ thành câu ví dụ |
 
-- Từ đã học được hỏi trước, ưu tiên từ ở hộp thấp. Từ làm sai mà đã có thẻ thì đến hạn ngay trong flashcard; làm đúng không đổi lịch ôn.
+- Từ đã học được hỏi trước, ưu tiên từ có mức nhớ thấp. Từ làm sai mà đã có thẻ thì đến hạn ngay trong flashcard; làm đúng không đổi lịch ôn.
 - Giọng đọc là giọng có sẵn của máy hoặc trình duyệt (Web Speech API). iPhone có sẵn giọng Mỹ, Anh, Úc. Máy không có giọng tiếng Anh thì app ẩn các bài nghe.
 - Tốc độ nghe có 5 mức từ 0,5× đến 1,5×, chọn ngay dưới flashcard, trong bài nghe, hoặc ở mục **Phát âm**. Đổi một chỗ thì áp dụng khắp app.
 
@@ -171,14 +191,14 @@ Dữ liệu chỉ nằm trong trình duyệt đang mở, theo từng địa ch�
 
 **Nhập bản sao lưu** thì khác: nó thay toàn bộ dữ liệu và tiến độ.
 
-## Lịch ôn (Leitner 5 hộp)
+## Mức nhớ
 
-| Kéo thẻ | Hộp | Ôn lại |
-| --- | --- | --- |
-| Sang trái (Quên) | Về hộp 1 | Ngay trong lượt học, rồi sau 10 phút |
-| Sang phải (Nhớ) | Lên một hộp | Hộp 2: 2 ngày, 3: 4 ngày, 4: 8 ngày, 5: 16 ngày |
+| Kéo thẻ | Ôn lại |
+| --- | --- |
+| Sang trái (Quên) | Ngay trong lượt học, rồi sau 10 phút |
+| Sang phải (Nhớ) | Vào ngày khả năng nhớ xuống còn 90%, xa nhất 180 ngày |
 
-Từ ở hộp 4 và 5 được tính là đã thuộc. Các con số nằm trong `js/config.js`.
+Trang Thống kê xếp từ theo độ bền: mức 1 vừa quên, mức 2 dưới 7 ngày, mức 3 từ 7 ngày, mức 4 từ 21 ngày, mức 5 từ 60 ngày. Từ mức 4 được tính là đã thuộc. Các con số nằm trong `js/config.js`.
 
 ## Cấu trúc
 
@@ -196,11 +216,16 @@ js/view-session.js      flashcard và quiz
 js/view-practice.js     trang Luyện tập và các dạng bài
 js/view-data.js         trang Dữ liệu
 js/view-look.js         trang Giao diện
+js/view-review.js       trang Ôn tập, danh sách từ sắp quên
+js/view-rewards.js      trang Thưởng và Cửa hàng
 js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
 js/scope.js             số liệu của một phần, một bộ hoặc tất cả
 js/ui.js                công cụ dựng giao diện
-js/study.js             Leitner, chọn thẻ và câu hỏi
+js/study.js             chấm thẻ, chọn thẻ và câu hỏi
+js/memory.js            đường cong quên (FSRS-6)
+js/game.js              luật chuỗi ngày, nhiệm vụ, ví
+js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví
 js/practice.js          dựng bài tập từ danh sách từ
 js/speech.js            phát âm
 js/listening.js         phát file nghe, hiện hình của câu hỏi

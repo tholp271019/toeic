@@ -1,10 +1,13 @@
 // Trang Học và trang Thống kê.
-import { BOX_DAYS, FORGOT_MINUTES, MASTERED_BOX } from './config.js';
+import { LEVEL_DAYS, MASTERED_BOX } from './config.js';
+import { newLeft } from './progress.js';
 import { bookScope, books, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
-import { deck, progressPanel, studyTiles, todayText } from './pieces.js';
+import { deck, progressPanel, questSection, studyTiles } from './pieces.js';
 import { bookShelf } from './view-book.js';
+import { fadingSection } from './view-review.js';
+import { purse } from './view-rewards.js';
 import { band, button, h, heading, icon, linkButton, meter, page } from './ui.js';
 
 const { units, cards, answers } = store;
@@ -21,6 +24,14 @@ function installHint() {
   return note;
 }
 
+/** Hôm nay cần làm gì: số từ phải ôn và số từ mới theo mục tiêu. */
+function planText({ words, due, fresh }) {
+  if (!words) return 'Chưa có từ vựng.';
+  const learn = Math.min(fresh, newLeft());
+  const parts = [due && `ôn ${due} từ`, learn && `học ${learn} từ mới`].filter(Boolean);
+  return parts.length ? `Cần ${parts.join(', ')}.` : 'Bạn đã xong phần từ vựng hôm nay.';
+}
+
 export function homeScreen() {
   if (!units.size) {
     return [band('', heading('Chưa có dữ liệu'), h('p', null, 'Nạp một bộ từ vựng và câu hỏi để bắt đầu.')),
@@ -29,11 +40,13 @@ export function homeScreen() {
   const all = summarize('*');
   const date = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
   return [
-    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), h('p', null, todayText(all)),
+    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), h('p', null, planText(all)), purse({ href: '#/rewards' }),
       h('a', { class: 'band-tool', href: '#/look' }, icon('look'), 'Giao diện')),
     page(
       deck('*'),
       installHint(),
+      questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards' }, 'Xem thưởng')),
+      fadingSection(3),
       studyTiles('*', all),
       bookShelf(),
       progressPanel(all)),
@@ -46,16 +59,17 @@ function boxChart() {
   const words = wordsIn('*');
   const counts = [1, 2, 3, 4, 5].map((box) => words.filter((w) => cards.get(w.id)?.box === box).length);
   const top = Math.max(...counts);
-  const wait = (box) => (box === 1 ? `${FORGOT_MINUTES} phút` : `${BOX_DAYS[box]} ngày`);
+  const [week, month, long] = LEVEL_DAYS;
+  const spans = ['vừa quên', `dưới ${week} ngày`, `${week}–${month - 1} ngày`, `${month}–${long - 1} ngày`, `từ ${long} ngày`];
   return h('section', null,
-    h('h2', null, 'Năm hộp thẻ'),
+    h('div', { class: 'item-head' }, h('h2', null, 'Nhớ được bao lâu'), h('a', { class: 'link small', href: '#/review' }, 'Xem lịch ôn')),
     h('div', { class: 'panel' },
       top === 0
-        ? h('p', { class: 'muted' }, 'Các hộp còn trống. Học lượt flashcard đầu tiên để bắt đầu.')
+        ? h('p', { class: 'muted' }, 'Chưa có gì để xem. Học lượt flashcard đầu tiên để bắt đầu.')
         : h('ol', { class: 'columns' }, counts.map((n, i) => h('li', null,
           h('div', { class: 'plot' }, String(n), h('i', { style: `height: ${n ? Math.max(4, Math.round((n / top) * 84)) : 0}px` })),
-          h('span', null, `Hộp ${i + 1}`, h('small', null, wait(i + 1)))))),
-      h('p', { class: 'muted small' }, `Kéo thẻ sang phải (Nhớ) thì thẻ lên một hộp và lâu hơn mới gặp lại, sang trái (Quên) thì về hộp 1. Từ hộp ${MASTERED_BOX} được tính là đã thuộc.`)));
+          h('span', null, `Mức ${i + 1}`, h('small', null, spans[i]))))),
+      h('p', { class: 'muted small' }, `Số từ ở mỗi mức, theo số ngày mà khả năng nhớ còn trên 90%. Nhớ lại đúng lúc sắp quên thì từ lên mức cao hơn, quên thì về mức 1. Từ mức ${MASTERED_BOX} được tính là đã thuộc.`)));
 }
 
 function practiceStats() {
