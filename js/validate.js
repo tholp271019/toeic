@@ -147,7 +147,10 @@ export function validateBackup(data) {
   days.forEach((d, i) => {
     const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))
       && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold))
-      && (d.hear === undefined || isCount(d.hear))
+      && [d.hear, d.redo].every((n) => n === undefined || isCount(n))
+      && (d.time === undefined || (isObject(d.time) && Object.values(d.time).every((n) => Number.isFinite(n) && n >= 0)))
+      && (d.parts === undefined || (isObject(d.parts) && Object.values(d.parts).every((p) => Array.isArray(p) && p.length === 2 && p.every(isCount) && p[1] <= p[0])))
+      && (d.plan === undefined || isObject(d.plan))
       && (d.extra === undefined || (Array.isArray(d.extra) && d.extra.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target))));
     if (!ok) errors.push(`Ngày học #${i + 1} không hợp lệ`);
   });
@@ -160,6 +163,7 @@ export function validateBackup(data) {
       && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
       && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))))
       && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems))))
+      && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total))))
       && (w.exams === undefined || (isObject(w.exams) && Object.values(w.exams).every((x) => isObject(x) && isCount(x.right) && isCount(x.total))));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });

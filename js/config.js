@@ -25,6 +25,20 @@ export const MILESTONES = [[3, [1, 10]], [7, [1, 10]], [14, [5, 15]], [30, [10, 
 export const SUNDAY_QUESTS = { moves: 40, quiz: 20, hear: 10, drill: 20 }; // đích của các nhiệm vụ Chủ nhật
 // Bài kiểm tra ngày cuối tháng: số câu mỗi part, phải đúng nhiều hơn tỉ lệ `pass`, và phần thưởng trong rương.
 export const EXAM = { each: 5, pass: 0.7, gold: [50, 100], gems: [5, 10] };
+// Đề TOEIC Listening & Reading hiện nay: số câu mỗi part, và số phút của từng phần. https://www.iibc-global.org/english/toeic/test/lr/about/format.html
+export const TOEIC = { part1: 6, part2: 25, part3: 39, part4: 30, part5: 30, part6: 16, part7: 54 };
+export const MOCKS = {
+  part5: { title: 'Part 5 bấm giờ', parts: { part5: 30 }, minutes: { reading: 10 } }, // 20 giây một câu
+  full: { title: 'Cả đề 120 phút', parts: TOEIC, minutes: { listening: 45, reading: 75 } },
+};
+export const MOCKS_KEPT = 40;              // số lần thi thử được giữ lại để xem
+export const TARGET = 700;                // điểm muốn đạt
+export const SCORE_MIN = 20;              // mỗi phần nghe, đọc cần chừng này câu trong tuần thì mới ước tính điểm
+export const FRESH_DAYS = 30;             // câu làm lại sớm hơn mức này không tính vào điểm ước tính, vì còn nhớ đáp án
+export const PART_DAYS = 28;              // số ngày gần đây dùng để tìm part yếu
+export const PART_MIN = 10;               // mỗi part cần chừng này câu thì mới so được
+export const REDO_DAILY = 10;             // số câu trong sổ lỗi sai làm lại mỗi ngày
+export const PLAN = { words: 20, weak: 20, listen: 20 }; // số phút mỗi phần của kế hoạch trong ngày
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

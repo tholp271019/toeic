@@ -2,35 +2,24 @@
 import { PARTS } from './books.js';
 import { chestReward } from './chest.js';
 import { EXAM } from './config.js';
-import { EXAM_PARTS, LISTENING, buildExam, pagesOf } from './exam.js';
+import { EXAM_PARTS, buildExam } from './exam.js';
 import { addDays, dayKey, daysTo, examDay, isPass } from './game.js';
-import { listening, picture, stopListening, unlockAudio } from './listening.js';
+import { stopListening, unlockAudio } from './listening.js';
 import { earnings } from './pieces.js';
 import { earnedSince, finishExam, mark } from './progress.js';
 import { questionsIn } from './scope.js';
-import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { ask, band, button, go, h, linkButton, meter, toast } from './ui.js';
-import { missedSection, passageBox, questionText, sessionHead } from './view-session.js';
+import { studying } from './clock.js';
+import { isListening, openPaper, quality } from './view-paper.js';
+import { missedSection, sessionHead } from './view-session.js';
 
 const SAVED = 'toeic.exam';
 const EXIT = '#/rewards/quests';
 const TOTAL = EXAM.each * EXAM_PARTS.length;
 const NEED = Math.floor(TOTAL * EXAM.pass) + 1;
-const LETTERS = 'ABCD';
-const HOW = {
-  part3: 'Đọc trước các câu hỏi, nghe hội thoại rồi trả lời.', part4: 'Đọc trước các câu hỏi, nghe bài nói rồi trả lời.',
-  part5: 'Chọn từ hợp với chỗ trống.', part6: 'Chọn từ hợp với chỗ trống được tô trong đoạn văn.', part7: 'Đọc đoạn văn rồi trả lời.',
-};
 const shortDate = (key) => key.split('-').slice(1).reverse().map(Number).join('/');
 const number = (part) => part.at(-1);
-
-/** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. */
-function quality(q) {
-  if (q.type === 'part1' && !store.media.has(q.image)) return 0;
-  if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
-  return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
-}
 
 /** Bài đang làm dở: { day, list, picks, page }, hoặc null. Qua nửa đêm vẫn được làm nốt. */
 function readSaved() {
@@ -93,48 +82,7 @@ export function examScreen() {
     unlockAudio();
     state = saved ?? { day: dayKey(), list: buildExam(questionsIn('*'), store.answers, quality).questions, picks: {}, page: 0 };
     save();
-    show();
-  }
-
-  function choices(q, hidden) {
-    const items = q.choices.map((text, i) => h('button', {
-      type: 'button', class: 'choice en', 'aria-label': hidden && `Đáp án ${LETTERS[i]}`, onclick: () => { state.picks[q.id] = i; save(); draw(); },
-    }, h('span', { class: 'bubble' }, LETTERS[i]), !hidden && h('span', { lang: 'en' }, text)));
-    const draw = () => items.forEach((el, i) => {
-      el.classList.toggle('picked', state.picks[q.id] === i);
-      el.setAttribute('aria-pressed', String(state.picks[q.id] === i));
-    });
-    draw();
-    return h('div', { class: `choices ${hidden ? 'letters' : ''}` }, items);
-  }
-
-  function show() {
-    const pages = pagesOf(state.list);
-    const page = pages[state.page];
-    const [first] = page;
-    const before = pages.slice(0, state.page).flat().length;
-    const last = state.page === pages.length - 1;
-    const reading = (list) => list && !LISTENING.includes(list[0].type);
-    const hear = listening(first, { once: true });
-    if (!hear) stopListening();
-    const where = page.length > 1 ? `${before + 1}–${before + page.length}/${TOTAL}` : `${before + 1}/${TOTAL}`;
-    const turn = (step) => { state.page += step; save(); show(); };
-
-    root.className = 'session';
-    root.replaceChildren(
-      band('slim', sessionHead('*', PARTS[first.type], meter(before + page.length, TOTAL), where, EXIT)),
-      h('div', { class: 'wrap fill quiz exam' },
-        h('h2', { class: 'exam-part', tabindex: '-1' }, PARTS[first.type], h('small', null, hear?.prompt ?? HOW[first.type])),
-        first.image && picture(first.image),
-        hear ? hear.player : first.passage && passageBox(first, false),
-        page.map((q, i) => h('section', { class: 'exam-question' },
-          !hear?.prompt && h('p', { class: 'question', lang: 'en' }, page.length > 1 && h('span', { class: 'exam-no' }, `${before + i + 1}. `), questionText(q, false)),
-          choices(q, Boolean(hear?.prompt)))),
-        h('div', { class: 'session-foot exam-foot' },
-          reading(page) && reading(pages[state.page - 1]) && button('Câu trước', () => turn(-1)),
-          button(last ? 'Nộp bài' : 'Tiếp theo', () => (last ? submit() : turn(1)), 'primary'))));
-    root.querySelector('.exam-part').focus({ preventScroll: true });
-    scrollTo(0, 0);
+    openPaper(root, { state, exit: EXIT, save, submit, onpage: (q) => studying(q.type) });
   }
 
   let sending = false;
@@ -146,13 +94,14 @@ export function examScreen() {
     const isRight = (q) => state.picks[q.id] === q.answer_index;
     const start = mark();
     try {
-      await finishExam(state.day, state.list.map((q) => ({ id: q.id, right: isRight(q), listened: LISTENING.includes(q.type) })));
+      await finishExam(state.day, state.list.map((q) => ({ q, right: isRight(q), listened: isListening(q) })));
     } catch {
       sending = false;
       return toast('Chưa lưu được bài. Hãy bấm nộp lại.');
     }
     localStorage.removeItem(SAVED);
     stopListening();
+    studying(null);
     result(isRight, start);
   }
 

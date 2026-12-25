@@ -1,4 +1,4 @@
-// Ra đề kiểm tra cuối tháng. Không đụng tới DOM hay bộ nhớ.
+// Ra đề kiểm tra và đề thi thử. Không đụng tới DOM hay bộ nhớ.
 import { EXAM } from './config.js';
 import { shuffle } from './study.js';
 
@@ -17,19 +17,34 @@ export function groupsOf(questions) {
   return [...groups.values()];
 }
 
+/** Câu có đủ số đáp án như trong đề thật. */
+export const isReal = (q) => EXAM_PARTS.includes(q.type) && q.choices.length === (CHOICES[q.type] ?? 4);
+
+/** Ghép các nhóm câu, theo thứ tự ưu tiên, cho vừa đúng `size` câu. Nhóm không còn vừa thì bỏ qua; vẫn thiếu thì cắt bớt một nhóm. */
+export function fill(groups, size) {
+  const out = [];
+  const passed = [];
+  for (const group of groups) {
+    if (out.length + group.length <= size) out.push(...group);
+    else passed.push(group);
+  }
+  return out.length < size && passed.length ? [...out, ...passed[0].slice(0, size - out.length)] : out;
+}
+
+const MONTHLY = Object.fromEntries(EXAM_PARTS.map((part) => [part, EXAM.each]));
 /**
- * Đề gồm EXAM.each câu cho mỗi part, theo thứ tự của đề thật: { questions, missing }. `missing`: các part không đủ câu.
+ * Đề gồm `sizes[part]` câu cho mỗi part, theo thứ tự của đề thật: { questions, missing }. `missing`: các part không đủ câu.
  * Ưu tiên câu có file nghe thật, rồi tới câu chưa làm hoặc làm lâu nhất.
  * `quality(q)`: 0 là máy này không ra được câu đó, số càng lớn càng tốt.
  */
-export function buildExam(questions, answers, quality = () => 1) {
+export function buildExam(questions, answers, quality = () => 1, sizes = MONTHLY) {
   const missing = [];
-  const picked = EXAM_PARTS.flatMap((part) => {
-    const usable = questions.filter((q) => q.type === part && q.choices.length === (CHOICES[part] ?? 4) && quality(q) > 0);
+  const picked = EXAM_PARTS.filter((part) => sizes[part]).flatMap((part) => {
+    const usable = questions.filter((q) => q.type === part && isReal(q) && quality(q) > 0);
     const best = (group) => Math.min(...group.map(quality));
     const lastAt = (group) => Math.max(...group.map((q) => answers.get(q.id)?.last_at ?? 0));
-    const list = shuffle(groupsOf(usable)).sort((a, b) => best(b) - best(a) || lastAt(a) - lastAt(b)).flat().slice(0, EXAM.each);
-    if (list.length < EXAM.each) missing.push(part);
+    const list = fill(shuffle(groupsOf(usable)).sort((a, b) => best(b) - best(a) || lastAt(a) - lastAt(b)), sizes[part]);
+    if (list.length < sizes[part]) missing.push(part);
     return list;
   });
   return { questions: picked, missing };

@@ -6,6 +6,8 @@ import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButto
 import * as store from './store.js';
 import { action, amount, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
 import { earnings, missingScreen, wordRow } from './pieces.js';
+import { studying } from './clock.js';
+import { redoText } from './view-errors.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
 import { has } from './decor.js';
 import { CROSS, SPRINT } from './wares.js';
@@ -75,7 +77,10 @@ export function practiceScreen(scope = '*') {
   const quizzes = s.questions > 0 && h('section', null, h('h2', null, 'Câu hỏi soạn sẵn'),
     h('ul', { class: 'list' },
       h('li', null, action('file', 'Làm quiz', `${s.questions} câu hỏi`, `#/quiz/${enc(scope)}`)),
-      s.wrong > 0 && h('li', null, action('restore', 'Làm lại câu sai', `${s.wrong} câu`, `#/quiz/${enc(scope)}/wrong`))));
+      scope !== '*' && s.wrong > 0 && h('li', null, action('restore', 'Làm lại câu sai', `${s.wrong} câu`, `#/quiz/${enc(scope)}/wrong`)),
+      scope === '*' && [
+        h('li', null, action('restore', 'Sổ lỗi sai', redoText(), '#/errors')),
+        h('li', null, action('sprint', 'Thi thử bấm giờ', 'Part 5 trong 10 phút, hoặc cả đề 120 phút', '#/mocks'))]));
   if (!ready) {
     return [band('', top(h('p', null, 'Cần ít nhất 4 từ vựng để dựng bài tập.'))),
       page(quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
@@ -275,6 +280,7 @@ export function drillScreen(scope, type) {
 
   function begin(from, kind) {
     start = mark();
+    studying('words');
     exercises = buildPractice(kind, from, pool, { cards, audio: canSpeak(), repeat: isLearned && from === words });
     results = [];
     missed = new Map();
@@ -343,6 +349,7 @@ export function drillScreen(scope, type) {
   }
 
   async function result() {
+    studying(null);
     await saving; // chờ ghi xong bài cuối rồi mới tính thưởng
     const right = results.filter(Boolean).length;
     const review = [...missed.values()];

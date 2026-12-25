@@ -33,10 +33,11 @@ export function examDay(key) {
 /**
  * `looks`: các giao diện màu đã mua. `items`: các món mua một lần khác. `wear`: khung, kiểu chữ, nền thẻ, huy hiệu đang dùng.
  * `seeds`: các lần chọn giống cây, xem seedOf. `chests`: rương chưa mở. `exams`: kết quả kiểm tra theo tháng, xem gradeExam.
+ * `mocks`: kết quả các lần thi thử bấm giờ, xem finishMock trong js/progress.js.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], wishes: [], spent: [],
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
@@ -48,7 +49,9 @@ export function openWallet(row) {
 /**
  * `moves`: số lượt học trong ngày. `gold`: vàng nhận từ các lượt học. Các số còn lại là tiến độ của từng loại nhiệm vụ.
  * Có thể có thêm: `frozen` (nghỉ mà vẫn giữ chuỗi), `leave` (nghỉ có báo trước), `double` (vàng gấp đôi, đã mua),
- * `hear` (số bài nghe đúng), `extra` và `extraDone` (nhiệm vụ Chủ nhật, và đã trao rương chưa).
+ * `hear` (số bài nghe đúng), `extra` và `extraDone` (nhiệm vụ Chủ nhật, và đã trao rương chưa),
+ * `parts` (số câu và số câu đúng theo part, xem js/score.js), `redo` (số câu trong sổ lỗi sai đã làm lại),
+ * `plan` và `time` (kế hoạch của ngày và số giây đã học, xem js/plan.js).
  */
 export const newDay = (day) => ({ day, moves: 0, fresh: 0, review: 0, quiz: 0, drill: 0, fixed: 0, gold: 0, quests: [], bonus: false, done: false });
 

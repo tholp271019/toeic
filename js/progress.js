@@ -1,16 +1,19 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
-import { MOVE_GOLD } from './config.js';
+import { MOCKS_KEPT, MOVE_GOLD } from './config.js';
+import { EXAM_PARTS } from './exam.js';
 import {
   brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, planExtra, planQuests, play, streakOf, swapChoices, unplay,
 } from './game.js';
 import { memoryOf } from './memory.js';
+import { blocksOf, choosePlan } from './plan.js';
 import { summarize, wordsIn } from './scope.js';
+import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { buildDeck, gradeCard, isDue, recordAnswer } from './study.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
-const { cards, answers, days } = store;
+const { cards, answers, days, units } = store;
 
 // Các lần ghi chạy lần lượt, để lần sau luôn tính trên số mới nhất.
 let last = Promise.resolve();
@@ -20,16 +23,52 @@ function inTurn(work) {
   return job;
 }
 
-/** Nhật ký hôm nay. Nhiệm vụ được chốt khi ghi lượt học đầu tiên trong ngày. */
+const allQuestions = () => [...units.values()].flatMap((unit) => unit.questions);
+/** Hàm trả về số liệu theo part của một ngày, gồm cả những ngày trước khi app ghi mục này. */
+function partsByDay() {
+  const old = oldTallies(allQuestions(), answers);
+  return (key) => days.get(key)?.parts ?? old.get(key);
+}
+/** Chép số liệu theo part vào nhật ký của những ngày cũ, để làm lại câu cũ không làm đổi điểm các tuần trước. */
+export const keepOldParts = () => inTurn(async () => {
+  const partsOf = partsByDay();
+  const rows = [...days.values()].filter((day) => !day.parts && partsOf(day.day)).map((day) => ({ ...day, parts: partsOf(day.day) }));
+  if (rows.length) await store.saveProgress({ days: rows });
+});
+/** Điểm ước tính của `count` tuần gần nhất, xem weekScores trong js/score.js. */
+export const scoresByWeek = (count) => weekScores(partsByDay(), dayKey(), count);
+/** Kết quả từng part trong bốn tuần gần đây. */
+export const partResults = () => recentParts(partsByDay(), dayKey());
+
+/** Phần kế hoạch và số liệu theo part còn thiếu trong nhật ký hôm nay. */
+function studyParts(day) {
+  if (day.parts && day.plan?.weak) return null;
+  const parts = day.parts ?? partsByDay()(day.day) ?? {};
+  const types = new Set(allQuestions().map((q) => q.type));
+  return { parts, plan: day.plan?.weak ? day.plan : choosePlan(partResults(), EXAM_PARTS.filter((part) => types.has(part))) };
+}
+/** Nhật ký hôm nay. Nhiệm vụ và kế hoạch được chốt khi ghi lượt học đầu tiên trong ngày. */
 export function today(now = Date.now()) {
   const key = dayKey(now);
-  const day = days.get(key) ?? newDay(key);
+  const saved = days.get(key) ?? newDay(key);
+  const day = { ...saved, ...studyParts(saved) };
   const open = !day.quests.length;
   if (!open && (day.extra || !isSunday(key))) return day;
   const s = summarize('*');
   const extra = day.extra ?? planExtra(key, s, store.wallet.goal, canSpeak());
   return { ...day, ...(open && { quests: planQuests(key, s, store.wallet.goal) }), ...(extra && { extra }) };
 }
+/** Các phần của kế hoạch hôm nay, xem blocksOf trong js/plan.js. */
+export const planBlocks = (day = today()) => blocksOf(day, wordsIn('*').length > 0);
+
+/** Cộng thời gian vừa học. `kind`: 'words' hoặc một part. Trả về các phần của kế hoạch vừa đủ giờ. */
+export const addTime = (kind, seconds) => inTurn(async () => {
+  const day = today();
+  const next = { ...day, time: { ...day.time, [kind]: (day.time?.[kind] ?? 0) + seconds } };
+  await store.saveProgress({ days: [next] });
+  const before = planBlocks(day);
+  return planBlocks(next).filter((block, i) => block.done && !before[i].done);
+});
 export const streak = (now = Date.now()) => streakOf(days, dayKey(now));
 /** Khu rừng hiện tại, xem forestOf trong js/game.js. */
 export const forest = () => forestOf(days, cards.size, dayKey(), store.wallet.seeds);
@@ -64,33 +103,43 @@ export const undoWord = ({ id, before, undo }) => inTurn(async () => {
 /** Công của một câu quiz. Câu đã làm trong ngày thì không tính nữa. Có dùng gợi ý thì chỉ tính lượt học. `listened`: câu thuộc phần nghe. */
 function answerMove(before, right, { hinted, listened }, now) {
   const counted = !before || !isToday(before.last_at, now);
+  const redo = counted && before && !before.last_correct;
   const own = right && !hinted;
   const fixed = own && before && !before.last_correct;
   return {
-    add: { ...(counted && { moves: 1, quiz: own ? 1 : 0, hear: own && listened ? 1 : 0 }), ...(fixed && { fixed: 1 }) },
+    add: { ...(counted && { moves: 1, quiz: own ? 1 : 0, hear: own && listened ? 1 : 0 }), ...(fixed && { fixed: 1 }), ...(redo && { redo: 1 }) },
     gold: counted && own ? MOVE_GOLD.quiz : 0,
   };
 }
+/** Ghi một câu vào nhật ký ngày và ví: { day, wallet, row }, `row` là dòng kết quả của câu đó. */
+function answered(q, right, how, day, wallet, now) {
+  const before = answers.get(q.id);
+  const made = play(days, wallet, day, answerMove(before, right, how, now));
+  if (!how.hinted && isCounted(q, before, now)) made.day.parts = tally(made.day.parts, q.type, right);
+  return { ...made, row: recordAnswer(before, q.id, right, now) };
+}
 /** Trả lời một câu quiz. */
-export const answerQuestion = (id, right, how = {}) => inTurn(async () => {
+export const answerQuestion = (q, right, how = {}) => inTurn(async () => {
   const now = Date.now();
-  const before = answers.get(id);
-  const made = play(days, store.wallet, today(now), answerMove(before, right, how, now));
-  await store.saveProgress({ answers: [recordAnswer(before, id, right, now)], days: [made.day], wallet: made.wallet });
+  const { row, day, wallet } = answered(q, right, how, today(now), store.wallet, now);
+  await store.saveProgress({ answers: [row], days: [day], wallet });
 });
 
-/** Nộp bài kiểm tra của tháng có ngày `examKey`. `results`: [{ id, right, listened }]. Mọi thứ được ghi trong một lần. */
-export const finishExam = (examKey, results) => inTurn(async () => {
+/** Nộp cả bài trong một lần ghi. `results`: [{ q, right, listened }]. `settle`: ví sau khi ghi kết quả của bài. */
+const handIn = (results, settle) => inTurn(async () => {
   const now = Date.now();
   let made = { day: today(now), wallet: store.wallet };
   const rows = [];
-  for (const { id, right, listened } of results) {
-    const before = answers.get(id);
-    made = play(days, made.wallet, made.day, answerMove(before, right, { listened }, now));
-    rows.push(recordAnswer(before, id, right, now));
+  for (const { q, right, listened } of results) {
+    made = answered(q, right, { listened }, made.day, made.wallet, now);
+    rows.push(made.row);
   }
-  await store.saveProgress({ answers: rows, days: [made.day], wallet: gradeExam(made.wallet, examKey, results.filter((r) => r.right).length, results.length) });
+  await store.saveProgress({ answers: rows, days: [made.day], wallet: settle(made.wallet) });
 });
+/** Nộp bài kiểm tra của tháng có ngày `examKey`. */
+export const finishExam = (examKey, results) => handIn(results, (wallet) => gradeExam(wallet, examKey, results.filter((r) => r.right).length, results.length));
+/** Nộp bài thi thử. `summary`: { at, kind, right, total, score }, được giữ trong ví để xem lại. */
+export const finishMock = (summary, results) => handIn(results, (wallet) => ({ ...wallet, mocks: [...wallet.mocks, summary].slice(-MOCKS_KEPT) }));
 
 /** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. `listened`: bài nghe. */
 export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score, learned = false, listened = false } = {}) => inTurn(async () => {
@@ -181,6 +230,7 @@ export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, c
 export function earnedSince(start) {
   const now = today();
   const { trees } = forest();
+  const blocks = start.day.day === now.day ? planBlocks(start.day) : [];
   const paidBefore = start.day.day === now.day ? start.day.quests.filter((q) => q.paid).map((q) => q.key) : [];
   return {
     gold: Math.max(0, store.wallet.gold - start.gold),
@@ -190,5 +240,6 @@ export function earnedSince(start) {
     streak: now.done && !(start.day.day === now.day && start.day.done) ? streak() : 0,
     planted: trees.slice(start.trees.length),
     grown: trees.filter((tree, i) => i < start.trees.length && tree.level > start.trees[i].level),
+    timed: planBlocks(now).filter((block, i) => block.minutes > (blocks[i]?.minutes ?? 0)),
   };
 }

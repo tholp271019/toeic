@@ -7,8 +7,10 @@ import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
 import { cards } from './store.js';
+import { blockName } from './plan.js';
 import { TYPES } from './practice.js';
 import { describeWait } from './study.js';
+import { redoText } from './view-errors.js';
 import { forestNews } from './view-forest.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
@@ -60,9 +62,14 @@ export function studyTiles(scope, s) {
       h('span', { class: 'bubbles', 'aria-hidden': 'true' }, [...'ABCD'].map((c) =>
         h('span', { class: `bubble ${c === 'C' ? 'filled' : ''}` }, c))),
       h('span', null, h('b', null, 'Làm quiz'), h('span', { class: 'muted small' }, `${s.questions} câu hỏi`))),
-    s.wrong > 0 && h('a', { class: 'tile', href: `#/quiz/${enc(scope)}/wrong` },
+    scope !== '*' && s.wrong > 0 && h('a', { class: 'tile', href: `#/quiz/${enc(scope)}/wrong` },
       h('span', { class: 'count' }, String(s.wrong)),
-      h('span', null, h('b', null, 'Làm lại câu sai'), h('span', { class: 'muted small' }, 'Đến khi đúng thì thôi'))));
+      h('span', null, h('b', null, 'Làm lại câu sai'), h('span', { class: 'muted small' }, 'Đến khi đúng thì thôi'))),
+    scope === '*' && s.questions > 0 && [
+      h('a', { class: 'tile', href: '#/errors' }, s.wrong ? h('span', { class: 'count' }, String(s.wrong)) : h('span', { class: 'action-icon' }, icon('restore')),
+        h('span', null, h('b', null, 'Sổ lỗi sai'), h('span', { class: 'muted small' }, redoText()))),
+      h('a', { class: 'tile', href: '#/mocks' }, h('span', { class: 'action-icon' }, icon('sprint')),
+        h('span', null, h('b', null, 'Thi thử'), h('span', { class: 'muted small' }, 'Có đồng hồ, có điểm ước tính')))]);
 }
 
 export function progressPanel(s) {
@@ -93,13 +100,13 @@ const EXTRA = {
 };
 export const questTitle = (quest) => QUESTS[quest.key].title(quest.target);
 
-/** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. */
-export function goalRow({ name, title, value, target, reward, href, paid }) {
+/** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. `unit`: đơn vị đứng sau con số. */
+export function goalRow({ name, title, value, target, reward, href, paid, unit = '' }) {
   const done = paid ?? value >= target;
   const body = [
     h('span', { class: `action-icon ${done ? 'done' : ''}` }, icon(done ? 'check' : name)),
     h('span', { class: 'goal' }, h('span', { class: 'item-head' }, h('b', null, title), reward),
-      meter(done ? target : value, target), h('small', null, done ? 'Đã xong' : `${value}/${target}`))];
+      meter(done ? target : value, target), h('small', null, done ? 'Đã xong' : `${value}/${target}${unit}`))];
   return h('li', null, href && !done ? h('a', { class: 'action goal-row', href }, body) : h('div', { class: 'action goal-row' }, body));
 }
 
@@ -138,14 +145,15 @@ export function questSection(title, extra) {
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, chests, quests, streak, planted, grown }) {
+export function earnings({ gold, gems, chests, quests, streak, planted, grown, timed }) {
   markChests();
-  if (!gold && !gems && !chests.length && !streak && !planted.length) return null;
+  if (!gold && !gems && !chests.length && !streak && !planted.length && !timed.length) return null;
   if (quests.length) party();
   return h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
+    timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
     chests.map(wonChest), forestNews({ planted, grown }));
 }
 

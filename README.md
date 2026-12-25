@@ -74,6 +74,18 @@ Mức thưởng nằm trong `js/config.js`, giá các món nằm trong `js/wares
 
 App không gửi được thông báo khi đang đóng: việc đó cần máy chủ. Lời nhắc chỉ hiện khi mở app.
 
+## Mục tiêu 700 điểm
+
+- **Kế hoạch 1 giờ** ở trang Học chia ba phần 20 phút: từ vựng, part đang yếu, và nghe. Part yếu là part có tỉ lệ đúng thấp nhất trong bốn tuần gần đây, chốt một lần mỗi ngày; part làm còn ít câu được thử sớm. Mỗi lượt luyện part gồm một phần tư là câu từng làm sai, còn lại là câu mới, nghiêng về các dạng đang sai nhiều. Thời gian tự cộng dù bắt đầu học từ trang nào; để máy yên quá 3 phút hoặc chuyển sang app khác thì ngừng tính.
+- **Sổ lỗi sai** gom các câu có lần làm gần nhất sai, theo part rồi theo dạng: thì và dạng động từ, từ loại, giới từ, liên từ, câu hỏi Who, câu hỏi suy luận… Mỗi ngày app chọn 10 câu để làm lại, câu sai nhiều lần và câu để lâu đứng trước. Câu sai trong hôm nay để tới mai mới hỏi. Làm đúng thì câu ra khỏi sổ. Bấm vào một dạng để làm lại riêng dạng đó, rồi luyện thêm câu mới cùng dạng.
+- **Thi thử bấm giờ** (trang Luyện tập) có hai loại: Part 5 gồm 30 câu trong 10 phút, và cả đề 200 câu với 45 phút nghe, 75 phút đọc. Phần nghe chỉ phát một lần và không quay lại được. Phần đọc có phiếu trả lời để nhảy tới câu bất kỳ. Hết giờ thì tự nộp. Thoát ra thì đồng hồ dừng, lần sau làm tiếp. Số câu mỗi part theo [đề hiện nay](https://www.iibc-global.org/english/toeic/test/lr/about/format.html), nhưng câu hỏi lấy từ sách đã nạp.
+- **Thống kê** mở đầu bằng điểm ước tính so với mục tiêu, điểm sáu tuần gần đây, tỉ lệ đúng từng part và các lần thi thử.
+- **Mẹo và bẫy** hiện sau mỗi câu, bên dưới lý do chọn đáp án. Mẹo soạn sẵn theo dạng câu; riêng Part 2 có thêm bẫy lấy từ chính câu đó, như đáp án lặp lại từ của câu hỏi.
+
+Điểm chỉ là **ước tính**. ETS không công bố bảng quy đổi và mỗi đề một khác, nên app dùng các mốc của [bảng này](https://lumetest.com/blog/toeic/toeic-score-chart-conversion) và luôn ghi kèm một khoảng. Điểm theo tuần tính từ các câu làm lần đầu hoặc đã hơn 30 ngày chưa gặp, mỗi part góp theo số câu của nó trong đề thật, và cần ít nhất 20 câu nghe, 20 câu đọc.
+
+App nhận dạng câu bằng quy tắc trong `js/forms.js`, nên có câu bị xếp sai dạng. Mục tiêu điểm, số phút của kế hoạch và số câu làm lại nằm trong `js/config.js`.
+
 ## Giao diện
 
 Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
@@ -231,6 +243,10 @@ js/view-review.js       trang Ôn tập, danh sách từ sắp quên
 js/view-rewards.js      trang Thưởng
 js/view-forest.js       khu rừng
 js/view-exam.js         bài kiểm tra cuối tháng
+js/view-mock.js         thi thử bấm giờ
+js/view-paper.js        khung làm đề, dùng chung cho hai loại bài trên
+js/view-errors.js       sổ lỗi sai
+js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, ô chữ
 js/swipe.js             thao tác kéo thẻ
@@ -242,7 +258,13 @@ js/memory.js            đường cong quên (FSRS-6)
 js/game.js              luật chuỗi ngày, khu rừng, nhiệm vụ, ví
 js/wares.js             các món trong Cửa hàng và giá
 js/crossword.js         xếp ô chữ
-js/exam.js              ra đề kiểm tra từ câu trong sách
+js/exam.js              ra đề kiểm tra và đề thi thử từ câu trong sách
+js/forms.js             nhận ra dạng của câu
+js/tips.js              mẹo và bẫy theo dạng
+js/notebook.js          gom câu sai, chọn câu làm lại
+js/score.js             ước tính điểm, tìm part yếu
+js/plan.js              kế hoạch trong ngày
+js/clock.js             đếm thời gian học
 js/chest.js             hình rương và màn mở rương
 js/decor.js             khung và kiểu thẻ, huy hiệu, pháo giấy
 js/forest.js            hình vẽ khoảnh rừng

@@ -1,7 +1,8 @@
 // Khởi động và điều hướng. Mỗi màn hình là một hàm trả về các phần tử để đặt vào #screen.
+import { startClock, studying } from './clock.js';
 import { DEFAULT_INDEX_URL } from './config.js';
 import { applyWear } from './decor.js';
-import { keepStreak } from './progress.js';
+import { keepOldParts, keepStreak } from './progress.js';
 import * as store from './store.js';
 import { band, h, heading, toast } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
@@ -9,9 +10,11 @@ import { dataScreen } from './view-data.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
+import { errorsScreen } from './view-errors.js';
 import { crossScreen, sprintScreen } from './view-games.js';
 import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
+import { mockScreen, mocksScreen } from './view-mock.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { reviewScreen } from './view-review.js';
 import { rewardsScreen } from './view-rewards.js';
@@ -30,6 +33,8 @@ const ROUTES = {
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },
   review: { view: reviewScreen, tab: '#/practice' },
+  errors: { view: errorsScreen, tab: '#/practice' },
+  mocks: { view: mocksScreen, tab: '#/practice' },
   rewards: { view: rewardsScreen, tab: '#/rewards' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
@@ -38,6 +43,7 @@ const ROUTES = {
   quiz: { view: quizScreen },
   drill: { view: drillScreen },
   exam: { view: examScreen },
+  mock: { view: mockScreen },
   sprint: { view: sprintScreen },
   cross: { view: crossScreen },
 };
@@ -51,7 +57,7 @@ function parseRoute() {
 }
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
-const LISTS = ['home', 'book'];
+const LISTS = ['home', 'book', 'errors'];
 const DAILY = ['home', 'review', 'rewards']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';
@@ -64,6 +70,7 @@ function render() {
   document.body.dataset.screen = name;
   document.body.classList.toggle('in-session', !tab);
   applyWear();
+  studying(null); // lượt học nào cần đếm giờ thì tự bật lại
   for (const a of document.querySelectorAll('#tabs a')) {
     if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -72,7 +79,7 @@ function render() {
   markChests();
   paintBar();
   shown = location.hash;
-  const back = (name === 'home' && from === 'book') || (name === 'book' && from === 'unit');
+  const back = (name === 'home' && from === 'book') || (name === 'book' && from === 'unit') || (name === 'errors' && from === 'quiz');
   scrollTo(0, back ? scrolled.get(shown) ?? 0 : 0);
 }
 
@@ -106,7 +113,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 
 async function start() {
   unlockOnTap();
-  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"]')) unlockAudio(); }, true);
+  startClock();
+  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"]')) unlockAudio(); }, true);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Không bật được chế độ offline:', err));
   }
@@ -128,6 +136,7 @@ async function start() {
   }
   if (store.units.size && !seeded) localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
   await rescueStreak();
+  await keepOldParts().catch(() => {}); // chưa ghi được thì lần mở sau ghi lại
   render();
   if (seeded && seeded !== SEED_VERSION) updateSeed();
 }

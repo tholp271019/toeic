@@ -1,6 +1,6 @@
 // Trang Học và trang Thống kê.
 import { LEVEL_DAYS, MASTERED_BOX } from './config.js';
-import { newLeft } from './progress.js';
+import { newLeft, streak } from './progress.js';
 import { bookScope, books, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
@@ -8,6 +8,8 @@ import { deck, progressPanel, questSection, studyTiles, sundaySection } from './
 import { bookShelf } from './view-book.js';
 import { examNote } from './view-exam.js';
 import { forestCard } from './view-forest.js';
+import { goalSections, planSection } from './view-goal.js';
+import { mockResults } from './view-mock.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
 import { band, button, h, heading, icon, linkButton, meter, page } from './ui.js';
@@ -48,6 +50,7 @@ export function homeScreen() {
       deck('*'),
       installHint(),
       examNote(),
+      planSection(),
       all.words > 0 && forestCard(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng')),
       sundaySection(),
@@ -90,10 +93,13 @@ export function statsScreen() {
   return [
     band('', heading('Thống kê'),
       h('dl', { class: 'figures' },
+        h('div', null, h('dt', null, 'ngày học liên tiếp'), h('dd', null, String(streak()))),
         h('div', null, h('dt', null, `trong ${all.words} từ đã thuộc`), h('dd', null, String(all.mastered))),
-        h('div', null, h('dt', null, all.attempts ? `đúng trong ${all.attempts} lượt trả lời quiz` : 'câu quiz nào được làm'),
+        h('div', null, h('dt', null, all.attempts ? `đúng trong ${all.attempts} lượt quiz` : 'câu quiz nào được làm'),
           h('dd', null, all.percent === null ? 'Chưa' : `${all.percent}%`)))),
     page(
+      goalSections(),
+      mockResults(),
       boxChart(),
       practiceStats(),
       units.size > 0 && h('section', null, h('h2', null, 'Theo từng bộ sách'),

@@ -39,6 +39,8 @@ export const PARTS = {
   part1: 'Part 1: Mô tả hình', part2: 'Part 2: Hỏi và đáp', part3: 'Part 3: Hội thoại', part4: 'Part 4: Bài nói ngắn',
   part5: 'Part 5: Điền câu', part6: 'Part 6: Điền đoạn văn', part7: 'Part 7: Đọc hiểu', other: 'Bài tập khác',
 };
+/** Tên ngắn của một part, như "Part 5". */
+export const shortPart = (part) => PARTS[part].split(':')[0];
 /** Part của một bài tập. Bài trộn nhiều part thì là 'other'. */
 export function partOf(unit) {
   const types = new Set(unit.questions.map((q) => q.type));

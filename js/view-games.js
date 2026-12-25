@@ -1,4 +1,5 @@
 // Hai trò chơi mở bằng vàng trong Cửa hàng: thử thách 60 giây và ô chữ. Cả hai chỉ dùng các từ đã học.
+import { studying } from './clock.js';
 import { buildCrossword, cellsOf, crosswordWords } from './crossword.js';
 import { has } from './decor.js';
 import { earnings, wordRow } from './pieces.js';
@@ -48,6 +49,7 @@ export function sprintScreen() {
 
   function play() {
     const start = mark();
+    studying('words');
     const before = record();
     const missed = new Map();
     let queue = [];
@@ -96,6 +98,7 @@ export function sprintScreen() {
       if (over) return;
       over = true;
       clearInterval(timer);
+      studying(null);
       const review = [...missed.values()];
       await save('sprint', score >= GOOD_SCORE, review, { gold: Math.floor(score / 2), score });
       if (!root.isConnected) return;
@@ -259,6 +262,7 @@ export function crossScreen() {
 
   async function finish() {
     game = null;
+    studying(null);
     await saving;
     if (!root.isConnected) return;
     const own = entries.length - helped.size;
@@ -283,6 +287,7 @@ export function crossScreen() {
     else return;
     e.preventDefault();
   });
+  studying('words');
   draw();
   return [root];
 }
