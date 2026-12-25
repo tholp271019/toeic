@@ -52,6 +52,12 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   hint: '<path d="M9.500 18h5M10.500 21h3M9.300 15.500c0-1.200-.4-2-1.300-2.900a5.600 5.600 0 1 1 8 0c-.9.900-1.300 1.700-1.300 2.900z"/>',
   party: '<path d="M4 20l4-10.500 6.500 6.500zM14 3.500v3M20.500 10h-3M19 4.500l-3.500 3.500M17 14.500l2.500 1M9.500 7l-1-2.500"/>',
   erase: '<path d="M9 5.500h11.500v13H9L3.500 12zM12 9.500l5 5M17 9.500l-5 5"/>',
+  xp: '<path fill="#cdb0ff" stroke="#5a35a0" stroke-width="1.600" d="M13.500 2.500L4.800 13.500h5.700L9 21.500l9.700-11.800h-6z"/>',
+  heart: '<path fill="#f4647d" stroke="#8c2740" stroke-width="1.600" d="M12 20.200C5.500 15.500 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2.500 6.800-9 11.500z"/>',
+  lost: '<path stroke-width="1.600" stroke-dasharray="2.500 2.800" d="M12 20.200C5.500 15.500 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2.500 6.800-9 11.500z"/>',
+  bug: '<path d="M8 10.500a4 4 0 0 1 8 0v4.500a4 4 0 0 1-8 0zM8.500 5l1.800 2.300M15.500 5l-1.800 2.300M8 11.500H4M20 11.500h-4M8 15l-3.500 2.500M16 15l3.500 2.500M12 7v12"/>',
+  sword: '<path d="M19.500 4.500l-9.700 9.700M19.500 4.500h-4.200l-8 8 4.200 4.200 8-8zM5 13l6 6M7.300 16.700L4 20"/>',
+  lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2"/>',
   // Sáu huy hiệu.
   star: '<path fill="#ffd24a" stroke="#9a6200" stroke-width="1.600" d="M12 3l2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17l-5.500 3 1.200-6.200L3.100 9.500l6.200-.8z"/>',
   clover: '<path stroke="#1f6b3a" stroke-width="1.800" d="M12 12c.2 3.500 1.200 6.300 3.500 8.500"/><g fill="#62c47c" stroke="#1f6b3a" stroke-width="1.500"><circle cx="8.300" cy="8.300" r="3.700"/><circle cx="15.700" cy="8.300" r="3.700"/><circle cx="8.300" cy="14.200" r="3.500"/><circle cx="15.700" cy="14.200" r="3.500"/></g><circle cx="12" cy="11.300" r="1.700" fill="#62c47c" stroke="none"/>',
@@ -110,8 +116,8 @@ const POS = {
 /** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
-export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp' };
-/** Một con số có hình đồng vàng, kim cương hoặc mầm cây đứng trước. `n` cũng có thể là một khoảng, như "1–10". */
+export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp', xp: 'điểm kinh nghiệm' };
+/** Một con số có hình đồng vàng, kim cương, mầm cây hoặc tia chớp (điểm kinh nghiệm) đứng trước. `n` cũng có thể là một khoảng, như "1–10". */
 export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
   h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));
 

@@ -1,17 +1,21 @@
-// Hai trò chơi mở bằng vàng trong Cửa hàng: thử thách 60 giây và ô chữ. Cả hai chỉ dùng các từ đã học.
+// Các trò chơi: thử thách 60 giây và ô chữ (mở bằng vàng, chỉ dùng từ đã học), và Đấu nhanh với các câu Part 5.
 import { studying } from './clock.js';
+import { BLITZ } from './config.js';
 import { buildCrossword, cellsOf, crosswordWords } from './crossword.js';
 import { has } from './decor.js';
+import { isReal } from './exam.js';
 import { earnings, wordRow } from './pieces.js';
 import { practiceOrder, quickChoice } from './practice.js';
-import { earnedSince, finishDrill, mark } from './progress.js';
-import { wordsIn } from './scope.js';
+import { earnedSince, finishBlitz, finishDrill, mark } from './progress.js';
+import { questionsIn, wordsIn } from './scope.js';
 import * as store from './store.js';
+import { shuffle } from './study.js';
 import { band, bigWord, button, go, h, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
-import { choiceList, notice, sessionHead } from './view-session.js';
+import { choiceList, missedSection, notice, sessionHead } from './view-session.js';
 import { CROSS, SPRINT } from './wares.js';
 
 const EXIT = '#/practice';
+export const BLITZ_TITLE = 'Đấu nhanh Part 5';
 /** Các từ đã học, từ yếu đứng trước. */
 const learnedWords = () => practiceOrder(wordsIn('*').filter((w) => store.cards.has(w.id)), store.cards);
 
@@ -24,49 +28,51 @@ function blocked(item, count) {
 
 const save = (...args) => finishDrill(...args).catch(() => toast('Chưa lưu được kết quả.'));
 
-/* ---------- Thử thách 60 giây ---------- */
+/* ---------- Trò chơi tính giờ ---------- */
 
 const SHOW_RIGHT = 160; // mili giây dừng lại sau khi chọn đúng
 const SHOW_WRONG = 1100; // chọn sai thì dừng lâu hơn, đủ để đọc đáp án
 const GOOD_SCORE = 10;
 
-export function sprintScreen() {
-  const learned = learnedWords();
-  const stop = blocked(SPRINT, learned.length);
-  if (stop) return stop;
-  const pool = wordsIn('*');
+/**
+ * Trả lời càng nhiều càng tốt cho tới khi hết giờ.
+ * `game`: tên trong wallet.records, `unit`: 'từ' hoặc 'câu', `kind`: loại giờ học để cộng vào kế hoạch.
+ * `deal()`: bắt đầu một lượt, trả về hàm cho câu kế tiếp { item, face, choices, answer, lang }.
+ * `save(score, log)`: ghi kết quả, `log` là [{ item, right }]. `review(log)`: phần xem lại ở trang kết quả.
+ */
+function race({ game, title, about, seconds, unit, kind, deal, save, review }) {
   const root = h('div', { class: 'session' });
-  const record = () => store.wallet.records.sprint ?? 0;
+  const record = () => store.wallet.records[game] ?? 0;
   let timer;
 
   function ready() {
     root.className = 'session on-band';
-    root.replaceChildren(...notice('*', SPRINT.title, 'Chọn nghĩa đúng của từng từ, càng nhiều càng tốt. Chọn sai thì mất thêm một giây để xem đáp án.',
-      record() > 0 && h('p', null, `Kỷ lục của bạn: ${record()} từ.`),
+    root.replaceChildren(...notice('*', title, about,
+      record() > 0 && h('p', null, `Kỷ lục của bạn: ${record()} ${unit}.`),
       button('Bắt đầu', play, 'marker')).childNodes);
     root.querySelector('.close').setAttribute('href', EXIT);
   }
 
   function play() {
     const start = mark();
-    studying('words');
+    studying(kind);
     const before = record();
-    const missed = new Map();
-    let queue = [];
+    const take = deal();
+    const log = [];
     let score = 0;
     let over = false;
-    const end = Date.now() + SPRINT.seconds * 1000;
+    const end = Date.now() + seconds * 1000;
     const clock = h('b', { class: 'clock' });
-    const count = h('span', null, '0 từ');
+    const count = h('span', null, `0 ${unit}`);
     const time = meter(1, 1);
     const body = h('div', { class: 'wrap fill quiz sprint' });
     root.className = 'session';
-    root.replaceChildren(band('slim', sessionHead('*', SPRINT.title, time, count, EXIT)), body);
+    root.replaceChildren(band('slim', sessionHead('*', title, time, count, EXIT)), body);
 
     const tick = () => {
       if (!root.isConnected) return clearInterval(timer);
       const left = Math.max(0, end - Date.now());
-      time.firstChild.style.width = `${left / SPRINT.seconds / 10}%`;
+      time.firstChild.style.width = `${left / seconds / 10}%`;
       clock.textContent = `${Math.ceil(left / 1000)} giây`;
       if (!left) finish();
     };
@@ -75,22 +81,17 @@ export function sprintScreen() {
 
     function next() {
       if (over) return;
-      let ex;
-      while (!ex) {
-        if (!queue.length) queue = learnedWords();
-        ex = quickChoice(queue.shift(), pool);
-      }
-      const { word } = ex;
+      const { item, face, choices, answer, lang } = take();
       const draw = (picked) => body.replaceChildren(
-        h('div', { class: 'sprint-word' }, clock, bigWord(word.word), ipa(word) ?? ''),
-        choiceList(ex.choices, ex.answer, picked, (i) => {
+        h('div', { class: 'sprint-word' }, clock, face),
+        choiceList(choices, answer, picked, (i) => {
           if (over) return;
-          const right = i === ex.answer;
-          if (right) count.textContent = `${++score} từ`;
-          else missed.set(word.id, word);
+          const right = i === answer;
+          log.push({ item, right });
+          if (right) count.textContent = `${++score} ${unit}`;
           draw(i);
           setTimeout(next, right ? SHOW_RIGHT : SHOW_WRONG);
-        }, 'vi'));
+        }, lang));
       draw();
     }
 
@@ -99,17 +100,16 @@ export function sprintScreen() {
       over = true;
       clearInterval(timer);
       studying(null);
-      const review = [...missed.values()];
-      await save('sprint', score >= GOOD_SCORE, review, { gold: Math.floor(score / 2), score });
+      await save(score, log).catch(() => toast('Chưa lưu được kết quả.'));
       if (!root.isConnected) return;
       root.replaceChildren(
         band('', sessionHead('*', 'Kết quả', null, '', EXIT),
           h('p', { class: 'score' }, String(score)),
-          h('p', null, score > before ? `từ đúng trong ${SPRINT.seconds} giây. Kỷ lục mới!` : `từ đúng trong ${SPRINT.seconds} giây. Kỷ lục: ${before} từ.`),
+          h('p', null, `${unit} đúng trong ${seconds} giây. `, score > before ? 'Kỷ lục mới!' : `Kỷ lục: ${before} ${unit}.`),
           earnings(earnedSince(start))),
         h('div', { class: 'wrap page' },
           h('div', { class: 'stack' }, button('Chơi lại', play, 'primary'), linkButton('Xong', EXIT)),
-          review.length > 0 && h('section', null, h('h2', null, 'Từ cần xem lại'), h('ul', { class: 'list' }, review.map((w) => wordRow(w))))));
+          review(log)));
       scrollTo(0, 0);
       root.querySelector('h1').focus();
     }
@@ -120,6 +120,54 @@ export function sprintScreen() {
 
   ready();
   return [root];
+}
+
+export function sprintScreen() {
+  const learned = learnedWords();
+  const stop = blocked(SPRINT, learned.length);
+  if (stop) return stop;
+  const pool = wordsIn('*');
+  const missedIn = (log) => [...new Set(log.filter((x) => !x.right).map((x) => x.item))];
+  return race({
+    game: 'sprint', title: SPRINT.title, seconds: SPRINT.seconds, unit: 'từ', kind: 'words',
+    about: 'Chọn nghĩa đúng của từng từ, càng nhiều càng tốt. Chọn sai thì mất thêm một giây để xem đáp án.',
+    deal() {
+      let queue = [];
+      return () => {
+        let ex;
+        while (!ex) {
+          if (!queue.length) queue = learnedWords();
+          ex = quickChoice(queue.shift(), pool);
+        }
+        return { item: ex.word, face: [bigWord(ex.word.word), ipa(ex.word) ?? ''], choices: ex.choices, answer: ex.answer, lang: 'vi' };
+      };
+    },
+    save: (score, log) => finishDrill('sprint', score >= GOOD_SCORE, missedIn(log), { gold: Math.floor(score / 2), score }),
+    review: (log) => missedIn(log).length > 0 && h('section', null, h('h2', null, 'Từ cần xem lại'), h('ul', { class: 'list' }, missedIn(log).map((w) => wordRow(w)))),
+  });
+}
+
+/** Đấu nhanh Part 5: câu lấy từ các bộ sách, câu sai vào sổ lỗi sai như làm quiz. */
+export function blitzScreen() {
+  const pool = questionsIn('*').filter((q) => q.type === 'part5' && isReal(q));
+  if (pool.length < BLITZ.min) {
+    return [notice('*', 'Chưa đủ câu', `Cần ít nhất ${BLITZ.min} câu Part 5, máy này có ${pool.length}. Nạp gói ZIP của sách ở trang Dữ liệu.`, linkButton('Mở trang Dữ liệu', '#/data', 'marker'))];
+  }
+  const lastAt = (q) => store.answers.get(q.id)?.last_at ?? 0;
+  return race({
+    game: 'blitz', title: BLITZ_TITLE, seconds: BLITZ.seconds, unit: 'câu', kind: 'part5',
+    about: `Trả lời càng nhiều câu Part 5 càng tốt trong ${BLITZ.seconds} giây. Chọn sai thì mất thêm một giây, và câu đó vào sổ lỗi sai.`,
+    deal() {
+      const queue = shuffle(pool).sort((a, b) => lastAt(a) - lastAt(b)); // câu chưa làm trước, rồi tới câu làm lâu nhất
+      return () => {
+        const q = queue.shift();
+        queue.push(q);
+        return { item: q, face: h('h2', { class: 'question', lang: 'en' }, q.question), choices: q.choices, answer: q.answer_index };
+      };
+    },
+    save: (score, log) => finishBlitz(score, log.map(({ item, right }) => ({ q: item, right }))),
+    review: (log) => missedSection(log.filter((x) => !x.right).map((x) => x.item)),
+  });
 }
 
 /* ---------- Ô chữ ---------- */

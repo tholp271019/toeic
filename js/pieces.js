@@ -6,12 +6,15 @@ import { goldOf, isDouble, questGold } from './game.js';
 import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
-import { cards } from './store.js';
+import { cards, wallet } from './store.js';
 import { blockName } from './plan.js';
 import { TYPES } from './practice.js';
 import { describeWait } from './study.js';
 import { redoText } from './view-errors.js';
 import { forestNews } from './view-forest.js';
+import { bossPicture } from './bosses.js';
+import { MEDALS } from './feats.js';
+import { medalPicture } from './view-medals.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
 const enc = encodeURIComponent;
@@ -52,6 +55,12 @@ export function deck(scope) {
       h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }
 
+/** Hai trò chơi dùng câu hỏi trong sách. */
+export const questionGames = () => [
+  h('a', { class: 'tile', href: '#/bosses' }, h('span', { class: 'tile-boss' }, bossPicture('part5')), h('span', null, h('b', null, 'Đánh boss'), h('span', { class: 'muted small' }, 'Bảy màn, mỗi part một boss'))),
+  h('a', { class: 'tile', href: '#/blitz' }, h('span', { class: 'action-icon' }, icon('sword')),
+    h('span', null, h('b', null, 'Đấu nhanh Part 5'), h('span', { class: 'muted small' }, wallet.records.blitz ? `Kỷ lục: ${wallet.records.blitz} câu` : 'Đúng thật nhiều trong 60 giây')))];
+
 export function studyTiles(scope, s) {
   if (!s.questions && !s.words) return null;
   return h('div', { class: 'tiles' },
@@ -69,7 +78,8 @@ export function studyTiles(scope, s) {
       h('a', { class: 'tile', href: '#/errors' }, s.wrong ? h('span', { class: 'count' }, String(s.wrong)) : h('span', { class: 'action-icon' }, icon('restore')),
         h('span', null, h('b', null, 'Sổ lỗi sai'), h('span', { class: 'muted small' }, redoText()))),
       h('a', { class: 'tile', href: '#/mocks' }, h('span', { class: 'action-icon' }, icon('sprint')),
-        h('span', null, h('b', null, 'Thi thử'), h('span', { class: 'muted small' }, 'Có đồng hồ, có điểm ước tính')))]);
+        h('span', null, h('b', null, 'Thi thử'), h('span', { class: 'muted small' }, 'Có đồng hồ, có điểm ước tính'))),
+      questionGames()]);
 }
 
 export function progressPanel(s) {
@@ -90,7 +100,7 @@ const QUESTS = {
   fresh: { icon: 'book', title: (n) => `Học ${n} từ mới`, href: '#/cards/*/new' },
   quiz: { icon: 'file', title: (n) => `Đúng ${n} câu về từ đã học`, href: '#/drill/*/learned' },
   drill: { icon: 'practice', title: (n) => `Làm ${n} bài luyện tập`, href: '#/drill/*/mix' },
-  fixed: { icon: 'restore', title: (n) => `Sửa ${n} câu từng làm sai`, href: '#/quiz/*/wrong' },
+  fixed: { icon: 'bug', title: (n) => `Đúng ${n} câu trong sổ lỗi sai`, href: '#/quiz/*/wrong' },
   moves: { icon: 'check', title: (n) => `Học đủ ${n} lượt bất kỳ`, href: '#/practice' },
 };
 /** Nhiệm vụ Chủ nhật có hai loại chỉ gặp ở đây. */
@@ -145,12 +155,14 @@ export function questSection(title, extra) {
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, chests, quests, streak, planted, grown, timed }) {
+export function earnings({ gold, gems, xp, level, medals, chests, quests, streak, planted, grown, timed }) {
   markChests();
-  if (!gold && !gems && !chests.length && !streak && !planted.length && !timed.length) return null;
-  if (quests.length) party();
+  if (!gold && !gems && !xp && !medals.length && !chests.length && !streak && !planted.length && !timed.length) return null;
+  if (quests.length || level || medals.length) party();
   return h('div', { class: 'earned' },
-    h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+')),
+    h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), xp > 0 && amount('xp', xp, '+')),
+    level > 0 && h('p', null, icon('xp'), `Lên cấp ${level}`),
+    MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title)))),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),

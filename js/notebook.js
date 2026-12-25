@@ -1,9 +1,9 @@
 // Sổ lỗi sai: gom câu làm sai theo part và dạng, chọn câu làm lại mỗi ngày. Không đụng tới DOM hay bộ nhớ.
-import { REDO_DAILY } from './config.js';
+import { HITS, REDO_DAILY, REDO_HURT } from './config.js';
 import { EXAM_PARTS, fill, groupsOf } from './exam.js';
 import { formOf } from './forms.js';
 import { dayKey } from './game.js';
-import { isWrong, shuffle } from './study.js';
+import { isWrong, leftOf, shuffle } from './study.js';
 
 export const OTHER = 'other';
 /** Part của một câu; câu không theo dạng đề TOEIC thì là 'other'. */
@@ -28,17 +28,19 @@ export function notebook(questions, answers) {
   }).filter((row) => row.wrong);
 }
 
-/** Câu sai từ những ngày trước, chờ làm lại. Câu vừa sai hôm nay để tới mai, vì còn nhớ đáp án. */
+/** Câu trong sổ đang chờ làm lại. Câu đã làm hôm nay để tới mai, vì còn nhớ đáp án. */
 const waiting = (questions, answers, today) => questions.filter((q) => isWrong(answers.get(q.id)) && dayKey(answers.get(q.id).last_at) !== today);
 /** Các câu đã chọn, xếp theo thứ tự trong sách để những câu chung đoạn văn đứng cạnh nhau. */
 const inPlace = (questions, picked) => questions.filter((q) => picked.has(q));
 const misses = (answer) => answer.attempts - answer.correct;
 
-/** Các câu làm lại hôm nay: câu sai nhiều lần trước, rồi tới câu để lâu nhất. Xếp theo part. */
+/** Các câu làm lại hôm nay: vài câu sắp diệt xong, rồi tới câu sai nhiều lần và câu để lâu nhất. Xếp theo part. */
 export function redoToday(questions, answers, day) {
-  const list = waiting(questions, answers, day.day).map((q) => [q, answers.get(q.id)])
-    .sort(([, a], [, b]) => misses(b) - misses(a) || a.last_at - b.last_at).slice(0, Math.max(0, REDO_DAILY - (day.redo ?? 0)));
-  const picked = new Set(list.map(([q]) => q));
+  const size = Math.max(0, REDO_DAILY - (day.redo ?? 0));
+  const list = waiting(questions, answers, day.day).map((q) => [q, answers.get(q.id)]);
+  const hurt = list.filter(([, a]) => leftOf(a) < HITS).sort(([, a], [, b]) => leftOf(a) - leftOf(b) || a.last_at - b.last_at).slice(0, REDO_HURT);
+  const rest = list.filter((row) => !hurt.includes(row)).sort(([, a], [, b]) => misses(b) - misses(a) || a.last_at - b.last_at);
+  const picked = new Set([...hurt, ...rest].slice(0, size).map(([q]) => q));
   return inPlace(questions, picked).sort((a, b) => EXAM_PARTS.indexOf(a.type) - EXAM_PARTS.indexOf(b.type));
 }
 /** Việc làm lại hôm nay: { done, target }. */

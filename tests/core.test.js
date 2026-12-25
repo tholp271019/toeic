@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateUnit, validateIndex, validateBackup } from '../js/validate.js';
 import { LOOSE, bookFromFile, bookOf, groupBooks } from '../js/books.js';
-import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord, forecast } from '../js/study.js';
+import { gradeCard, buildDeck, pickQuestions, recordAnswer, describeWait, findWord, forecast, leftOf } from '../js/study.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const sample = () => read('unit-01.json');
@@ -107,13 +107,25 @@ test('bộ thẻ: đến hạn trước, từ mới sau, bỏ thẻ chưa tới 
   assert.deepEqual(ids({ only: 'ahead' }), ['due1', 'due2', 'later']);
 });
 
-test('chế độ câu sai chỉ lấy câu có lần làm gần nhất sai', () => {
-  const qs = ['a', 'b', 'c'].map((id) => ({ id }));
-  const answers = new Map([['a', recordAnswer(undefined, 'a', false)], ['b', recordAnswer(recordAnswer(undefined, 'b', false), 'b', true)]]);
-  assert.deepEqual(pickQuestions(qs, answers, 'wrong').map((q) => q.id), ['a']);
-  assert.equal(pickQuestions(qs, answers).length, 3);
-  assert.equal(answers.get('b').correct, 1);
-  assert.equal(answers.get('b').attempts, 2);
+test('câu sai nằm trong sổ đến khi đúng ba lần liên tiếp', () => {
+  const play = (...list) => list.reduce((row, right) => recordAnswer(row, 'x', right), undefined);
+  assert.deepEqual([play(true), play(false), play(false, true), play(false, true, true), play(false, true, true, true)].map(leftOf), [0, 3, 2, 1, 0]);
+  assert.equal(leftOf(play(false, true, true, false)), 3);
+  assert.equal(leftOf(play(false, true, true, false, true, true, true)), 0);
+  assert.ok(!('left' in play(true)) && !('left' in play(false, true, true, true)));
+  // Có dùng gợi ý thì đúng cũng không tính là một lần trúng.
+  assert.equal(leftOf(recordAnswer(play(false, true), 'x', true, NOW, true)), 2);
+  // Kết quả ghi ở bản cũ: đã làm đúng lại thì đã ra khỏi sổ, đang sai thì cần đủ ba lần.
+  assert.deepEqual([{ attempts: 2, correct: 1, last_correct: true }, { attempts: 1, correct: 0, last_correct: false }, undefined].map(leftOf), [0, 3, 0]);
+});
+
+test('chế độ câu sai chỉ lấy câu còn trong sổ', () => {
+  const qs = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const answers = new Map([['a', recordAnswer(undefined, 'a', false)], ['b', { id: 'b', attempts: 2, correct: 1, last_correct: true, last_at: NOW }], ['d', recordAnswer(recordAnswer(undefined, 'd', false), 'd', true)]]);
+  assert.deepEqual(pickQuestions(qs, answers, 'wrong').map((q) => q.id).sort(), ['a', 'd']);
+  assert.equal(pickQuestions(qs, answers).length, 4);
+  assert.equal(answers.get('d').correct, 1);
+  assert.equal(answers.get('d').attempts, 2);
 });
 
 test('làm bài theo thứ tự trong sách, làm tiếp các câu chưa làm', () => {

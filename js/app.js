@@ -2,7 +2,7 @@
 import { startClock, studying } from './clock.js';
 import { DEFAULT_INDEX_URL } from './config.js';
 import { applyWear } from './decor.js';
-import { keepOldParts, keepStreak } from './progress.js';
+import { catchUpAwards, keepOldParts, keepStreak } from './progress.js';
 import * as store from './store.js';
 import { band, h, heading, toast } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
@@ -11,7 +11,8 @@ import { stopListening, unlockAudio } from './listening.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
-import { crossScreen, sprintScreen } from './view-games.js';
+import { bossScreen, bossesScreen } from './view-boss.js';
+import { blitzScreen, crossScreen, sprintScreen } from './view-games.js';
 import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
 import { mockScreen, mocksScreen } from './view-mock.js';
@@ -35,6 +36,7 @@ const ROUTES = {
   review: { view: reviewScreen, tab: '#/practice' },
   errors: { view: errorsScreen, tab: '#/practice' },
   mocks: { view: mocksScreen, tab: '#/practice' },
+  bosses: { view: bossesScreen, tab: '#/practice' },
   rewards: { view: rewardsScreen, tab: '#/rewards' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
@@ -44,6 +46,8 @@ const ROUTES = {
   drill: { view: drillScreen },
   exam: { view: examScreen },
   mock: { view: mockScreen },
+  boss: { view: bossScreen },
+  blitz: { view: blitzScreen },
   sprint: { view: sprintScreen },
   cross: { view: crossScreen },
 };
@@ -137,7 +141,9 @@ async function start() {
   if (store.units.size && !seeded) localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
   await rescueStreak();
   await keepOldParts().catch(() => {}); // chưa ghi được thì lần mở sau ghi lại
+  const won = await catchUpAwards().catch(() => 0);
   render();
+  if (won) toast(`Bạn có ${won} huy hiệu mới, xem ở trang Thưởng, mục Thành tích.`);
   if (seeded && seeded !== SEED_VERSION) updateSeed();
 }
 

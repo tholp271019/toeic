@@ -61,8 +61,8 @@ export function summarize(scope) {
     mastered,
     learning: seen - mastered,
     answered: done.length,
-    right: done.length - wrong, // theo lần làm gần nhất
-    wrong,
+    right: done.filter((a) => a.last_correct).length, // theo lần làm gần nhất
+    wrong, // còn trong sổ lỗi sai
     attempts,
     correct,
     percent: attempts ? Math.round((correct / attempts) * 100) : null,

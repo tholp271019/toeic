@@ -158,7 +158,7 @@ export function shopSide(redraw) {
     const worn = wallet.wear.badge === item.id;
     return h('li', null, icon(item.id), h('b', null, item.title),
       has(item) ? h('button', { type: 'button', class: 'btn compact', 'aria-pressed': String(worn), onclick: () => wear({ badge: worn ? '' : item.id }) }, worn ? 'Đang đeo' : 'Đeo')
-        : priceButton(item, () => take(item, `Dùng ${cost(item)} để lấy huy hiệu này.`, { extra: { wear: { ...wallet.wear, badge: item.id } } })));
+        : priceButton(item, () => take(item, `Dùng ${cost(item)} để lấy hình này.`, { extra: { wear: { ...wallet.wear, badge: item.id } } })));
   }));
 
   const partyOn = wallet.wear.party !== false;
@@ -181,7 +181,7 @@ export function shopSide(redraw) {
   const shelves = [
     ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games],
     ['Giống cây', 'Giống cây', seeds, 'seeds'],
-    ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Huy hiệu', 'Huy hiệu', badges],
+    ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Hình đeo cạnh chuỗi ngày', 'Hình đeo', badges],
     ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],
   ].filter(([, , content]) => content).map(([title, short, content, id]) => ({ short, el: h('section', { class: 'shelf', 'data-shelf': id }, h('h2', { tabindex: '-1' }, title), content) }));
   return [

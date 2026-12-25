@@ -1,0 +1,78 @@
+// Bảy boss của bảy part, và con quái của sổ lỗi sai: tên và hình vẽ. Luật đấu nằm trong js/feats.js.
+import { svg } from './ui.js';
+
+/** `habit`: lời giới thiệu, gợi luôn cái bẫy hay gặp của part đó. */
+export const BOSSES = {
+  part1: { name: 'Mắt To', habit: 'Nhìn hình rất kỹ, rồi tả thêm những thứ không có trong hình.' },
+  part2: { name: 'Vẹt Nhại', habit: 'Hay lặp lại một từ của câu hỏi để dụ bạn chọn nhầm.' },
+  part3: { name: 'Hai Đầu', habit: 'Đầu này nói, đầu kia đáp. Nghe sót một bên là mất dấu.' },
+  part4: { name: 'Mồm Loa', habit: 'Nói một mạch không nghỉ. Đọc trước câu hỏi mới theo kịp.' },
+  part5: { name: 'Nuốt Từ', habit: 'Nuốt mất một từ trong câu, rồi bắt bạn đoán từ đó.' },
+  part6: { name: 'Gặm Giấy', habit: 'Gặm thủng đoạn văn. Phải đọc cả câu trước và câu sau.' },
+  part7: { name: 'Mọt Sách', habit: 'Ăn hết trang này sang trang khác, bắt bạn đọc thật nhiều.' },
+};
+
+const path = (d, fill, stroke, width = 2.6) => svg('path', { d, fill, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(stroke && { stroke, 'stroke-width': width }) });
+const line = (d, stroke, width = 2.6) => path(d, 'none', stroke, width);
+const ball = (cx, cy, r, fill, stroke, width = 2.6) => svg('circle', { cx, cy, r, fill, ...(stroke && { stroke, 'stroke-width': width }) });
+const egg = (cx, cy, rx, ry, fill, stroke) => svg('ellipse', { cx, cy, rx, ry, fill, ...(stroke && { stroke, 'stroke-width': 2.6 }) });
+const INK = '#2a1b3d';
+const eye = (x, y, r, edge, [dx, dy] = [0, 0]) => [ball(x, y, r, '#fff', edge, 2.2), ball(x + dx, y + dy, r * 0.5, INK), ball(x + dx + r * 0.16, y + dy - r * 0.2, r * 0.16, '#fff')];
+const brow = (x, y, side, edge) => line(`M${x - 7} ${y - side * 3.5}L${x + 7} ${y + side * 3.5}`, edge, 4);
+const feet = (fill, edge, wide = 17) => [-1, 1].map((side) => egg(60 + side * wide, 107, 11, 6.5, fill, edge));
+/** Hàng răng nhọn: `n` răng từ `x` sang phải, mỗi răng rộng `w`, dài `tall` (số âm là răng mọc lên). */
+const teeth = (x, y, n, w, tall) => path(`M${x} ${y}${Array.from({ length: n }, () => `l${w / 2} ${tall}l${w / 2} ${-tall}`).join('')}z`, '#fff', INK, 1.4);
+
+const DRAW = {
+  part1: ([skin, edge, light]) => [
+    feet(skin, edge), line('M42 30Q34 20 30 9M78 30Q86 20 90 9', edge, 4), ball(30, 9, 5, '#ffd24a', edge), ball(90, 9, 5, '#ffd24a', edge),
+    ball(60, 64, 42, skin, edge), egg(60, 88, 24, 12, light),
+    ball(60, 55, 25, '#fff', edge), ball(62, 57, 14, '#f59a3c', '#8a4a10', 2), ball(62, 57, 7, INK), ball(66, 52, 3.4, '#fff'),
+    path('M45 90Q60 101 75 90', 'none', edge), teeth(52, 93.5, 2, 8, 6)],
+  part2: ([skin, edge, light]) => [
+    [48, 60, 72].map((x, i) => path(`M60 28Q${x - 6} ${16 - i % 2 * 6} ${x + (x - 60) * 0.6} ${8 - (i % 2) * 5}Q${x + 7} ${16} 62 30z`, ['#ffd24a', '#5cc06c', '#5aa9f2'][i], edge, 2)),
+    path('M42 104l-4 7M50 105v7M70 105v7M78 104l4 7', 'none', '#c77a10', 4),
+    path('M60 22C88 22 98 50 96 72C94 95 80 107 60 107S26 95 24 72C22 50 32 22 60 22z', skin, edge), egg(60, 86, 22, 17, light),
+    path('M25 62Q8 74 13 96Q28 94 35 80z', '#5cc06c', edge), path('M95 62Q112 74 107 96Q92 94 85 80z', '#5cc06c', edge),
+    eye(43, 48, 11, edge, [2, 2]), eye(77, 48, 11, edge, [-2, 2]), brow(42, 34, 1, edge), brow(78, 34, -1, edge),
+    path('M47 62Q60 50 73 62Q72 76 60 84Q48 76 47 62z', '#ffc53d', '#8f5600'), line('M48.500 65Q60 72 71.500 65', '#8f5600', 2.2)],
+  part3: ([skin, edge, light]) => [
+    feet(skin, edge), path('M28 104Q22 74 44 66H76Q98 74 92 104Q60 112 28 104z', skin, edge), egg(60, 92, 20, 11, light),
+    path('M38 72Q30 60 32 50H50Q54 62 56 72zM82 72Q90 60 88 50H70Q66 62 64 72z', skin, edge),
+    ball(34, 36, 24, skin, edge), ball(86, 36, 24, skin, edge), path('M24 16L18 3L34 12zM96 16L102 3L86 12z', '#ffd24a', edge, 2.2),
+    eye(27, 32, 7, edge, [2, 0]), eye(43, 32, 7, edge, [2, 0]), eye(77, 32, 7, edge, [-2, 0]), eye(93, 32, 7, edge, [-2, 0]),
+    egg(37, 48, 8, 6, INK), teeth(31, 44, 2, 6, 4), path('M76 47Q86 54 96 46', 'none', edge)],
+  part4: ([skin, edge, light]) => [
+    feet(skin, edge), path('M60 20C86 20 98 42 98 66S84 107 60 107S22 90 22 66S34 20 60 20z', skin, edge), egg(60, 94, 24, 9, light),
+    eye(43, 40, 10, edge, [1, 3]), eye(77, 40, 10, edge, [-1, 3]), brow(42, 26, 1, edge), brow(78, 26, -1, edge),
+    path('M50 60L28 52V92L50 84zM70 60L92 52V92L70 84z', '#e9edff', edge), egg(60, 72, 29, 22, '#f7f8ff', edge), egg(60, 72, 20, 14, '#8c2740', edge), egg(60, 79, 11, 5.500, '#f4647d'),
+    line('M6 62Q2 72 6 82M114 62Q118 72 114 82', '#ffd24a', 4)],
+  part5: ([skin, edge, light]) => [
+    feet(skin, edge), path('M34 26L26 8L46 19zM86 26L94 8L74 19z', light, edge, 2.2),
+    path('M60 16C90 16 104 40 104 66S88 107 60 107S16 92 16 66S30 16 60 16z', skin, edge),
+    eye(44, 35, 9, edge, [1, 2]), eye(76, 35, 9, edge, [-1, 2]),
+    path('M26 56Q60 46 94 56Q97 98 60 98Q23 98 26 56z', '#4a1530', edge), path('M36 84Q60 72 84 84Q78 97 60 97.500Q42 97 36 84z', '#f4647d'),
+    teeth(31, 55, 6, 9.7, 10), svg('rect', { x: 40, y: 76, width: 40, height: 14, rx: 3, fill: '#fffaf0', stroke: INK, 'stroke-width': 1.600, transform: 'rotate(-6 60 83)' }), line('M46 87.500L74 84.500', INK, 2.2)],
+  part6: ([skin, edge, light]) => [
+    feet(skin, edge),
+    path('M60 18L70 24L82 20L86 32L98 36L96 49L105 59L97 69L101 82L89 88L85 100L72 99L60 107L48 99L35 100L31 88L19 82L23 69L15 59L24 49L22 36L34 32L38 20L50 24z', skin, edge),
+    eye(45, 46, 10, edge, [2, 1]), eye(75, 46, 10, edge, [-2, 1]), brow(44, 32, 1, edge), brow(76, 32, -1, edge),
+    path('M34 63H86Q88 90 60 90T34 63z', '#4a1530', edge), path('M38 70L50 67L57 71L70 66L83 70L80 98L68 95L56 100L41 96z', '#fffaf0', INK, 1.800),
+    line('M46 78H74M47 84H64M69 84H74M48 90H70', '#8d93b5', 2), teeth(38, 62.500, 5, 8.800, 8), egg(60, 26, 0, 0, light)],
+  part7: ([skin, edge, light]) => [
+    path('M8 82L60 92L112 82V104L60 114L8 104z', '#a5622d', '#5e3312'), path('M12 78L60 88V108L12 98zM108 78L60 88V108L108 98z', '#fffaf0', '#5e3312', 2),
+    line('M20 87L52 94M20 93L44 98M100 87L68 94M100 93L76 98', '#b9aecb', 2),
+    path('M44 86Q38 66 52 60Q66 54 60 44L86 40Q92 66 76 72Q68 76 74 85Q60 92 44 86z', skin, edge), line('M48 72Q58 76 66 74M56 62Q68 66 80 60', edge, 2),
+    ball(66, 32, 25, skin, edge), egg(66, 46, 13, 7, light), line('M54 10Q50 3 43 3M78 10Q82 3 89 3', edge, 3), ball(42, 3, 3, '#ffd24a', edge, 1.800), ball(90, 3, 3, '#ffd24a', edge, 1.800),
+    ball(55, 30, 10.500, '#e4f3ff', INK, 2.4), ball(78, 30, 10.500, '#e4f3ff', INK, 2.4), line('M65.500 29H67.500', INK, 2.4), ball(57, 32, 4, INK), ball(76, 32, 4, INK),
+    path('M57 46Q66 52 75 46', 'none', edge), teeth(62, 48, 1, 7, 5)],
+  bug: ([skin, edge, light]) => [
+    [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => svg('g', { transform: `rotate(${turn} 60 62)` }, line('M60 30V16', edge, 5), ball(60, 14, 5.500, light, edge))),
+    ball(60, 62, 33, skin, edge), eye(48, 57, 9, edge, [1, 1]), eye(72, 57, 9, edge, [-1, 1]), brow(47, 44, 1, edge), brow(73, 44, -1, edge), path('M46 75Q60 70 74 75Q72 87 60 87T46 75z', '#4a1530', edge, 2.2), teeth(49, 74, 3, 7.400, 6)],
+};
+const SKIN = {
+  part1: ['#5fcdb9', '#1d655a', '#b7efe2'], part2: ['#f2745c', '#8a2a1b', '#ffd0c0'], part3: ['#ab8fe6', '#4b2f8a', '#ded0ff'], part4: ['#f6a748', '#8a4c04', '#ffdca6'],
+  part5: ['#66a5f5', '#1d4a8c', '#c3deff'], part6: ['#f088b6', '#8a2c5e', '#ffd3e5'], part7: ['#96cc55', '#42691b', '#d9f0b4'], bug: ['#f2707f', '#84203a', '#ffc2c8'],
+};
+/** Hình một boss, hoặc quái 'bug' của sổ lỗi sai. `state`: 'hit' là vừa trúng đòn, 'down' là đã bị hạ, 'locked' là chưa mở. */
+export const bossPicture = (id, state = '') => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, DRAW[id](SKIN[id])));

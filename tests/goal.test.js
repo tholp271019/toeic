@@ -1,7 +1,7 @@
 // Dạng câu, mẹo, sổ lỗi sai, điểm ước tính và kế hoạch trong ngày. Các câu dưới đây đều tự soạn.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOCKS, PLAN, REDO_DAILY, SCORE_MIN, TARGET, TOEIC } from '../js/config.js';
+import { MOCKS, PLAN, REDO_DAILY, REDO_HURT, SCORE_MIN, TARGET, TOEIC } from '../js/config.js';
 import { buildExam, fill } from '../js/exam.js';
 import { FORMS, formOf } from '../js/forms.js';
 import { addDays, newDay, newWallet, openWallet } from '../js/game.js';
@@ -77,6 +77,19 @@ test('mỗi ngày làm lại mười câu, câu sai hôm nay để tới mai', (
   assert.deepEqual(redoGoal(list, answers, { ...newDay(TODAY), redo: 4 }), { done: 4, target: 10 });
   assert.deepEqual(redoGoal(list.slice(0, 8), answers, newDay(TODAY)), { done: 0, target: 3 });
   assert.equal(redoToday(list, answers, { ...newDay(TODAY), redo: 12 }).length, 0);
+});
+
+test('câu sắp diệt xong được hỏi lại trước, nhưng vẫn chừa chỗ cho câu khác', () => {
+  const list = Array.from({ length: 30 }, (_, i) => fake('part5', i));
+  const hurt = (id, left) => ({ id, attempts: 2, correct: 1, last_correct: true, last_at: at('2026-12-24'), left });
+  const answers = new Map(list.map((x, i) => (i < 9 ? [x.id, hurt(x.id, i < 2 ? 1 : 2)] : wrong(x.id, addDays(TODAY, -i)))));
+  const picked = redoToday(list, answers, newDay(TODAY)).map((x) => Number(x.id.split('-')[1]));
+  assert.equal(picked.length, REDO_DAILY);
+  assert.ok(picked.includes(0) && picked.includes(1));
+  assert.equal(picked.filter((i) => i < 9).length, REDO_HURT);
+  assert.deepEqual(picked.filter((i) => i >= 9), [27, 28, 29]); // câu để lâu nhất
+  // Không còn câu nào khác thì các câu đã trúng đòn lấp cho đủ.
+  assert.equal(redoToday(list.slice(0, 9), answers, newDay(TODAY)).length, 9);
 });
 
 test('một lượt luyện part: vài câu từng sai, còn lại là câu mới, giữ nguyên nhóm chung đoạn', () => {

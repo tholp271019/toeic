@@ -1,6 +1,6 @@
 // Quy tắc học: lịch ôn của thẻ và cách chọn thẻ, câu hỏi cho một lượt. Không đụng tới DOM hay bộ nhớ.
 import {
-  CARDS_PER_SESSION, FORGOT_MINUTES, KEEP_RECALL, LEVEL_DAYS, MASTERED_BOX, MAX_WAIT_DAYS, QUESTIONS_PER_SESSION,
+  CARDS_PER_SESSION, FORGOT_MINUTES, HITS, KEEP_RECALL, LEVEL_DAYS, MASTERED_BOX, MAX_WAIT_DAYS, QUESTIONS_PER_SESSION,
 } from './config.js';
 import { daysBetween, daysUntil, firstMemory, memoryOf, nextMemory, recallOf, startOfDay } from './memory.js';
 
@@ -71,12 +71,15 @@ export function buildDeck(words, cards, { only, newLimit = Infinity, now = Date.
   return [...due, ...fresh].slice(0, CARDS_PER_SESSION);
 }
 
-export const isWrong = (answer) => Boolean(answer) && !answer.last_correct;
+/** Còn phải đúng liên tiếp mấy lần nữa thì câu ra khỏi sổ lỗi sai; 0 là không nằm trong sổ. Kết quả ghi ở bản cũ chưa có `left`. */
+export const leftOf = (answer) => (answer ? answer.left ?? (answer.last_correct ? 0 : HITS) : 0);
+/** Câu đang nằm trong sổ lỗi sai. */
+export const isWrong = (answer) => leftOf(answer) > 0;
 
 /**
  * Câu hỏi cho một lượt. `mode`:
  * - 'all': cả bài theo thứ tự trong sách; 'rest': các câu chưa làm, cũng theo thứ tự
- * - 'wrong': các câu có lần làm gần nhất sai
+ * - 'wrong': các câu trong sổ lỗi sai
  * - không có: trộn, ưu tiên câu chưa làm rồi tới câu làm lâu nhất
  */
 export function pickQuestions(questions, answers, mode) {
@@ -87,13 +90,16 @@ export function pickQuestions(questions, answers, mode) {
   return shuffle(shuffle(pool).sort((a, b) => lastAt(a) - lastAt(b)).slice(0, QUESTIONS_PER_SESSION));
 }
 
-export function recordAnswer(prev, id, correct, now = Date.now()) {
+/** `hinted`: có dùng gợi ý thì đúng cũng không tính là một lần trúng. */
+export function recordAnswer(prev, id, correct, now = Date.now(), hinted = false) {
+  const left = correct ? Math.max(0, leftOf(prev) - (hinted ? 0 : 1)) : HITS;
   return {
     id,
     attempts: (prev?.attempts ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (correct ? 1 : 0),
     last_correct: correct,
     last_at: now,
+    ...(left > 0 && { left }),
   };
 }
 

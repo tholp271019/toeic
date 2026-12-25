@@ -1,4 +1,4 @@
-// Các món trang trí: khung, kiểu chữ và nền thẻ, huy hiệu, pháo giấy.
+// Các món trang trí: khung, kiểu chữ và nền thẻ, hình đeo, pháo giấy.
 import * as store from './store.js';
 import { h, icon, svg } from './ui.js';
 import { BADGES, FRAMES, PARTY } from './wares.js';
@@ -12,10 +12,10 @@ export function applyWear() {
   document.body.dataset.pattern = pattern;
 }
 
-/** Huy hiệu đang đeo, đứng cạnh chuỗi ngày. */
+/** Hình đang đeo cạnh chuỗi ngày, mua trong Cửa hàng. Huy hiệu tự đạt nằm trong js/feats.js. */
 export function badge() {
   const worn = BADGES.find((b) => b.id === store.wallet.wear.badge);
-  return worn && h('span', { class: 'badge', role: 'img', 'aria-label': `Huy hiệu ${worn.title}` }, icon(worn.id));
+  return worn && h('span', { class: 'badge', role: 'img', 'aria-label': `Hình đeo: ${worn.title}` }, icon(worn.id));
 }
 
 /* ---------- Khung thẻ ---------- */

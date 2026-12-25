@@ -38,7 +38,18 @@ export const FRESH_DAYS = 30;             // câu làm lại sớm hơn mức n�
 export const PART_DAYS = 28;              // số ngày gần đây dùng để tìm part yếu
 export const PART_MIN = 10;               // mỗi part cần chừng này câu thì mới so được
 export const REDO_DAILY = 10;             // số câu trong sổ lỗi sai làm lại mỗi ngày
+export const HITS = 3;                    // câu từng làm sai phải đúng liên tiếp chừng này lần mới ra khỏi sổ
+export const REDO_HURT = 7;               // trong số câu làm lại mỗi ngày, ưu tiên tối đa chừng này câu đã đúng lại một, hai lần
 export const PLAN = { words: 20, weak: 20, listen: 20 }; // số phút mỗi phần của kế hoạch trong ngày
+// Điểm kinh nghiệm cho mỗi câu đúng, mỗi bài luyện từ đúng, mỗi phút học. Cấp n cần (n - 1)² × XP_STEP điểm.
+export const XP = { right: 10, drill: 5, minute: 5 };
+export const XP_STEP = 250;
+export const LEVEL_MARKS = [[5, 400], [10, 500], [15, 600], [20, 700]]; // [cấp, mốc điểm TOEIC], qua mốc thì được rương
+export const LEVEL_CHEST = [10, 30];
+export const BOSS = { size: 10, need: 8, gold: [20, 50], gems: [1, 5] }; // đúng `need` trên `size` câu thì qua màn; vàng và kim cương trong rương
+export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
+export const CLEAN_MIN = 30;              // huy hiệu Sạch lỗi: phải làm ít nhất chừng này câu của part
+export const FAST = { speed: 1.25, run: 10 }; // huy hiệu nghe nhanh: tốc độ, và số câu đúng liên tiếp
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

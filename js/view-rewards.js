@@ -1,23 +1,25 @@
-// Trang Thưởng: khu rừng (js/view-forest.js), nhiệm vụ, và cửa hàng (js/view-shop.js).
+// Trang Thưởng: khu rừng (js/view-forest.js), nhiệm vụ, thành tích (js/view-medals.js), và cửa hàng (js/view-shop.js).
 import { chestReward, chestSection } from './chest.js';
 import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { badge } from './decor.js';
+import { levelOf } from './feats.js';
 import { brokenStreak, dayKey, daysTo, doneInWeek, isDouble, nextMilestone, nextSaturday, nextSunday, weekOf } from './game.js';
 import { goalRow, questSection, questTitle, sundaySection } from './pieces.js';
-import { questChoices, setGoal, streak, swapQuest, today } from './progress.js';
+import { questChoices, setGoal, streak, swapQuest, today, xpNow } from './progress.js';
 import * as store from './store.js';
 import { examNote, examState } from './view-exam.js';
 import { forestSection, levelsSection, seedsSection } from './view-forest.js';
+import { medalsSide } from './view-medals.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
 import { REPAIR } from './wares.js';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const SIDES = [['', 'Khu rừng'], ['quests', 'Nhiệm vụ'], ['shop', 'Cửa hàng']];
+const SIDES = [['', 'Khu rừng'], ['quests', 'Nhiệm vụ'], ['medals', 'Thành tích'], ['shop', 'Cửa hàng']];
 
 /** Chuỗi, vàng và kim cương đang có. Ở trang Học thì bấm vào để tới trang Thưởng. */
 export const purse = (props = {}) => h(props.href ? 'a' : 'div', { class: 'purse', ...props },
-  h('span', { class: 'amount' }, amount('sprout', streak()), badge()), amount('gold', store.wallet.gold), amount('gem', store.wallet.gems));
+  h('b', { class: 'level-tag' }, `Cấp ${levelOf(xpNow())}`), h('span', { class: 'amount' }, amount('sprout', streak()), badge()), amount('gold', store.wallet.gold), amount('gem', store.wallet.gems));
 
 function weekStrip() {
   const now = dayKey();
@@ -114,7 +116,7 @@ function questsSide(redraw) {
 export function rewardsScreen(side = '', shelf = '') {
   const root = h('div');
   const link = ([to, label]) => h('a', { href: `#/rewards${to && `/${to}`}`, 'aria-current': to === side && 'page' }, h('b', null, label));
-  const content = { quests: questsSide, shop: shopSide }[side] ?? forestSide;
+  const content = { quests: questsSide, medals: medalsSide, shop: shopSide }[side] ?? forestSide;
   function draw() {
     const count = streak();
     root.replaceChildren(

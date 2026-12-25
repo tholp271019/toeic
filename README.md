@@ -66,7 +66,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
   - *Giữ nhịp học*: thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), vé đổi nhiệm vụ (giữ tối đa 3), vé nghỉ phép (3 ngày liền, đặt trước tới 14 ngày), nhân đôi vàng (một ngày), nối lại chuỗi (chuỗi từ 3 ngày, đứt trong 2 ngày qua).
   - *Trò chơi và gợi ý*: thử thách 60 giây và ô chữ (mở một lần, chơi ở trang Luyện tập, chỉ dùng từ đã học), gợi ý trong quiz (trả vàng mỗi lần, câu đó không được cộng vàng và không tính vào nhiệm vụ).
   - *Giống cây*: 10 giống cho khu rừng, ngoài bốn giống có sẵn (sồi, thông, anh đào, phong).
-  - *Trang trí*: khung, kiểu chữ và nền cho thẻ từ, huy hiệu cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, ba giao diện màu.
+  - *Trang trí*: khung, kiểu chữ và nền cho thẻ từ, hình đeo cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, ba giao diện màu.
 
 Kiểu chữ dùng phông có sẵn trong máy, nên trông hơi khác nhau giữa iPhone và máy tính.
 
@@ -77,7 +77,7 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 ## Mục tiêu 700 điểm
 
 - **Kế hoạch 1 giờ** ở trang Học chia ba phần 20 phút: từ vựng, part đang yếu, và nghe. Part yếu là part có tỉ lệ đúng thấp nhất trong bốn tuần gần đây, chốt một lần mỗi ngày; part làm còn ít câu được thử sớm. Mỗi lượt luyện part gồm một phần tư là câu từng làm sai, còn lại là câu mới, nghiêng về các dạng đang sai nhiều. Thời gian tự cộng dù bắt đầu học từ trang nào; để máy yên quá 3 phút hoặc chuyển sang app khác thì ngừng tính.
-- **Sổ lỗi sai** gom các câu có lần làm gần nhất sai, theo part rồi theo dạng: thì và dạng động từ, từ loại, giới từ, liên từ, câu hỏi Who, câu hỏi suy luận… Mỗi ngày app chọn 10 câu để làm lại, câu sai nhiều lần và câu để lâu đứng trước. Câu sai trong hôm nay để tới mai mới hỏi. Làm đúng thì câu ra khỏi sổ. Bấm vào một dạng để làm lại riêng dạng đó, rồi luyện thêm câu mới cùng dạng.
+- **Sổ lỗi sai** gom các câu từng làm sai, theo part rồi theo dạng: thì và dạng động từ, từ loại, giới từ, liên từ, câu hỏi Who, câu hỏi suy luận… Mỗi câu là một con quái: đúng 3 lần liên tiếp thì diệt được, sai lại thì đếm từ đầu, đúng nhờ gợi ý thì không tính. Mỗi ngày app chọn 10 câu để săn, tối đa 7 câu sắp diệt xong đứng trước, rồi tới câu sai nhiều lần và câu để lâu. Câu vừa làm hôm nay để tới mai mới hỏi. Bấm vào một dạng để làm lại riêng dạng đó, rồi luyện thêm câu mới cùng dạng.
 - **Thi thử bấm giờ** (trang Luyện tập) có hai loại: Part 5 gồm 30 câu trong 10 phút, và cả đề 200 câu với 45 phút nghe, 75 phút đọc. Phần nghe chỉ phát một lần và không quay lại được. Phần đọc có phiếu trả lời để nhảy tới câu bất kỳ. Hết giờ thì tự nộp. Thoát ra thì đồng hồ dừng, lần sau làm tiếp. Số câu mỗi part theo [đề hiện nay](https://www.iibc-global.org/english/toeic/test/lr/about/format.html), nhưng câu hỏi lấy từ sách đã nạp.
 - **Thống kê** mở đầu bằng điểm ước tính so với mục tiêu, điểm sáu tuần gần đây, tỉ lệ đúng từng part và các lần thi thử.
 - **Mẹo và bẫy** hiện sau mỗi câu, bên dưới lý do chọn đáp án. Mẹo soạn sẵn theo dạng câu; riêng Part 2 có thêm bẫy lấy từ chính câu đó, như đáp án lặp lại từ của câu hỏi.
@@ -85,6 +85,15 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 Điểm chỉ là **ước tính**. ETS không công bố bảng quy đổi và mỗi đề một khác, nên app dùng các mốc của [bảng này](https://lumetest.com/blog/toeic/toeic-score-chart-conversion) và luôn ghi kèm một khoảng. Điểm theo tuần tính từ các câu làm lần đầu hoặc đã hơn 30 ngày chưa gặp, mỗi part góp theo số câu của nó trong đề thật, và cần ít nhất 20 câu nghe, 20 câu đọc.
 
 App nhận dạng câu bằng quy tắc trong `js/forms.js`, nên có câu bị xếp sai dạng. Mục tiêu điểm, số phút của kế hoạch và số câu làm lại nằm trong `js/config.js`.
+
+## Cấp độ, huy hiệu và trò chơi với câu hỏi
+
+- **Điểm kinh nghiệm**: câu đúng được 10 điểm, bài luyện từ đúng được 5, mỗi phút học được 5. Điểm tính lại từ kết quả đã lưu nên những gì học trước khi có mục này cũng được tính. Các cấp 5, 10, 15, 20 là mốc 400, 500, 600, 700, tới mốc được một rương 10–30 kim cương. Cấp nói lên công sức học, không phải điểm thi.
+- **Huy hiệu** (21 cái, trang Thưởng, mục Thành tích) tự trao khi đủ điều kiện và không bị lấy lại: sạch lỗi từng part, số từ đã thuộc, chuỗi ngày, đúng 10 câu nghe liên tiếp ở tốc độ từ 1,25×, các mốc về boss, đấu nhanh, thi thử và số câu đã diệt.
+- **Đánh boss** (trang Luyện tập): bảy màn ứng với bảy part, hạ boss màn trước mới mở màn sau. Mỗi trận tối đa 10 câu, đúng 8 câu thì qua, sai câu thứ ba thì thua. Không có gợi ý. Hạ mỗi boss lần đầu được một rương 20–50 vàng và 1–5 kim cương. Part nào máy chưa đủ câu thì được bỏ qua.
+- **Đấu nhanh Part 5** (trang Luyện tập): 60 giây, trả lời càng nhiều câu càng tốt, app giữ kỷ lục. Câu sai vào sổ lỗi sai, nhưng kết quả không tính vào điểm ước tính vì trả lời vội.
+
+Luật nằm trong `js/feats.js`, các con số nằm trong `js/config.js`.
 
 ## Giao diện
 
@@ -248,7 +257,11 @@ js/view-paper.js        khung làm đề, dùng chung cho hai loại bài trên
 js/view-errors.js       sổ lỗi sai
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng
-js/view-games.js        thử thách 60 giây, ô chữ
+js/view-games.js        thử thách 60 giây, đấu nhanh Part 5, ô chữ
+js/view-boss.js         bản đồ bảy màn và trận đánh boss
+js/view-medals.js       cấp độ và huy hiệu
+js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu, trận boss
+js/bosses.js            tên và hình vẽ của boss
 js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
 js/scope.js             số liệu của một phần, một bộ hoặc tất cả
@@ -266,7 +279,7 @@ js/score.js             ước tính điểm, tìm part yếu
 js/plan.js              kế hoạch trong ngày
 js/clock.js             đếm thời gian học
 js/chest.js             hình rương và màn mở rương
-js/decor.js             khung và kiểu thẻ, huy hiệu, pháo giấy
+js/decor.js             khung và kiểu thẻ, hình đeo, pháo giấy
 js/forest.js            hình vẽ khoảnh rừng
 js/trees.js             hình vẽ các giống cây ở từng mức
 js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví

@@ -5,7 +5,7 @@ import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { action, amount, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
-import { earnings, missingScreen, wordRow } from './pieces.js';
+import { earnings, missingScreen, questionGames, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
@@ -33,12 +33,14 @@ const gameTile = (item, name, detail, href) => h('a', { class: 'tile', href: has
   h('span', { class: 'action-icon' }, icon(name)),
   h('span', null, h('b', null, item.title), h('span', { class: 'muted small' }, has(item) ? detail : 'Mở trong Cửa hàng'), !has(item) && amount(item.coin, item.price)));
 
-function gameSection() {
+/** `words`, `questions`: máy có đủ từ, có câu hỏi hay không. */
+function gameSection(words, questions) {
   const best = store.wallet.records.sprint;
   return h('section', null, h('h2', null, 'Trò chơi'),
     h('div', { class: 'tiles' },
-      gameTile(SPRINT, 'sprint', best ? `Kỷ lục: ${best} từ` : 'Chọn nghĩa thật nhanh', '#/sprint'),
-      gameTile(CROSS, 'cross', 'Dựng từ các từ đã học', '#/cross')));
+      questions && questionGames(),
+      words && gameTile(SPRINT, 'sprint', best ? `Kỷ lục: ${best} từ` : 'Chọn nghĩa thật nhanh', '#/sprint'),
+      words && gameTile(CROSS, 'cross', 'Dựng từ các từ đã học', '#/cross')));
 }
 
 function voicePanel() {
@@ -83,7 +85,7 @@ export function practiceScreen(scope = '*') {
         h('li', null, action('sprint', 'Thi thử bấm giờ', 'Part 5 trong 10 phút, hoặc cả đề 120 phút', '#/mocks'))]));
   if (!ready) {
     return [band('', top(h('p', null, 'Cần ít nhất 4 từ vựng để dựng bài tập.'))),
-      page(quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
+      page(scope === '*' && s.questions > 0 && gameSection(false, true), quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
   }
   return [
     band('under', top(h('p', null, scope === '*' ? 'Ưu tiên từ đã học, từ yếu trước.' : scopeTitle(scope)))),
@@ -95,7 +97,7 @@ export function practiceScreen(scope = '*') {
       canSpeak() ? typeSection(scope, 'Luyện nghe', true)
         : h('div', { class: 'note' }, h('p', null, 'Trình duyệt này không có giọng đọc tiếng Anh, nên các bài nghe đang ẩn. Trên máy tính, hãy thử mở bằng Microsoft Edge.')),
       typeSection(scope, 'Luyện từ và câu', false),
-      scope === '*' && gameSection(),
+      scope === '*' && gameSection(true, s.questions > 0),
       scope === '*' && h('ul', { class: 'list' }, h('li', null, action('curve', 'Ôn từ sắp quên', s.due ? `${s.due} từ đến hạn hôm nay` : 'Lịch ôn theo đường cong quên', '#/review'))),
       quizzes,
       canSpeak() && voicePanel(),
