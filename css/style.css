@@ -143,7 +143,7 @@ body {
 }
 /* Trong lượt học, mảng đầu trang lùi về màu nền quanh thẻ để mắt chỉ còn nhìn vào thẻ. */
 body.in-session { --band: var(--desk); }
-body[data-skin="game"] {
+body[data-skin="game"], dialog[data-skin="game"] {
   color-scheme: dark;
   --ui: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --head: "Toeic Pixel", ui-monospace, monospace; --word-font: var(--head); --font-wide: 1.02; --english: var(--ui);
@@ -912,26 +912,9 @@ canvas.tree { image-rendering: pixelated; }
 .action.coming small { margin-bottom: 3px; }
 .chest-row, .won { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .chest { display: block; width: 100%; height: auto; overflow: visible; }
-.chest .rays, .chest .loot { opacity: 0; }
-.chest .lid { transform-box: fill-box; transform-origin: 50% 100%; }
 .won { padding: 10px 14px 10px 10px; border-radius: var(--r-sm); background: var(--veil-low); }
 .won b, .won small { display: block; }
 .won small { color: var(--on-band-soft); }
-.chest-box { text-align: center; }
-.chest-box .chest { width: 210px; margin: 34px auto 4px; animation: chest-shake .7s ease-in-out; }
-.chest-box .loot-text { min-height: 40px; }
-.chest-box .loot-text .row { justify-content: center; gap: 6px 24px; animation: rise .3s ease-out; }
-.chest-box .amount { font-size: 28px; }
-.chest-box .amount .icon { width: 32px; height: 32px; }
-.chest.open .lid { transform: translateY(-29px) rotate(-8deg) scaleY(.9); transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); }
-.chest.open .rays, .chest.open .loot { opacity: 1; transition: opacity .3s; }
-.chest.open .loot { transform: translateY(-3px); }
-@keyframes chest-shake {
-  0%, 100% { transform: none; }
-  20%, 60% { transform: rotate(-4deg); }
-  40%, 80% { transform: rotate(4deg); }
-}
-@media (prefers-reduced-motion: reduce) { .chest-box .chest, .chest-box .loot-text .row { animation: none; } }
 #tabs a.has-chest { position: relative; }
 #tabs a.has-chest::after { content: ''; position: absolute; top: 8px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: var(--r-round); background: #f2545b; border: 2px solid var(--surface); }
 
@@ -1305,6 +1288,61 @@ details.panel > .list { margin: 8px -8px 0; border-radius: 0; background: none; 
   .foe .meter i[style*="--from"] { animation: drain .3s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) { .scene i, .scene b, .bits { animation: none; } .bits { display: none; } }
+
+/* Màn mở rương, xem js/chest-scene.js. `data-step`: wait (chờ chạm), shake (rung), open (nắp bật, thưởng bay ra), done. Lớp `still`: vừa chạm để bỏ qua. */
+.chest-scene { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border-radius: 0; box-shadow: none; overflow: hidden auto; overscroll-behavior: contain; text-align: center;
+  padding: calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 22px); -webkit-user-select: none; user-select: none;
+  background: linear-gradient(#ffe08a 0 0) 90% 12% / 4px 4px no-repeat, linear-gradient(rgb(255 255 255 / .75) 0 0) 9% 9% / 4px 4px no-repeat, linear-gradient(rgb(255 255 255 / .5) 0 0) 16% 34% / 3px 3px no-repeat,
+    linear-gradient(rgb(255 255 255 / .6) 0 0) 84% 40% / 4px 4px no-repeat, linear-gradient(rgb(255 255 255 / .45) 0 0) 7% 78% / 4px 4px no-repeat, linear-gradient(rgb(255 255 255 / .5) 0 0) 93% 84% / 3px 3px no-repeat, #171a33; }
+.chest-scene[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; gap: 14px; }
+.chest-scene header { display: grid; gap: 2px; }
+.chest-scene footer { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; width: min(360px, 100%); }
+.chest-scene footer .btn { width: 100%; }
+dialog.chest-scene .btn.primary { box-shadow: inset 0 0 0 var(--bw) var(--line), 0 4px 0 var(--line); }
+dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(--muted); }
+.chest-scene:not([data-step="wait"]) .later { visibility: hidden; }
+.chest-stage { position: relative; align-self: center; width: min(230px, 58vw, 32vh); }
+.chest-stage > .glow { position: absolute; left: 50%; top: 46%; width: 210%; aspect-ratio: 1; transform: translate(-50%, -50%); image-rendering: pixelated; opacity: 0; pointer-events: none; }
+.chest-stage > .chest { position: relative; }
+[data-step="wait"] .chest-stage { cursor: pointer; }
+.chest-scene .crack, .chest-scene:is([data-step="wait"], [data-step="shake"]) :is(.lid-open, .loot), .chest-scene:is([data-step="open"], [data-step="done"]) .lid { visibility: hidden; }
+.chest-scene:is([data-step="open"], [data-step="done"]) .glow { opacity: 1; }
+.chest-scene::after { content: ''; position: fixed; inset: 0; background: #fff6d5; opacity: 0; pointer-events: none; }
+.sparks { position: absolute; left: 50%; top: 40%; }
+.sparks i { position: absolute; width: var(--size); height: var(--size); background: #ffc93c; opacity: 0; }
+.sparks i:nth-child(3n) { background: #8fe0f7; }
+.sparks i:nth-child(4n) { background: #ffffff; }
+.prizes { display: flex; justify-content: center; align-items: start; gap: 18px; min-height: 128px; }
+.prize { position: relative; z-index: 1; display: grid; justify-items: center; min-width: 118px; padding: 12px 14px 8px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow-high); visibility: hidden; }
+.prize.on { visibility: visible; }
+.prize .icon { width: 48px; height: 48px; }
+.prize b { min-width: calc(var(--len) * 1ch); margin-top: 6px; font: 700 34px/1.1 var(--head); color: var(--marker); }
+.prize small { color: var(--muted); font-size: 15px; }
+@media (max-height: 600px) { .chest-scene[open] { gap: 8px; } .prizes { min-height: 104px; } .prize { padding: 8px 14px 5px; } .prize .icon { width: 36px; height: 36px; } .prize b { margin-top: 2px; font-size: 28px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .chest-scene { animation: fade .2s ease-out; }
+  .chest-scene:is([data-step="wait"], [data-step="shake"]) .crack { visibility: visible; animation: blink 1.4s steps(2, jump-none) infinite; }
+  [data-step="wait"] .chest-stage > .chest { animation: chest-drop .55s both, chest-hop 1.8s 1s infinite; }
+  [data-step="shake"] .chest-stage > .chest { animation: chest-shake 1s both; }
+  [data-step="shake"] .crack { animation-duration: .2s; }
+  [data-step="shake"] .glow { animation: glow-up 1s steps(6) both; }
+  [data-step="open"] .lid-open { transform-box: fill-box; transform-origin: 50% 100%; animation: lid-up .3s steps(4) both; }
+  [data-step="open"] .chest-stage > .chest { animation: chest-kick .3s; }
+  [data-step="open"].chest-scene::after { animation: flash .4s ease-out; }
+  .sparks i { animation: spark .75s cubic-bezier(.15, .7, .5, 1) both; }
+  .prize.on { animation: prize-out .5s cubic-bezier(.2, 1.3, .5, 1) both; }
+  .chest-scene.still, .chest-scene.still *, .chest-scene.still::after { animation: none !important; }
+}
+@keyframes blink { from { opacity: .15; } to { opacity: 1; } }
+@keyframes flash { from { opacity: .8; } }
+@keyframes glow-up { from { opacity: 0; transform: translate(-50%, -50%) scale(.35); } to { opacity: .7; transform: translate(-50%, -50%) scale(.8); } }
+@keyframes chest-drop { 0% { transform: translateY(-75vh); } 60% { transform: none; } 75% { transform: translateY(-16px); } 88% { transform: none; } 94% { transform: translateY(-5px); } 100% { transform: none; } }
+@keyframes chest-hop { 0%, 70%, 82%, 94%, 100% { transform: none; } 76% { transform: translateY(-9px); } 88% { transform: translateY(-4px); } }
+@keyframes chest-shake { 0% { transform: none; } 10%, 30% { transform: translateX(-4px); } 20%, 40% { transform: translateX(4px); } 50%, 66% { transform: translateX(-8px) rotate(-3deg); } 58%, 74% { transform: translateX(8px) rotate(3deg); } 82% { transform: translateX(-9px) rotate(-5deg) scale(1.05); } 90% { transform: translateX(9px) rotate(5deg) scale(1.08); } 100% { transform: scale(1.1, .9); } }
+@keyframes chest-kick { from { transform: scale(1.1, .86); } 50% { transform: scale(.95, 1.08); } }
+@keyframes lid-up { from { transform: scaleY(.25); } }
+@keyframes spark { 0% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes prize-out { from { transform: translateY(170px) scale(.25); opacity: .4; } }
 
 /* ---------- Riêng cho phần trò chơi ---------- */
 

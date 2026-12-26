@@ -60,8 +60,8 @@ export function frame(id = store.wallet.wear.frame) {
 const PIECES = 110;
 const SECONDS = 2.2;
 
-/** Tung pháo giấy một lần. `asked`: người dùng bấm xem thử, nên không cần đang bật. */
-export function party({ asked = false } = {}) {
+/** Tung pháo giấy một lần. `asked`: người dùng bấm xem thử, nên không cần đang bật. `host`: tung trong hộp thoại đang mở, vì hộp thoại che hết phần còn lại. */
+export function party({ asked = false, host = document.body } = {}) {
   if (!asked && (!has(PARTY) || store.wallet.wear.party === false)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('.party')?.remove();
@@ -70,7 +70,7 @@ export function party({ asked = false } = {}) {
   const [width, height] = [innerWidth, innerHeight];
   canvas.width = width * scale;
   canvas.height = height * scale;
-  document.body.append(canvas);
+  host.append(canvas);
   const pen = canvas.getContext('2d');
   pen.scale(scale, scale);
   const colors = ['#ffd84d', '#ff8a5c', '#5cc98b', '#5aa9f2', '#e77ab8'];

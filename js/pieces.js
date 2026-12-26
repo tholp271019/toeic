@@ -1,5 +1,5 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
-import { chestReward, markChests, wonChest } from './chest.js';
+import { chestReward, markChests, wonChests } from './chest.js';
 import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
 import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
@@ -226,7 +226,7 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
     timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
-    chests.map(wonChest), forestNews({ planted, grown }));
+    wonChests(chests), forestNews({ planted, grown }));
 }
 
 /* ---------- Từ vựng ---------- */

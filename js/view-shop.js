@@ -1,4 +1,5 @@
 // Cửa hàng: đổi vàng và kim cương lấy phần thưởng tự đặt, vé, trò chơi và đồ trang trí.
+import { openChests } from './chest-scene.js';
 import { FREEZE, TREE_LEVELS } from './config.js';
 import { applyWear, frame, has, party } from './decor.js';
 import { addDays, brokenStreak, canPay, dayKey, isDouble, leaveFrom, newDay } from './game.js';
@@ -79,6 +80,12 @@ export function shopSide(redraw) {
   async function take(item, body, { extra, after } = {}) {
     if (await ask({ title: item.title, body, action: 'Đổi' })) await settle(item, () => purchase(item, extra), after);
   }
+  /** Nối lại chuỗi có khi qua luôn cột mốc đã lỡ: rương của cột mốc được mở ngay. */
+  const mended = (count) => {
+    const won = store.wallet.chests.filter((box) => !wallet.chests.some((old) => old.id === box.id));
+    if (won.length) openChests(won).then(redraw);
+    return `Chuỗi đã trở lại ${count} ngày.`;
+  };
   async function pickDay(item, body, usable, use) {
     const answer = await askChoices({ title: item.title, body, action: 'Đổi', fields: [{ name: 'day', label: 'Bắt đầu từ', options: nextDays(item.ahead, usable) }] });
     if (answer) await settle(item, () => use(answer.day));
@@ -120,7 +127,7 @@ export function shopSide(redraw) {
       priceButton(DOUBLE, () => pickDay(DOUBLE, `Dùng ${cost(DOUBLE)} để nhân đôi vàng trong một ngày. Vàng đã nhận trước lúc đổi thì giữ nguyên.`, canDouble, doubleGold), !nextDays(DOUBLE.ahead, canDouble).length)),
     ware('link', REPAIR.title, broken ? `Chuỗi vừa đứt sẽ trở lại ${broken.count} ngày.` : `Cứu chuỗi từ ${REPAIR.min} ngày trở lên, vừa đứt trong ${REPAIR.within} ngày qua.`,
       priceButton(REPAIR, () => ask({ title: REPAIR.title, body: `Dùng ${cost(REPAIR)} để nối lại chuỗi ${broken.count} ngày.`, action: 'Nối lại' })
-        .then((yes) => yes && settle(REPAIR, repairStreak, (count) => `Chuỗi đã trở lại ${count} ngày.`)), !broken)));
+        .then((yes) => yes && settle(REPAIR, repairStreak, mended)), !broken)));
 
   /* Trò chơi */
   const game = (item, name, detail, href) => ware(name, item.title, detail, has(item) ? linkButton('Chơi', href, 'compact')
