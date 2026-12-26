@@ -6,14 +6,17 @@ import { goldOf, isDouble, questGold } from './game.js';
 import { deckOf, today } from './progress.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
-import { cards, wallet } from './store.js';
+import { answers, cards, wallet } from './store.js';
 import { blockName } from './plan.js';
 import { TYPES } from './practice.js';
-import { describeWait } from './study.js';
+import { describeWait, rowKind } from './study.js';
 import { redoText } from './view-errors.js';
 import { forestNews } from './view-forest.js';
 import { bossPicture } from './bosses.js';
 import { MEDALS } from './feats.js';
+import { PEOPLE } from './town-cast.js';
+import { isDark, postcard } from './town-draw.js';
+import { placeOf } from './town-map.js';
 import { medalPicture } from './view-medals.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
@@ -55,6 +58,13 @@ export function deck(scope) {
       h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }
 
+/** Lối vào TOEIC Town. */
+export function townCard() {
+  const done = [...answers.values()].filter((a) => rowKind(a.id) === 'quest' && a.correct && !a.id.startsWith('quest:side:')).length;
+  const people = PEOPLE.map((p) => ({ ...placeOf(p.id), look: p.look, dir: 'down', bubble: p === PEOPLE[0] && 'next' }));
+  return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark()),
+    h('span', null, h('span', null, h('b', null, 'TOEIC Town'), h('span', { class: 'muted small' }, done ? `Đã giúp mọi người ${done} việc` : 'Đi quanh thị trấn, gặp mọi người và làm nhiệm vụ')), icon('next')));
+}
 /** Hai trò chơi dùng câu hỏi trong sách. */
 export const questionGames = () => [
   h('a', { class: 'tile', href: '#/bosses' }, h('span', { class: 'tile-boss' }, bossPicture('part5')), h('span', null, h('b', null, 'Đánh boss'), h('span', { class: 'muted small' }, 'Bảy màn, mỗi part một boss'))),

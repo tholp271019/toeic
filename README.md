@@ -95,6 +95,21 @@ App nhận dạng câu bằng quy tắc trong `js/forms.js`, nên có câu bị 
 
 Luật nằm trong `js/feats.js`, các con số nằm trong `js/config.js`.
 
+## TOEIC Town
+
+Chế độ nhập vai, mở từ trang Học hoặc trang Luyện tập. Bạn đi quanh một thị trấn bốn khu (văn phòng, nhà hàng, sân bay, khách sạn), gặp 13 nhân vật và làm việc họ nhờ.
+
+- **Đi**: giữ nút mũi tên, chạm vào nơi muốn tới, hoặc dùng phím mũi tên và WASD trên máy tính. Bấm thanh vàng ở trên cùng thì nhân vật tự đi tới việc nên làm tiếp.
+- **Nhiệm vụ** sinh từ các phần đã nạp, không viết sẵn câu nào. Phần từ vựng và phần bài tập cùng tên ("Bài 1", "Bài 1 - Part 5") gộp thành một bài. Mỗi nhiệm vụ khoảng 6 từ hoặc 3–6 câu; các câu chung một đoạn văn luôn đi cùng nhau. Nạp tài liệu mới là có thêm nhiệm vụ, nhiệm vụ đã xong không bị đổi.
+- **Ai giao việc**: tên bài có từ chỉ chủ đề (hotel, airline, restaurant, ngân hàng…) thì thuộc về nhân vật hợp với chủ đề đó. Bài không có chủ đề thì chia lần lượt theo thứ tự trong sách. Tài liệu mới nên đặt `title` có chủ đề, tiếng Anh hoặc tiếng Việt.
+- **Dạng câu**: nghĩa của từ, điền từ vào câu ví dụ, nghe rồi chọn từ (máy không có giọng đọc thì thay bằng đọc nghĩa chọn từ), và mọi câu Part 1–7 trong sách. Từ chưa học được cho xem trước. Đúng từ 2/3 số câu thì qua.
+- **Nút Dịch** hiện câu dịch của câu ví dụ và lời thoại. Câu hỏi trong sách không có bản dịch, nên nút **Dịch từ** chỉ dịch các từ có trong kho từ vựng.
+- **Thẻ mở khu**: xong 4 việc ở văn phòng hoặc nhà hàng thì được thẻ vào sân bay, xong 4 việc ở sân bay thì được thẻ khách sạn.
+- **Dùng chung tiến độ**: từ mới gặp trong trò chơi được thêm vào lịch ôn, từ đến hạn mà trả lời đúng thì tính là đã ôn, sai thì đến hạn ngay. Câu trong sách ghi vào phiếu trả lời và sổ lỗi sai như khi làm quiz. Vàng, chuỗi ngày, cấp độ là một. Mỗi nhiệm vụ xong lần đầu được thêm 30 điểm kinh nghiệm.
+- **Nhiệm vụ phụ**: từ và câu sai ở bất cứ đâu trong app quay lại bảng tin của khu sau 3 ngày, đến khi đúng ba lần liên tiếp.
+
+Chủ đề và lời thoại của nhân vật nằm trong `js/town-cast.js`, bản đồ trong `js/town-map.js`, các con số trong `js/config.js`.
+
 ## Giao diện
 
 Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
@@ -258,6 +273,12 @@ js/view-errors.js       sổ lỗi sai
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, đấu nhanh Part 5, ô chữ
+js/view-town.js         TOEIC Town: đi lại, gặp nhân vật, túi đồ
+js/view-errand.js       một nhiệm vụ ở TOEIC Town: câu hỏi và kết quả
+js/town.js              sinh nhiệm vụ từ dữ liệu, chia cho nhân vật, thẻ mở khu, nhiệm vụ phụ
+js/town-cast.js         các khu, nhân vật, chủ đề và lời thoại
+js/town-map.js          bản đồ và cách tìm đường
+js/town-draw.js         vẽ thị trấn
 js/view-boss.js         bản đồ bảy màn và trận đánh boss
 js/view-medals.js       cấp độ và huy hiệu
 js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu, trận boss

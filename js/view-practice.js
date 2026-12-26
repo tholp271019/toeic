@@ -5,7 +5,7 @@ import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { action, amount, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
-import { earnings, missingScreen, questionGames, wordRow } from './pieces.js';
+import { earnings, missingScreen, questionGames, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
 import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
@@ -85,7 +85,7 @@ export function practiceScreen(scope = '*') {
         h('li', null, action('sprint', 'Thi thử bấm giờ', 'Part 5 trong 10 phút, hoặc cả đề 120 phút', '#/mocks'))]));
   if (!ready) {
     return [band('', top(h('p', null, 'Cần ít nhất 4 từ vựng để dựng bài tập.'))),
-      page(scope === '*' && s.questions > 0 && gameSection(false, true), quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
+      page(scope === '*' && s.questions > 0 && [townCard(), gameSection(false, true)], quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];
   }
   return [
     band('under', top(h('p', null, scope === '*' ? 'Ưu tiên từ đã học, từ yếu trước.' : scopeTitle(scope)))),
@@ -94,6 +94,7 @@ export function practiceScreen(scope = '*') {
         h('span', { class: 'mix-icons' }, Object.keys(TYPES).filter((t) => canSpeak() || !TYPES[t].audio).map((t) => h('span', { class: 'action-icon' }, icon(t)))),
         h('span', null, h('b', null, MIX_TITLE), h('span', { class: 'muted' }, canSpeak() ? '10 bài, nghe và đọc xen kẽ' : '10 bài khác nhau')),
         h('span', { class: 'btn primary' }, 'Bắt đầu')),
+      scope === '*' && townCard(),
       canSpeak() ? typeSection(scope, 'Luyện nghe', true)
         : h('div', { class: 'note' }, h('p', null, 'Trình duyệt này không có giọng đọc tiếng Anh, nên các bài nghe đang ẩn. Trên máy tính, hãy thử mở bằng Microsoft Edge.')),
       typeSection(scope, 'Luyện từ và câu', false),

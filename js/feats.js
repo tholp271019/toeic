@@ -3,17 +3,21 @@ import { shortPart } from './books.js';
 import { BOSS, CLEAN_MIN, FAST, HITS, LEVEL_CHEST, LEVEL_MARKS, TARGET, XP, XP_STEP } from './config.js';
 import { EXAM_PARTS, isReal } from './exam.js';
 import { chest } from './game.js';
-import { isMastered, leftOf } from './study.js';
+import { isMastered, leftOf, rowKind } from './study.js';
 
 /* ---------- Điểm kinh nghiệm và cấp độ ---------- */
 
-const isDrill = (answer) => answer.id.startsWith('practice:');
+/** Điểm của một dòng trong kho answers. Nhiệm vụ ở TOEIC Town chỉ được thưởng ở lần đầu xong. */
+function pointsOf({ id, correct }) {
+  const kind = rowKind(id);
+  return kind === 'quest' ? Math.min(1, correct) * XP.errand : correct * (kind ? XP.drill : XP.right);
+}
 
 /** Điểm kinh nghiệm tính thẳng từ kết quả và nhật ký đã có, nên những gì học trước khi có mục này cũng được tính. */
 export function xpOf(answers, days) {
   let points = 0;
   let seconds = 0;
-  for (const answer of answers) points += answer.correct * (isDrill(answer) ? XP.drill : XP.right);
+  for (const answer of answers) points += pointsOf(answer);
   for (const { time = {} } of days) seconds += Object.values(time).reduce((a, b) => a + b, 0);
   return points + Math.floor(seconds / 60) * XP.minute;
 }
@@ -42,7 +46,7 @@ export function featsOf(questions, answers, cards, wallet) {
   };
 }
 /** Số câu từng làm sai mà nay đã diệt. */
-export const killedIn = (answers) => [...answers].filter((a) => !isDrill(a) && a.correct < a.attempts && !leftOf(a)).length;
+export const killedIn = (answers) => [...answers].filter((a) => !rowKind(a.id) && a.correct < a.attempts && !leftOf(a)).length;
 
 const speedName = String(FAST.speed).replace('.', ',');
 const reach = (key, n) => (feats) => [Math.min(n, feats[key]), n];

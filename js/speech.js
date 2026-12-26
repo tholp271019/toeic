@@ -149,7 +149,7 @@ export function speakScript(text, ondone) {
 export function unlockOnTap() {
   if (!synth) return;
   const unlock = (event) => {
-    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"], a[href^="#/quiz"]')) return;
+    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"], a[href^="#/quiz"], a[href="#/town"]')) return;
     removeEventListener('click', unlock, true);
     const silent = new SpeechSynthesisUtterance('a');
     silent.volume = 0;

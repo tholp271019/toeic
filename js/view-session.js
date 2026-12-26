@@ -262,6 +262,22 @@ function foldedTips(q) {
   return lesson && h('details', { class: 'script' }, h('summary', null, `Mẹo và bẫy: ${lesson.form}`), tipLines(lesson));
 }
 
+/** Lời chữa hiện ngay sau khi trả lời một câu. `extra`: các dòng thêm ngay dưới kết quả. */
+export function answerNote(q, right, ...extra) {
+  const lesson = tipOf(q);
+  const parts = questionText(q, true);
+  const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
+  return h('div', { class: `note answer ${right ? 'good' : 'bad'}`, tabindex: '-1' },
+    h('b', null, right ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`), extra,
+    lesson && h('p', { class: 'small' }, `Dạng câu: ${lesson.form}`),
+    q.explanation_vi && h('p', null, q.explanation_vi),
+    lesson && tipLines(lesson),
+    spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' })));
+}
+/** Lời thoại của bài nghe. Câu sau có thể chung đoạn nghe này, nên chỉ hiện khi bấm xem. */
+export const scriptBox = (q) => q.passage && h('details', { class: 'script' },
+  h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage));
+
 /** Các câu sai kèm đáp án đúng và lời giải, ở cuối trang kết quả. */
 export const missedSection = (missed, titled = true) => missed.length > 0 && h('section', null, titled && h('h2', null, 'Xem lại câu sai'),
   h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
@@ -312,13 +328,10 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     const answered = picked !== undefined;
     const right = results[index];
     const last = index === list.length - 1 || over(results);
-    const parts = questionText(q, true);
-    const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
     // Câu sau chung đoạn văn thì giữ nguyên chỗ đang đọc.
     const readTo = root.querySelector('.passage')?.scrollTop ?? 0;
     const hear = listening(q);
     if (!hear) stopListening();
-    const lesson = answered && tipOf(q);
     const hidden = hear?.prompt && !answered; // chưa trả lời thì chưa cho xem chữ
     const samePassage = !hear && q.passage && (answered || list[index - 1]?.passage === q.passage);
     let busy = false;
@@ -363,16 +376,8 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
         choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
         hintButton,
-        answered && h('div', { class: `note answer ${right ? 'good' : 'bad'}`, tabindex: '-1' },
-          h('b', null, right ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`),
-          comment?.(results), huntLine(lefts[index], leftOf(answers.get(q.id)), right),
-          lesson && h('p', { class: 'small' }, `Dạng câu: ${lesson.form}`),
-          q.explanation_vi && h('p', null, q.explanation_vi),
-          lesson && tipLines(lesson),
-          spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' }))),
-        // Câu sau có thể chung đoạn nghe này, nên lời thoại chỉ hiện khi bấm xem.
-        answered && hear && q.passage && h('details', { class: 'script' },
-          h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage)),
+        answered && answerNote(q, right, comment?.(results), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
+        answered && hear && scriptBox(q),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? end() : show(index + 1)), 'primary'))));
 

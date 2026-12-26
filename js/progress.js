@@ -11,7 +11,7 @@ import { summarize, wordsIn } from './scope.js';
 import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
-import { buildDeck, gradeCard, isDue, isWrong, recordAnswer } from './study.js';
+import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, wordKey } from './study.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
 const { cards, answers, days, units } = store;
@@ -174,18 +174,46 @@ export const finishBlitz = (score, results) => handIn(results.map((r) => ({ ...r
 /** Xong một trận boss. `fight`: xem fightOf trong js/feats.js. Từng câu đã được ghi ngay khi trả lời. */
 export const finishFight = (part, fight) => inTurn(() => saveStudy({ wallet: endFight(store.wallet, part, fight) }));
 
-/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. `listened`: bài nghe. */
+const dueNow = (card, now) => ({ ...card, ...memoryOf(card), due: now });
+/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay, và vài ngày sau thành nhiệm vụ phụ ở TOEIC Town. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. `listened`: bài nghe. */
 export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score, learned = false, listened = false } = {}) => inTurn(async () => {
   const now = Date.now();
   const id = `practice:${type}`;
   const made = play(days, store.wallet, today(now), { add: { moves: 1, drill: 1, quiz: learned && right ? 1 : 0, hear: listened && right ? 1 : 0 }, gold });
   await saveStudy({
-    answers: [recordAnswer(answers.get(id), id, right, now)],
-    cards: missed.map((w) => cards.get(w.id)).filter((card) => card && !isDue(card, now)).map((card) => ({ ...card, ...memoryOf(card), due: now })),
+    answers: [recordAnswer(answers.get(id), id, right, now), ...missed.map((w) => recordAnswer(answers.get(wordKey(w)), wordKey(w), false, now))],
+    cards: missed.map((w) => cards.get(w.id)).filter((card) => card && !isDue(card, now)).map((card) => dueNow(card, now)),
     days: [made.day],
     wallet: score === undefined ? made.wallet : withRecord(made.wallet, type, score),
   });
 });
+
+/* ---------- TOEIC Town ---------- */
+
+/** Thẻ của một từ sau khi được hỏi trong trò chơi, hoặc undefined khi không đổi. Từ mới thì bắt đầu học, từ đến hạn mà đúng thì tính là đã ôn, sai thì đến hạn ngay. */
+function cardAfter(card, word, right, now) {
+  if (!card) return gradeCard(undefined, word.id, right ? 'good' : 'forgot', now);
+  if (isDue(card, now)) return right ? gradeCard(card, word.id, 'good', now) : undefined;
+  return right ? undefined : dueNow(card, now);
+}
+/** Trả lời một câu hỏi về một từ. Mỗi từ chỉ tính công một lần trong ngày. */
+export const answerWord = (word, right, { listened = false } = {}) => inTurn(async () => {
+  const now = Date.now();
+  const [card, row] = [cards.get(word.id), answers.get(wordKey(word))];
+  const next = cardAfter(card, word, right, now);
+  const counted = !row || !isToday(row.last_at, now);
+  const kind = !card ? { fresh: 1 } : right && next ? { review: 1 } : {};
+  const add = { ...kind, ...(counted && { moves: 1, drill: 1, quiz: card && right ? 1 : 0, hear: listened && right ? 1 : 0 }) };
+  const made = play(days, store.wallet, today(now), { add, gold: counted && right ? MOVE_GOLD.drill : 0 });
+  await saveStudy({ answers: [recordAnswer(row, wordKey(word), right, now)], cards: next ? [next] : [], days: [made.day], wallet: made.wallet });
+});
+/** Xong một nhiệm vụ. `id`: xem planTown trong js/town.js. Số lần qua nằm ở `correct`, nên nhiệm vụ đã xong thì làm lại chưa đạt vẫn là đã xong. */
+export const finishErrand = (id, passed) => inTurn(async () => {
+  const { attempts = 0, correct = 0 } = answers.get(id) ?? {};
+  await saveStudy({ answers: [{ id, attempts: attempts + 1, correct: correct + (passed ? 1 : 0), last_correct: passed, last_at: Date.now() }] });
+});
+/** Nhận thẻ mở khu. Đã nhận thì giữ luôn, kể cả khi gỡ bớt sách. */
+export const takePasses = (zones) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, passes: [...new Set([...store.wallet.passes, ...zones])] } }));
 
 /* ---------- Chuỗi, mục tiêu, đổi thưởng ---------- */
 

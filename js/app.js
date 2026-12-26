@@ -18,6 +18,7 @@ import { lookScreen, paintBar } from './view-look.js';
 import { mockScreen, mocksScreen } from './view-mock.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { reviewScreen } from './view-review.js';
+import { townScreen } from './view-town.js';
 import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
 import { examScreen } from './view-exam.js';
@@ -50,6 +51,7 @@ const ROUTES = {
   blitz: { view: blitzScreen },
   sprint: { view: sprintScreen },
   cross: { view: crossScreen },
+  town: { view: townScreen },
 };
 
 function parseRoute() {
@@ -118,7 +120,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 async function start() {
   unlockOnTap();
   startClock();
-  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"]')) unlockAudio(); }, true);
+  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"], a[href="#/town"]')) unlockAudio(); }, true);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Không bật được chế độ offline:', err));
   }

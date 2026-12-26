@@ -94,6 +94,17 @@ const MAKERS = {
   },
 };
 
+/**
+ * Một câu hỏi về một từ cho TOEIC Town, hoặc null khi không dựng được. `kind`: 'sense' đọc từ rồi chọn nghĩa,
+ * 'cloze' điền từ vào câu ví dụ, 'pick' nghe rồi chọn từ, 'recall' đọc nghĩa rồi chọn từ.
+ */
+export function askWord(kind, word, pool) {
+  if (kind === 'cloze') return MAKERS.cloze(word, pool);
+  const wrong = others(word, pool);
+  if (kind === 'pick') return choice(kind, word, shuffle(wrong.sort(lookalike(word)).slice(0, 6)).slice(0, 3), (w) => w.word);
+  return choice(kind, word, wrong.sort(samePos(word)).slice(0, 3), (w) => (kind === 'sense' ? w.meaning_vi : w.word));
+}
+
 /** Một câu chọn nghĩa cho thử thách tính giờ, hoặc null khi không đủ lựa chọn sai. */
 export const quickChoice = (word, pool) => MAKERS.listen(word, pool);
 

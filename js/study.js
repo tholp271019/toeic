@@ -90,6 +90,13 @@ export function pickQuestions(questions, answers, mode) {
   return shuffle(shuffle(pool).sort((a, b) => lastAt(a) - lastAt(b)).slice(0, QUESTIONS_PER_SESSION));
 }
 
+/**
+ * Ngoài kết quả từng câu hỏi, kho answers còn giữ ba loại dòng khác, phân biệt bằng đầu id:
+ * "practice:" một dạng bài luyện, "word:" một từ đã hỏi hoặc làm sai, "quest:" một nhiệm vụ ở TOEIC Town. Dòng của câu hỏi thì trả về undefined.
+ */
+export const rowKind = (id) => /^(practice|word|quest):/.exec(id)?.[1];
+export const wordKey = (word) => `word:${word.id}`;
+
 /** `hinted`: có dùng gợi ý thì đúng cũng không tính là một lần trúng. */
 export function recordAnswer(prev, id, correct, now = Date.now(), hinted = false) {
   const left = correct ? Math.max(0, leftOf(prev) - (hinted ? 0 : 1)) : HITS;
