@@ -116,7 +116,7 @@ export function sentences(text) {
 }
 
 /** Đọc cả đoạn thoại. "M:" và "W:" đầu dòng là người nói: không đọc ra, chỉ đổi giọng trầm hay cao. */
-export function speakScript(text, ondone) {
+export function speakScript(text, ondone, rate = speed()) {
   if (!synth) return ondone();
   hush();
   const voice = pickVoice(synth.getVoices(), lang, navigator.onLine) ?? voicesNow()[0];
@@ -128,7 +128,7 @@ export function speakScript(text, ondone) {
       const u = new SpeechSynthesisUtterance(sentence);
       if (voice) u.voice = voice;
       u.lang = voice ? langOf(voice) : lang;
-      u.rate = speed();
+      u.rate = rate;
       u.pitch = pitch;
       return u;
     });

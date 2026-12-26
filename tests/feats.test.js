@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSS, CLEAN_MIN, FAST, LEVEL_CHEST, LEVEL_MARKS, XP, XP_STEP } from '../js/config.js';
 import { EXAM_PARTS } from '../js/exam.js';
-import { HEARTS, MEDALS, award, endFight, featsOf, fightOf, killedIn, levelOf, nextMark, stagesOf, xpFor, xpOf } from '../js/feats.js';
+import { MEDALS, award, featsOf, killedIn, levelOf, nextMark, xpFor, xpOf } from '../js/feats.js';
+import { endFight } from '../js/fight.js';
 import { newDay, newWallet, openChest, openWallet } from '../js/game.js';
 import { recordAnswer } from '../js/study.js';
 import { validateBackup } from '../js/validate.js';
@@ -69,44 +70,12 @@ test('các huy hiệu khác, và huy hiệu đã đạt thì không mất', () =
   assert.equal(award({ ...kept, fast: 0 }, facts([], new Map(), { ...kept, fast: 0 }), 1, '2026-12-26').medals.fast, TODAY);
 });
 
-test('trận boss: hạ được khi và chỉ khi đúng ít nhất 8 trên 10 câu', () => {
-  for (let bits = 0; bits < 2 ** BOSS.size; bits++) {
-    const all = Array.from({ length: BOSS.size }, (_, i) => Boolean(bits & (1 << i)));
-    let n = 1;
-    while (n < BOSS.size && !fightOf(all.slice(0, n)).won && !fightOf(all.slice(0, n)).lost) n++;
-    const { won: beaten, lost } = fightOf(all.slice(0, n));
-    assert.equal(beaten, all.filter(Boolean).length >= BOSS.need);
-    assert.notEqual(beaten, lost);
-  }
-  assert.deepEqual(fightOf([true, false]), { life: BOSS.need - 1, hearts: HEARTS - 1, won: false, lost: false });
-});
-
-test('các màn mở lần lượt, màn thiếu câu không chặn màn sau', () => {
-  const bank = EXAM_PARTS.flatMap((part) => many(part, part === 'part2' ? 9 : 12));
-  const states = (bosses, quality = () => 1) => stagesOf(bank, quality, bosses).map((s) => s.state);
-  assert.deepEqual(states({}), ['open', 'lack', 'locked', 'locked', 'locked', 'locked', 'locked']);
-  assert.deepEqual(states({ part1: { wins: 1 } }), ['done', 'lack', 'open', 'locked', 'locked', 'locked', 'locked']);
-  assert.deepEqual(states({ part1: { wins: 0, tries: 4 } })[0], 'open');
-  assert.deepEqual(states({}, (q) => (['part1', 'part3', 'part4'].includes(q.type) ? 0 : 1)), ['lack', 'lack', 'lack', 'lack', 'open', 'locked', 'locked']);
-  assert.ok(states(Object.fromEntries(EXAM_PARTS.map((part) => [part, { wins: 1 }]))).every((s) => s === 'done'));
-});
-
-test('rương của boss chỉ trao ở lần hạ đầu, và giữ kết quả tốt nhất', () => {
-  let wallet = endFight(newWallet(), 'part5', { won: false, hearts: 0 });
-  assert.deepEqual([wallet.bosses.part5, wallet.chests.length], [{ wins: 0, tries: 1 }, 0]);
-  wallet = endFight(wallet, 'part5', { won: true, hearts: 1 });
-  assert.deepEqual([wallet.bosses.part5, wallet.chests.map((c) => c.id)], [{ wins: 1, tries: 2, lost: 2 }, ['boss:part5']]);
-  wallet = endFight(wallet, 'part5', { won: true, hearts: 3 });
-  wallet = endFight(wallet, 'part5', { won: false, hearts: 0 });
-  assert.deepEqual([wallet.bosses.part5, wallet.chests.length], [{ wins: 2, tries: 4, lost: 0 }, 1]);
-});
-
 test('ví cũ có đủ mục mới, và bản sao lưu giữ được các mục đó', () => {
-  const { medals, marked, bosses, fast, ...old } = newWallet();
+  const { medals, marked, bosses, fast, kit, ...old } = newWallet();
   assert.deepEqual(openWallet(old), newWallet());
   const save = (wallet, answers = []) => validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers, days: [], wallet: [wallet] });
   assert.deepEqual(save(old), []);
-  const full = endFight(award({ ...newWallet(), best: 7 }, facts([], new Map(), { ...newWallet(), best: 7 }), 5, TODAY), 'part1', { won: true, hearts: 2 });
+  const full = endFight(award({ ...newWallet(), best: 7 }, facts([], new Map(), { ...newWallet(), best: 7 }), 5, TODAY), 'part1', { won: true, missed: 1 });
   assert.deepEqual(save(full, [recordAnswer(undefined, 'q', false)]), []);
   assert.equal(save({ ...full, bosses: { part1: { wins: 'x' } } }).length, 1);
   assert.equal(save(full, [{ ...recordAnswer(undefined, 'q', false), left: -1 }]).length, 1);

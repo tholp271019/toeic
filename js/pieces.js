@@ -1,12 +1,13 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
 import { chestReward, markChests, wonChest } from './chest.js';
-import { DAY_GEMS, SUNDAY_CHEST } from './config.js';
+import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
-import { goldOf, isDouble, questGold } from './game.js';
-import { deckOf, today } from './progress.js';
+import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
+import { chain, deckOf, today } from './progress.js';
+import { kindOf, minutesOf, weekTotals } from './quests.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
-import { answers, cards, wallet } from './store.js';
+import { answers, cards, days, wallet } from './store.js';
 import { blockName } from './plan.js';
 import { TYPES } from './practice.js';
 import { describeWait, rowKind } from './study.js';
@@ -112,13 +113,23 @@ const QUESTS = {
   drill: { icon: 'practice', title: (n) => `Làm ${n} bài luyện tập`, href: '#/drill/*/mix' },
   fixed: { icon: 'bug', title: (n) => `Đúng ${n} câu trong sổ lỗi sai`, href: '#/quiz/*/wrong' },
   moves: { icon: 'check', title: (n) => `Học đủ ${n} lượt bất kỳ`, href: '#/practice' },
-};
-/** Nhiệm vụ Chủ nhật có hai loại chỉ gặp ở đây. */
-const EXTRA = {
-  moves: { ...QUESTS.moves, title: (n) => `Học đủ ${n} lượt trong ngày` }, quiz: QUESTS.quiz, drill: QUESTS.drill,
   hear: { icon: 'listen', title: (n) => `Đúng ${n} bài nghe`, href: '#/drill/*/listen' },
+  combo: { icon: 'combo', title: (n) => `${n} lần đúng liền 5 bài`, href: '#/drill/*/mix' },
+  race: { icon: 'sword', title: (n) => `Chơi ${n} lượt Đấu nhanh Part 5`, href: '#/blitz' },
+  errand: { icon: 'town', title: (n) => `Xong ${n} việc ở TOEIC Town`, href: '#/town' },
+  fight: { icon: 'bug', title: (n) => `Đánh ${n} trận boss`, href: '#/bosses' },
+  // Hai loại chỉ có trong chuỗi nhiệm vụ tuần.
+  days: { icon: 'sprout', title: (n) => `Học ${n} ngày trong tuần`, href: '#/' },
+  full: { icon: 'gift', title: (n) => (n > 1 ? `${n} ngày xong cả ba nhiệm vụ` : 'Một ngày xong cả ba nhiệm vụ'), href: '#/rewards/quests' },
 };
-export const questTitle = (quest) => QUESTS[quest.key].title(quest.target);
+/** Tên, hình và nơi làm của một loại nhiệm vụ. Mỗi dạng bài luyện tập cũng là một loại. */
+function questInfo(key) {
+  const type = kindOf(key);
+  return type ? { icon: type, title: (n) => `${TYPES[type].title}: ${n} bài`, href: `#/drill/*/${type}` } : QUESTS[key];
+}
+/** Nhiệm vụ Chủ nhật có một loại đặt tên khác. */
+const EXTRA = { ...QUESTS, moves: { ...QUESTS.moves, title: (n) => `Học đủ ${n} lượt trong ngày` } };
+export const questTitle = (quest) => questInfo(quest.key).title(quest.target);
 
 /** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. `unit`: đơn vị đứng sau con số. */
 export function goalRow({ name, title, value, target, reward, href, paid, unit = '' }) {
@@ -150,22 +161,53 @@ export function sundaySection() {
       goalRow({ name: 'gift', title: `Xong cả ${day.extra.length} để nhận rương`, value: done, target: day.extra.length, paid: Boolean(day.extraDone), reward: chestReward({ gems: SUNDAY_CHEST }) })));
 }
 
-export function questSection(title, extra) {
+/** `rows`: các dòng thêm ở cuối danh sách. */
+export function questSection(title, extra, ...rows) {
   const day = today();
   if (!day.quests.length) return null;
   const paid = day.quests.filter((q) => q.paid).length;
   return h('section', null, h('div', { class: 'item-head' }, h('h2', null, title), extra),
+    paid < day.quests.length && h('p', { class: 'muted small' }, `Khoảng ${minutesOf(day.quests.filter((q) => !q.paid))} phút là xong.`),
     h('ul', { class: 'list' },
-      goldRow(day),
       day.quests.map((quest) => goalRow({
-        ...quest, name: QUESTS[quest.key].icon, title: questTitle(quest), href: QUESTS[quest.key].href,
-        value: Math.min(day[quest.key], quest.target), reward: amount('gold', questGold(quest, day), '+'),
+        ...quest, name: questInfo(quest.key).icon, title: questTitle(quest), href: questInfo(quest.key).href,
+        value: Math.min(day[quest.key] ?? 0, quest.target), reward: amount('gold', questGold(quest, day), '+'),
       })),
-      day.quests.length > 1 && goalRow({ name: 'gift', title: `Xong cả ${day.quests.length} nhiệm vụ`, value: paid, target: day.quests.length, paid: day.bonus, reward: amount('gem', DAY_GEMS, '+') })));
+      day.quests.length > 1 && goalRow({ name: 'gift', title: `Xong cả ${day.quests.length}`, value: paid, target: day.quests.length, paid: day.bonus, reward: chestReward(DAY_CHEST) }),
+      goldRow(day), rows));
+}
+
+/* ---------- Chuỗi nhiệm vụ tuần ---------- */
+
+/** Bước đang làm của tuần này, một dòng trong danh sách nhiệm vụ. */
+export function chainRow() {
+  const { steps, paid } = chain();
+  const step = steps[paid];
+  if (!step) return goalRow({ name: 'link', title: 'Chuỗi nhiệm vụ tuần', value: 1, target: 1 });
+  const value = Math.min(weekTotals(days, dayKey())(step.key), step.target);
+  return goalRow({ name: 'link', title: `Tuần này, bước ${paid + 1}/${steps.length}: ${questTitle(step)}`, value, target: step.target, href: '#/rewards/quests', paid: false });
+}
+/** Cả chuỗi của tuần: các bước nối nhau, cuối cùng là rương lớn. */
+export function chainSection() {
+  const { week, steps, paid } = chain();
+  const total = weekTotals(days, dayKey());
+  const left = 6 - daysTo(week, dayKey());
+  const row = (step, i) => {
+    const info = questInfo(step.key);
+    const [state, value] = i < paid ? ['done', step.target] : [i === paid ? 'now' : 'later', Math.min(total(step.key), step.target)];
+    const body = [h('i', { class: 'dot' }, state === 'done' ? icon('check') : String(i + 1)),
+      h('span', null, h('b', null, questTitle(step)), state === 'now' && [meter(value, step.target), h('small', null, `${value}/${step.target}`)]),
+      amount('gold', STEP_GOLD, '+')];
+    return h('li', { class: state }, state === 'now' ? h('a', { class: 'step', href: info.href }, body) : h('div', { class: 'step' }, body));
+  };
+  return h('section', null, h('div', { class: 'item-head' }, h('h2', null, 'Chuỗi nhiệm vụ tuần'), h('span', { class: 'muted small' }, left ? `Còn ${left} ngày` : 'Hết hôm nay')),
+    h('ol', { class: 'panel chain' }, steps.map(row),
+      h('li', { class: paid === steps.length ? 'done' : 'later' }, h('div', { class: 'step' }, h('i', { class: 'dot' }, icon(paid === steps.length ? 'check' : 'gift')),
+        h('span', null, h('b', null, paid === steps.length ? 'Đã nhận rương lớn' : 'Rương lớn')), chestReward(CHAIN_CHEST)))));
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, xp, level, medals, chests, quests, streak, planted, grown, timed }) {
+export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, streak, planted, grown, timed }) {
   markChests();
   if (!gold && !gems && !xp && !medals.length && !chests.length && !streak && !planted.length && !timed.length) return null;
   if (quests.length || level || medals.length) party();
@@ -175,6 +217,7 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, streak
     MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title)))),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
+    steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
     timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
     chests.map(wonChest), forestNews({ planted, grown }));
 }

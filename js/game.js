@@ -1,8 +1,5 @@
-// Luật của chuỗi ngày, nhiệm vụ và thưởng. Không đụng tới DOM hay bộ nhớ.
-import {
-  DAY_GEMS, DAY_GOLD, DAY_MOVES, EXAM, FREEZE, GROW_DAYS, LEARNED_MIN, MILESTONES, NEW_GOAL, QUEST_GOLD, REVIEW_QUEST_MAX, SUNDAY_CHEST, SUNDAY_QUESTS,
-  TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS,
-} from './config.js';
+// Luật của chuỗi ngày, vàng, rương và thưởng. Không đụng tới DOM hay bộ nhớ. Việc chọn nhiệm vụ nằm trong js/quests.js.
+import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, SUNDAY_CHEST, TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { FIRST_SEEDS, LEAVE, REPAIR, SWAP } from './wares.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -35,11 +32,12 @@ export function examDay(key) {
  * `seeds`: các lần chọn giống cây, xem seedOf. `chests`: rương chưa mở. `exams`: kết quả kiểm tra theo tháng, xem gradeExam.
  * `mocks`: kết quả các lần thi thử bấm giờ, xem finishMock trong js/progress.js.
  * `medals`: huy hiệu đã đạt và ngày đạt. `marked`: mốc cấp cao nhất đã trao rương. `bosses`: kết quả từng màn.
- * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js. `passes`: thẻ mở khu ở TOEIC Town.
+ * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
+ * `chain`: chuỗi nhiệm vụ của tuần gần nhất, xem js/quests.js. `kit`: số vật phẩm đánh boss đang có, ai cũng được tặng sẵn mỗi loại một món.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, wishes: [], spent: [],
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
@@ -53,7 +51,8 @@ export function openWallet(row) {
  * Có thể có thêm: `frozen` (nghỉ mà vẫn giữ chuỗi), `leave` (nghỉ có báo trước), `double` (vàng gấp đôi, đã mua),
  * `hear` (số bài nghe đúng), `extra` và `extraDone` (nhiệm vụ Chủ nhật, và đã trao rương chưa),
  * `parts` (số câu và số câu đúng theo part, xem js/score.js), `redo` (số câu trong sổ lỗi sai đã làm lại),
- * `plan` và `time` (kế hoạch của ngày và số giây đã học, xem js/plan.js).
+ * `plan` và `time` (kế hoạch của ngày và số giây đã học, xem js/plan.js), `xp` (điểm kinh nghiệm kiếm trong ngày),
+ * `swapped` (đã dùng lượt đổi nhiệm vụ miễn phí), và các số đếm khác của nhiệm vụ, xem js/quests.js.
  */
 export const newDay = (day) => ({ day, moves: 0, fresh: 0, review: 0, quiz: 0, drill: 0, fixed: 0, gold: 0, quests: [], bonus: false, done: false });
 
@@ -188,39 +187,7 @@ export function forestOf(days, learned, today, seeds = []) {
   return { trees, words: words % TREE_WORDS, next: seedOf(seeds, trees.length + 1) };
 }
 
-/* ---------- Nhiệm vụ ---------- */
-
-const quest = (key, target) => ({ key, target, gold: QUEST_GOLD[key], paid: false });
-const canAsk = (s, goal) => s.seen + Math.min(goal, s.fresh) >= LEARNED_MIN; // có đủ từ đã học để hỏi
-// Mọi loại nhiệm vụ làm được với những gì đang có. `day`: tiến độ đã có trong ngày.
-const possible = (s, goal, day) => [
-  quest('review', Math.min(day.review + s.due, REVIEW_QUEST_MAX)), quest('fresh', Math.min(goal, day.fresh + s.fresh)),
-  quest('quiz', canAsk(s, goal) ? 10 : 0), quest('drill', s.words >= 10 ? 10 : 0), quest('fixed', s.wrong >= 5 ? 5 : 0),
-].filter((q) => q.target > day[q.key]);
-
-/**
- * Ba nhiệm vụ của ngày: ôn từ đến hạn, học từ mới, và một loại đổi theo ngày. Hết từ để ôn hay để học thì thay bằng loại khác.
- * `s`: những gì đang có, xem summarize trong js/scope.js.
- */
-export function planQuests(key, s, goal) {
-  const all = possible(s, goal, newDay(key));
-  const isMain = (q) => q.key === 'review' || q.key === 'fresh';
-  const others = all.filter((q) => !isMain(q));
-  const turn = others.length && Math.round(toDate(key).getTime() / 86_400_000) % others.length;
-  return [...all.filter(isMain), ...others.slice(turn), ...others.slice(0, turn)].slice(0, 3);
-}
-
-/** Nhiệm vụ thưởng thêm của Chủ nhật, xong hết thì được một rương. Ngày khác thì trả về undefined. `audio`: máy có đọc được tiếng Anh. */
-export function planExtra(key, s, goal, audio) {
-  if (!isSunday(key) || s.words < 10) return undefined;
-  return ['moves', canAsk(s, goal) && 'quiz', audio ? 'hear' : 'drill'].filter(Boolean).map((name) => ({ key: name, target: SUNDAY_QUESTS[name] }));
-}
-
-/** Các nhiệm vụ có thể đổi sang. Luôn có ít nhất "học thêm vài lượt bất kỳ", trừ khi đang làm chính việc đó. */
-export function swapChoices(day, s, goal) {
-  const any = quest('moves', Math.max(20, Math.ceil((day.moves + 10) / 10) * 10));
-  return [...possible(s, goal, day), any].filter((q) => !day.quests.some((x) => x.key === q.key));
-}
+/* ---------- Vàng trong ngày ---------- */
 
 /** Ngày được nhân đôi vàng: thứ Bảy hằng tuần, hoặc ngày đã mua. */
 export const isDouble = (day) => Boolean(day.double) || nextSaturday(day.day) === day.day;
@@ -246,13 +213,13 @@ export function play(days, wallet, before, { add, gold }) {
   for (const [key, n] of Object.entries(add)) day[key] = (day[key] ?? 0) + n;
 
   day.quests = day.quests.map((q) => {
-    if (q.paid || day[q.key] < q.target) return q;
+    if (q.paid || (day[q.key] ?? 0) < q.target) return q;
     next.gold += questGold(q, day);
     return { ...q, gold: questGold(q, day), paid: true };
   });
   if (!day.bonus && day.quests.length && day.quests.every((q) => q.paid)) {
     day.bonus = true;
-    next.gems += DAY_GEMS;
+    win(chest('daily', day.day, `Xong ${day.quests.length} nhiệm vụ trong ngày`, DAY_CHEST));
   }
   if (day.extra && !day.extraDone && day.extra.every((q) => (day[q.key] ?? 0) >= q.target)) {
     day.extraDone = true;
@@ -293,6 +260,11 @@ export function buy(wallet, item, now = Date.now()) {
   if (count) {
     if (wallet[count] >= max) return null;
     next[count] = wallet[count] + 1;
+  }
+  if (item.kind === 'kit') {
+    const have = wallet.kit[item.id] ?? 0;
+    if (have >= item.max) return null;
+    next.kit = { ...wallet.kit, [item.id]: have + 1 };
   }
   const list = OWNED[item.kind];
   if (list) {

@@ -1,8 +1,10 @@
 // Dữ liệu của một phạm vi học: một phần (unit_id), một bộ sách ("b:Tên bộ"),
 // các bài tập cùng part của một bộ ("p:part5:Tên bộ"), mọi câu cùng dạng ("f:part5:tense", bỏ trống dạng là cả part), hoặc tất cả ("*").
 import { groupBooks, partOf } from './books.js';
+import { LISTENING } from './exam.js';
 import { formOf } from './forms.js';
 import { OTHER, partKey } from './notebook.js';
+import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { isDue, isMastered, isWrong } from './study.js';
 
@@ -33,6 +35,13 @@ export function questionsIn(scope) {
   const [, part, form] = FORM.exec(scope) ?? [];
   if (part) return questionsIn('*').filter((q) => partKey(q) === part && (!form || (formOf(q) ?? OTHER) === form));
   return unitsIn(scope).flatMap((u) => u.questions.map((q) => (q.passage_index === undefined ? q : { ...q, passage: u.passages[q.passage_index] })));
+}
+
+/** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. */
+export function quality(q) {
+  if (q.type === 'part1' && !store.media.has(q.image)) return 0;
+  if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
+  return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
 }
 
 export const scopeTitle = (scope) => units.get(scope)?.title ?? bookName(scope) ?? '';

@@ -6,12 +6,12 @@ import { EXAM_PARTS, buildExam } from './exam.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishMock, mark } from './progress.js';
-import { questionsIn } from './scope.js';
+import { quality, questionsIn } from './scope.js';
 import { scoreOf } from './score.js';
 import * as store from './store.js';
 import { ask, backLink, band, button, go, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { gapText, rangeText } from './view-goal.js';
-import { isListening, openPaper, quality } from './view-paper.js';
+import { isListening, openPaper } from './view-paper.js';
 import { missedSection, sessionHead } from './view-session.js';
 
 const EXIT = '#/mocks';

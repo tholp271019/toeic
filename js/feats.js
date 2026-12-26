@@ -1,7 +1,7 @@
-// Điểm kinh nghiệm, cấp độ, huy hiệu và các màn boss. Không đụng tới DOM hay bộ nhớ.
+// Điểm kinh nghiệm, cấp độ và huy hiệu. Không đụng tới DOM hay bộ nhớ.
 import { shortPart } from './books.js';
-import { BOSS, CLEAN_MIN, FAST, HITS, LEVEL_CHEST, LEVEL_MARKS, TARGET, XP, XP_STEP } from './config.js';
-import { EXAM_PARTS, isReal } from './exam.js';
+import { CLEAN_MIN, FAST, HITS, LEVEL_CHEST, LEVEL_MARKS, TARGET, XP, XP_STEP } from './config.js';
+import { EXAM_PARTS } from './exam.js';
 import { chest } from './game.js';
 import { isMastered, leftOf, rowKind } from './study.js';
 
@@ -21,6 +21,13 @@ export function xpOf(answers, days) {
   for (const { time = {} } of days) seconds += Object.values(time).reduce((a, b) => a + b, 0);
   return points + Math.floor(seconds / 60) * XP.minute;
 }
+const minutesIn = (days) => Math.floor(days.reduce((sum, { time = {} }) => sum + Object.values(time).reduce((a, b) => a + b, 0), 0) / 60);
+/** Điểm kinh nghiệm của một lần ghi. `change`: { answers, days } sắp ghi, `answers` và `days`: Map đang có. */
+export function xpGain(change, answers, days) {
+  const points = (change.answers ?? []).reduce((sum, row) => sum + pointsOf(row) - (answers.has(row.id) ? pointsOf(answers.get(row.id)) : 0), 0);
+  const studied = change.days?.length ? minutesIn([...new Map([...days, ...change.days.map((day) => [day.day, day])]).values()]) - minutesIn([...days.values()]) : 0;
+  return points + studied * XP.minute;
+}
 /** Số điểm để lên tới một cấp. Cấp càng cao càng cần nhiều. */
 export const xpFor = (level) => (level - 1) ** 2 * XP_STEP;
 export const levelOf = (xp) => 1 + Math.floor(Math.sqrt(xp / XP_STEP));
@@ -38,10 +45,11 @@ export function featsOf(questions, answers, cards, wallet) {
     parts[q.type].done++;
     if (leftOf(answer)) parts[q.type].wrong++;
   }
-  const wins = Object.values(wallet.bosses).filter((b) => b.wins);
+  const rows = EXAM_PARTS.map((part) => wallet.bosses[part] ?? {});
+  const wins = rows.filter((b) => b.wins);
   return {
     parts, known: [...cards.values()].filter(isMastered).length, killed: killedIn(answers.values()), streak: wallet.best, fast: wallet.fast,
-    bosses: wins.length, perfect: wins.filter((b) => b.lost === 0).length, blitz: wallet.records.blitz ?? 0,
+    bosses: wins.length, perfect: wins.filter((b) => b.lost === 0).length, hard: rows.filter((b) => b.hard).length, weekly: wallet.bosses.week?.wins ?? 0, run: wallet.records.run ?? 0, blitz: wallet.records.blitz ?? 0,
     mock: Math.max(0, ...wallet.mocks.map((mock) => mock.score?.total ?? 0)),
   };
 }
@@ -63,6 +71,10 @@ export const MEDALS = [
   { id: 'boss-1', tone: 'rose', mark: 'sword', title: 'Hạ boss đầu tiên', detail: 'Qua một màn bất kỳ', at: reach('bosses', 1) },
   { id: 'boss-perfect', tone: 'rose', mark: 'heart', title: 'Không mất tim nào', detail: `Hạ một boss mà không sai câu nào`, at: reach('perfect', 1) },
   { id: 'boss-7', tone: 'sun', mark: 'crown', title: 'Qua cả 7 màn', detail: 'Hạ đủ bảy boss', at: reach('bosses', EXAM_PARTS.length) },
+  { id: 'hard-1', tone: 'plum', mark: 'crown', title: 'Thắng chế độ khó', detail: 'Hạ một boss ở chế độ khó', at: reach('hard', 1) },
+  { id: 'hard-7', tone: 'sun', mark: 'rocket', title: 'Bảy boss khó', detail: 'Hạ cả bảy boss ở chế độ khó', at: reach('hard', EXAM_PARTS.length) },
+  { id: 'weekly-4', tone: 'rose', mark: 'bug', title: 'Bốn boss tuần', detail: 'Mỗi tuần có một boss dựng từ câu bạn từng sai', at: reach('weekly', 4) },
+  { id: 'run-10', tone: 'leaf', mark: 'combo', title: 'Mười đòn liên tiếp', detail: 'Đúng 10 câu liền trong một trận boss hoặc một lượt luyện tập', at: reach('run', 10) },
   { id: 'blitz-10', tone: 'plum', mark: 'sprint', title: '10 câu trong 60 giây', detail: 'Một lượt Đấu nhanh Part 5', at: reach('blitz', 10) },
   { id: 'mock', tone: 'sun', mark: 'cup', title: `Thi thử đạt ${TARGET}`, detail: 'Điểm ước tính của một lần thi cả đề', at: reach('mock', TARGET) },
 ];
@@ -77,34 +89,5 @@ export function award(wallet, feats, level, day) {
     medals: { ...wallet.medals, ...Object.fromEntries(won.map((medal) => [medal.id, day])) },
     marked: Math.max(wallet.marked, ...marks.map(([n]) => n)),
     chests: [...wallet.chests, ...marks.map(([n, points]) => chest('level', n, `Lên cấp ${n}, mốc ${points}`, { gems: LEVEL_CHEST }))],
-  };
-}
-
-/* ---------- Các màn boss ---------- */
-
-/** Mỗi part một màn, theo thứ tự: [{ part, number, state }]. `state`: 'done', 'open', 'locked', hoặc 'lack' khi máy chưa đủ câu. Màn thiếu câu thì không chặn các màn sau. */
-export function stagesOf(questions, quality, bosses) {
-  let open = true;
-  return EXAM_PARTS.map((part, i) => {
-    const enough = questions.filter((q) => q.type === part && isReal(q) && quality(q) > 0).length >= BOSS.size;
-    const state = bosses[part]?.wins ? 'done' : !enough ? 'lack' : open ? 'open' : 'locked';
-    if (state === 'open' || state === 'locked') open = false;
-    return { part, number: i + 1, state, enough };
-  });
-}
-export const HEARTS = BOSS.size - BOSS.need + 1;
-/** Trận đấu sau các câu đã trả lời: { life: máu còn lại của boss, hearts: tim còn lại, won, lost }. Hạ boss trước khi hết tim cũng chính là đúng `need` trên `size` câu. */
-export function fightOf(results) {
-  const right = results.filter(Boolean).length;
-  const [life, hearts] = [BOSS.need - right, HEARTS - (results.length - right)];
-  return { life, hearts, won: life <= 0, lost: hearts <= 0 };
-}
-/** Ghi kết quả một trận. Mỗi boss chỉ trao rương một lần, ở lần hạ đầu tiên. */
-export function endFight(wallet, part, { won, hearts }) {
-  const { wins = 0, tries = 0, lost } = wallet.bosses[part] ?? {};
-  const row = { wins: wins + (won ? 1 : 0), tries: tries + 1, ...(won ? { lost: Math.min(lost ?? HEARTS, HEARTS - hearts) } : lost !== undefined && { lost }) };
-  return {
-    ...wallet, bosses: { ...wallet.bosses, [part]: row },
-    chests: won && !wins ? [...wallet.chests, chest('boss', part, `Hạ boss ${shortPart(part)}`, { gold: BOSS.gold, gems: BOSS.gems })] : wallet.chests,
   };
 }

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TYPES, buildPractice, isArranged, practiceOrder, sameMeaning, withoutAudio } from '../js/practice.js';
+import { FLIP, JUDGE } from '../js/config.js';
+import { TYPES, buildPractice, isArranged, isTyped, posOf, practiceOrder, sameMeaning, scoreOf, shortMeaning, timesOf, withoutAudio } from '../js/practice.js';
 import { pickVoice } from '../js/speech.js';
 import { findWord } from '../js/study.js';
 
@@ -102,4 +103,54 @@ test('chọn giọng: đúng vùng, bỏ giọng đùa vui, không có mạng th
   assert.equal(pickVoice(edge, 'en-US').name, 'Microsoft Aria Online (Natural)');
   assert.equal(pickVoice(edge, 'en-US', false).name, 'Microsoft Zira');
   assert.equal(pickVoice(edge, 'en-AU').name, 'Android voice');
+});
+
+test('đúng hay sai: câu sai thì nghĩa phải là của một từ khác hẳn', () => repeat(() => {
+  const list = buildPractice('judge', vocabulary, vocabulary);
+  assert.equal(list.length, Math.min(JUDGE.size, vocabulary.length));
+  for (const ex of list) {
+    const owner = vocabulary.find((w) => w.meaning_vi === ex.shown);
+    assert.equal(ex.truth, sameMeaning(owner, ex.word));
+  }
+}));
+
+test('từ khác loại: ba từ kia cùng từ loại, từ lạc có đuôi chắc chắn', () => {
+  const pool = [...['apply', 'hire', 'train', 'record'].map((w) => word({ word: w })), ...['office', 'budget', 'supply', 'ally'].map((w) => word({ word: w, pos: 'noun' })),
+    word({ word: 'profitable', pos: 'adjective' }), word({ word: 'carefully', pos: 'adverb' }), word({ word: 'early', pos: 'adverb' }), word({ word: 'development', pos: 'noun' }),
+    word({ word: 'objective', pos: 'adjective' }), word({ word: 'record', id: 'r2', pos: 'noun' })];
+  const find = (text) => pool.find((w) => w.word === text);
+  repeat(() => {
+    for (const text of ['profitable', 'carefully', 'objective', 'development']) {
+      const [ex] = buildPractice('odd', [find(text)], pool);
+      if (text === 'development') { assert.equal(ex, undefined); continue; } // chỉ có động từ để ghép, mà đuôi -ment chưa chắc không phải động từ
+      assert.deepEqual([ex.choices[ex.answer], new Set(ex.others.map(posOf)).size, ex.others.length], [text, 1, 3]);
+      assert.notEqual(ex.pos, ex.own);
+      if (text === 'objective') assert.equal(ex.pos, 'verb'); // -ive hay dùng như danh từ
+    }
+    assert.equal(buildPractice('odd', [find('early'), find('apply')], pool).length, 0);
+  });
+});
+
+test('lật thẻ: mỗi từ hai thẻ, các nghĩa không trùng nhau', () => repeat(() => {
+  const boards = buildPractice('flip', vocabulary, vocabulary);
+  assert.equal(boards.length, FLIP.boards);
+  assert.equal(new Set(boards.flatMap((ex) => ex.words)).size, FLIP.boards * FLIP.pairs);
+  for (const ex of boards) {
+    assert.equal(ex.cards.length, 2 * FLIP.pairs);
+    for (const w of ex.words) assert.deepEqual(ex.cards.filter((c) => c.word === w).map((c) => c.side).sort(), ['en', 'vi']);
+    assert.equal(new Set(ex.words.map(shortMeaning)).size, FLIP.pairs);
+  }
+}));
+
+test('gõ lại từ: bỏ qua chữ hoa, gạch nối và khoảng trắng thừa; lượt trộn không bắt gõ', () => {
+  const w = word({ word: 'check-in' });
+  assert.deepEqual(['Check-in', ' check  in ', 'checkin', 'check'].map((text) => isTyped(w, text)), [true, true, false, false]);
+  repeat(() => assert.ok(buildPractice('mix', vocabulary, vocabulary).every((ex) => ex.type !== 'typing')));
+});
+
+test('đúng liên tiếp thì điểm nhân lên, sai thì về hệ số 1', () => {
+  assert.deepEqual([1, 2, 3, 5, 6, 9, 30].map(timesOf), [1, 1, 2, 2, 3, 4, 4]);
+  assert.deepEqual(scoreOf([true, true, true, false, true]), { score: 50, run: 1, best: 3 });
+  assert.deepEqual(scoreOf([]), { score: 0, run: 0, best: 0 });
+  assert.equal(scoreOf(Array(10).fill(true)).score, 250);
 });

@@ -2,8 +2,6 @@
 import { PARTS } from './books.js';
 import { LISTENING, pagesOf } from './exam.js';
 import { listening, picture, stopListening } from './listening.js';
-import * as store from './store.js';
-import { canSpeak } from './speech.js';
 import { band, button, h, icon, meter } from './ui.js';
 import { passageBox, questionText, sessionHead } from './view-session.js';
 
@@ -13,12 +11,6 @@ const HOW = {
   part5: 'Chọn từ hợp với chỗ trống.', part6: 'Chọn từ hợp với chỗ trống được tô trong đoạn văn.', part7: 'Đọc đoạn văn rồi trả lời.',
 };
 
-/** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. */
-export function quality(q) {
-  if (q.type === 'part1' && !store.media.has(q.image)) return 0;
-  if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
-  return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
-}
 export const isListening = (q) => LISTENING.includes(q.type);
 
 /**

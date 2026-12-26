@@ -147,7 +147,7 @@ export function validateBackup(data) {
   days.forEach((d, i) => {
     const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))
       && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold))
-      && [d.hear, d.redo].every((n) => n === undefined || isCount(n))
+      && [d.hear, d.redo, d.xp, d.fight, d.errand, d.race, d.combo].every((n) => n === undefined || isCount(n))
       && (d.time === undefined || (isObject(d.time) && Object.values(d.time).every((n) => Number.isFinite(n) && n >= 0)))
       && (d.parts === undefined || (isObject(d.parts) && Object.values(d.parts).every((p) => Array.isArray(p) && p.length === 2 && p.every(isCount) && p[1] <= p[0])))
       && (d.plan === undefined || isObject(d.plan))
@@ -164,6 +164,8 @@ export function validateBackup(data) {
       && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))))
       && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems))))
       && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total))))
+      && (w.chain === undefined || (isObject(w.chain) && isFilled(w.chain.week) && isCount(w.chain.paid) && Array.isArray(w.chain.steps) && w.chain.steps.every((x) => isObject(x) && isFilled(x.key) && isCount(x.target))))
+      && (w.kit === undefined || (isObject(w.kit) && Object.values(w.kit).every(isCount)))
       && (w.passes === undefined || (Array.isArray(w.passes) && w.passes.every(isFilled)))
       && [w.marked, w.fast].every((n) => n === undefined || isCount(n)) && (w.medals === undefined || (isObject(w.medals) && Object.values(w.medals).every(isFilled)))
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))

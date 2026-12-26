@@ -6,7 +6,7 @@ import { canPay, dayKey } from './game.js';
 import { focusOn, redoToday } from './notebook.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord } from './progress.js';
 import { homeOf, questionsIn, wordsIn } from './scope.js';
-import { listening, loadPicture, picture, stopListening } from './listening.js';
+import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
 import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
@@ -313,13 +313,17 @@ function huntLine(before, now, right) {
 /**
  * Hỏi lần lượt các câu trong `list`, trả lời xong câu nào thì chữa ngay câu đó.
  * `top(results, index)`: phần giữa và phần phải của đầu trang; `results` là đúng hay sai của các câu đã làm.
- * `over(results)`: đã phân thắng bại thì dừng sớm. `comment(results)`: lời thêm dưới lời chữa. `finish(results)`: gọi khi hết câu.
+ * `over(results)`: đã phân thắng bại thì dừng sớm. `comment(results, late)`: lời thêm dưới lời chữa. `finish(results)`: gọi khi hết câu.
+ * `play(q, results)`: cách phát của câu nghe, xem listening. `dress(view, results)`: thêm thắt cho màn hình của một câu, xem js/view-boss.js;
+ * `view`: { q, index, answered, dim, expire, again }, `dim()` bớt đáp án sai, `expire()` là hết giờ mà chưa chọn, `again()` hỏi lại câu này từ đầu.
  */
-export function askAll(root, { scope, title, list, exit, top, over = () => false, comment, hints = true, finish }) {
+export function askAll(root, { scope, title, list, exit, top, over = () => false, comment, hints = true, play = () => undefined, dress, finish }) {
   const picks = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const results = [];
   const lefts = list.map((q) => leftOf(answers.get(q.id)));
   const hinted = new Set(); // các câu đã dùng gợi ý
+  const dimmed = new Map(); // câu → các đáp án sai đã bớt
+  const plays = []; // cách phát của từng câu, giữ nguyên khi vẽ lại câu đó
 
   function show(index) {
     const q = list[index];
@@ -330,8 +334,10 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     const last = index === list.length - 1 || over(results);
     // Câu sau chung đoạn văn thì giữ nguyên chỗ đang đọc.
     const readTo = root.querySelector('.passage')?.scrollTop ?? 0;
-    const hear = listening(q);
+    if (!answered) plays[index] = play(q, results);
+    const hear = listening(q, plays[index]);
     if (!hear) stopListening();
+    else if (answered) freeListening();
     const hidden = hear?.prompt && !answered; // chưa trả lời thì chưa cho xem chữ
     const samePassage = !hear && q.passage && (answered || list[index - 1]?.passage === q.passage);
     let busy = false;
@@ -340,7 +346,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
       if (busy) return;
       busy = true;
       try {
-        await answerQuestion(q, i === q.answer_index, { hinted: hinted.has(q), listened: Boolean(hear) });
+        await answerQuestion(q, i === q.answer_index, { hinted: hinted.has(q), listened: Boolean(hear), rushed: i < 0 });
         picks.push(i);
         results.push(i === q.answer_index);
         show(index);
@@ -352,16 +358,19 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
 
     // Gợi ý chỉ làm mờ các đáp án ngay tại chỗ, để đoạn nghe và chỗ đang đọc không bị đụng tới.
     const extra = q.choices.length - 2;
+    function dim() {
+      hinted.add(q);
+      if (!dimmed.has(q)) dimmed.set(q, shuffle(q.choices.map((_, i) => i).filter((i) => i !== q.answer_index)).slice(0, extra));
+      const options = root.querySelectorAll('.choice');
+      for (const i of dimmed.get(q)) { options[i].disabled = true; options[i].classList.add('out'); }
+    }
     async function hint() {
       hintButton.disabled = true;
       if (!await purchase(HINT).catch(() => false)) {
         hintButton.disabled = false;
         return toast('Chưa mua được gợi ý. Hãy thử lại.');
       }
-      hinted.add(q);
-      const wrong = shuffle(q.choices.map((_, i) => i).filter((i) => i !== q.answer_index)).slice(0, extra);
-      const options = root.querySelectorAll('.choice');
-      for (const i of wrong) { options[i].disabled = true; options[i].classList.add('out'); }
+      dim();
       hintButton.replaceWith(h('p', { class: 'muted small', role: 'status' }, 'Đã bớt đáp án sai. Câu này không được cộng vàng.'));
     }
     const hintButton = hints && !answered && extra > 0 && h('button', {
@@ -376,12 +385,14 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
         choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
         hintButton,
-        answered && answerNote(q, right, comment?.(results), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
+        answered && answerNote(q, right, comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
         answered && hear && scriptBox(q),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? end() : show(index + 1)), 'primary'))));
 
     if (samePassage) root.querySelector('.passage').scrollTop = readTo;
+    if (!answered && dimmed.has(q)) dim(); // vẽ lại câu thì các đáp án đã bớt vẫn mờ
+    dress?.({ q, index, answered, dim, expire: () => pick(-1), again: () => show(index) }, results);
     if (answered) root.querySelector('.note').focus();
     else {
       root.querySelector('.question').focus({ preventScroll: true });

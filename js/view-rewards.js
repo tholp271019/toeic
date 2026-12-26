@@ -4,7 +4,7 @@ import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DA
 import { badge } from './decor.js';
 import { levelOf } from './feats.js';
 import { brokenStreak, dayKey, daysTo, doneInWeek, isDouble, nextMilestone, nextSaturday, nextSunday, weekOf } from './game.js';
-import { goalRow, questSection, questTitle, sundaySection } from './pieces.js';
+import { chainSection, goalRow, questSection, questTitle, sundaySection } from './pieces.js';
 import { questChoices, setGoal, streak, swapQuest, today, xpNow } from './progress.js';
 import * as store from './store.js';
 import { examNote, examState } from './view-exam.js';
@@ -40,17 +40,18 @@ function streakText(count) {
   return store.wallet.best > count ? `Hôm nay đã xong. Dài nhất: ${store.wallet.best} ngày.` : 'Hôm nay đã xong. Đây là chuỗi dài nhất của bạn.';
 }
 
-/** Nút dùng vé đổi nhiệm vụ, có khi còn vé và còn nhiệm vụ chưa xong. */
+/** Nút đổi nhiệm vụ: mỗi ngày một lần miễn phí, sau đó dùng vé. */
 function swapButton(redraw) {
   const { swaps } = store.wallet;
-  const open = today().quests.filter((q) => !q.paid);
-  if (!swaps || !open.length) return null;
+  const day = today();
+  const open = day.quests.filter((q) => !q.paid);
+  if ((day.swapped && !swaps) || !open.length) return null;
   const choices = questChoices();
   if (!choices.length) return null;
   const options = (list) => list.map((q) => [q.key, questTitle(q)]);
-  return button([icon('swap'), `Đổi một nhiệm vụ (còn ${swaps} vé)`], async () => {
+  return button([icon('swap'), day.swapped ? `Đổi một nhiệm vụ (còn ${swaps} vé)` : 'Đổi một nhiệm vụ (miễn phí)'], async () => {
     const answer = await askChoices({
-      title: 'Đổi nhiệm vụ', body: 'Dùng một vé. Vàng thưởng tính theo nhiệm vụ mới.', action: 'Đổi',
+      title: 'Đổi nhiệm vụ', body: `${day.swapped ? 'Dùng một vé.' : 'Mỗi ngày đổi được một nhiệm vụ mà không cần vé.'} Vàng thưởng tính theo nhiệm vụ mới.`, action: 'Đổi',
       fields: [{ name: 'from', label: 'Bỏ nhiệm vụ', options: options(open) }, { name: 'to', label: 'Làm thay', options: options(choices) }],
     });
     if (!answer) return;
@@ -95,6 +96,7 @@ function questsSide(redraw) {
   return [
     chestSection(redraw), examNote(),
     h('div', { class: 'stack' }, questSection('Nhiệm vụ hôm nay') ?? h('p', { class: 'note' }, 'Nạp một bộ từ vựng để có nhiệm vụ mỗi ngày.'), swapButton(redraw)),
+    chainSection(),
     sundaySection(),
     h('section', null, h('h2', null, 'Đường dài'),
       h('ul', { class: 'list' },

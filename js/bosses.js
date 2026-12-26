@@ -1,16 +1,28 @@
-// Bảy boss của bảy part, và con quái của sổ lỗi sai: tên và hình vẽ. Luật đấu nằm trong js/feats.js.
+// Bảy boss của bảy part, các boss tuần, và con quái của sổ lỗi sai: tên, chiêu và hình vẽ. Luật đấu nằm trong js/fight.js.
 import { svg } from './ui.js';
 
-/** `habit`: lời giới thiệu, gợi luôn cái bẫy hay gặp của part đó. */
+/**
+ * `habit`: lời giới thiệu, gợi luôn cái bẫy hay gặp của part đó.
+ * `trick`: chiêu boss dùng khi nổi giận, chạy trong js/view-boss.js. `kind` là cách chạy, `seconds` là số giây của chiêu tính giờ.
+ */
 export const BOSSES = {
-  part1: { name: 'Mắt To', habit: 'Nhìn hình rất kỹ, rồi tả thêm những thứ không có trong hình.' },
-  part2: { name: 'Vẹt Nhại', habit: 'Hay lặp lại một từ của câu hỏi để dụ bạn chọn nhầm.' },
-  part3: { name: 'Hai Đầu', habit: 'Đầu này nói, đầu kia đáp. Nghe sót một bên là mất dấu.' },
-  part4: { name: 'Mồm Loa', habit: 'Nói một mạch không nghỉ. Đọc trước câu hỏi mới theo kịp.' },
-  part5: { name: 'Nuốt Từ', habit: 'Nuốt mất một từ trong câu, rồi bắt bạn đoán từ đó.' },
-  part6: { name: 'Gặm Giấy', habit: 'Gặm thủng đoạn văn. Phải đọc cả câu trước và câu sau.' },
-  part7: { name: 'Mọt Sách', habit: 'Ăn hết trang này sang trang khác, bắt bạn đọc thật nhiều.' },
+  part1: { name: 'Mắt To', habit: 'Nhìn hình rất kỹ, rồi tả thêm những thứ không có trong hình.', trick: { kind: 'blink', seconds: 8, title: 'Nhắm mắt', detail: 'Hình chỉ hiện 8 giây rồi mờ đi. Nhìn thật nhanh trước khi nghe.' } },
+  part2: { name: 'Vẹt Nhại', habit: 'Hay lặp lại một từ của câu hỏi để dụ bạn chọn nhầm.', trick: { kind: 'once', title: 'Nói một lần', detail: 'Mỗi câu chỉ phát một lần, như trong phòng thi.' } },
+  part3: { name: 'Hai Đầu', habit: 'Đầu này nói, đầu kia đáp. Nghe sót một bên là mất dấu.', trick: { kind: 'after', seconds: 15, title: 'Giục trả lời', detail: 'Nghe xong chỉ còn 15 giây cho mỗi câu.' } },
+  part4: { name: 'Mồm Loa', habit: 'Nói một mạch không nghỉ. Đọc trước câu hỏi mới theo kịp.', trick: { kind: 'fast', rate: 1.25, title: 'Nói liến thoắng', detail: 'Bài nói chạy nhanh 1,25 lần.' } },
+  part5: { name: 'Nuốt Từ', habit: 'Nuốt mất một từ trong câu, rồi bắt bạn đoán từ đó.', trick: { kind: 'clock', seconds: 20, title: 'Nuốt giờ', detail: 'Mỗi câu chỉ còn 20 giây, đúng nhịp của đề thật.' } },
+  part6: { name: 'Gặm Giấy', habit: 'Gặm thủng đoạn văn. Phải đọc cả câu trước và câu sau.', trick: { kind: 'bite', title: 'Gặm chữ', detail: 'Vài từ trong đoạn văn bị gặm mất. Đoán theo mạch câu.' } },
+  part7: { name: 'Mọt Sách', habit: 'Ăn hết trang này sang trang khác, bắt bạn đọc thật nhiều.', trick: { kind: 'clock', seconds: 75, title: 'Lật trang', detail: 'Mỗi câu chỉ có 75 giây. Đọc câu hỏi trước, rồi mới tìm trong bài.' } },
 };
+/** Boss tuần, mỗi tuần một con. Đề là những câu bạn từng làm sai. */
+export const WEEK_BOSSES = [
+  { id: 'week0', name: 'Rối Bời', habit: 'Sinh ra từ những câu bạn từng đọc vội.' },
+  { id: 'week1', name: 'Quên Béng', habit: 'Đợi bạn quên lời giải rồi mới quay lại hỏi.' },
+  { id: 'week2', name: 'Lú Lẫn', habit: 'Đưa hai đáp án giống nhau để bạn phân vân.' },
+  { id: 'week3', name: 'Vội Vàng', habit: 'Giục bạn bấm trước khi đọc hết câu.' },
+  { id: 'week4', name: 'Đoán Mò', habit: 'Thích những câu bạn từng chọn đại.' },
+  { id: 'week5', name: 'Nhầm Nhọt', habit: 'Gom mọi lỗi cũ của bạn về một chỗ.' },
+];
 
 const path = (d, fill, stroke, width = 2.6) => svg('path', { d, fill, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(stroke && { stroke, 'stroke-width': width }) });
 const line = (d, stroke, width = 2.6) => path(d, 'none', stroke, width);
@@ -73,6 +85,8 @@ const DRAW = {
 const SKIN = {
   part1: ['#5fcdb9', '#1d655a', '#b7efe2'], part2: ['#f2745c', '#8a2a1b', '#ffd0c0'], part3: ['#ab8fe6', '#4b2f8a', '#ded0ff'], part4: ['#f6a748', '#8a4c04', '#ffdca6'],
   part5: ['#66a5f5', '#1d4a8c', '#c3deff'], part6: ['#f088b6', '#8a2c5e', '#ffd3e5'], part7: ['#96cc55', '#42691b', '#d9f0b4'], bug: ['#f2707f', '#84203a', '#ffc2c8'],
+  week0: ['#7d86d8', '#2f3680', '#cdd2ff'], week1: ['#8fb7c4', '#2f5967', '#d8eef5'], week2: ['#c78be0', '#5e2a7a', '#ecd2ff'],
+  week3: ['#ff9a5c', '#8f3d0a', '#ffd6b8'], week4: ['#7cc6a0', '#1f6243', '#cdf1de'], week5: ['#e0a93f', '#7a4e04', '#ffe6ac'],
 };
-/** Hình một boss, hoặc quái 'bug' của sổ lỗi sai. `state`: 'hit' là vừa trúng đòn, 'down' là đã bị hạ, 'locked' là chưa mở. */
-export const bossPicture = (id, state = '') => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, DRAW[id](SKIN[id])));
+/** Hình một boss, boss tuần, hoặc quái 'bug' của sổ lỗi sai. `state`: 'hit' là vừa trúng đòn, 'down' là đã bị hạ, 'locked' là chưa mở. */
+export const bossPicture = (id, state = '') => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(SKIN[id])));

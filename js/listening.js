@@ -11,7 +11,13 @@ const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfA
 
 // Dùng chung một thẻ audio: iOS chỉ cho phát tự động trên thẻ đã được phát trong một lần chạm.
 const audio = globalThis.Audio && new Audio();
-let current = {}; // trình phát đang hiện: { key, el }, giữ lại giữa các câu chung một đoạn nghe
+// Trình phát đang hiện: { key, el, free, ended, onended }, giữ lại giữa các câu chung một đoạn nghe. `free()`: bỏ giới hạn phát một lần.
+let current = {};
+const finished = () => { current.ended = true; const run = current.onended; current.onended = null; run?.(); };
+/** Trả lời xong thì được nghe lại thoải mái, dù câu đó chỉ phát một lần. */
+export const freeListening = () => current.free?.();
+/** Chạy `run` khi đoạn đang phát được nghe hết, hoặc ngay lập tức khi đã nghe hết từ trước. */
+export const whenHeard = (run) => { if (current.ended) run(); else current.onended = run; };
 let url;
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -41,16 +47,17 @@ function shell(kind, note, onplay, ...middle) {
   return { el, show, lock: (on) => { play.disabled = Boolean(on); } };
 }
 
-/** `once`: chỉ phát một lần, không tua, không chỉnh tốc độ, như trong phòng thi. */
-function filePlayer(name, once) {
+/** `once`: chỉ phát một lần, không tua, không chỉnh tốc độ, như trong phòng thi. `fixed`: tốc độ bắt buộc. */
+function filePlayer(name, once, fixed) {
   const time = h('span', { class: 'time' }, '0:00');
-  const rate = () => (once ? 1 : speed());
+  const rate = () => fixed ?? (once ? 1 : speed());
+  let single = once;
   const bar = h('input', { type: 'range', inert: once, min: 0, max: 100, step: 0.1, value: 0, 'aria-label': 'Vị trí đang nghe', oninput: () => { audio.currentTime = Number(bar.value); draw(); } });
   const start = () => { hush(); return audio.play(); };
   const { el, show, lock } = shell('', once && ONCE, () => {
     if (audio.paused) start().catch(() => toast('Không phát được file nghe này.'));
     else audio.pause();
-  }, h('div', { class: 'track' }, bar, time), !once && speedPicker(() => { audio.defaultPlaybackRate = audio.playbackRate = rate(); }));
+  }, h('div', { class: 'track' }, bar, time), !once && !fixed && speedPicker(() => { audio.defaultPlaybackRate = audio.playbackRate = rate(); }));
 
   function draw() {
     const length = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -65,53 +72,54 @@ function filePlayer(name, once) {
     if (current.el !== el) return; // đã sang câu khác
     url = URL.createObjectURL(blob);
     audio.ontimeupdate = audio.onloadedmetadata = audio.ondurationchange = draw;
-    audio.onplay = () => { show(true); lock(once); };
-    audio.onpause = () => { show(false); lock(once && audio.ended); }; // bị ngắt giữa chừng thì vẫn bấm nghe tiếp được
-    audio.onended = () => lock(once);
+    audio.onplay = () => { show(true); lock(single); };
+    audio.onpause = () => { show(false); lock(single && audio.ended); }; // bị ngắt giữa chừng thì vẫn bấm nghe tiếp được
+    audio.onended = () => { lock(single); finished(); };
     audio.src = url;
     audio.defaultPlaybackRate = audio.playbackRate = rate();
     await start().catch(() => {}); // máy không cho tự phát thì còn nút Phát
   })().catch(() => toast('Không mở được file nghe này.'));
-  return el;
+  return { el, free: () => { single = false; lock(false); bar.inert = false; } };
 }
 
-function voicePlayer(text, note, once) {
+function voicePlayer(text, note, once, fixed) {
   let playing = false;
-  const mark = (on) => { playing = on; show(on); lock(once); };
-  const read = () => { mark(true); speakScript(text, () => mark(false)); };
+  let single = once;
+  const mark = (on) => { playing = on; show(on); lock(single); };
+  const read = () => { mark(true); speakScript(text, () => { mark(false); if (current.el === el) finished(); }, fixed); };
   const { el, show, lock } = shell('voice', once ? `${ONCE} ${note}` : note, () => {
     if (!playing) return read();
     hush();
     mark(false);
-  }, h('span', { class: 'track' }, 'Máy đọc'), !once && speedPicker(read));
-  read();
-  return el;
+  }, h('span', { class: 'track' }, 'Máy đọc'), !once && !fixed && speedPicker(read));
+  // Đọc sau khi trình phát này đã thành `current`, vì máy không có giọng thì báo xong ngay.
+  queueMicrotask(read);
+  return { el, free: () => { single = false; lock(false); } };
 }
 
 function keep(key, make) {
   if (current.key !== key) {
     stopListening();
-    current.key = key;
-    current.el = make();
+    current = { key, ...make() };
   }
   return current.el;
 }
 
 /**
  * Phần nghe của một câu: { player, prompt }. `prompt` có khi đề không in câu hỏi và đáp án.
- * Trả về null khi câu này để đọc, hoặc máy không có cách nào phát tiếng. `once`: chỉ phát một lần.
+ * Trả về null khi câu này để đọc, hoặc máy không có cách nào phát tiếng. `once`: chỉ phát một lần, `rate`: tốc độ bắt buộc.
  */
-export function listening(q, { once = false } = {}) {
+export function listening(q, { once = false, rate } = {}) {
   const prompt = PROMPTS[q.type];
   const talk = TALKS.includes(q.type) && (q.passage || q.audio);
   if (!prompt && !talk) return null;
-  if (q.audio && store.media.has(q.audio)) return { prompt, player: keep(`${once}:${q.audio}`, () => filePlayer(q.audio, once)) };
+  if (q.audio && store.media.has(q.audio)) return { prompt, player: keep(`${once}:${rate}:${q.audio}`, () => filePlayer(q.audio, once, rate)) };
   const lines = prompt
     ? [q.type === 'part2' && q.question, ...q.choices.map((text, i) => `${'ABCD'[i]}. ${text}`)].filter(Boolean).join('\n')
     : q.passage;
   if (!lines || !canSpeak()) return null;
   const note = q.audio ? 'Máy này chưa có file nghe của câu này. Nạp gói ZIP của sách để nghe bản gốc.' : 'Câu này không kèm file nghe.';
-  return { prompt, player: keep(`${once}:${lines}`, () => voicePlayer(lines, note, once)) };
+  return { prompt, player: keep(`${once}:${rate}:${lines}`, () => voicePlayer(lines, note, once, rate)) };
 }
 
 /* ---------- Hình ---------- */

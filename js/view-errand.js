@@ -5,12 +5,12 @@ import { TOWN } from './config.js';
 import { listening, picture, stopListening, unlockAudio } from './listening.js';
 import { earnings, wordRow } from './pieces.js';
 import { answerQuestion, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
+import { quality } from './scope.js';
 import * as store from './store.js';
 import { canSpeak, hush, newVoice, sayButton, speak, speakScript, speedPicker } from './speech.js';
 import { buildErrand, glossary, needOf } from './town.js';
 import { FAILED } from './town-cast.js';
 import { button, h, icon, ipa, posName, toast } from './ui.js';
-import { quality } from './view-paper.js';
 import { answerNote, answerStrip, choiceList, exampleLines, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
 
 export const usable = (q) => quality(q) > 0;

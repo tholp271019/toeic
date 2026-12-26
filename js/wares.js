@@ -7,6 +7,14 @@ export const REPAIR = { kind: 'repair', title: 'Nối lại chuỗi', price: 15,
 export const DOUBLE = { kind: 'double', title: 'Nhân đôi vàng', price: 5, coin: 'gem', ahead: 7 };
 export const HINT = { kind: 'hint', title: 'Gợi ý trong quiz', price: 20, coin: 'gold' };
 
+/** Vật phẩm đánh boss. Giữ tối đa `max` món mỗi loại, mỗi trận dùng tối đa một món mỗi loại. */
+export const KIT = [
+  { kind: 'kit', id: 'shield', title: 'Khiên', detail: 'Đỡ một câu sai, không mất tim', price: 80, coin: 'gold', max: 5 },
+  { kind: 'kit', id: 'lens', title: 'Kính lúp', detail: 'Bớt đáp án sai ở một câu', price: 50, coin: 'gold', max: 5 },
+  { kind: 'kit', id: 'candy', title: 'Kẹo ngủ', detail: 'Boss không dùng chiêu trong 3 câu', price: 50, coin: 'gold', max: 5 },
+];
+export const kitOf = (id) => KIT.find((item) => item.id === id);
+
 export const SPRINT = { kind: 'item', id: 'sprint', title: 'Thử thách 60 giây', price: 300, coin: 'gold', seconds: 60, words: 10 }; // cần ít nhất chừng này từ đã học
 export const CROSS = { kind: 'item', id: 'cross', title: 'Ô chữ', price: 500, coin: 'gold', size: 10, words: 8 }; // lưới tối đa size × size ô
 

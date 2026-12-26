@@ -15,8 +15,10 @@ export const MASTERED_BOX = 4;            // từ mức này trở lên tính l�
 export const DAY_MOVES = 10;              // số lượt học để một ngày được tính vào chuỗi
 export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ các lượt học, chưa tính nhiệm vụ
 export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
-export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 20, drill: 20, fixed: 20, moves: 20 };
-export const DAY_GEMS = 1;                // xong cả các nhiệm vụ trong ngày
+export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 25, drill: 20, fixed: 30, moves: 20, hear: 25, combo: 25, kind: 25, race: 20, errand: 30, fight: 40 };
+export const DAY_CHEST = { gold: [15, 40], gems: [1, 3] }; // xong cả ba nhiệm vụ trong ngày
+export const STEP_GOLD = 20;              // mỗi bước của chuỗi nhiệm vụ tuần
+export const CHAIN_CHEST = { gold: [80, 160], gems: [8, 20] }; // xong cả chuỗi
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
 // Số kim cương trong rương: [ít nhất, nhiều nhất]. Mở ra mới biết được bao nhiêu.
 export const WEEK_CHEST = [1, 10];
@@ -46,7 +48,14 @@ export const XP = { right: 10, drill: 5, minute: 5, errand: 30 };
 export const XP_STEP = 250;
 export const LEVEL_MARKS = [[5, 400], [10, 500], [15, 600], [20, 700]]; // [cấp, mốc điểm TOEIC], qua mốc thì được rương
 export const LEVEL_CHEST = [10, 30];
-export const BOSS = { size: 10, need: 8, gold: [20, 50], gems: [1, 5] }; // đúng `need` trên `size` câu thì qua màn; vàng và kim cương trong rương
+// Đánh boss, luật ở js/fight.js. `hits`: sát thương của câu đúng thứ 1, 2, 3… liên tiếp, `rage`: máu còn chừng này phần thì boss dùng chiêu,
+// `size`: số câu tối đa, `shieldSize`: có khiên thì thêm chừng này câu. Vàng và kim cương là khoảng trong rương.
+export const BOSS = {
+  size: 12, life: 120, hearts: 3, hits: [10, 12, 14, 16, 18, 20], rage: 0.5, shieldSize: 2, gold: [20, 50], gems: [1, 5],
+  hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12] },
+  week: { least: 6, gold: [30, 60], gems: [3, 8] }, // cần ít nhất `least` câu từng làm sai
+};
+export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu
 export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
 export const CLEAN_MIN = 30;              // huy hiệu Sạch lỗi: phải làm ít nhất chừng này câu của part
 export const FAST = { speed: 1.25, run: 10 }; // huy hiệu nghe nhanh: tốc độ, và số câu đúng liên tiếp
@@ -60,12 +69,17 @@ export const TREE_LEVELS = 6;             // mức trưởng thành, tức là s
 export const NEW_GOALS = [5, 10, 15, 20, 30]; // các mức chọn cho số từ mới mỗi ngày
 export const NEW_GOAL = 10;
 export const LEARNED_MIN = 5;             // số từ đã học tối thiểu để có nhiệm vụ hỏi về từ đã học
-export const REVIEW_QUEST_MAX = 40;       // nghỉ lâu ngày thì nhiệm vụ ôn vẫn vừa sức
+// Ba nhiệm vụ một ngày chỉ chừng 10 phút, nên ôn và học từ mới có mức tối đa. Phần còn lại vẫn có ở trang Học.
+export const REVIEW_QUEST_MAX = 20;
+export const FRESH_QUEST_MAX = 10;
 export const FREEZE = { price: 200, coin: 'gold', max: 2 }; // giá các món khác nằm trong js/wares.js
 
 export const CARDS_PER_SESSION = 20;
 export const QUESTIONS_PER_SESSION = 20;
 export const PRACTICE_SIZE = 10; // số câu trong một lượt luyện tập
+export const JUDGE = { size: 20, seconds: 7 }; // Đúng hay sai: số câu một lượt, và số giây cho mỗi câu
+export const FLIP = { pairs: 6, boards: 2, turns: 15 }; // Lật thẻ: số cặp mỗi bàn, số bàn, và số lần lật (hai thẻ một lần) để được tính là qua
+export const COMBO = 5; // đúng liền chừng này bài là một lần tính cho nhiệm vụ
 export const MATCH_PAIRS = 5;    // số cặp trong một bảng nối
 export const MATCH_BOARDS = 4;   // số bảng khi chỉ luyện nối cặp
 

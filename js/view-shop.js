@@ -7,7 +7,7 @@ import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
 import { seedName, treePicture } from './trees.js';
 import { COINS, amount, ask, askChoices, button, h, icon, linkButton, longList, toast } from './ui.js';
-import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, LEAVE, PARTY, PATTERNS, REPAIR, SEEDS, SPRINT, SWAP } from './wares.js';
+import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, KIT, LEAVE, PARTY, PATTERNS, REPAIR, SEEDS, SPRINT, SWAP } from './wares.js';
 
 const IDEAS = [['Xem một tập phim', 300, 'gold'], ['Một ly trà sữa', 500, 'gold'], ['Đi ăn món mình thích', 1200, 'gold'], ['Mua một món đồ nhỏ', 30, 'gem']];
 const cost = (item) => `${item.price} ${COINS[item.coin]}`;
@@ -47,7 +47,7 @@ function askWish() {
       h('label', { for: 'wish-price', class: 'small' }, 'Giá'), price,
       h('div', { class: 'segments' }, [['gold', 'Vàng'], ['gem', 'Kim cương']].map(([coin, name], i) => h('label', null,
         h('input', { type: 'radio', name: 'coin', value: coin, checked: i === 0 }), h('span', null, name)))),
-      h('p', { class: 'muted small' }, 'Một ngày học đủ nhiệm vụ được khoảng 150 vàng và 1 kim cương.'),
+      h('p', { class: 'muted small' }, 'Một ngày học đủ nhiệm vụ được khoảng 200 vàng và 2 kim cương.'),
       problem,
       h('div', { class: 'row' }, button('Hủy', () => dialog.close()), h('button', { class: 'btn primary' }, 'Thêm'))));
     dialog.addEventListener('close', () => { dialog.remove(); resolve(wish); });
@@ -112,7 +112,7 @@ export function shopSide(redraw) {
   const tickets = h('ul', { class: 'list' },
     ware('keep', freeze.title, `Lỡ một ngày thì thẻ tự cứu chuỗi. Đang có ${wallet.freezes}/${FREEZE.max}.`,
       wallet.freezes >= FREEZE.max ? done('Đã đủ') : priceButton(freeze, () => take(freeze, `Dùng ${cost(freeze)} để mua một thẻ giữ chuỗi.`))),
-    ware('swap', SWAP.title, `Đổi một nhiệm vụ hôm nay sang việc khác. Đang có ${wallet.swaps}/${SWAP.max}.`,
+    ware('swap', SWAP.title, `Mỗi ngày đổi được một nhiệm vụ miễn phí, vé để đổi thêm. Đang có ${wallet.swaps}/${SWAP.max}.`,
       wallet.swaps >= SWAP.max ? done('Đã đủ') : priceButton(SWAP, () => take(SWAP, `Dùng ${cost(SWAP)} để mua một vé. Dùng vé ở mục Nhiệm vụ.`))),
     ware('leave', LEAVE.title, `Báo trước ${LEAVE.days} ngày liền không học mà chuỗi vẫn giữ.`,
       priceButton(LEAVE, () => pickDay(LEAVE, `Dùng ${cost(LEAVE)} để nghỉ ${LEAVE.days} ngày liền. Ngày nào vẫn học thì ngày đó vẫn được tính vào chuỗi.`, canLeave, takeLeave), !nextDays(LEAVE.ahead, canLeave).length)),
@@ -130,6 +130,9 @@ export function shopSide(redraw) {
     game(SPRINT, 'sprint', best ? `Kỷ lục của bạn: ${best} từ.` : `Chọn nghĩa thật nhanh trong ${SPRINT.seconds} giây.`, '#/sprint'),
     game(CROSS, 'cross', 'Ô chữ dựng từ các từ bạn đã học.', '#/cross'),
     ware('hint', HINT.title, 'Bớt 2 đáp án sai. Mua ngay dưới câu hỏi khi cần.', h('span', { class: 'per-use' }, amount(HINT.coin, HINT.price))));
+
+  const kit = h('ul', { class: 'list' }, KIT.map((item) => ware(item.id, item.title, `${item.detail}. Đang có ${wallet.kit[item.id] ?? 0}/${item.max}.`,
+    (wallet.kit[item.id] ?? 0) >= item.max ? done('Đã đủ') : priceButton(item, () => settle(item, () => purchase(item))))));
 
   /* Giống cây: mua xong là trồng từ cây kế tiếp */
   const { trees } = forest();
@@ -179,7 +182,7 @@ export function shopSide(redraw) {
     h('span', null, x.title, h('span', { class: 'muted small' }, ` ${new Date(x.at).toLocaleDateString('vi-VN')}`)), amount(x.coin, x.price, '-')))));
 
   const shelves = [
-    ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games],
+    ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games], ['Vật phẩm đánh boss', 'Vật phẩm', kit, 'kit'],
     ['Giống cây', 'Giống cây', seeds, 'seeds'],
     ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Hình đeo cạnh chuỗi ngày', 'Hình đeo', badges],
     ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],

@@ -27,6 +27,10 @@ const ICONS = {
   listen: '<path d="M4 15v-2a8 8 0 0 1 16 0v2M4 14.500h3.500V20H4zM16.500 14.500H20V20h-3.500z"/>',
   hear: '<path d="M4 10v4M8 6.500v11M12 9v6M16 4.500v15M20 10v4"/>',
   dictate: '<path d="M4 8.500v3M7.500 6v8M11 8.500v3M14 20h6M4 20h6M13 13l6-6 2 2-6 6-2.500.5z"/>',
+  typing: '<path d="M3 6.500h18v11H3zM6.500 10h.01M10 10h.01M13.500 10h.01M17 10h.01M8 14h8"/>',
+  judge: '<path d="M3 12.500l3.500 3.500L12 9.500M14.500 9.500l6 6M20.500 9.500l-6 6"/>',
+  odd: '<path d="M4 4.500h6v6H4zM14 4.500h6v6h-6zM4 14.500h6v6H4z"/><circle cx="17" cy="17.500" r="3.200" fill="currentColor"/>',
+  flip: '<path d="M3.500 5h7.500v14H3.500zM13.500 5H21v14h-7.500zM5.800 12h3M17.200 9.500l1.800 2.500-1.800 2.500-1.800-2.500z"/>',
   cloze: '<path d="M3 7h18M3 12h4M17 12h4M3 17h11M9 9.800h6v4.400H9z"/>',
   match: '<circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><circle cx="18" cy="6.500" r="2.500"/><circle cx="18" cy="17.500" r="2.500"/><path d="M8 8l8 8M8 16l8-8"/>',
   spell: '<path d="M3 5.500h8v8H3zM13 10.500h8v8h-8zM5.500 11.500l1.500-4 1.500 4M15.500 13v3.500h3"/>',
@@ -57,6 +61,11 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   lost: '<path stroke-width="1.600" stroke-dasharray="2.500 2.800" d="M12 20.200C5.500 15.500 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2.500 6.800-9 11.500z"/>',
   bug: '<path d="M8 10.500a4 4 0 0 1 8 0v4.500a4 4 0 0 1-8 0zM8.500 5l1.800 2.300M15.500 5l-1.800 2.300M8 11.500H4M20 11.500h-4M8 15l-3.500 2.500M16 15l3.500 2.500M12 7v12"/>',
   sword: '<path d="M19.500 4.500l-9.700 9.700M19.500 4.500h-4.200l-8 8 4.200 4.200 8-8zM5 13l6 6M7.300 16.700L4 20"/>',
+  // Vật phẩm và đòn liên tiếp, có màu riêng.
+  shield: '<path fill="#7fb2f5" stroke="#234f8f" stroke-width="1.600" stroke-linejoin="round" d="M12 3l7.500 2.700v5.800c0 4.700-3.200 7.800-7.500 9.700-4.300-1.900-7.500-5-7.500-9.700V5.700z"/><path stroke="#234f8f" stroke-width="1.600" d="M12 7v9.500M8 11h8"/>',
+  lens: '<path stroke="#8a5a2b" stroke-width="3.200" d="M15 15l5.500 5.500"/><circle cx="10" cy="10" r="6.300" fill="#d8f0ff" stroke="#35506a" stroke-width="1.800"/><path stroke="#fff" stroke-width="1.800" d="M6.800 9.500a3.400 3.400 0 0 1 2.700-2.700"/>',
+  candy: '<path fill="#ffb6d0" stroke="#9c3463" stroke-width="1.500" stroke-linejoin="round" d="M7 9L2.500 6.500v11L7 15zM17 9l4.500-2.500v11L17 15z"/><circle cx="12" cy="12" r="5.400" fill="#ff7eac" stroke="#9c3463" stroke-width="1.600"/><path stroke="#fff" stroke-width="1.500" d="M9.500 14.500c0-3 2-4.500 5-5"/>',
+  combo: '<path fill="#ff9142" stroke="#8f3d0a" stroke-width="1.600" stroke-linejoin="round" d="M12.500 2.500c.6 3.600 5.700 6 5.700 11.300a6.200 6.200 0 0 1-12.400 0c0-2.600 1.500-4 2.400-5.800.9 1 1.400 1.800 1.600 3 1.700-2.200 2.900-5 2.700-8.500z"/><path fill="#ffd24a" stroke="none" d="M12.200 12.500c.4 1.700 2.300 2.300 2.300 4.300a2.500 2.500 0 0 1-5 0c0-1.800 1.700-2.500 2.700-4.300z"/>',
   bag: '<path d="M5 9.500h14V20H5zM9 9.500V7.500a3 3 0 0 1 6 0v2M5 13.500h14M12 12.500v2.500"/>',
   walk: '<circle cx="13" cy="4.500" r="1.800"/><path d="M12.500 9l-1.500 5 3.500 2.500.5 4.500M11 14l-2 3-3 3M12.500 9l-3.500 1.500-1.500 3M12.500 9l2.500 3 3 .5"/>',
   pass: '<path d="M4 7h16v11H4zM8.500 11a1.500 1.500 0 1 0 .1 0M13 11h4M13 14.500h4M10 4h4v3h-4z"/>',
@@ -147,6 +156,27 @@ export function go(hash) {
 export const heading = (text) => h('h1', { tabindex: '-1', class: text.length > 36 && 'long' }, text);
 export const button = (label, onclick, kind = '') => h('button', { type: 'button', class: `btn ${kind}`, onclick }, label);
 export const linkButton = (label, href, kind = '') => h('a', { class: `btn ${kind}`, href }, label);
+
+/**
+ * Thanh đếm ngược: { el, stop }. Hết giờ thì gọi `onend` một lần. Tự dừng khi không còn trên màn hình.
+ */
+export function fuse(seconds, onend) {
+  const end = Date.now() + seconds * 1000;
+  const bar = h('i');
+  const text = h('b', null, `${seconds} giây`);
+  const el = h('div', { class: 'fuse', role: 'timer' }, h('span', { class: 'fuse-bar', 'aria-hidden': 'true' }, bar), text);
+  let shown = false;
+  const timer = setInterval(() => {
+    if (!el.isConnected) { if (shown) clearInterval(timer); return; }
+    shown = true;
+    const left = Math.max(0, end - Date.now());
+    bar.style.width = `${left / seconds / 10}%`;
+    text.textContent = `${Math.ceil(left / 1000)} giây`;
+    el.classList.toggle('late', left < Math.min(5000, seconds * 400));
+    if (!left) { clearInterval(timer); onend(); }
+  }, 100);
+  return { el, stop: () => clearInterval(timer) };
+}
 
 let toastTimer;
 export function toast(message) {

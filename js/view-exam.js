@@ -7,11 +7,11 @@ import { addDays, dayKey, daysTo, examDay, isPass } from './game.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { earnings } from './pieces.js';
 import { earnedSince, finishExam, mark } from './progress.js';
-import { questionsIn } from './scope.js';
+import { quality, questionsIn } from './scope.js';
 import * as store from './store.js';
 import { ask, band, button, go, h, linkButton, meter, toast } from './ui.js';
 import { studying } from './clock.js';
-import { isListening, openPaper, quality } from './view-paper.js';
+import { isListening, openPaper } from './view-paper.js';
 import { missedSection, sessionHead } from './view-session.js';
 
 const SAVED = 'toeic.exam';

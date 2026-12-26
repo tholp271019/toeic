@@ -1,13 +1,14 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
-import { FAST, MOCKS_KEPT, MOVE_GOLD } from './config.js';
+import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOCKS_KEPT, MOVE_GOLD, TOWN } from './config.js';
 import { EXAM_PARTS } from './exam.js';
-import { award, endFight, featsOf, levelOf, xpOf } from './feats.js';
-import {
-  brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, planExtra, planQuests, play, streakOf, swapChoices, unplay,
-} from './game.js';
+import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
+import { endFight, stagesOf } from './fight.js';
+import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
 import { memoryOf } from './memory.js';
 import { blocksOf, choosePlan } from './plan.js';
-import { summarize, wordsIn } from './scope.js';
+import { TYPES } from './practice.js';
+import { KIND, chainOf, payChain, planExtra, planQuests, swapChoices } from './quests.js';
+import { quality, questionsIn, summarize, wordsIn } from './scope.js';
 import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
@@ -35,15 +36,18 @@ async function giveAwards() {
   const wallet = award(store.wallet, feats(), levelOf(xpNow()), dayKey());
   if (wallet !== store.wallet) await store.saveProgress({ wallet });
 }
-/** Ghi một lượt học, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
+/** Ghi một lượt học kèm điểm kinh nghiệm của ngày và chuỗi nhiệm vụ tuần, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
 async function saveStudy(change) {
-  await store.saveProgress(change);
+  const gained = xpGain(change, answers, days);
+  const rows = (change.days ?? (gained > 0 ? [today()] : [])).map((day) => ({ ...day, xp: (day.xp ?? 0) + gained }));
+  const wallet = payChain(change.wallet ?? store.wallet, new Map([...days, ...rows.map((day) => [day.day, day])]), dayKey(), abilities());
+  await store.saveProgress({ ...change, ...(rows.length && { days: rows }), ...(wallet !== store.wallet && { wallet }) });
   await giveAwards().catch(() => {});
 }
 /** Trao những gì đã đủ điều kiện từ trước, gọi khi mở app. Trả về số huy hiệu vừa có. */
 export const catchUpAwards = () => inTurn(async () => {
   const before = Object.keys(store.wallet.medals).length;
-  await giveAwards();
+  await saveStudy({});
   return Object.keys(store.wallet.medals).length - before;
 });
 /** Hàm trả về số liệu theo part của một ngày, gồm cả những ngày trước khi app ghi mục này. */
@@ -69,6 +73,25 @@ function studyParts(day) {
   const types = new Set(allQuestions().map((q) => q.type));
   return { parts, plan: day.plan?.weak ? day.plan : choosePlan(partResults(), EXAM_PARTS.filter((part) => types.has(part))) };
 }
+let known = {}; // những việc máy này làm được, tính lại khi dữ liệu trên máy đổi
+/** { audio, fight, errand, race, fresh, kinds }: các loại nhiệm vụ làm được với dữ liệu đang có, xem js/quests.js. */
+function abilities() {
+  const words = wordsIn('*').length;
+  const key = [units.size, store.media.size, words, cards.size, canSpeak(), dayKey(), Object.keys(store.wallet.bosses).length].join();
+  if (known.key === key) return known.can;
+  const questions = questionsIn('*');
+  known = { key, can: {
+    audio: canSpeak(), fresh: words - cards.size >= 3 * FRESH_QUEST_MAX, kinds: Object.keys(TYPES).filter((type) => canSpeak() || !TYPES[type].audio),
+    errand: words >= TOWN.least || questions.length >= TOWN.least, race: questions.filter((q) => q.type === 'part5').length >= BLITZ.min,
+    fight: stagesOf(questions, quality, store.wallet.bosses).some(({ state, enough }) => enough && (state === 'open' || state === 'done')),
+  } };
+  return known.can;
+}
+/** Chuỗi nhiệm vụ của tuần này, xem chainOf trong js/quests.js. */
+export const chain = () => chainOf(store.wallet, dayKey(), abilities());
+/** Điểm kinh nghiệm kiếm được trong tuần có ngày `day`. */
+export const weekXp = (day = dayKey()) => weekOf(day).reduce((sum, key) => sum + (days.get(key)?.xp ?? 0), 0);
+
 /** Nhật ký hôm nay. Nhiệm vụ và kế hoạch được chốt khi ghi lượt học đầu tiên trong ngày. */
 export function today(now = Date.now()) {
   const key = dayKey(now);
@@ -78,7 +101,7 @@ export function today(now = Date.now()) {
   if (!open && (day.extra || !isSunday(key))) return day;
   const s = summarize('*');
   const extra = day.extra ?? planExtra(key, s, store.wallet.goal, canSpeak());
-  return { ...day, ...(open && { quests: planQuests(key, s, store.wallet.goal) }), ...(extra && { extra }) };
+  return { ...day, ...(open && { quests: planQuests(key, s, store.wallet.goal, abilities()) }), ...(extra && { extra }) };
 }
 /** Các phần của kế hoạch hôm nay, xem blocksOf trong js/plan.js. */
 export const planBlocks = (day = today()) => blocksOf(day, wordsIn('*').length > 0);
@@ -152,8 +175,8 @@ export const answerQuestion = (q, right, how = {}) => inTurn(async () => {
   await saveStudy({ answers: [row], days: [day], wallet });
 });
 
-/** Nộp cả bài trong một lần ghi. `results`: [{ q, right, listened, rushed }]. `settle`: ví sau khi ghi kết quả của bài. */
-const handIn = (results, settle) => inTurn(async () => {
+/** Nộp cả bài trong một lần ghi. `results`: [{ q, right, listened, rushed }]. `settle`: ví sau khi ghi kết quả của bài. `add`: các số đếm nhiệm vụ của cả bài. */
+const handIn = (results, settle, add = {}) => inTurn(async () => {
   const now = Date.now();
   let made = { day: today(now), wallet: store.wallet };
   const rows = [];
@@ -161,6 +184,7 @@ const handIn = (results, settle) => inTurn(async () => {
     made = answered(q, right, how, made.day, made.wallet, now);
     rows.push(made.row);
   }
+  made = play(days, made.wallet, made.day, { add, gold: 0 });
   await saveStudy({ answers: rows, days: [made.day], wallet: settle(made.wallet) });
 });
 /** Nộp bài kiểm tra của tháng có ngày `examKey`. */
@@ -170,16 +194,27 @@ export const finishMock = (summary, results) => handIn(results, (wallet) => ({ .
 
 const withRecord = (wallet, game, score) => ({ ...wallet, records: { ...wallet.records, [game]: Math.max(wallet.records[game] ?? 0, score) } });
 /** Xong một lượt Đấu nhanh Part 5. */
-export const finishBlitz = (score, results) => handIn(results.map((r) => ({ ...r, rushed: true })), (wallet) => withRecord(wallet, 'blitz', score));
-/** Xong một trận boss. `fight`: xem fightOf trong js/feats.js. Từng câu đã được ghi ngay khi trả lời. */
-export const finishFight = (part, fight) => inTurn(() => saveStudy({ wallet: endFight(store.wallet, part, fight) }));
+export const finishBlitz = (score, results) => handIn(results.map((r) => ({ ...r, rushed: true })), (wallet) => withRecord(wallet, 'blitz', score), { race: 1 });
+/** Xong một lượt luyện tập. `game`: dạng bài, `score`: điểm của lượt, `run`: chuỗi đúng dài nhất. */
+export const finishRound = (game, score, run) => inTurn(() => saveStudy({ wallet: withRecord(withRecord(store.wallet, game, score), 'run', run) }));
+/** Xong một trận boss. `fight`: xem fightOf trong js/fight.js. Từng câu đã được ghi ngay khi trả lời. */
+export const finishFight = (id, fight, how) => inTurn(async () => {
+  const { day, wallet } = play(days, store.wallet, today(), { add: { fight: 1, combo: Math.floor(fight.best / COMBO) }, gold: 0 });
+  await saveStudy({ days: [day], wallet: withRecord(endFight(wallet, id, fight, how), 'run', fight.best) });
+});
+/** Dùng một vật phẩm trong túi. Trả về false khi đã hết. */
+export const spendItem = (id) => inTurn(async () => {
+  const have = store.wallet.kit[id] ?? 0;
+  if (have) await store.saveProgress({ wallet: { ...store.wallet, kit: { ...store.wallet.kit, [id]: have - 1 } } });
+  return have > 0;
+});
 
 const dueNow = (card, now) => ({ ...card, ...memoryOf(card), due: now });
-/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay, và vài ngày sau thành nhiệm vụ phụ ở TOEIC Town. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. `listened`: bài nghe. */
-export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score, learned = false, listened = false } = {}) => inTurn(async () => {
+/** Xong một bài luyện tập hoặc trò chơi. `missed`: các từ làm sai, đã có thẻ thì đến hạn ngay, và vài ngày sau thành nhiệm vụ phụ ở TOEIC Town. `score`: điểm của trò chơi, để giữ kỷ lục. `learned`: bài hỏi về từ đã học, đúng thì tính vào nhiệm vụ. `listened`: bài nghe. `run`: số bài đang đúng liên tiếp, tính cả bài này. */
+export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.drill : 0, score, learned = false, listened = false, run = 0 } = {}) => inTurn(async () => {
   const now = Date.now();
   const id = `practice:${type}`;
-  const made = play(days, store.wallet, today(now), { add: { moves: 1, drill: 1, quiz: learned && right ? 1 : 0, hear: listened && right ? 1 : 0 }, gold });
+  const made = play(days, store.wallet, today(now), { add: { moves: 1, drill: 1, quiz: learned && right ? 1 : 0, hear: listened && right ? 1 : 0, combo: run && run % COMBO === 0 ? 1 : 0, [KIND + type]: 1 }, gold });
   await saveStudy({
     answers: [recordAnswer(answers.get(id), id, right, now), ...missed.map((w) => recordAnswer(answers.get(wordKey(w)), wordKey(w), false, now))],
     cards: missed.map((w) => cards.get(w.id)).filter((card) => card && !isDue(card, now)).map((card) => dueNow(card, now)),
@@ -210,7 +245,8 @@ export const answerWord = (word, right, { listened = false } = {}) => inTurn(asy
 /** Xong một nhiệm vụ. `id`: xem planTown trong js/town.js. Số lần qua nằm ở `correct`, nên nhiệm vụ đã xong thì làm lại chưa đạt vẫn là đã xong. */
 export const finishErrand = (id, passed) => inTurn(async () => {
   const { attempts = 0, correct = 0 } = answers.get(id) ?? {};
-  await saveStudy({ answers: [{ id, attempts: attempts + 1, correct: correct + (passed ? 1 : 0), last_correct: passed, last_at: Date.now() }] });
+  const { day, wallet } = play(days, store.wallet, today(), { add: { errand: passed ? 1 : 0 }, gold: 0 });
+  await saveStudy({ days: [day], wallet, answers: [{ id, attempts: attempts + 1, correct: correct + (passed ? 1 : 0), last_correct: passed, last_at: Date.now() }] });
 });
 /** Nhận thẻ mở khu. Đã nhận thì giữ luôn, kể cả khi gỡ bớt sách. */
 export const takePasses = (zones) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, passes: [...new Set([...store.wallet.passes, ...zones])] } }));
@@ -231,7 +267,7 @@ export const keepStreak = () => inTurn(async () => {
 
 export const setGoal = (goal) => inTurn(async () => {
   const day = days.get(dayKey());
-  const quests = day?.quests.map((q) => (q.key === 'fresh' && !q.paid ? { ...q, target: Math.min(goal, day.fresh + summarize('*').fresh) } : q));
+  const quests = day?.quests.map((q) => (q.key === 'fresh' && !q.paid ? { ...q, target: Math.min(goal, FRESH_QUEST_MAX, day.fresh + summarize('*').fresh) } : q));
   await store.saveProgress({ ...(day && { days: [{ ...day, quests }] }), wallet: { ...store.wallet, goal } });
 });
 
@@ -267,13 +303,16 @@ export const repairStreak = () => inTurn(async () => {
   return broken.count;
 });
 
-export const questChoices = () => swapChoices(today(), summarize('*'), store.wallet.goal);
-/** Dùng một vé để đổi nhiệm vụ `from` sang loại `to`. */
+export const questChoices = () => swapChoices(today(), summarize('*'), store.wallet.goal, abilities());
+/** Đổi nhiệm vụ `from` sang loại `to`. Mỗi ngày một lần miễn phí, sau đó mỗi lần dùng một vé. */
 export const swapQuest = (from, to) => inTurn(async () => {
   const day = today();
   const next = questChoices().find((q) => q.key === to);
-  if (!next || store.wallet.swaps < 1 || !day.quests.some((q) => q.key === from && !q.paid)) return false;
-  await store.saveProgress({ days: [{ ...day, quests: day.quests.map((q) => (q.key === from ? next : q)) }], wallet: { ...store.wallet, swaps: store.wallet.swaps - 1 } });
+  if (!next || (day.swapped && store.wallet.swaps < 1) || !day.quests.some((q) => q.key === from && !q.paid)) return false;
+  await store.saveProgress({
+    days: [{ ...day, swapped: true, quests: day.quests.map((q) => (q.key === from ? next : q)) }],
+    ...(day.swapped && { wallet: { ...store.wallet, swaps: store.wallet.swaps - 1 } }),
+  });
   return true;
 });
 export const setWishes = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wishes: change(store.wallet.wishes) } }));
@@ -286,7 +325,7 @@ export const openBox = (id) => inTurn(async () => {
 });
 
 /** Số dư lúc bắt đầu một lượt học, để cuối lượt biết đã được gì. */
-export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, chests: store.wallet.chests, day: today(), trees: forest().trees, xp: xpNow(), medals: store.wallet.medals });
+export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, chests: store.wallet.chests, day: today(), trees: forest().trees, xp: xpNow(), medals: store.wallet.medals, steps: chain().paid });
 export function earnedSince(start) {
   const now = today();
   const { trees } = forest();
@@ -301,6 +340,7 @@ export function earnedSince(start) {
     medals: Object.keys(store.wallet.medals).filter((id) => !start.medals[id]),
     chests: store.wallet.chests.filter((box) => !start.chests.some((old) => old.id === box.id)),
     quests: now.quests.filter((q) => q.paid && !paidBefore.includes(q.key)),
+    steps: Math.max(0, chain().paid - start.steps),
     streak: now.done && !(start.day.day === now.day && start.day.done) ? streak() : 0,
     planted: trees.slice(start.trees.length),
     grown: trees.filter((tree, i) => i < start.trees.length && tree.level > start.trees[i].level),

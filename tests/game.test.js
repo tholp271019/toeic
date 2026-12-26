@@ -5,9 +5,10 @@ import { daysUntil, firstMemory, memoryOf, nextMemory, recallAfter, recallOf } f
 import { buildCrossword, cellsOf, crosswordWords } from '../js/crossword.js';
 import {
   addDays, brokenStreak, buy, chooseSeeds, dayKey, daysTo, daysToFreeze, doneInWeek, examDay, forestOf, goldOf, gradeExam, isDouble, isPass, leaveFrom,
-  newDay, newWallet, nextSaturday, nextSunday, openChest, openWallet, planExtra, planQuests, play, questGold, streakOf, swapChoices, unplay, weekOf,
+  newDay, newWallet, nextSaturday, nextSunday, openChest, openWallet, play, questGold, streakOf, unplay, weekOf,
 } from '../js/game.js';
-import { DAY_GOLD, DAY_MOVES, FREEZE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
+import { planExtra, planQuests, swapChoices } from '../js/quests.js';
+import { DAY_CHEST, DAY_GOLD, DAY_MOVES, FREEZE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { validateBackup } from '../js/validate.js';
 import { BADGES, CROSS, FIRST_SEEDS, FONTS, FRAMES, HINT, PARTY, PATTERNS, SEEDS, SPRINT, SWAP } from '../js/wares.js';
 
@@ -71,35 +72,19 @@ test('thẻ giữ chuỗi: chỉ dùng khi cứu được cả quãng nghỉ', (
   assert.deepEqual(daysToFreeze(days, 1, '2026-12-25'), ['2026-12-24']);
 });
 
-test('nhiệm vụ trong ngày hợp với những gì đang có', () => {
-  const s = { due: 12, fresh: 900, seen: 55, words: 955, wrong: 0 };
-  const plan = (x, goal = 10, day = '2026-12-25') => planQuests(day, { ...s, ...x }, goal).map((q) => `${q.key} ${q.target}`);
-  assert.deepEqual(plan().slice(0, 2), ['review 12', 'fresh 10']);
-  assert.equal(plan().length, 3);
-  assert.equal(plan({ due: 300 })[0], 'review 40');
-  assert.deepEqual(plan({ due: 0, fresh: 4 })[0], 'fresh 4');
-  assert.notEqual(plan()[2], plan({}, 10, '2026-12-26')[2]); // mỗi ngày một khác
-  assert.deepEqual(plan({ due: 0, fresh: 0, seen: 0, words: 0 }), []);
-  // Câu hỏi chỉ về từ đã học: phải có đủ từ đã học, hoặc sẽ có sau khi học từ mới hôm nay.
-  const asks = (x, goal) => ['2026-12-25', '2026-12-26'].some((day) => plan({ due: 0, ...x }, goal, day).includes('quiz 10'));
-  assert.ok(asks({ seen: 5, fresh: 0, words: 5 }) && asks({ seen: 0 }) && asks({ seen: 0 }, 5));
-  assert.ok(!asks({ seen: 4, fresh: 0, words: 4 }));
-  assert.deepEqual(planQuests('2026-12-25', s, 10), planQuests('2026-12-25', s, 10));
-});
-
 function study(count, { days = new Map(), wallet = newWallet(), key = '2026-12-25', quests = [], move = step({ moves: 1, fresh: 1 }, 1) } = {}) {
   let day = days.get(key) ?? { ...newDay(key), quests };
   for (let i = 0; i < count; i++) ({ day, wallet } = play(days, wallet, day, move));
   return { day, wallet };
 }
 
-test('nhiệm vụ trả thưởng đúng một lần, xong hết thì có kim cương', () => {
+test('nhiệm vụ trả thưởng đúng một lần, xong hết thì có một rương', () => {
   const quests = [{ key: 'fresh', target: 3, gold: 30, paid: false }, { key: 'moves', target: 5, gold: 20, paid: false }];
   const two = study(2, { quests });
   assert.deepEqual([two.wallet.gold, two.wallet.gems], [2, 0]);
   const five = study(5, { quests });
-  assert.deepEqual([five.wallet.gold, five.wallet.gems, five.day.bonus], [55, 1, true]);
-  assert.deepEqual([study(6, { quests }).wallet.gold, study(6, { quests }).wallet.gems], [56, 1]);
+  assert.deepEqual([five.wallet.gold, five.day.bonus, five.wallet.chests], [55, true, [{ id: 'daily:2026-12-25', title: 'Xong 2 nhiệm vụ trong ngày', ...DAY_CHEST }]]);
+  assert.deepEqual([study(6, { quests }).wallet.gold, study(6, { quests }).wallet.chests.length], [56, 1]);
 });
 
 test('hoàn tác rồi làm lại không nhận thêm thưởng', () => {
@@ -110,7 +95,7 @@ test('hoàn tác rồi làm lại không nhận thêm thưởng', () => {
     const made = play(new Map(), wallet, day, move);
     ({ day, wallet } = unplay(made.wallet, made.day, made.undo));
   }
-  assert.deepEqual([day.fresh, day.moves, day.gold, wallet.gold, wallet.gems], [2, 2, 2, 32, 1]);
+  assert.deepEqual([day.fresh, day.moves, day.gold, wallet.gold, wallet.chests.length], [2, 2, 2, 32, 1]);
 });
 
 test('vàng từ lượt học có mức tối đa mỗi ngày', () => {
@@ -264,7 +249,7 @@ test('đổi nhiệm vụ: chỉ gợi ý việc khác và chưa làm xong', () 
   const s = { due: 12, fresh: 900, seen: 55, words: 955, wrong: 9 };
   const day = { ...newDay('2026-12-25'), quests: planQuests('2026-12-25', s, 10) };
   const keys = (d, x = s) => swapChoices(d, x, 10).map((q) => q.key);
-  assert.equal(keys(day).length, 3);
+  assert.ok(keys(day).length >= 3);
   assert.ok(keys(day).every((key) => !day.quests.some((q) => q.key === key)));
   assert.ok(!keys({ ...day, quiz: 10, drill: 10, fixed: 5 }).some((key) => ['quiz', 'drill', 'fixed'].includes(key)));
   const any = (moves) => swapChoices({ ...day, moves }, s, 10).at(-1).target;

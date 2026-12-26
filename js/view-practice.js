@@ -1,10 +1,11 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
-import { TYPES, buildPractice, isArranged, withoutAudio } from './practice.js';
-import { earnedSince, finishDrill, mark, today } from './progress.js';
+import { FLIP, JUDGE } from './config.js';
+import { TYPES, buildPractice, isArranged, isTyped, scoreOf, shortMeaning, timesOf, withoutAudio } from './practice.js';
+import { earnedSince, finishDrill, finishRound, mark, today } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
-import { action, amount, backLink, band, button, go, h, heading, icon, ipa, linkButton, page, posName, toast } from './ui.js';
+import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, icon, ipa, linkButton, meter, page, posName, toast } from './ui.js';
 import { earnings, missingScreen, questionGames, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
@@ -15,6 +16,7 @@ import { CROSS, SPRINT } from './wares.js';
 const { cards, units } = store;
 const enc = encodeURIComponent;
 const MIX_TITLE = 'Trộn các dạng';
+const MAX_DOTS = 12; // nhiều bài hơn thì thay dãy chấm bằng thanh tiến độ
 const MIN_WORDS = 4; // đủ cho bốn lựa chọn khác nhau
 const LEARNED = 'learned'; // lượt trộn chỉ gồm từ đã học
 const LEARNED_POOL = 12; // từ mức này thì các lựa chọn sai cũng lấy trong số từ đã học
@@ -23,7 +25,8 @@ const LEARNED_POOL = 12; // từ mức này thì các lựa chọn sai cũng l�
 
 const typeTile = (scope, type) => h('a', { class: 'tile', href: `#/drill/${enc(scope)}/${type}` },
   h('span', { class: 'action-icon' }, icon(type)),
-  h('span', null, h('b', null, TYPES[type].title), h('span', { class: 'muted small' }, TYPES[type].detail)));
+  h('span', null, h('b', null, TYPES[type].title), h('span', { class: 'muted small' }, TYPES[type].detail),
+    store.wallet.records[type] > 0 && h('span', { class: 'record small' }, icon('cup'), `${store.wallet.records[type]} điểm`)));
 
 const typeSection = (scope, title, audio) => h('section', null, h('h2', null, title),
   h('div', { class: 'tiles' }, Object.keys(TYPES).filter((t) => Boolean(TYPES[t].audio) === audio).map((t) => typeTile(scope, t))));
@@ -118,14 +121,16 @@ function choiceView(ex, { body, finish }) {
   const draw = (picked) => {
     const answered = picked !== undefined;
     body.replaceChildren(...[
-      ask({ listen: 'Từ này có nghĩa là gì?', hear: 'Bạn nghe thấy từ nào?', cloze: 'Từ nào còn thiếu?' }[ex.type]),
-      ex.type !== 'cloze' && !answered && audioRow(listen ? ex.word.word : ex.word.example_en),
+      ask({ listen: 'Từ này có nghĩa là gì?', hear: 'Bạn nghe thấy từ nào?', cloze: 'Từ nào còn thiếu?', odd: 'Ba từ cùng từ loại, từ nào khác?' }[ex.type]),
+      ['listen', 'hear'].includes(ex.type) && !answered && audioRow(listen ? ex.word.word : ex.word.example_en),
       ex.parts && h('p', { class: 'question', lang: 'en' }, ex.parts[0],
         answered ? h('mark', null, ex.parts[1]) : h('span', { class: 'gap', role: 'img', 'aria-label': 'chỗ trống' }), ex.parts[2]),
       ex.type === 'cloze' && !answered && h('p', { class: 'muted' }, ex.word.example_vi),
       choiceList(ex.choices, ex.answer, picked, (i) => { draw(i); finish(i === ex.answer); }, listen ? 'vi' : 'en'),
       ex.parts && !answered && ex.parts[1].toLowerCase() !== ex.word.word.toLowerCase()
         && h('p', { class: 'muted small' }, 'Các lựa chọn ở dạng gốc, trong câu từ có thể được chia.'),
+      ex.type === 'odd' && answered && h('p', { class: 'small' }, h('b', { class: 'en', lang: 'en' }, ex.word.word), ` là ${posName(ex.own)}. Ba từ kia là ${posName(ex.pos)}: `,
+        ex.others.map((w, i) => [i ? ', ' : '', h('span', { class: 'en', lang: 'en' }, w.word), ` (${shortMeaning(w)})`]), '.'),
     ].filter(Boolean));
   };
   draw();
@@ -207,6 +212,82 @@ function arrangeView(ex, { body, finish }) {
   draw();
 }
 
+/** Nghe rồi gõ lại bằng bàn phím. */
+function typingView(ex, { body, finish }) {
+  const input = h('input', { type: 'text', id: 'typed', lang: 'en', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', maxlength: 40, 'aria-label': 'Từ bạn nghe được' });
+  const count = [...ex.word.word].filter((c) => /\p{L}/u.test(c)).length;
+  const form = h('form', { class: 'typing', onsubmit: (e) => {
+    e.preventDefault();
+    if (!input.value.trim() || input.disabled) return;
+    const ok = isTyped(ex.word, input.value);
+    input.disabled = true;
+    input.classList.add(ok ? 'right' : 'wrong');
+    form.querySelector('.btn').remove();
+    finish(ok);
+  } }, input, h('p', { class: 'muted small' }, `${count} chữ cái, ${posName(ex.word.pos)}`), h('button', { class: 'btn primary' }, 'Kiểm tra'));
+  body.replaceChildren(ask('Gõ lại từ bạn nghe'), audioRow(ex.word.word), form);
+  input.focus({ preventScroll: true });
+}
+
+/** Đúng hay sai. `ex.seconds`: có thì phải trả lời trước khi hết giờ. */
+function judgeView(ex, { body, finish }) {
+  let done = false;
+  const clock = ex.seconds && fuse(ex.seconds, () => answer(null));
+  const choice = (value, text) => h('button', { type: 'button', class: `btn verdict-btn ${value ? 'yes' : 'no'}`, onclick: () => answer(value) }, icon(value ? 'check' : 'close'), text);
+  const buttons = h('div', { class: 'verdicts' }, choice(false, 'Sai'), choice(true, 'Đúng'));
+  function answer(value) {
+    if (done) return;
+    done = true;
+    if (clock) { clock.stop(); clock.el.remove(); }
+    buttons.remove();
+    if (!ex.truth) body.querySelector('.claim-text').classList.add('struck');
+    finish(value === ex.truth, undefined, { late: value === null });
+  }
+  body.replaceChildren(...[clock && clock.el, ask('Nghĩa này đúng hay sai?'),
+    h('div', { class: 'claim' }, bigWord(ex.word.word), ipa(ex.word), h('p', { class: 'meaning claim-text' }, ex.shown)), buttons].filter(Boolean));
+}
+
+/** Lật thẻ: tìm từ và nghĩa của nó, nhớ vị trí các thẻ đã lật. */
+function flipView(ex, { body, finish }) {
+  let turns = 0;
+  let left = ex.words.length;
+  let open = [];
+  let closing;
+  const status = h('p', { class: 'muted small', role: 'status' });
+  const draw = () => { status.textContent = `${turns} lần lật. Tìm hết trong ${FLIP.turns} lần thì được tính là qua.`; };
+  const cards = ex.cards.map(({ word, side }, i) => {
+    const text = side === 'en' ? word.word : shortMeaning(word);
+    const face = h('span', { class: `flip-face ${side}`, lang: side }, text);
+    const el = h('button', { type: 'button', class: 'flip-card', 'aria-label': `Thẻ ${i + 1}, đang úp`, onclick: () => turn({ el, word, side, i, text }) }, h('span', { class: 'flip-inner' }, h('span', { class: 'flip-back', 'aria-hidden': 'true' }, icon('star')), face));
+    face.style.setProperty('--len', Math.max(...text.split(/[\s-]/).map((part) => part.length)));
+    return el;
+  });
+  const close = () => {
+    clearTimeout(closing);
+    closing = undefined;
+    for (const card of open) { card.el.classList.remove('up'); card.el.setAttribute('aria-label', `Thẻ ${card.i + 1}, đang úp`); }
+    open = [];
+  };
+  function turn(card) {
+    if (closing) close(); // bấm thẻ mới thì hai thẻ sai úp lại ngay
+    if (card.el.classList.contains('up')) return;
+    card.el.classList.add('up');
+    card.el.setAttribute('aria-label', card.text);
+    if (card.side === 'en') speak(card.word.word);
+    open.push(card);
+    if (open.length < 2) return;
+    turns++;
+    draw();
+    const [a, b] = open;
+    if (a.word !== b.word) { closing = setTimeout(close, 1100); return; }
+    for (const { el } of open) { el.classList.add('found'); el.disabled = true; }
+    open = [];
+    if (--left === 0) finish(turns <= FLIP.turns, [], { turns });
+  }
+  draw();
+  body.replaceChildren(ask('Tìm từ và nghĩa của nó'), h('div', { class: 'flips' }, cards), status);
+}
+
 function matchView(ex, { body, finish }) {
   const wrong = new Set();
   const picked = { en: null, vi: null };
@@ -254,7 +335,7 @@ function matchView(ex, { body, finish }) {
 }
 
 const VIEWS = {
-  listen: choiceView, hear: choiceView, cloze: choiceView,
+  listen: choiceView, hear: choiceView, cloze: choiceView, odd: choiceView, typing: typingView, judge: judgeView, flip: flipView,
   dictate: arrangeView, spell: arrangeView, order: arrangeView, match: matchView,
 };
 
@@ -280,11 +361,15 @@ export function drillScreen(scope, type) {
   let results;
   let missed;
   let start;
+  let round; // tên trong wallet.records, trống khi đang luyện lại từ sai
 
   function begin(from, kind) {
     start = mark();
+    round = from === words ? type : null;
     studying('words');
     exercises = buildPractice(kind, from, pool, { cards, audio: canSpeak(), repeat: isLearned && from === words });
+    // Lượt chỉ gồm câu đúng sai thì có đồng hồ.
+    if (kind === 'judge') for (const ex of exercises) ex.seconds = JUDGE.seconds;
     results = [];
     missed = new Map();
     if (exercises.length) return show(0);
@@ -297,39 +382,56 @@ export function drillScreen(scope, type) {
   // Lưu ngầm: lỗi lưu không được chặn lượt học.
   function save(ex, ok, wrongWords) {
     // Xếp sai câu chưa chắc là quên từ.
-    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords, { learned: (ex.words ?? [ex.word]).every((w) => cards.has(w.id)), listened: TYPES[ex.type].audio }).catch(() => toast('Chưa lưu được kết quả bài này.'));
+    saving = finishDrill(ex.type, ok, ex.type === 'order' ? [] : wrongWords, { learned: (ex.words ?? [ex.word]).every((w) => cards.has(w.id)), listened: TYPES[ex.type].audio, run: scoreOf(results).run }).catch(() => toast('Chưa lưu được kết quả bài này.'));
   }
+
+  const headCount = (index) => {
+    const { run } = scoreOf(results);
+    return [run > 1 && h('span', { class: 'run', role: 'img', 'aria-label': `${run} bài đúng liên tiếp` }, icon('combo'), `×${run}`), `${index + 1}/${exercises.length}`];
+  };
 
   function show(index) {
     newVoice();
     const ex = exercises[index];
-    const { audio, title } = type === 'match' ? TYPES.match : TYPES[ex.type];
+    const { audio, title } = TYPES[ex.type];
     const last = index === exercises.length - 1;
     const body = h('div', { class: 'wrap fill quiz' });
     const top = h('div');
     const drawTop = () => top.replaceChildren(
-      band('slim', sessionHead(scope, title, answerStrip(results, exercises.length, index), `${index + 1}/${exercises.length}`, exit)));
+      band('slim', sessionHead(scope, title, exercises.length > MAX_DOTS ? meter(results.length, exercises.length) : answerStrip(results, exercises.length, index), headCount(index), exit)));
 
-    function finish(ok, wrongWords = ok ? [] : [ex.word]) {
+    /** `late`: hết giờ mà chưa trả lời. `turns`: số lần lật của trò lật thẻ. */
+    function finish(ok, wrongWords = ok ? [] : [ex.word], { late, turns } = {}) {
       results.push(ok);
       for (const w of wrongWords) missed.set(w.id, w);
       save(ex, ok, wrongWords);
       drawTop();
+      const { run } = scoreOf(results);
+      const next = () => (last ? result() : show(index + 1));
       const note = h('div', { class: `note answer ${ok ? 'good' : 'bad'}`, tabindex: '-1' });
-      if (ex.type === 'match') {
-        note.append(h('b', null, ok ? 'Đúng hết' : `Nối nhầm ${wrongWords.length} từ`), ...wrongWords.map((w) =>
+      const points = () => ok && h('span', { class: 'points' }, timesOf(run) > 1 && [icon('combo'), `${run} bài liền, ×${timesOf(run)}`], h('b', null, `+${10 * timesOf(run)}`));
+      if (ex.seconds && ok) { // đang chơi nhanh: đúng thì sang câu sau luôn
+        note.append(h('div', { class: 'item-head' }, h('b', null, 'Đúng'), points()));
+        body.append(note);
+        setTimeout(() => { if (note.isConnected) next(); }, 650);
+        return;
+      }
+      if (ex.type === 'flip') {
+        note.append(h('div', { class: 'item-head' }, h('b', null, `Tìm hết trong ${turns} lần lật`), points() || ''), ok ? '' : h('p', null, `Lần sau thử trong ${FLIP.turns} lần nhé.`));
+      } else if (ex.type === 'match') {
+        note.append(h('div', { class: 'item-head' }, h('b', null, ok ? 'Đúng hết' : `Nối nhầm ${wrongWords.length} từ`), points() || ''), ...wrongWords.map((w) =>
           h('p', null, h('b', { class: 'en', lang: 'en' }, w.word), `: ${w.meaning_vi}`)));
       } else {
-        note.append(h('b', null, ok ? 'Đúng' : ex.type === 'order' ? 'Chưa khớp câu mẫu' : 'Chưa đúng'),
+        note.append(h('div', { class: 'item-head' }, h('b', null, ok ? 'Đúng' : late ? 'Hết giờ' : ex.type === 'order' ? 'Chưa khớp câu mẫu' : 'Chưa đúng'), points() || ''),
           h('p', null, h('b', { class: 'en headword', lang: 'en' }, ex.word.word), ipa(ex.word), h('span', null, ex.word.meaning_vi)),
           exampleLines(ex.word) ?? '',
           h('div', { class: 'row says' }, sayButton(ex.word.word, { label: 'Nghe từ' }), ex.word.example_en && sayButton(ex.word.example_en, { label: 'Nghe câu' })));
         // Bài đọc thì nghe lại đáp án; bài nghe thì vừa nghe rồi.
-        if (!audio && autoSpeak()) speak(ex.type === 'spell' ? ex.word.word : ex.word.example_en);
+        if (!audio && autoSpeak()) speak(['spell', 'judge', 'odd'].includes(ex.type) ? ex.word.word : ex.word.example_en);
       }
       body.querySelector('.skip')?.remove();
       body.append(note, h('div', { class: 'session-foot' },
-        button(last ? 'Xem kết quả' : 'Tiếp tục', () => (last ? result() : show(index + 1)), 'primary')));
+        button(last ? 'Xem kết quả' : 'Tiếp tục', next, 'primary')));
       note.focus({ preventScroll: true });
       note.scrollIntoView({ block: 'nearest' });
     }
@@ -354,6 +456,9 @@ export function drillScreen(scope, type) {
   async function result() {
     studying(null);
     await saving; // chờ ghi xong bài cuối rồi mới tính thưởng
+    const { score, best } = scoreOf(results);
+    const record = store.wallet.records[round] ?? 0;
+    if (round) await finishRound(round, score, best).catch(() => toast('Chưa lưu được kỷ lục.'));
     const right = results.filter(Boolean).length;
     const review = [...missed.values()];
     const day = today();
@@ -362,6 +467,7 @@ export function drillScreen(scope, type) {
       band('', sessionHead(scope, 'Kết quả', null, '', exit),
         h('p', { class: 'score' }, `${right}/${results.length}`),
         answerStrip(results, results.length, -1),
+        h('p', { class: 'doubled' }, icon(score > record && round ? 'cup' : 'combo'), [`${score} điểm`, best > 1 && `đúng liền ${best} bài`, round && (score > record ? (record ? 'kỷ lục mới' : '') : `kỷ lục ${record}`)].filter(Boolean).join(', ')),
         h('p', null, review.length ? 'Luyện lại các từ sai ngay thì dễ nhớ hơn.' : 'Bạn làm đúng tất cả.'),
         quest && h('p', null, `Nhiệm vụ hôm nay: đúng ${day.quiz}/${quest.target} câu.`),
         earnings(earnedSince(start))),
