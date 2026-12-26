@@ -3,6 +3,7 @@ import { h, icon, toast } from './ui.js';
 
 const KEY_ACCENT = 'toeic.accent';
 const KEY_AUTO = 'toeic.autoSpeak';
+const KEY_TALK = 'toeic.autoTalk';
 const KEY_SPEED = 'toeic.speed';
 const SLOW = 0.6; // nút Nghe chậm
 /** Các tốc độ đọc: [số lần so với bình thường, tên]. */
@@ -37,6 +38,9 @@ export const onVoicesReady = (run) => synth?.addEventListener?.('voiceschanged',
 export const accent = () => localStorage.getItem(KEY_ACCENT) ?? 'en-US';
 export const autoSpeak = () => localStorage.getItem(KEY_AUTO) !== 'off';
 export const setAutoSpeak = (on) => localStorage.setItem(KEY_AUTO, on ? 'on' : 'off');
+/** Nhân vật ở TOEIC Town có tự đọc lời thoại không. */
+export const autoTalk = () => localStorage.getItem(KEY_TALK) !== 'off';
+export const setAutoTalk = (on) => localStorage.setItem(KEY_TALK, on ? 'on' : 'off');
 export const speed = () => {
   const saved = Number(localStorage.getItem(KEY_SPEED));
   return SPEEDS.some(([value]) => value === saved) ? saved : 1;
@@ -149,7 +153,7 @@ export function speakScript(text, ondone, rate = speed()) {
 export function unlockOnTap() {
   if (!synth) return;
   const unlock = (event) => {
-    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"], a[href^="#/quiz"], a[href="#/town"]')) return;
+    if (!event.target.closest?.('a[href^="#/cards"], a[href^="#/drill"], a[href^="#/quiz"], a[href="#/town"], .town')) return;
     removeEventListener('click', unlock, true);
     const silent = new SpeechSynthesisUtterance('a');
     silent.volume = 0;

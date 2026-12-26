@@ -15,7 +15,8 @@ import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
 import { BUILDINGS, HOME, SIZE, START, STEP, around, facing, findPath, gateAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, linkButton, meter, toast } from './ui.js';
-import { runErrand, sizeText, spokenLine, usable } from './view-errand.js';
+import { hush, newVoice } from './speech.js';
+import { runErrand, sayLine, sizeText, spokenLine, usable } from './view-errand.js';
 import { notice } from './view-session.js';
 import { giftNews, heartRow, runTalk } from './view-talk.js';
 
@@ -331,6 +332,7 @@ export function townScreen() {
       note.focus({ preventScroll: true });
       note.scrollIntoView({ block: note.offsetHeight > content.clientHeight ? 'start' : 'nearest' });
     } else (content.querySelector('h2') ?? sheet.querySelector('.town-foot .btn'))?.focus({ preventScroll: true });
+    if (!keep) { hush(); sayLine(content); }
   }
   function close() {
     stopListening();
@@ -361,6 +363,7 @@ export function townScreen() {
     if (who.thing) return findThing(who);
     if (!who.look) return board(who);
     looks.set(who.id, facing(placeOf(who.id), me));
+    newVoice();
     if (who.id === 'guest') return meetGuest(who);
     const { ready } = story();
     if (!storyLater && CHAPTERS[ready]?.who === who.id) return offerChapter(who, ready);

@@ -7,7 +7,7 @@ import { earnings, wordRow } from './pieces.js';
 import { answerQuestion, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
 import { quality } from './scope.js';
 import * as store from './store.js';
-import { canSpeak, hush, newVoice, sayButton, speak, speakScript, speedPicker } from './speech.js';
+import { autoTalk, canSpeak, hush, newVoice, sayButton, setAutoTalk, speak, speakScript, speedPicker } from './speech.js';
 import { buildErrand, glossary, needOf } from './town.js';
 import { FAILED } from './town-cast.js';
 import { button, h, icon, ipa, posName, toast } from './ui.js';
@@ -16,9 +16,21 @@ import { answerNote, answerStrip, choiceList, exampleLines, missedSection, passa
 export const usable = (q) => quality(q) > 0;
 const blanks = (text) => text.replace(/_{2,}\s*(?:\(\d+\))?/g, ' blank ');
 
-/** Một câu tiếng Anh của nhân vật, có nút Nghe và nút Dịch. */
+/** Một câu tiếng Anh của nhân vật, có nút Nghe, nút Dịch và công tắc tự đọc. Hộp thoại mới mở thì sayLine đọc câu này. */
 export const spokenLine = ({ en, vi }) => h('div', { class: 'town-line' },
-  h('p', { class: 'en', lang: 'en' }, en), toolRow(sayButton(en, { label: 'Nghe' }), translate('Dịch', () => h('p', null, vi))));
+  h('p', { class: 'en', lang: 'en' }, en), toolRow(sayButton(en, { label: 'Nghe' }), translate('Dịch', () => h('p', null, vi)), autoSwitch()));
+/** Đọc lời của nhân vật trong `box`, khi công tắc tự đọc đang bật. */
+export function sayLine(box) {
+  const line = autoTalk() && canSpeak() && box.querySelector('.town-line');
+  if (line) speak(line.querySelector('.en').textContent, { el: line.querySelector('.say') });
+}
+const autoSwitch = () => canSpeak() && h('label', { class: 'switch small-switch' }, h('span', null, 'Tự đọc'), h('input', {
+  type: 'checkbox', role: 'switch', checked: autoTalk(),
+  onchange: (e) => {
+    setAutoTalk(e.target.checked);
+    if (e.target.checked) sayLine(e.target.closest('.town-body')); else hush();
+  },
+}));
 
 const toolRow = (...tools) => (tools.some(Boolean) ? h('div', { class: 'town-tools' }, tools) : null);
 

@@ -2,7 +2,7 @@
 import { studying } from './clock.js';
 import { unlockAudio } from './listening.js';
 import { answerTalk } from './progress.js';
-import { autoSpeak, newVoice, speak } from './speech.js';
+import { autoTalk, newVoice, speak } from './speech.js';
 import { shuffle } from './study.js';
 import { PEOPLE } from './town-cast.js';
 import { scenesOf } from './town-life.js';
@@ -65,9 +65,7 @@ export function runTalk({ steps, cast, tag, show, onend, onclose, counted = true
         answered && replyNote(ask, ask.choices[choices[picked]])],
       foot: ask && !answered ? [] : [button(last ? 'Xong' : 'Tiếp', () => (last ? end() : scene(index + 1)), 'primary')],
     });
-    if (!autoSpeak()) return;
-    if (!answered && speech) speak(speech.en);
-    if (answered) speak(ask.choices[ask.answer].en);
+    if (answered && autoTalk()) speak(ask.choices[ask.answer].en); // lời của nhân vật thì hộp thoại đã tự đọc
   }
   function end() {
     studying(null);

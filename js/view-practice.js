@@ -3,7 +3,7 @@ import { FLIP, JUDGE } from './config.js';
 import { TYPES, buildPractice, isArranged, isTyped, scoreOf, shortMeaning, timesOf, withoutAudio } from './practice.js';
 import { earnedSince, finishDrill, finishRound, mark, today } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
-import { accent, accents, autoSpeak, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
+import { accent, accents, autoSpeak, autoTalk, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setAutoTalk, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, icon, ipa, linkButton, meter, page, posName, toast } from './ui.js';
 import { earnings, missingScreen, questionGames, townCard, wordRow } from './pieces.js';
@@ -65,6 +65,8 @@ function voicePanel() {
       ].filter(Boolean),
       h('label', { class: 'switch' }, h('span', null, 'Tự đọc từ khi học flashcard'),
         h('input', { type: 'checkbox', role: 'switch', checked: autoSpeak(), onchange: (e) => setAutoSpeak(e.target.checked) })),
+      h('label', { class: 'switch' }, h('span', null, 'Nhân vật ở TOEIC Town tự đọc lời thoại'),
+        h('input', { type: 'checkbox', role: 'switch', checked: autoTalk(), onchange: (e) => setAutoTalk(e.target.checked) })),
       h('div', { class: 'row' }, sayButton(sample, { label: 'Nghe thử' })),
       h('p', { class: 'muted small' }, speaksOffline() ? 'Giọng có sẵn trong máy, dùng được khi không có mạng. ' : 'Giọng đọc của trình duyệt này cần có mạng. ',
         'Không nghe thấy thì tăng âm lượng và thử tắt chế độ im lặng.'));
