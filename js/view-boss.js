@@ -9,6 +9,7 @@ import { dayKey } from './game.js';
 import { unlockAudio, whenHeard } from './listening.js';
 import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishFight, mark, spendItem } from './progress.js';
+import { bits } from './scene.js';
 import { quality, questionsIn } from './scope.js';
 import * as store from './store.js';
 import { backLink, band, button, fuse, go, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
@@ -202,8 +203,10 @@ export function bossScreen(id, mode) {
         const fresh = results.length > index;
         if (fresh && now.blocked && shielded) { shielded = false; useUp('shield'); }
         const state = !now.life ? 'down' : fresh && now.hit ? 'hit' : '';
+        const life = meter(now.life, rules.life);
+        if (fresh && now.hit > 0) life.firstChild.style.setProperty('--from', `${((now.life + now.hit) / rules.life) * 100}%`); // thanh máu tụt dần từ mức trước đòn
         return [h('span', { class: `foe ${now.rage && now.life ? 'rage' : ''}`, role: 'img', 'aria-label': `${name} còn ${now.life} máu trên ${rules.life}` },
-          h('span', { class: 'foe-face' }, bossPicture(picture, state), fresh && now.hit > 0 && h('b', { class: 'damage' }, `-${now.hit}`)), meter(now.life, rules.life)), statusRow(now)];
+          h('span', { class: 'foe-face' }, bossPicture(picture, state), fresh && now.hit > 0 && h('b', { class: 'damage' }, `-${now.hit}`)), life), statusRow(now)];
       },
       comment: (results, late) => {
         const now = fight(results);
@@ -228,7 +231,7 @@ export function bossScreen(id, mode) {
     const harder = fight.won && !weekly && !hard && !next && stage.hard && !store.wallet.bosses[id].hard;
     const missed = list.slice(0, results.length).filter((_, i) => !results[i]);
     root.replaceChildren(
-      band('boss-end', sessionHead('*', 'Kết quả', null, '', EXIT),
+      band(`boss-end ${fight.won ? 'beaten' : ''}`, fight.won && bits(), sessionHead('*', 'Kết quả', null, '', EXIT),
         bossPicture(picture, fight.won ? 'down' : ''),
         h('p', { class: 'verdict-line' }, fight.won ? `Đã hạ ${name}` : `${name} vẫn đứng vững`),
         h('p', null, `Đúng ${right}, sai ${missed.length}. `, fight.won ? (missed.length ? `Bạn còn ${fight.hearts} tim.` : 'Bạn không sai câu nào.') : `${name} còn ${fight.life} máu.`),

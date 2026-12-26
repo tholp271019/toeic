@@ -1,4 +1,5 @@
 // Công cụ dựng giao diện. Nội dung luôn đi qua textContent nên dữ liệu nạp vào không chèn được HTML.
+import { pixelIcon } from './pixels.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -82,7 +83,12 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   crown: '<path fill="#ffc53d" stroke="#8f5600" stroke-width="1.600" d="M4 18.800L3.200 8l4.900 3.900L12 4.800l3.900 7.100L20.800 8 20 18.800z"/><circle cx="12" cy="14.800" r="1.600" fill="#f0567a" stroke="none"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 };
+/** Trang đang mở có thuộc phần trò chơi không, xem `skin` trong js/app.js. */
+export const inGame = () => document.body.dataset.skin === 'game';
+/** Biểu tượng. Trong phần trò chơi thì dùng bản điểm ảnh, nếu hình đó có. */
 export function icon(name) {
+  const pixel = inGame() && pixelIcon(name);
+  if (pixel) return pixel;
   const template = document.createElement('template');
   template.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; // chỉ dùng hằng số ở trên
   return template.content.firstChild;
@@ -96,7 +102,10 @@ export function svg(tag, props, ...children) {
   return el;
 }
 
-/** Mảng xanh đầu màn hình và phần nội dung bên dưới. */
+/** Tên không có dấu tiếng Việt thì được dùng phông điểm ảnh trong phần trò chơi. */
+export const latin = (text) => (/^[\x20-\x7e]+$/.test(text) ? 'latin' : null);
+
+/** Mảng màu đầu màn hình và phần nội dung bên dưới. */
 export const band = (kind, ...children) => h('header', { class: `band ${kind}` }, h('div', { class: 'wrap' }, children));
 export const page = (...children) => h('div', { class: 'wrap page' }, children);
 export const backLink = (label, href) => h('a', { class: 'band-back', href }, icon('back'), label);

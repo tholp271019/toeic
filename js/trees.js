@@ -1,6 +1,7 @@
 // Hình vẽ từng giống cây ở bảy mức. Tên và giá của các giống nằm trong js/wares.js.
 import { TREE_LEVELS } from './config.js';
-import { svg } from './ui.js';
+import { pixelated } from './pixels.js';
+import { inGame, svg } from './ui.js';
 import { SEEDS } from './wares.js';
 
 export const LEVEL_NAMES = ['Mầm', 'Cây non', 'Cây nhỏ', 'Cây vừa', 'Cây lớn', 'Sắp trưởng thành', 'Trưởng thành'];
@@ -203,7 +204,7 @@ const SPECIES = {
   crystal: { leaf: ['#7cc8f3', '#4a92d6', '#c9eeff'], ripe: ['#b497f7', '#8662da', '#e6daff'], draw: crystal, own: true },
 };
 
-const shadow = (level) => svg('ellipse', { cx: 3, cy: 1, rx: 6 + level * 3.4, ry: 2.6 + level * 1.3, class: 'shadow' });
+const shadow = (level) => svg('ellipse', { cx: 3, cy: 1, rx: 6 + level * 3.4, ry: 2.6 + level * 1.3, fill: '#143214', 'fill-opacity': 0.2 });
 /** Các nét của một cây, kể cả bóng dưới gốc. Giống lạ (từ bản sao lưu của bản mới hơn) thì vẽ như cây sồi. */
 export function treeParts(species, level, thirsty = false) {
   const { leaf, ripe, draw, own } = SPECIES[species] ?? SPECIES.oak;
@@ -214,7 +215,11 @@ export function treeParts(species, level, thirsty = false) {
 }
 
 /** Một cây đứng riêng. Mọi mức cùng một tỉ lệ, trừ khi `near`: cây nhỏ được phóng lên cho dễ thấy. */
-export const treePicture = (species, level, { thirsty = false, near = false, label } = {}) => svg('svg', {
-  class: 'tree', viewBox: near ? `${-HEIGHTS[level] * 0.4 - 10} ${-HEIGHTS[level] - 4} ${HEIGHTS[level] * 0.8 + 20} ${HEIGHTS[level] + 14}` : '-44 -96 88 108',
-  ...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }),
-}, treeParts(species, level, thirsty));
+export function treePicture(species, level, { thirsty = false, near = false, label } = {}) {
+  const attrs = { class: 'tree', ...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }) };
+  const picture = svg('svg', { ...attrs, viewBox: near ? `${-HEIGHTS[level] * 0.4 - 10} ${-HEIGHTS[level] - 4} ${HEIGHTS[level] * 0.8 + 20} ${HEIGHTS[level] + 14}` : '-44 -96 88 108' }, treeParts(species, level, thirsty));
+  if (!inGame()) return picture;
+  const dots = pixelated(`tree-${species}-${level}-${thirsty}-${near}`, picture, { width: 36 });
+  for (const [key, value] of Object.entries(attrs)) dots.setAttribute(key, value);
+  return dots;
+}

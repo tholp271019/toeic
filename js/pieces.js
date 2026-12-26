@@ -75,7 +75,7 @@ export function townCard() {
 }
 /** Hai trò chơi dùng câu hỏi trong sách. */
 export const questionGames = () => [
-  h('a', { class: 'tile', href: '#/bosses' }, h('span', { class: 'tile-boss' }, bossPicture('part5')), h('span', null, h('b', null, 'Đánh boss'), h('span', { class: 'muted small' }, 'Bảy màn, mỗi part một boss'))),
+  h('a', { class: 'tile', href: '#/bosses' }, h('span', { class: 'tile-boss' }, bossPicture('part5', '', true)), h('span', null, h('b', null, 'Đánh boss'), h('span', { class: 'muted small' }, 'Bảy màn, mỗi part một boss'))),
   h('a', { class: 'tile', href: '#/blitz' }, h('span', { class: 'action-icon' }, icon('sword')),
     h('span', null, h('b', null, 'Đấu nhanh Part 5'), h('span', { class: 'muted small' }, wallet.records.blitz ? `Kỷ lục: ${wallet.records.blitz} câu` : 'Đúng thật nhiều trong 60 giây')))];
 

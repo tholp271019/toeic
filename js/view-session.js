@@ -4,7 +4,7 @@ import { HITS, QUESTIONS_PER_SESSION } from './config.js';
 import { frame } from './decor.js';
 import { canPay, dayKey } from './game.js';
 import { focusOn, redoToday } from './notebook.js';
-import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord } from './progress.js';
+import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord, xpNow } from './progress.js';
 import { homeOf, questionsIn, wordsIn } from './scope.js';
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import * as store from './store.js';
@@ -323,6 +323,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
   const lefts = list.map((q) => leftOf(answers.get(q.id)));
   const hinted = new Set(); // các câu đã dùng gợi ý
   const dimmed = new Map(); // câu → các đáp án sai đã bớt
+  const gains = []; // điểm kinh nghiệm của từng câu
   const plays = []; // cách phát của từng câu, giữ nguyên khi vẽ lại câu đó
 
   function show(index) {
@@ -345,10 +346,12 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     async function pick(i) {
       if (busy) return;
       busy = true;
+      const before = xpNow();
       try {
         await answerQuestion(q, i === q.answer_index, { hinted: hinted.has(q), listened: Boolean(hear), rushed: i < 0 });
         picks.push(i);
         results.push(i === q.answer_index);
+        gains.push(xpNow() - before);
         show(index);
       } catch {
         toast('Chưa lưu được kết quả. Hãy chọn lại.');
@@ -385,7 +388,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
         choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
         hintButton,
-        answered && answerNote(q, right, comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
+        answered && answerNote(q, right, right && gains[index] > 0 && h('span', { class: 'gain' }, amount('xp', gains[index], '+')), comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
         answered && hear && scriptBox(q),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? end() : show(index + 1)), 'primary'))));

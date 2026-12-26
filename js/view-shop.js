@@ -152,7 +152,7 @@ export function shopSide(redraw) {
         : has(item) ? button('Dùng mẫu này', () => wear({ [kind]: item.id }), 'compact')
           : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
   }));
-  const card = (attrs, around) => h('span', { class: 'look-desk', 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
+  const card = (attrs, around) => h('span', { class: 'look-desk', 'data-theme': theme(), 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
   const frames = choices('frame', FRAMES, (item) => card({ 'data-font': 'plain' }, frame(item.id)));
   const fonts = choices('font', FONTS, (item) => card({ 'data-font': item.id }));
   const patterns = choices('pattern', PATTERNS, (item) => card({ 'data-pattern': item.id, 'data-font': 'plain' }));

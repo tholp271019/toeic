@@ -4,7 +4,8 @@ import { BOARDS } from './town-cast.js';
 
 export const TILE = 16;
 const [W, H] = [SIZE.w * TILE, SIZE.h * TILE];
-const FONT = 'ui-monospace, Menlo, Consolas, monospace';
+const PLAIN = 'ui-monospace, Menlo, Consolas, monospace';
+const PIXEL = '"Toeic Pixel"'; // không có dấu tiếng Việt, xem fonts/make-pixel.mjs
 const INK = '#1f2421';
 const BASE = { grass: '#74b94f', garden: '#84c65b', road: '#7c828b', plaza: '#e3d6b8', tarmac: '#9aa6b2', water: '#3b8fd1' };
 export const PLAYER = { skin: '#f1c6a0', hair: '#2b2b2b', shirt: '#f2b632', pants: '#34495e' };
@@ -224,7 +225,7 @@ function paintBubble(R, x, y, kind) {
 }
 
 function label(ctx, text, x, y, size, back, color) {
-  ctx.font = `700 ${size}px ${FONT}`;
+  ctx.font = `700 ${size}px ${/^[\x20-\x7e]+$/.test(text) ? `${PIXEL}, ` : ''}${PLAIN}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + size;
@@ -289,7 +290,10 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
 export function postcard(people, dark) {
   const el = canvas(672, 228);
   el.setAttribute('aria-hidden', 'true');
-  drawTown(el.getContext('2d'), { base: paintTown(), scale: 3, cam: { x: 18, y: 60 }, people, boards: [], player: { x: 6, y: 7, dir: 'left', step: 0 }, isOpen: () => false, time: 0, dark, still: true });
+  const paint = () => drawTown(el.getContext('2d'), { base: paintTown(), scale: 3, cam: { x: 18, y: 60 }, people, boards: [], player: { x: 6, y: 7, dir: 'left', step: 0 }, isOpen: () => false, time: 0, dark, still: true });
+  paint();
+  // Lần mở app đầu tiên phông điểm ảnh có thể chưa nạp xong: có rồi thì vẽ lại chữ trên bảng tên.
+  if (!document.fonts.check(`7px ${PIXEL}`)) document.fonts.load(`7px ${PIXEL}`).then(paint, () => {});
   return el;
 }
 

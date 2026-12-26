@@ -45,7 +45,7 @@ export const FRAMES = [
 ];
 const font = (id, title, detail) => ({ kind: 'item', id, title, detail, price: 300, coin: 'gold' });
 export const FONTS = [
-  { id: 'plain', title: 'Có chân', detail: 'Kiểu gốc, như chữ in sách' },
+  { id: 'plain', title: 'Theo giao diện', detail: 'Chữ gốc của màu đang dùng' }, { id: 'serif', title: 'Có chân', detail: 'Như chữ in trong sách' },
   font('round', 'Nét tròn', 'Mềm, dễ đọc'), font('type', 'Máy chữ', 'Như gõ trên giấy'), font('hand', 'Viết tay', 'Như ghi vào sổ'),
 ];
 const pattern = (id, title, detail) => ({ kind: 'item', id, title, detail, price: 400, coin: 'gold' });

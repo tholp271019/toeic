@@ -123,7 +123,14 @@ Chủ đề và lời thoại của nhân vật nằm trong `js/town-cast.js`, t
 
 ## Giao diện
 
-Nút **Giao diện** ở trang Học có 4 bảng màu: Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối. Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`.
+App có hai kiểu, đổi theo trang:
+
+- **Phần học** (Học, Luyện tập, Thống kê, Dữ liệu, flashcard, quiz): nền kem, bo tròn, nút dày. Nút **Giao diện** ở trang Học có 5 bảng màu: Pastel (mặc định), Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối.
+- **Phần trò chơi** (TOEIC Town, phòng riêng, đánh boss, đấu nhanh, 60 giây, ô chữ, trang Thưởng): luôn là kiểu pixel nền tối, không đổi theo bảng màu. Trang nào thuộc phần này thì có `skin: 'game'` trong `js/app.js`.
+
+Vào hoặc ra khỏi phần trò chơi thì có màn chuyển cảnh khoảng một giây. Trả lời sai thì đáp án rung, đúng thì số điểm bật lên, hạ boss thì có mảnh vuông rơi. Máy bật **Giảm chuyển động** thì các hiệu ứng này tắt, chuyển trang chỉ hiện dần.
+
+Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`. Biểu tượng điểm ảnh vẽ bằng chữ trong `js/pixels.js`; boss, cây và khu rừng được đổi sang điểm ảnh ngay trên máy từ hình vẽ gốc. Phông `fonts/toeic-pixel.ttf` do `node fonts/make-pixel.mjs` tạo ra, chỉ có chữ tiếng Anh, số và dấu câu, nên chữ tiếng Việt dùng phông của máy.
 
 ## Bộ sách và bài tập
 
@@ -310,6 +317,9 @@ js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
 js/scope.js             số liệu của một phần, một bộ hoặc tất cả
 js/ui.js                công cụ dựng giao diện
+js/pixels.js            biểu tượng điểm ảnh, đổi hình vẽ sang điểm ảnh
+js/scene.js             màn chuyển cảnh, mảnh rơi khi hạ boss
+fonts/                  phông điểm ảnh và chương trình tạo ra nó
 js/study.js             chấm thẻ, chọn thẻ và câu hỏi
 js/memory.js            đường cong quên (FSRS-6)
 js/game.js              luật chuỗi ngày, khu rừng, ví

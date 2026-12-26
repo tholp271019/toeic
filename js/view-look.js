@@ -7,6 +7,7 @@ const root = document.documentElement;
 
 /** Các giao diện có `price` thì mở bằng vàng hoặc kim cương trong Cửa hàng. */
 export const LOOKS = [
+  { id: 'pastel', title: 'Pastel', detail: 'Kem ấm, bo tròn, nhẹ mắt', word: 'allocate', sound: '/ˈæləkeɪt/' },
   { id: 'cobalt', title: 'Coban', detail: 'Xanh đậm, rõ nét', word: 'focus', sound: '/ˈfoʊkəs/' },
   { id: 'paper', title: 'Giấy ấm', detail: 'Ngả vàng như trang sách', word: 'gentle', sound: '/ˈdʒentl/' },
   { id: 'leaf', title: 'Lá trà', detail: 'Xanh lá, dịu mắt', word: 'breathe', sound: '/briːð/' },
@@ -37,7 +38,7 @@ export function setTheme(name) {
 
 export function lookScreen() {
   return [
-    band('', backLink('Học', '#/'), heading('Giao diện'), h('p', null, 'Chọn màu bạn nhìn lâu mà thấy dễ chịu nhất.')),
+    band('', backLink('Học', '#/'), heading('Giao diện'), h('p', null, 'Chọn màu cho phần học. TOEIC Town, đánh boss và trang Thưởng luôn giữ kiểu pixel.')),
     page(
       h('fieldset', null, h('legend', { class: 'sr-only' }, 'Màu giao diện'),
         h('div', { class: 'looks' }, LOOKS.filter(owns).map((look) => h('label', { class: 'look' },

@@ -1,5 +1,6 @@
 // Bảy boss của bảy part, các boss tuần, và con quái của sổ lỗi sai: tên, chiêu và hình vẽ. Luật đấu nằm trong js/fight.js.
-import { svg } from './ui.js';
+import { pixelated } from './pixels.js';
+import { h, inGame, svg } from './ui.js';
 
 /**
  * `habit`: lời giới thiệu, gợi luôn cái bẫy hay gặp của part đó.
@@ -88,5 +89,9 @@ const SKIN = {
   week0: ['#7d86d8', '#2f3680', '#cdd2ff'], week1: ['#8fb7c4', '#2f5967', '#d8eef5'], week2: ['#c78be0', '#5e2a7a', '#ecd2ff'],
   week3: ['#ff9a5c', '#8f3d0a', '#ffd6b8'], week4: ['#7cc6a0', '#1f6243', '#cdf1de'], week5: ['#e0a93f', '#7a4e04', '#ffe6ac'],
 };
-/** Hình một boss, boss tuần, hoặc quái 'bug' của sổ lỗi sai. `state`: 'hit' là vừa trúng đòn, 'down' là đã bị hạ, 'locked' là chưa mở. */
-export const bossPicture = (id, state = '') => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(SKIN[id])));
+const drawBoss = (id, state) => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(SKIN[id])));
+/**
+ * Hình một boss, boss tuần, hoặc quái 'bug' của sổ lỗi sai. `state`: 'hit' là vừa trúng đòn, 'down' là đã bị hạ, 'locked' là chưa mở.
+ * `pixel`: vẽ bằng điểm ảnh, như trong phần trò chơi.
+ */
+export const bossPicture = (id, state = '', pixel = inGame()) => (pixel ? h('span', { class: `boss ${state}`, 'aria-hidden': 'true' }, pixelated(`boss-${id}`, drawBoss(id, ''))) : drawBoss(id, state));

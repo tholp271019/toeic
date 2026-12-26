@@ -207,4 +207,5 @@ test('bản đồ: tới được mọi nhân vật và bảng tin, khu khóa th
 test('mọi file của app đều có trong danh sách lưu để chạy khi mất mạng', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const name of readdirSync(new URL('../js/', import.meta.url))) assert.ok(sw.includes(`'js/${name}'`), name);
+  for (const name of readdirSync(new URL('../fonts/', import.meta.url))) if (name.endsWith('.ttf')) assert.ok(sw.includes(`'fonts/${name}'`), name);
 });

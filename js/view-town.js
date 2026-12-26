@@ -14,7 +14,7 @@ import { chatOf, eventOf, friendOf, hasChatted, isEventDone, isHolding } from '.
 import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
 import { BUILDINGS, HOME, SIZE, START, STEP, around, facing, findPath, gateAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
-import { ask, button, h, icon, linkButton, meter, toast } from './ui.js';
+import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
 import { hush, newVoice } from './speech.js';
 import { runErrand, sayLine, sizeText, spokenLine, usable } from './view-errand.js';
 import { notice } from './view-session.js';
@@ -316,7 +316,7 @@ export function townScreen() {
     closeSheet = () => onclose();
     const content = h('div', { class: 'town-body' }, body);
     sheet.replaceChildren(
-      h('div', { class: 'town-who' }, who?.id && portrait(who), h('div', null, h('b', { id: 'town-who' }, who?.name ?? 'TOEIC Town'), tag && h('small', null, tag)),
+      h('div', { class: 'town-who' }, who?.id && portrait(who), h('div', null, h('b', { id: 'town-who', class: latin(who?.name ?? 'TOEIC Town') }, who?.name ?? 'TOEIC Town'), tag && h('small', null, tag)),
         right && h('div', { class: 'town-right' }, right, count && h('span', { class: 'sr-only' }, count)),
         h('button', { type: 'button', class: 'close', 'aria-label': 'Đóng', onclick: () => closeSheet() }, icon('close'))),
       content, foot.length ? h('div', { class: `town-foot ${foot.length > 1 ? 'two' : ''}` }, foot) : '');
@@ -583,7 +583,7 @@ export function townScreen() {
     const lessons = lessonsOfPerson(person);
     if (!lessons.length) return null;
     return h('li', null, h('details', null,
-      h('summary', { class: 'action' }, portrait(person), h('span', null, h('b', null, person.name), h('small', null, `${person.role}, ${progress(lessons)}, ${friendOf(store.wallet, person.id).hearts} tim`)), icon('next')),
+      h('summary', { class: 'action' }, portrait(person), h('span', null, h('b', { class: latin(person.name) }, person.name), h('small', null, `${person.role}, ${progress(lessons)}, ${friendOf(store.wallet, person.id).hearts} tim`)), icon('next')),
       h('ul', null, lessons.map((lesson) => lessonRow(lesson, () => guide(person, () => { looks.set(person.id, facing(placeOf(person.id), me)); offer(person, nextIn(lesson, at())); }))))));
   }
   function openBag() {

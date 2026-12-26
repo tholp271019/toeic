@@ -22,6 +22,7 @@ import { townScreen } from './view-town.js';
 import { roomScreen } from './view-room.js';
 import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
+import { cross } from './scene.js';
 import { examScreen } from './view-exam.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
@@ -29,6 +30,10 @@ const FLAG_SEEDED = 'toeic.seeded';
 const SEED_VERSION = '3'; // tăng khi sửa nội dung trong data/, để máy đã cài nhận bản mới
 const screen = document.getElementById('screen');
 
+/**
+ * `tab`: mục sáng ở thanh cuối màn hình, không có thì là một lượt học chiếm cả màn hình.
+ * `skin: 'game'`: trang thuộc phần trò chơi, có hình khối và màu pixel. `title`: tên hiện trong màn chuyển cảnh, là tiếng Anh vì phông điểm ảnh không có dấu.
+ */
 const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
   book: { view: bookScreen, tab: '#/' },
@@ -38,9 +43,9 @@ const ROUTES = {
   review: { view: reviewScreen, tab: '#/practice' },
   errors: { view: errorsScreen, tab: '#/practice' },
   mocks: { view: mocksScreen, tab: '#/practice' },
-  bosses: { view: bossesScreen, tab: '#/practice' },
-  room: { view: roomScreen, tab: '#/practice' },
-  rewards: { view: rewardsScreen, tab: '#/rewards' },
+  bosses: { view: bossesScreen, tab: '#/practice', skin: 'game', title: 'Boss Fight' },
+  room: { view: roomScreen, tab: '#/practice', skin: 'game', title: 'My Room' },
+  rewards: { view: rewardsScreen, tab: '#/rewards', skin: 'game' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
   pdf: { view: pdfScreen, tab: '#/data' },
@@ -49,11 +54,11 @@ const ROUTES = {
   drill: { view: drillScreen },
   exam: { view: examScreen },
   mock: { view: mockScreen },
-  boss: { view: bossScreen },
-  blitz: { view: blitzScreen },
-  sprint: { view: sprintScreen },
-  cross: { view: crossScreen },
-  town: { view: townScreen },
+  boss: { view: bossScreen, skin: 'game', title: 'Boss Fight' },
+  blitz: { view: blitzScreen, skin: 'game', title: 'Part 5 Rush' },
+  sprint: { view: sprintScreen, skin: 'game', title: '60 Seconds' },
+  cross: { view: crossScreen, skin: 'game', title: 'Crossword' },
+  town: { view: townScreen, skin: 'game', title: 'TOEIC Town' },
 };
 
 function parseRoute() {
@@ -74,8 +79,9 @@ function render() {
   const from = document.body.dataset.screen;
   if (LISTS.includes(from)) scrolled.set(shown, scrollY);
   const { name, args } = parseRoute();
-  const { view, tab } = ROUTES[name];
+  const { view, tab, skin = 'app' } = ROUTES[name];
   document.body.dataset.screen = name;
+  document.body.dataset.skin = skin;
   document.body.classList.toggle('in-session', !tab);
   applyWear();
   studying(null); // lượt học nào cần đếm giờ thì tự bật lại
@@ -91,11 +97,18 @@ function render() {
   scrollTo(0, back ? scrolled.get(shown) ?? 0 : 0);
 }
 
-addEventListener('hashchange', () => {
-  stopListening();
+function open() {
   render();
   // Lượt học tự đặt con trỏ vào thẻ hoặc câu hỏi; các trang khác thì đặt vào tiêu đề.
   if (ROUTES[parseRoute().name].tab) screen.querySelector('h1')?.focus({ preventScroll: true });
+}
+addEventListener('hashchange', () => {
+  stopListening();
+  const { skin = 'app', title } = ROUTES[parseRoute().name];
+  if (skin === document.body.dataset.skin) return open();
+  // Qua lại giữa phần học và phần trò chơi thì có màn chuyển cảnh.
+  const into = skin === 'game';
+  cross({ into, title: into ? title : ROUTES[document.body.dataset.screen]?.title, swap: open });
 });
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
@@ -119,7 +132,16 @@ async function updateSeed() {
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 
+/** Lần đầu mở bản có giao diện mới: báo một câu, vì màu cũ vừa được thay. Cờ do index.html đặt. */
+function tellNewLook() {
+  if (!document.documentElement.dataset.fresh) return;
+  delete document.documentElement.dataset.fresh;
+  toast('App có giao diện mới. Muốn về màu cũ thì bấm Giao diện ở trang Học.');
+}
+
 async function start() {
+  document.fonts?.load('18px "Toeic Pixel"').catch(() => {}); // nạp sẵn, để vào trò chơi là có chữ ngay
+  tellNewLook();
   unlockOnTap();
   startClock();
   addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"], a[href="#/town"]')) unlockAudio(); }, true);

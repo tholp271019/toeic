@@ -1,6 +1,7 @@
 // Khoảnh rừng nhìn chéo từ trên xuống. Hình từng cây nằm trong js/trees.js, luật trồng và lớn nằm trong js/game.js.
 import { HEIGHTS, treeParts } from './trees.js';
-import { svg } from './ui.js';
+import { pixelated } from './pixels.js';
+import { h, inGame, svg } from './ui.js';
 
 const SIDE = 5; // mỗi khoảnh 5 × 5 cây
 export const PLOT = SIDE * SIDE;
@@ -12,6 +13,13 @@ const diamond = ([x, y], k = 1) => `M${x} ${y - SHORT * k}L${x + HALF * k} ${y}L
 // Trồng từ giữa khoảnh ra ngoài, để ít cây trông vẫn đẹp.
 const CELLS = Array.from({ length: PLOT }, (_, i) => [Math.floor(i / SIDE), i % SIDE])
   .sort((a, b) => Math.hypot(a[0] - 2, a[1] - 2.1) - Math.hypot(b[0] - 2, b[1] - 2.1));
+
+// Màu đất và cỏ của khu rừng nằm trong css/style.css; hình điểm ảnh được vẽ riêng nên phải chép màu theo.
+function landStyle() {
+  const look = getComputedStyle(document.documentElement);
+  const color = (name) => look.getPropertyValue(name).trim();
+  return `.grass{fill:${color('--grass')}}.odd{fill:${color('--grass-odd')}}.turf{fill:${color('--turf')}}.dirt,.dug{fill:${color('--dirt')}}.dirt.far{fill:${color('--dirt-far')}}.dug{stroke:${color('--dirt-far')};stroke-width:2}.cell{fill:none}`;
+}
 
 /**
  * Một khoảnh rừng. `trees`: các cây của khoảnh theo thứ tự trồng, tối đa PLOT cây. `next`: hiện chỗ đất đã xới cho cây kế tiếp.
@@ -48,5 +56,9 @@ export function plotPicture(trees, { next = false, tall = false, onpick, nameOf 
     }
     picture.append(group);
   }
-  return picture;
+  if (!inGame()) return picture;
+  // Hình điểm ảnh nằm dưới, còn hình gốc trong suốt nằm trên để vẫn chạm được từng cây.
+  const style = landStyle();
+  const key = JSON.stringify([trees.map((item) => [item.species, item.level, item.thirsty]), next, peak, style]);
+  return h('div', { class: 'plot-dots' }, pixelated(key, picture.cloneNode(true), { width: 144, style }), picture);
 }
