@@ -148,6 +148,9 @@ async function attempt(name, work) {
 const isBundle = (data) => Array.isArray(data?.units) && !('cards' in data)
   && data.units.some((u) => u !== null && typeof u === 'object');
 
+/** File index: chỉ liệt kê tên file, không có nội dung. */
+const isIndex = (data) => Array.isArray(data?.units) && data.units.length > 0 && data.units.every((name) => typeof name === 'string');
+
 /** Mọi phần đang có, gộp vào một file để nạp trên máy khác. Không kèm tiến độ. */
 export const makeBundle = (list = sortedUnits()) => ({ units: list });
 
@@ -157,7 +160,11 @@ async function readPackage(file) {
   const texts = list.filter((entry) => /\.json$/i.test(entry.name));
   if (!texts.length) throw new Error('Trong file ZIP không có file JSON nào');
   const parts = [];
-  for (const entry of texts) parts.push(parseJson(new TextDecoder().decode(await entry.read())));
+  for (const entry of texts) {
+    const data = parseJson(new TextDecoder().decode(await entry.read()));
+    if (!isIndex(data)) parts.push(data); // các phần nằm ngay trong gói nên không cần danh sách tên
+  }
+  if (!parts.length) throw new Error('File ZIP chỉ có danh sách tên, không có nội dung các phần');
   const files = [];
   for (const entry of list) if (mediaType(entry.name)) files.push({ name: entry.name, data: await entry.read() });
   return {

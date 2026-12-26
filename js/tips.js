@@ -149,13 +149,15 @@ function trapIn(q, form) {
   return undefined;
 }
 
-/** Dạng câu, mẹo và bẫy của một câu: { form, tip, trap }, hoặc null khi câu không thuộc part nào. */
+const turnOf = (q, size) => [...q.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % size;
+/** Dạng câu, mẹo và bẫy của một câu: { form, tip, trap }, hoặc null khi câu không thuộc part nào. Câu của bài ngữ pháp thì lấy mẹo của bài, không có bẫy. */
 export function tipOf(q) {
+  if (q.lesson) return q.tips.length ? { form: q.topic, tip: q.tips[turnOf(q, q.tips.length)] } : null;
   const form = formOf(q);
   const list = TIPS[q.type]?.[form];
   if (!list) return null;
   const text = [q.question, ...q.choices].join(' | ');
   const common = list.filter(([, , when]) => !when);
-  const [tip, trap] = list.findLast(([, , when]) => when?.test(text)) ?? common[[...q.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % common.length];
+  const [tip, trap] = list.findLast(([, , when]) => when?.test(text)) ?? common[turnOf(q, common.length)];
   return { form: formName(q.type, form), tip, trap: trapIn(q, form) ?? trap };
 }

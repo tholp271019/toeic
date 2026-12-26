@@ -13,12 +13,13 @@ import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
 import { swipeable } from './swipe.js';
 import { tipOf } from './tips.js';
 import { coachNext } from './view-coach.js';
+import { lessonButton } from './view-grammar.js';
 import { amount, band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
 import { HINT } from './wares.js';
 
 const { answers } = store;
-const LETTERS = 'ABCD';
+const LETTERS = 'ABCDE';
 const SMALLEST = 55; // % cỡ chữ nhỏ nhất trên thẻ
 const enc = encodeURIComponent;
 
@@ -235,13 +236,25 @@ function solvedText(q) {
   return [/[^.!?\n]*$/.exec(blank.before)[0].trimStart(), h('mark', null, q.choices[q.answer_index]), /^[^.!?\n]*[.!?]?/.exec(blank.after)[0]];
 }
 
-// Trả lời xong thì điền đáp án đúng vào chỗ trống của câu.
+/** Chữ điền vào từng chỗ trống. Câu có `n` chỗ trống thì đáp án ghi liền nhau, như "rose/ set" hay "was – called". */
+function fillsOf(choice, n) {
+  if (n === 1) return [choice];
+  for (const cut of [/\s*\/\s*|\s+[-–—]\s+/, /\s*[-–—/]\s*/]) {
+    const bits = choice.trim().split(cut);
+    if (bits.length === n) return bits;
+  }
+  return null;
+}
+// Trả lời xong thì điền đáp án đúng vào chỗ trống của câu. Chữ gợi ý trong ngoặc ngay sau chỗ trống, như "____ (go)", thì bỏ đi.
 export function questionText(q, answered) {
   const blank = findBlank(q);
   if (blank) return h('span', { class: 'ask-blank', lang: 'vi' }, `Chỗ trống (${blank.number})`);
   const parts = q.question.split(/_{2,}/);
-  return answered && parts.length === 2 ? [parts[0], h('mark', null, q.choices[q.answer_index]), parts[1]] : q.question;
+  const fills = answered && parts.length > 1 && fillsOf(q.choices[q.answer_index], parts.length - 1);
+  return fills ? parts.flatMap((part, i) => (i ? [h('mark', null, fills[i - 1]), q.format ? part.replace(/^\s*\([^)]*\)/, '') : part] : [part])) : q.question;
 }
+/** Lời dẫn cho câu của bài ngữ pháp mà không có chỗ trống, như câu đổi sang bị động. */
+export const askLine = (q) => q.lesson && !/_{2,}/.test(q.question) && h('p', { class: 'ask-line' }, `${q.topic}: chọn đáp án đúng`);
 
 /** Đoạn văn của câu. Bài Part 6 có nhiều chỗ trống đánh số: tô đúng chỗ đang hỏi, trả lời xong thì điền vào. */
 export function passageBox(q, answered) {
@@ -257,37 +270,55 @@ function thumbnail(name) {
 }
 
 /** Mẹo và bẫy của dạng câu. */
-const tipLines = ({ tip, trap }) => h('dl', { class: 'tips' }, [['Mẹo', tip], ['Bẫy', trap]].map(([name, text]) => h('div', null, h('dt', null, name), h('dd', null, text))));
+const tipLines = ({ tip, trap }) => h('dl', { class: 'tips' }, [['Mẹo', tip], ['Bẫy', trap]].filter(([, text]) => text).map(([name, text]) => h('div', null, h('dt', null, name), h('dd', null, text))));
 /** Mẹo và bẫy gập lại, vì các câu cùng dạng nằm gần nhau thì mẹo hay giống nhau. */
 function foldedTips(q) {
   const lesson = tipOf(q);
-  return lesson && h('details', { class: 'script' }, h('summary', null, `Mẹo và bẫy: ${lesson.form}`), tipLines(lesson));
+  return lesson && h('details', { class: 'script' }, h('summary', null, `${lesson.trap ? 'Mẹo và bẫy' : 'Mẹo'}: ${lesson.form}`), tipLines(lesson));
 }
 
 /** Lời chữa hiện ngay sau khi trả lời một câu. `extra`: các dòng thêm ngay dưới kết quả. */
 export function answerNote(q, right, ...extra) {
   const lesson = tipOf(q);
   const parts = questionText(q, true);
-  const spoken = Array.isArray(parts) && parts[0] + q.choices[q.answer_index] + parts[2];
+  const spoken = Array.isArray(parts) && !findBlank(q) && parts.map((part) => part.textContent ?? part).join(' ').replace(/\s+/g, ' ');
   return h('div', { class: `note answer ${right ? 'good' : 'bad'}`, tabindex: '-1' },
     h('b', null, right ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`), extra,
     lesson && h('p', { class: 'small' }, `Dạng câu: ${lesson.form}`),
     q.explanation_vi && h('p', null, q.explanation_vi),
     lesson && tipLines(lesson),
+    !right && lessonButton(q),
     spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' })));
 }
 /** Lời thoại của bài nghe. Câu sau có thể chung đoạn nghe này, nên chỉ hiện khi bấm xem. */
 export const scriptBox = (q) => q.passage && h('details', { class: 'script' },
   h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage));
 
+/** Câu đã điền đáp án đúng, kèm lời giải và mẹo. */
+const solvedLines = (q) => [
+  h('p', { class: 'en', lang: 'en' }, solvedText(q)),
+  !Array.isArray(questionText(q, true)) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
+  h('p', { class: 'muted small' }, q.explanation_vi),
+  foldedTips(q)];
+const pictureOf = (q) => q.image && store.media.has(q.image) && thumbnail(q.image);
+
 /** Các câu sai kèm đáp án đúng và lời giải, ở cuối trang kết quả. */
 export const missedSection = (missed, titled = true) => missed.length > 0 && h('section', null, titled && h('h2', null, 'Xem lại câu sai'),
-  h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' },
-    q.image && store.media.has(q.image) && thumbnail(q.image),
-    h('p', { class: 'en', lang: 'en' }, solvedText(q)),
-    !/_{2,}/.test(q.question) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
-    h('p', { class: 'muted small' }, q.explanation_vi),
-    foldedTips(q)))));
+  h('ul', { class: 'list' }, missed.map((q) => h('li', { class: 'item' }, pictureOf(q), solvedLines(q), lessonButton(q)))));
+
+/** Một câu trong sổ lỗi sai: đề bài, nút mở bài ngữ pháp liên quan, còn đáp án thì gập lại để tự nghĩ trước. */
+export function wrongItem(q) {
+  const row = answers.get(q.id);
+  const spoken = q.type === 'part1' || q.type === 'part2'; // đề thi không in chữ của hai part này
+  return h('li', { class: 'item wrong-item' },
+    pictureOf(q), askLine(q),
+    spoken ? h('p', null, 'Câu nghe, bấm bên dưới để xem lời.') : [
+      h('p', { class: 'en', lang: 'en' }, questionText(q, false)),
+      h('ul', { class: 'en picks', lang: 'en' }, q.choices.map((text, i) => h('li', null, `${LETTERS[i]}. ${text}`)))],
+    h('p', { class: 'muted small' }, `Đã sai ${row.attempts - row.correct} lần. Đúng ${leftOf(row)} lần liên tiếp nữa là ra khỏi sổ.`),
+    lessonButton(q),
+    h('details', { class: 'script' }, h('summary', null, 'Xem đáp án và lời giải'), h('div', { class: 'solved' }, solvedLines(q))));
+}
 
 const QUIZ = { all: 'Bài tập', rest: 'Bài tập', wrong: 'Săn lỗi sai', daily: 'Săn lỗi sai hôm nay', focus: 'Luyện theo part' };
 const EXITS = { daily: '#/errors', focus: '#/' };
@@ -387,9 +418,11 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
       h('div', { class: 'wrap fill quiz' },
         q.image && picture(q.image),
         hear ? hear.player : q.passage && passageBox(q, answered),
+        askLine(q),
         h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
         choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
         hintButton,
+        hints && !answered && lefts[index] > 0 && lessonButton(q), // câu đang nằm trong sổ lỗi sai thì được xem lại bài trước khi làm
         answered && answerNote(q, right, right && gains[index] > 0 && h('span', { class: 'gain' }, amount('xp', gains[index], '+')), comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
         answered && hear && scriptBox(q),
         answered && h('div', { class: 'session-foot' },

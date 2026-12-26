@@ -58,6 +58,8 @@ export const BOSS = {
   hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12], tickets: 2 },
   week: { least: 6, gold: [30, 60], gems: [3, 8], tickets: 2 }, // cần ít nhất `least` câu từng làm sai
 };
+// Boss của từng bài ngữ pháp, ở Tháp Ngữ pháp. `open`: làm chừng này câu của bài thì cửa mở, `seconds`: thời gian cho mỗi câu khi boss dùng chiêu.
+export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3], tickets: 1 };
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu
 export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
 export const CLEAN_MIN = 30;              // huy hiệu Sạch lỗi: phải làm ít nhất chừng này câu của part

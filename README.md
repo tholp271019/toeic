@@ -87,6 +87,18 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 
 Danh sách món nằm trong `js/gear.js`, tỉ lệ và số vé trong `js/config.js`, thứ tự lời nhắc trong `js/coach.js`.
 
+## Ngữ pháp
+
+Nạp một gói bài ngữ pháp (ZIP) ở trang Dữ liệu thì trang Học có thêm mục **Ngữ pháp**.
+
+- **Danh sách bài** có vòng tiến độ và bài nên học tiếp. Nắm một bài là làm hết các câu và đúng từ 80%.
+- **Mỗi bài** gồm tóm tắt, quy tắc kèm công thức, câu ví dụ nghe được, mẹo làm bài, rồi tới bài tập của chính bài đó.
+- **Mở bài liên quan khi làm sai**: dưới mỗi câu sai về ngữ pháp có nút mở lý thuyết ngay tại chỗ, không mất lượt đang làm. Nút có ở quiz, trang kết quả, TOEIC Town, và ở trang xem từng câu của sổ lỗi sai. Câu Part 5 và Part 6 của sách khác cũng được dò sang bài cùng chủ đề. Câu hỏi nghĩa của từ thì không có nút.
+- **Tháp Ngữ pháp** ở TOEIC Town: mỗi bài một tầng, một boss. Làm đủ 10 câu của bài thì boss ra mặt, đề lấy từ chính bài đó, câu đang sai đứng trước. Hạ lần đầu được rương 10–30 vàng, 1–3 kim cương và 1 vé quay.
+- Câu của bài ngữ pháp có mục riêng trong sổ lỗi sai, và không tính vào điểm ước tính, đề thi hay boss Part 5, vì nhiều câu ngắn và dễ hơn đề thật.
+
+App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở ra bài gần đúng chứ không đúng hẳn. Luật của tháp nằm trong `js/tower.js`.
+
 ## Mục tiêu 700 điểm
 
 - **Kế hoạch 1 giờ** ở trang Học chia ba phần 20 phút: từ vựng, part đang yếu, và nghe. Part yếu là part có tỉ lệ đúng thấp nhất trong bốn tuần gần đây, chốt một lần mỗi ngày; part làm còn ít câu được thử sớm. Mỗi lượt luyện part gồm một phần tư là câu từng làm sai, còn lại là câu mới, nghiêng về các dạng đang sai nhiều. Thời gian tự cộng dù bắt đầu học từ trang nào; để máy yên quá 3 phút hoặc chuyển sang app khác thì ngừng tính.
@@ -188,7 +200,8 @@ node --test
 Quy tắc kiểm tra:
 
 - Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`), `book` (tên sách), `passages`, `passage_index` (bài đọc) và `audio`, `image` (file nghe, hình). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
-- `choices` có từ 2 đến 4 đáp án khác nhau, `answer_index` tính từ 0.
+- `choices` có từ 2 đến 5 đáp án khác nhau, `answer_index` tính từ 0.
+- Bài ngữ pháp là một phần có thêm `grammar`: `lesson` (số thứ tự), `title_vi`, `title_en`, `summary_vi`, `rules` (mỗi mục có `name`, `formula`, `note_vi`; các trường hợp trong một công thức cách nhau bằng ` | `), `examples` (`en`, `vi`) và `tips_vi`. Câu hỏi của bài có thêm `format`: `fill_blank`, `verb_form`, `choose_sentence` hoặc `classify`. App nhận ra chủ đề của bài qua `title_en`.
 - `passages` của một phần là danh sách đoạn văn. Câu hỏi dùng đoạn nào thì ghi `passage_index`, tính từ 0. Bài Part 6 ghi chỗ trống là `____ (6)` trong đoạn văn và `Blank (6)` trong câu hỏi.
 - Bài tập để riêng là một phần có `vocabulary` rỗng.
 - `id` không trùng trong một phần và giữa các phần.
@@ -302,7 +315,9 @@ js/view-forest.js       khu rừng
 js/view-exam.js         bài kiểm tra cuối tháng
 js/view-mock.js         thi thử bấm giờ
 js/view-paper.js        khung làm đề, dùng chung cho hai loại bài trên
-js/view-errors.js       sổ lỗi sai
+js/view-errors.js       sổ lỗi sai, trang xem từng câu sai
+js/view-grammar.js      danh sách bài ngữ pháp, trang một bài, nút mở bài liên quan
+js/view-tower.js        Tháp Ngữ pháp: các tầng và boss
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, đấu nhanh Part 5, ô chữ
@@ -321,6 +336,8 @@ js/town-room-draw.js    vẽ phòng
 js/view-boss.js         bản đồ bảy màn và trận đánh boss
 js/view-medals.js       cấp độ và huy hiệu
 js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu
+js/grammar.js           chủ đề của từng bài ngữ pháp, dò câu Part 5 và 6 sang bài liên quan
+js/tower.js             luật Tháp Ngữ pháp: khi nào mở cửa, ra đề
 js/fight.js             luật đánh boss: máu, đòn liên tiếp, vật phẩm, chế độ khó, boss tuần
 js/bosses.js            tên và hình vẽ của boss
 js/swipe.js             thao tác kéo thẻ

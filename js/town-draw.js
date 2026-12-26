@@ -77,7 +77,21 @@ const windowsOf = ({ x, y, w, h }) => {
   const top = y * TILE + Math.round(h * TILE * 0.42) + 5;
   return Array.from({ length: w }, (_, i) => i).filter((i) => Math.abs(i - (w - 1) / 2) >= 1).map((i) => [x * TILE + i * TILE + 4, top]);
 };
+/** Tháp ngữ pháp: thân hẹp mà cao, mái có răng cưa, cửa sổ xếp dọc. */
+function paintTower(R, b) {
+  const [px, py, w, h] = [b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE];
+  R(px - 1, py + h, w + 2, 3, 'rgba(0,0,0,.2)');
+  R(px + 2, py, w - 4, h, b.wall); R(px + w - 7, py, 5, h, 'rgba(0,0,0,.1)');
+  for (let j = 22; j < h - 4; j += 7) for (let i = j % 2 ? 4 : 9; i < w - 8; i += 11) R(px + i, py + j, 5, 1, 'rgba(0,0,0,.1)');
+  R(px - 1, py + 2, w + 2, 16, b.roof); R(px - 1, py + 2, w + 2, 2, 'rgba(255,255,255,.25)'); R(px - 1, py + 16, w + 2, 3, 'rgba(0,0,0,.25)');
+  for (let i = -1; i < w; i += 7) R(px + i, py - 3, 5, 6, b.roof);
+  R(px + w / 2 - 1, py - 15, 2, 13, '#3d434b'); R(px + w / 2 + 1, py - 15, 9, 6, '#ffc93c');
+  R(px + w / 2 - 5, py + 21, 10, 11, '#4a4a4a'); R(px + w / 2 - 4, py + 22, 8, 9, '#ffe9a3'); R(px + w / 2 - 1, py + 22, 2, 9, '#4a4a4a');
+  const [dx, dy] = [px + w / 2 - 6, py + h - 16];
+  R(dx - 1, dy - 1, 14, 17, '#3a3a3a'); R(dx, dy, 12, 16, b.door); R(dx + 9, dy + 8, 1, 2, '#f2d675');
+}
 function paintBuilding(R, b) {
+  if (b.id === 'tower') return paintTower(R, b);
   const [px, py, w, h] = [b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE];
   const roof = Math.round(h * 0.42);
   R(px - 1, py + h, w + 2, 3, 'rgba(0,0,0,.18)');
@@ -292,7 +306,8 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
     const fall = still ? 0 : time * 190;
     for (let i = 0; i < (vw * vh) / 420; i++) R(cam.x + ((i * 61 + Math.floor(fall / 9)) % vw), cam.y + ((i * 97 + fall * (1 + (i % 3) / 6)) % (vh + 8)) - 8, 1, 5, 'rgba(214,232,255,.6)');
   }
-  for (const b of BUILDINGS) label(ctx, b.label, (b.x + b.w / 2) * TILE, b.y * TILE + Math.round(b.h * TILE * 0.42) - 9, 7, INK, '#fff');
+  for (const b of BUILDINGS) label(ctx, b.label, (b.x + b.w / 2) * TILE, b.y * TILE + (b.id === 'tower' ? 35 : // mái tháp hay bị các bảng ở đầu màn hình che, nên tên nằm ngay trên cửa
+     Math.round(b.h * TILE * 0.42) - 9), 7, INK, '#fff');
   for (const p of cast) if (p.name) label(ctx, p.name, p.x * TILE + 8, p.y * TILE + 20, 5.5, 'rgba(20,24,40,.78)', '#fff');
   for (const p of [...people, ...boards, ...(thing ? [thing] : [])].filter((x) => x.bubble && seen(x))) {
     const hop = still || p.bubble === 'work' ? 0 : Math.round(Math.sin(time * 5) * 1.5);

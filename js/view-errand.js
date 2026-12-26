@@ -3,6 +3,7 @@ import { PARTS, shortPart } from './books.js';
 import { studying } from './clock.js';
 import { TOWN } from './config.js';
 import { listening, picture, stopListening, unlockAudio } from './listening.js';
+import { GRAMMAR, OTHER, partKey } from './notebook.js';
 import { earnings, wordRow } from './pieces.js';
 import { answerQuestion, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
 import { quality } from './scope.js';
@@ -11,7 +12,7 @@ import { autoTalk, canSpeak, hush, newVoice, sayButton, setAutoTalk, speak, spea
 import { buildErrand, glossary, needOf } from './town.js';
 import { FAILED } from './town-cast.js';
 import { button, h, icon, ipa, posName, toast } from './ui.js';
-import { answerNote, answerStrip, choiceList, exampleLines, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
+import { answerNote, askLine, answerStrip, choiceList, exampleLines, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
 
 export const usable = (q) => quality(q) > 0;
 const blanks = (text) => text.replace(/_{2,}\s*(?:\(\d+\))?/g, ' blank ');
@@ -60,7 +61,7 @@ function readButton(text) {
 /** Gồm những gì: "6 từ, 3 câu Part 5". */
 function describe({ words, questions }) {
   const asked = questions.filter(usable);
-  const parts = [...new Set(asked.map((q) => q.type))].map((type) => `${asked.filter((q) => q.type === type).length} câu ${PARTS[type] ? shortPart(type) : 'hỏi'}`);
+  const parts = [...new Set(asked.map(partKey))].map((part) => `${asked.filter((q) => partKey(q) === part).length} câu ${part === GRAMMAR ? 'ngữ pháp' : PARTS[part] && part !== OTHER ? shortPart(part) : 'hỏi'}`);
   return [words.length && `${words.length} từ`, ...parts].filter(Boolean).join(', ');
 }
 
@@ -107,6 +108,7 @@ function bookFace(q, answered, pool) {
   return [
     q.image && picture(q.image),
     hear ? hear.player : q.passage && passageBox(q, answered),
+    askLine(q),
     h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
     !hidden && toolRow(!hear && !answered && readButton(blanks([q.passage, q.question].filter(Boolean).join('\n'))), words.length > 0 && translate('Dịch từ', () => h('ul', { class: 'town-words' }, words.map((w) => h('li', null, h('b', { class: 'en', lang: 'en' }, w.word), ` ${w.meaning_vi}`)))))];
 }

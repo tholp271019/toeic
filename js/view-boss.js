@@ -1,8 +1,8 @@
-// Đánh boss: bảy màn ứng với bảy part, chế độ khó, và boss tuần dựng từ câu từng sai. Từng câu được chữa ngay và tính như làm quiz.
+// Đánh boss: bảy màn ứng với bảy part, chế độ khó, boss tuần dựng từ câu từng sai, và boss của từng bài ngữ pháp ở Tháp Ngữ pháp. Từng câu được chữa ngay và tính như làm quiz.
 import { PARTS, shortPart } from './books.js';
-import { BOSSES, WEEK_BOSSES, bossPicture } from './bosses.js';
+import { BOSSES, WEEK_BOSSES, bossPicture, lessonBoss } from './bosses.js';
 import { chestReward } from './chest.js';
-import { BOSS, CANDY_TURNS } from './config.js';
+import { BOSS, CANDY_TURNS, LESSON_BOSS } from './config.js';
 import { buildExam } from './exam.js';
 import { HEARTS, fightOf, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from './fight.js';
 import { dayKey } from './game.js';
@@ -10,16 +10,18 @@ import { unlockAudio, whenHeard } from './listening.js';
 import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishFight, mark, spendItem } from './progress.js';
 import { bits } from './scene.js';
-import { quality, questionsIn } from './scope.js';
+import { homeOf, lessons, quality, questionsIn } from './scope.js';
 import * as store from './store.js';
 import { backLink, band, button, fuse, go, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { askAll, missedSection, notice, sessionHead } from './view-session.js';
+import { floorList, floorOf, floorsOf } from './tower.js';
 import { KIT } from './wares.js';
 
 const EXIT = '#/bosses';
+const TOWER = '#/tower';
 const WEEK = 'week';
 const stages = () => stagesOf(questionsIn('*'), quality, store.wallet.bosses);
-const wonText = ({ lost }) => (lost ? `Đã hạ, sai ${lost} câu` : 'Đã hạ, không sai câu nào');
+export const wonText = ({ lost }) => (lost ? `Đã hạ, sai ${lost} câu` : 'Đã hạ, không sai câu nào');
 const owned = (id) => store.wallet.kit[id] ?? 0;
 
 /** Boss của tuần này. */
@@ -46,6 +48,13 @@ function weekCard() {
 const kitSection = () => h('section', null, h('div', { class: 'item-head' }, h('h2', null, 'Vật phẩm'), h('a', { class: 'link small', href: '#/rewards/shop/kit' }, 'Mua thêm')),
   h('ul', { class: 'kit' }, KIT.map((item) => h('li', { class: owned(item.id) ? '' : 'none' }, icon(item.id), h('b', null, `${item.title} ×${owned(item.id)}`), h('small', null, item.detail)))));
 
+/** Lối sang tháp có boss của từng bài ngữ pháp. */
+function towerLine() {
+  const floors = floorsOf(lessons(), store.answers, store.wallet.bosses);
+  return floors.length > 0 && h('section', null, h('h2', null, 'Boss ngữ pháp'), h('ul', { class: 'list' }, h('li', null, h('a', { class: 'action stage-row', href: TOWER }, lessonBoss(1),
+    h('span', null, h('b', null, 'Tháp Ngữ pháp'), h('small', null, `Đã hạ ${floors.filter(({ state }) => state === 'done').length}/${floors.length} boss, mỗi bài một tầng`)), icon('next')))));
+}
+
 export function bossesScreen() {
   const list = stages();
   const next = list.find((stage) => stage.state === 'open');
@@ -69,6 +78,7 @@ export function bossesScreen() {
         : h('div', { class: 'card' }, h('p', { class: 'meaning' }, beaten === list.length ? 'Bạn đã qua cả bảy màn' : 'Không còn màn nào đánh được'),
           h('p', { class: 'muted' }, beaten === list.length ? 'Giờ thử chế độ khó: boss nhiều máu hơn, và dùng chiêu ngay từ đầu.' : 'Nạp gói ZIP của sách ở trang Dữ liệu để có đủ câu cho các màn còn lại.')),
       weekCard(),
+      towerLine(),
       h('section', null, h('h2', null, 'Các màn'), h('ul', { class: 'list' }, list.map(row))),
       kitSection(),
       h('p', { class: 'muted small' }, 'Đúng liên tiếp thì đòn mạnh dần. Boss còn nửa máu thì nổi giận và dùng chiêu. Hạ được boss thì mở chế độ khó, có rương riêng.')),
@@ -102,21 +112,52 @@ function bite(passage, share = 0.07) {
   }
 }
 
-/** `id`: một part hoặc 'week'. `mode`: 'hard' là chế độ khó. */
-export function bossScreen(id, mode) {
-  const weekly = id === WEEK;
-  const stage = weekly ? { enough: Boolean(weekQuestions(BOSS.size)), state: 'open' } : stages().find((s) => s.part === id);
-  if (!stage) return missingScreen();
-  const { name, habit, trick } = weekly ? weekBoss() : BOSSES[id];
-  const picture = weekly ? weekBoss().id : id;
+/**
+ * Đối thủ của một trận: tên, hình, chiêu và nơi quay về. `list(size)` ra đề, `prize` là rương khi hạ lần đầu, `closed` là lý do chưa đánh được.
+ * `id`: một part, 'week', hoặc mã của một bài ngữ pháp. Không có boss nào ứng với `id` thì trả về undefined.
+ */
+function foeFor(id, mode) {
   const before = store.wallet.bosses[id];
-  const beaten = weekly ? weekBoss().done : before?.wins > 0;
-  const hard = mode === 'hard' && !weekly && beaten && stage.hard;
-  const place = weekly ? 'Boss tuần' : hard ? `Màn ${stage.number}, khó` : `Màn ${stage.number}`;
-  if (!stage.enough || stage.state === 'locked') {
-    return [notice('*', stage.enough ? 'Màn này chưa mở' : 'Chưa đủ câu', stage.enough ? 'Hạ boss của màn trước rồi quay lại.'
-      : weekly ? `Boss tuần cần ít nhất ${BOSS.week.least} câu bạn từng làm sai.` : `Cần ít nhất ${BOSS.size} câu ${shortPart(id)} dùng được trên máy này. Nạp gói ZIP của sách ở trang Dữ liệu.`,
-    linkButton('Về các màn', EXIT, 'marker'))];
+  if (id === WEEK) {
+    const boss = weekBoss();
+    return {
+      ...boss, picture: (state) => bossPicture(boss.id, state), place: 'Boss tuần', under: 'Tuần này', exit: EXIT, beaten: boss.done, prize: BOSS.week, how: { week: boss.week },
+      first: 'Hạ trong tuần này được rương. ', note: 'Đề gồm các câu bạn từng làm sai, câu để lâu nhất đứng trước.', list: (size) => weekQuestions(size) ?? weekQuestions(BOSS.size),
+      closed: !weekQuestions(BOSS.size) && ['Chưa đủ câu', `Boss tuần cần ít nhất ${BOSS.week.least} câu bạn từng làm sai.`],
+    };
+  }
+  const unit = store.units.get(id);
+  if (unit?.grammar) {
+    const { foe, number, state, left } = floorOf(unit, store.answers, store.wallet.bosses);
+    const { title_vi: title } = unit.grammar;
+    return {
+      ...foe, picture: (now) => lessonBoss(number, now, foe.sign), place: `Tầng ${number}`, under: `Bài ${number}: ${title}`, exit: TOWER, lesson: unit, beaten: before?.wins > 0, prize: LESSON_BOSS,
+      how: { title: `Hạ boss ${foe.name}`, prize: LESSON_BOSS }, first: 'Hạ lần đầu được rương. ', note: 'Đề lấy từ bài tập của bài này, câu bạn đang sai đứng trước.', list: (size) => floorList(questionsIn(id), store.answers, size),
+      closed: state === 'lack' ? ['Chưa đủ câu', `Bài này có ít hơn ${BOSS.size} câu nên không có boss.`] : state === 'locked' && ['Tầng này chưa mở', `Làm thêm ${left} câu của bài "${title}" rồi quay lại.`],
+    };
+  }
+  const stage = stages().find((s) => s.part === id);
+  if (!stage) return undefined;
+  const beaten = before?.wins > 0;
+  const hard = mode === 'hard' && beaten && stage.hard;
+  return {
+    ...BOSSES[id], picture: (state) => bossPicture(id, state), place: `Màn ${stage.number}${hard ? ', khó' : ''}`, under: [PARTS[id], hard ? ', chế độ khó' : beaten && `. ${wonText(before)}.`], exit: EXIT, stage, hard, beaten,
+    prize: hard ? BOSS.hard : BOSS, how: { hard }, first: hard ? 'Thắng lần đầu ở chế độ khó được rương. ' : 'Hạ lần đầu được rương. ', rewarded: hard ? before.hard > 0 : beaten,
+    list: (size) => buildExam(questionsIn('*'), store.answers, quality, { [id]: size }).questions,
+    closed: !stage.enough ? ['Chưa đủ câu', `Cần ít nhất ${BOSS.size} câu ${shortPart(id)} dùng được trên máy này. Nạp gói ZIP của sách ở trang Dữ liệu.`] : stage.state === 'locked' && ['Màn này chưa mở', 'Hạ boss của màn trước rồi quay lại.'],
+  };
+}
+
+/** `id`: một part, 'week' hoặc mã bài ngữ pháp. `mode`: 'hard' là chế độ khó. */
+export function bossScreen(id, mode) {
+  const foe = foeFor(id, mode);
+  if (!foe) return missingScreen();
+  const { name, habit, trick, picture, place, exit, stage, lesson, hard = false, beaten, rewarded = beaten } = foe;
+  const before = store.wallet.bosses[id];
+  const home = exit === TOWER ? 'Về tháp' : 'Về các màn';
+  if (foe.closed) {
+    const [title, text] = foe.closed;
+    return [notice('*', title, text, h('div', { class: 'stack' }, lesson && linkButton('Mở bài học', homeOf(id), 'marker'), linkButton(home, exit, lesson ? '' : 'marker')))];
   }
   const root = h('div', { class: 'session' });
   const bag = new Set(); // vật phẩm mang vào trận
@@ -134,25 +175,26 @@ export function bossScreen(id, mode) {
       return el;
     });
     root.className = 'session on-band';
-    root.replaceChildren(h('div', { class: 'wrap' }, sessionHead('*', place, null, '', EXIT),
-      h('div', { class: `finish boss-stage ${hard ? 'rage' : ''}` }, bossPicture(picture),
-        h('div', { class: 'stack' }, h('p', null, weekly ? 'Tuần này' : [PARTS[id], hard ? ', chế độ khó' : beaten && `. ${wonText(before)}.`]), h('h2', null, name), h('p', null, habit)),
+    root.replaceChildren(h('div', { class: 'wrap' }, sessionHead('*', place, null, '', exit),
+      h('div', { class: `finish boss-stage ${hard ? 'rage' : ''}` }, picture(''),
+        h('div', { class: 'stack' }, h('p', null, foe.under), h('h2', null, name), h('p', null, habit)),
         h('ul', { class: 'exam-rules' },
           h('li', null, `Boss có ${rules.life} máu. Đúng liên tiếp thì đòn mạnh dần, từ ${BOSS.hits[0]} lên ${BOSS.hits.at(-1)}.`),
           h('li', null, `Bạn có ${HEARTS} tim, sai một câu mất một tim.`),
           trick && h('li', null, h('b', null, `Chiêu "${trick.title}"`), hard ? ', dùng ngay từ đầu. ' : ', dùng khi còn nửa máu. ', trick.detail),
-          weekly && h('li', null, 'Đề gồm các câu bạn từng làm sai, câu để lâu nhất đứng trước.'),
-          (weekly ? !beaten : hard ? !before.hard : !beaten) && h('li', null, weekly ? 'Hạ trong tuần này được rương. ' : hard ? 'Thắng lần đầu ở chế độ khó được rương. ' : 'Hạ lần đầu được rương. ', chestReward(weekly ? BOSS.week : hard ? BOSS.hard : BOSS))),
+          foe.note && h('li', null, foe.note),
+          !rewarded && h('li', null, foe.first, chestReward(foe.prize))),
         h('div', { class: 'kit-bar', role: 'group', 'aria-label': 'Vật phẩm mang theo' }, h('p', { class: 'small' }, 'Mang theo vật phẩm'), h('div', { class: 'kit-picks' }, kit)),
         h('div', { class: 'stack' }, button('Vào trận', begin, 'marker'),
-          !weekly && beaten && (hard ? linkButton('Về chế độ thường', `#/boss/${id}`) : stage.hard && linkButton([icon('crown'), before.hard ? 'Chế độ khó, đã thắng' : 'Chế độ khó'], `#/boss/${id}/hard`)),
-          linkButton('Để sau', EXIT)))));
+          stage && beaten && (hard ? linkButton('Về chế độ thường', `#/boss/${id}`) : stage.hard && linkButton([icon('crown'), before.hard ? 'Chế độ khó, đã thắng' : 'Chế độ khó'], `#/boss/${id}/hard`)),
+          lesson && linkButton('Xem lại bài học', homeOf(id)),
+          linkButton('Để sau', exit)))));
   }
 
   function begin() {
     unlockAudio();
     const rules = rulesOf({ hard, shield: bag.has('shield') });
-    const list = weekly ? weekQuestions(rules.size) ?? weekQuestions(BOSS.size) : buildExam(questionsIn('*'), store.answers, quality, { [id]: rules.size }).questions;
+    const list = foe.list(rules.size);
     const start = mark();
     const fight = (results) => fightOf(results, rules);
     let calm = 0; // kẹo ngủ còn hiệu lực tới trước câu này
@@ -195,7 +237,7 @@ export function bossScreen(id, mode) {
     }
 
     askAll(root, {
-      scope: '*', title: `Đánh boss ${name}`, list, exit: EXIT, hints: false, dress,
+      scope: '*', title: `Đánh boss ${name}`, list, exit, hints: false, dress,
       play: (q, results) => ({ once: { once: true }, fast: { rate: trick?.rate } }[trickAt(results.length, results)?.kind]),
       over: (results) => { const { won, lost } = fight(results); return won || lost; },
       top: (results, index) => {
@@ -206,7 +248,7 @@ export function bossScreen(id, mode) {
         const life = meter(now.life, rules.life);
         if (fresh && now.hit > 0) life.firstChild.style.setProperty('--from', `${((now.life + now.hit) / rules.life) * 100}%`); // thanh máu tụt dần từ mức trước đòn
         return [h('span', { class: `foe ${now.rage && now.life ? 'rage' : ''}`, role: 'img', 'aria-label': `${name} còn ${now.life} máu trên ${rules.life}` },
-          h('span', { class: 'foe-face' }, bossPicture(picture, state), fresh && now.hit > 0 && h('b', { class: 'damage' }, `-${now.hit}`)), life), statusRow(now)];
+          h('span', { class: 'foe-face' }, picture(state), fresh && now.hit > 0 && h('b', { class: 'damage' }, `-${now.hit}`)), life), statusRow(now)];
       },
       comment: (results, late) => {
         const now = fight(results);
@@ -221,18 +263,19 @@ export function bossScreen(id, mode) {
   async function end(list, results, start, fight) {
     stopTimer();
     try {
-      await finishFight(id, fight, { hard, week: weekly ? weekBoss().week : undefined });
+      await finishFight(id, fight, foe.how);
     } catch {
       toast('Chưa lưu được kết quả trận này.');
     }
     if (!root.isConnected) return;
     const right = results.filter(Boolean).length;
-    const next = fight.won && !weekly && !hard && stages().find((s) => s.state === 'open');
-    const harder = fight.won && !weekly && !hard && !next && stage.hard && !store.wallet.bosses[id].hard;
+    const next = fight.won && stage && !hard && stages().find((s) => s.state === 'open');
+    const harder = fight.won && stage && !hard && !next && stage.hard && !store.wallet.bosses[id].hard;
+    const above = fight.won && lesson && floorsOf(lessons(), store.answers, store.wallet.bosses).find((floor) => floor.state === 'open');
     const missed = list.slice(0, results.length).filter((_, i) => !results[i]);
     root.replaceChildren(
-      band(`boss-end ${fight.won ? 'beaten' : ''}`, fight.won && bits(), sessionHead('*', 'Kết quả', null, '', EXIT),
-        bossPicture(picture, fight.won ? 'down' : ''),
+      band(`boss-end ${fight.won ? 'beaten' : ''}`, fight.won && bits(), sessionHead('*', 'Kết quả', null, '', exit),
+        picture(fight.won ? 'down' : ''),
         h('p', { class: 'verdict-line' }, fight.won ? `Đã hạ ${name}` : `${name} vẫn đứng vững`),
         h('p', null, `Đúng ${right}, sai ${missed.length}. `, fight.won ? (missed.length ? `Bạn còn ${fight.hearts} tim.` : 'Bạn không sai câu nào.') : `${name} còn ${fight.life} máu.`),
         fight.best > 2 && h('p', { class: 'doubled' }, icon('combo'), `Chuỗi đòn dài nhất: ${fight.best}`),
@@ -241,7 +284,9 @@ export function bossScreen(id, mode) {
         h('div', { class: 'stack' },
           next && linkButton(`Tới màn ${next.number}: ${BOSSES[next.part].name}`, `#/boss/${next.part}`, 'primary'),
           harder && linkButton([icon('crown'), 'Thử chế độ khó'], `#/boss/${id}/hard`, 'primary'),
-          button('Đánh lại', () => go(`#/boss/${id}${hard ? '/hard' : ''}`), next || harder ? '' : 'primary'), linkButton('Về các màn', EXIT)),
+          above && linkButton(`Lên tầng ${above.number}: ${above.foe.name}`, `#/boss/${encodeURIComponent(above.id)}`, 'primary'),
+          lesson && !fight.won && linkButton('Xem lại bài học', homeOf(id), 'primary'),
+          button('Đánh lại', () => go(`#/boss/${encodeURIComponent(id)}${hard ? '/hard' : ''}`), next || harder || above || (lesson && !fight.won) ? '' : 'primary'), linkButton(home, exit)),
         missedSection(missed)));
     scrollTo(0, 0);
     root.querySelector('h1').focus();

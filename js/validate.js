@@ -14,7 +14,7 @@ const QUESTION_TEXT = ['explanation_vi'];
 const QUESTION_FILES = ['audio', 'image']; // tên file nghe và hình trong gói ZIP, không bắt buộc
 
 const MIN_CHOICES = 2; // sách có cả bài chọn 1 trong 2 từ, và Đúng/Sai
-const MAX_CHOICES = 4;
+const MAX_CHOICES = 5; // bài ngữ pháp có câu năm lựa chọn
 
 function checkFields(obj, filled, text, where, errors) {
   for (const key of [...filled, ...text]) {
@@ -22,6 +22,19 @@ function checkFields(obj, filled, text, where, errors) {
     else if (typeof obj[key] !== 'string') errors.push(`${where}: "${key}" phải là chuỗi`);
     else if (filled.includes(key) && !isFilled(obj[key])) errors.push(`${where}: "${key}" đang để trống`);
   }
+}
+
+/** Phần lý thuyết của một bài ngữ pháp, xem js/view-grammar.js. */
+function checkGrammar(grammar, errors) {
+  if (!isObject(grammar)) return errors.push('Phần: "grammar" phải là một đối tượng');
+  if (!Number.isInteger(grammar.lesson) || grammar.lesson < 1) errors.push('Ngữ pháp: "lesson" phải là số thứ tự của bài');
+  checkFields(grammar, ['title_vi'], ['title_en', 'summary_vi'], 'Ngữ pháp', errors);
+  for (const [key, filled, text] of [['rules', ['name'], ['formula', 'note_vi']], ['examples', ['en'], ['vi']]]) {
+    if (!Array.isArray(grammar[key])) errors.push(`Ngữ pháp: "${key}" phải là một mảng`);
+    else grammar[key].forEach((row, i) => (isObject(row) ? checkFields(row, filled, text, `Ngữ pháp, "${key}" #${i + 1}`, errors) : errors.push(`Ngữ pháp, "${key}" #${i + 1}: phải là một đối tượng`)));
+  }
+  if (!Array.isArray(grammar.tips_vi) || !grammar.tips_vi.every(isFilled)) errors.push('Ngữ pháp: "tips_vi" phải là mảng các câu');
+  return undefined;
 }
 
 /**
@@ -38,6 +51,7 @@ export function validateUnit(unit, otherUnits = []) {
   const errors = [];
   checkFields(unit, ['unit_id', 'title'], ['source_pages'], 'Phần', errors);
   if ('book' in unit && !isFilled(unit.book)) errors.push('Phần: "book" phải là tên sách');
+  if ('grammar' in unit) checkGrammar(unit.grammar, errors);
   const passages = unit.passages ?? [];
   if (!Array.isArray(passages) || !passages.every(isFilled)) errors.push('Phần: "passages" phải là mảng các đoạn văn');
 
@@ -74,6 +88,7 @@ export function validateUnit(unit, otherUnits = []) {
       const where = `Câu hỏi #${i + 1}`;
       if (!isObject(q)) return errors.push(`${where}: phải là một đối tượng`);
       checkFields(q, QUESTION_FILLED, QUESTION_TEXT, where, errors);
+      if ('format' in q && !isFilled(q.format)) errors.push(`${where}: "format" phải là tên dạng bài`);
       for (const key of QUESTION_FILES) if (key in q && !isFilled(q[key])) errors.push(`${where}: "${key}" phải là tên file`);
       checkId(q.id, where);
 

@@ -72,6 +72,10 @@ async function rename(name, side) {
   }
 }
 
+/** Đổi tên và lưu cả bộ, cho trang có cách trình bày riêng. */
+export const bookTools = (name) => h('div', { class: 'stack' }, button('Đổi tên bộ', () => rename(name, '')),
+  button('Lưu bộ này thành file JSON', () => saveJson(name, store.makeBundle(books().get(name)))));
+
 export function bookScreen(name = '', wanted = '') {
   const list = books().get(name);
   if (!list) return missingScreen();
@@ -111,7 +115,7 @@ const withoutMedia = (questions) => store.mediaOf(questions).length > 0
 
 /* ---------- Bài tập ---------- */
 
-function scoreCard(s, ...actions) {
+export function scoreCard(s, ...actions) {
   return h('div', { class: 'card score-card' },
     h('div', { class: 'stack' },
       h('p', { class: 'meaning' }, s.answered ? `Đúng ${s.right} trong ${s.answered} câu` : `${s.questions} câu, chưa làm câu nào`),
@@ -121,7 +125,7 @@ function scoreCard(s, ...actions) {
 }
 
 /** Phiếu trả lời: mỗi câu một ô tròn, tô theo lần làm gần nhất. */
-function answerSheet(questions) {
+export function answerSheet(questions) {
   const states = { right: 'đúng', wrong: 'sai', none: 'chưa làm' };
   const stateOf = (q) => (answers.has(q.id) ? (answers.get(q.id).last_correct ? 'right' : 'wrong') : 'none');
   return h('section', null, h('h2', null, 'Phiếu trả lời'),
@@ -183,7 +187,7 @@ export function bookShelf() {
   return h('section', null, h('h2', null, 'Bộ sách'),
     h('ul', { class: 'list' }, list.map(({ name, parts, s }) => row(bookLink(name),
       h('span', { class: 'cover', 'aria-hidden': 'true' }, s.words ? `${Math.round((s.seen / s.words) * 100)}%` : icon('file')), name,
-      [s.words && `${parts.filter((u) => u.vocabulary.length).length} topic, ${s.words} từ`, s.questions && `${s.questions} câu bài tập`].filter(Boolean).join(', ')))));
+      parts.every((u) => u.grammar) ? `${parts.length} bài, ${parts.reduce((sum, u) => sum + u.questions.length, 0)} câu` : [s.words && `${parts.filter((u) => u.vocabulary.length).length} topic, ${s.words} từ`, s.questions && `${s.questions} câu bài tập`].filter(Boolean).join(', ')))));
 }
 
 /** Hỏi rồi xóa cả bộ. Trả về true khi đã xóa. */

@@ -85,7 +85,7 @@ function goalCard(weeks) {
 }
 
 function partsSection() {
-  const types = new Set([...store.units.values()].flatMap((unit) => unit.questions.map((q) => q.type)));
+  const types = new Set([...store.units.values()].flatMap((unit) => unit.questions.filter((q) => !q.format).map((q) => q.type)));
   const among = EXAM_PARTS.filter((part) => types.has(part));
   if (!among.length) return null;
   const parts = partResults();

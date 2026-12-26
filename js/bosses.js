@@ -1,4 +1,4 @@
-// Bảy boss của bảy part, các boss tuần, và con quái của sổ lỗi sai: tên, chiêu và hình vẽ. Luật đấu nằm trong js/fight.js.
+// Bảy boss của bảy part, các boss tuần, boss của các bài ngữ pháp, và con quái của sổ lỗi sai: tên, chiêu và hình vẽ. Luật đấu nằm trong js/fight.js.
 import { pixelated } from './pixels.js';
 import { h, inGame, svg } from './ui.js';
 
@@ -83,6 +83,40 @@ const DRAW = {
     [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => svg('g', { transform: `rotate(${turn} 60 62)` }, line('M60 30V16', edge, 5), ball(60, 14, 5.500, light, edge))),
     ball(60, 62, 33, skin, edge), eye(48, 57, 9, edge, [1, 1]), eye(72, 57, 9, edge, [-1, 1]), brow(47, 44, 1, edge), brow(73, 44, -1, edge), path('M46 75Q60 70 74 75Q72 87 60 87T46 75z', '#4a1530', edge, 2.2), teeth(49, 74, 3, 7.400, 6)],
 };
+/* Boss của bài ngữ pháp: ghép từ vài kiểu thân, sừng, mắt và miệng, mỗi bài một màu. */
+const BODY = [
+  (skin, edge) => ball(60, 64, 42, skin, edge),
+  (skin, edge) => path('M60 20C84 20 96 42 96 70V106L84 97L72 106L60 97L48 106L36 97L24 106V70C24 42 36 20 60 20z', skin, edge),
+  (skin, edge) => path('M34 24H86Q100 24 100 38V92Q100 106 86 106H34Q20 106 20 92V38Q20 24 34 24z', skin, edge),
+  (skin, edge) => path('M60 14C64 32 100 42 100 74C100 96 82 107 60 107S20 96 20 74C20 42 56 32 60 14z', skin, edge),
+];
+const HORNS = [
+  (edge, light) => path('M36 48L20 14L54 34zM84 48L100 14L66 34z', light, edge),
+  (edge, light) => [line('M44 40Q36 24 28 12M76 40Q84 24 92 12', edge, 4), ball(28, 11, 5.500, light, edge), ball(92, 11, 5.500, light, edge)],
+  (edge, light) => path('M42 46Q12 34 18 8Q44 12 54 36zM78 46Q108 34 102 8Q76 12 66 36z', light, edge),
+  (edge, light) => path('M34 44L36 14L48 26L60 6L72 26L84 14L86 44z', light, edge),
+];
+const EYES = [
+  (edge) => [eye(44, 54, 10, edge, [2, 1]), eye(76, 54, 10, edge, [-2, 1]), brow(43, 40, 1, edge), brow(77, 40, -1, edge)],
+  (edge) => [eye(60, 52, 16, edge, [0, 2]), line('M42 36Q60 28 78 36', edge, 4)],
+  (edge) => [eye(38, 56, 8, edge, [1, 1]), eye(60, 46, 9, edge, [0, 2]), eye(82, 56, 8, edge, [-1, 1])],
+  (edge, skin) => [eye(44, 54, 10, edge, [1, 3]), eye(76, 54, 10, edge, [-1, 3]), path('M33 53A11 11 0 0 1 55 53zM65 53A11 11 0 0 1 87 53z', skin, edge, 2.2)],
+];
+const MOUTHS = [
+  (edge) => [path('M38 74H82Q82 96 60 96T38 74z', '#4a1530', edge), teeth(42, 74, 4, 9, 7)],
+  (edge) => [path('M42 78Q60 92 78 78', 'none', edge, 3.4), teeth(48, 82, 1, 7, 8), teeth(65, 82, 1, 7, 8)],
+  (edge) => [egg(60, 82, 12, 11, '#4a1530', edge), egg(60, 88, 7, 4, '#f4647d')],
+];
+/** Hình boss của bài số `number`. Hai bài liền nhau khác cả thân, sừng lẫn màu. */
+function drawLessonBoss(number) {
+  const n = number - 1;
+  const row = Math.floor(n / 4);
+  const hue = Math.round((n * 137.500 + 200) % 360);
+  const [skin, edge, light] = [`hsl(${hue}, 68%, 66%)`, `hsl(${hue}, 58%, 26%)`, `hsl(${(hue + 40) % 360}, 85%, 80%)`];
+  return svg('svg', { viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {},
+    [HORNS[(n + row) % 4](edge, light), feet(skin, edge), BODY[n % 4](skin, edge), EYES[(n + 2 * row) % 4](edge, skin), MOUTHS[(n + row) % 3](edge)]));
+}
+
 const SKIN = {
   part1: ['#5fcdb9', '#1d655a', '#b7efe2'], part2: ['#f2745c', '#8a2a1b', '#ffd0c0'], part3: ['#ab8fe6', '#4b2f8a', '#ded0ff'], part4: ['#f6a748', '#8a4c04', '#ffdca6'],
   part5: ['#66a5f5', '#1d4a8c', '#c3deff'], part6: ['#f088b6', '#8a2c5e', '#ffd3e5'], part7: ['#96cc55', '#42691b', '#d9f0b4'], bug: ['#f2707f', '#84203a', '#ffc2c8'],
@@ -95,3 +129,6 @@ const drawBoss = (id, state) => svg('svg', { class: `boss ${state}`, viewBox: '0
  * `pixel`: vẽ bằng điểm ảnh, như trong phần trò chơi.
  */
 export const bossPicture = (id, state = '', pixel = inGame()) => (pixel ? h('span', { class: `boss ${state}`, 'aria-hidden': 'true' }, pixelated(`boss-${id}`, drawBoss(id, ''))) : drawBoss(id, state));
+/** Hình boss của bài ngữ pháp số `number`, kèm tấm biển ghi `sign` nếu có. `state`, `pixel`: như ở bossPicture. */
+export const lessonBoss = (number, state = '', sign = '', pixel = inGame()) => h('span', { class: `boss ${state}`, 'aria-hidden': 'true' },
+  pixel ? pixelated(`lesson-${number}`, drawLessonBoss(number)) : drawLessonBoss(number), sign && h('b', { class: 'boss-sign', lang: 'en' }, sign));

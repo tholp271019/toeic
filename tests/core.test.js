@@ -28,7 +28,7 @@ test('báo lỗi dữ liệu sai', () => {
     assert.match(broken((u) => { u.questions[0].answer_index = bad; })[0], /Câu hỏi #1: "answer_index"/);
   }
   assert.match(broken((u) => { u.vocabulary[1].id = u.vocabulary[0].id; })[0], /trùng với Từ vựng #1/);
-  assert.match(broken((u) => { u.questions[0].choices = ['a']; })[0], /từ 2 đến 4 đáp án/);
+  assert.match(broken((u) => { u.questions[0].choices = ['a']; })[0], /từ 2 đến 5 đáp án/);
   assert.deepEqual(broken((u) => Object.assign(u.questions[0], { choices: ['True', 'False'], answer_index: 1 })), []);
   assert.match(broken((u) => Object.assign(u.questions[0], { choices: ['True', 'False'], answer_index: 2 }))[0], /từ 0 đến 1/);
   assert.match(broken((u) => { u.questions[0].passage_index = 0; })[0], /không có đoạn văn này/);

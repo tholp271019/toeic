@@ -14,7 +14,8 @@ import { chatOf, eventOf, friendOf, hasChatted, isEventDone, isHolding } from '.
 import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { townLook } from './avatar-draw.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
-import { BUILDINGS, HOME, SIZE, START, STEP, around, facing, findPath, gateAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
+import { isLessonOnly } from './grammar.js';
+import { DOORS, SIZE, START, STEP, around, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
 import { hush, newVoice } from './speech.js';
 import { runErrand, sayLine, sizeText, spokenLine, usable } from './view-errand.js';
@@ -29,8 +30,8 @@ const IDLE = 90; // mili giây giữa hai lần vẽ khi đứng yên, để đ�
 const NEAR = 0.8; // chạm cách nhân vật chừng này ô vẫn tính là chạm trúng
 const ARROWS = { up: 'Đi lên', left: 'Sang trái', right: 'Sang phải', down: 'Đi xuống' };
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const HOUSE = BUILDINGS.find((b) => b.id === 'home');
-const inHouse = (x, y) => x >= HOUSE.x && x < HOUSE.x + HOUSE.w && y >= HOUSE.y && y < HOUSE.y + HOUSE.h;
+/** Hai nhà vào được, và trang mở ra khi vào. */
+const HOUSES = { home: ['#/room', 'Phòng bạn'], tower: ['#/tower', 'Tháp Ngữ pháp'] };
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* bộ nhớ đầy thì lần sau đứng ở chỗ cũ */ } };
 
 function savedPlace(open) {
@@ -42,7 +43,7 @@ function savedPlace(open) {
 }
 
 export function townScreen() {
-  const plan = planTown(unitsIn('*').map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id) })));
+  const plan = planTown(unitsIn('*').map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id).filter((q) => !isLessonOnly(q)) })));
   if (!plan.lessons.length) return [notice('*', 'TOEIC Town', 'Thị trấn cần có từ vựng hoặc câu hỏi thì mới có việc để làm.', linkButton('Mở trang Dữ liệu', '#/data', 'marker'))];
 
   const pool = plan.lessons.flatMap((lesson) => lesson.words);
@@ -138,11 +139,11 @@ export function townScreen() {
     const id = whoAt(x, y);
     const gate = gateAt(x, y);
     if (id) return () => talk(byId.get(id));
-    if (x === HOME.x && y === HOME.y) return goHome;
+    if (doorAt(x, y)) return () => enter(doorAt(x, y));
     return gate && !open(gate.zone) ? () => locked(gate.zone) : null;
   }
-  const goHome = () => { save(KEY_PLACE, JSON.stringify({ x: me.x, y: me.y, dir: me.dir })); location.hash = '#/room'; };
-  const walkHome = () => walkTo(HOME, goHome);
+  const enter = (house) => { save(KEY_PLACE, JSON.stringify({ x: me.x, y: me.y, dir: me.dir })); location.hash = HOUSES[house][0]; };
+  const walkIn = (house) => walkTo(DOORS.find(({ id }) => id === house), () => enter(house));
   function useFront() {
     if (!busy && !me.moving) meet(front())?.();
   }
@@ -150,8 +151,8 @@ export function townScreen() {
     const spot = front();
     const who = byId.get(whoAt(spot.x, spot.y));
     act.classList.toggle('ready', Boolean(meet(spot)));
-    const door = spot.x === HOME.x && spot.y === HOME.y;
-    act.replaceChildren(...(door ? [h('b', null, 'Vào'), h('small', null, 'Phòng bạn')] : who?.look ? [h('b', null, 'Nói'), h('small', null, who.name)] : meet(spot) ? [h('b', null, 'Xem')] : [h('b', null, 'Nói')]));
+    const door = doorAt(spot.x, spot.y);
+    act.replaceChildren(...(door ? [h('b', null, 'Vào'), h('small', null, HOUSES[door][1])] : who?.look ? [h('b', null, 'Nói'), h('small', null, who.name)] : meet(spot) ? [h('b', null, 'Xem')] : [h('b', null, 'Nói')]));
     const zone = zoneAt(me.x, me.y);
     const name = zone ? ZONES[zone].name : 'Đường phố';
     if (zoneName.textContent !== name) zoneName.textContent = name;
@@ -171,7 +172,8 @@ export function townScreen() {
     }
     const spot = { x: Math.floor(x), y: Math.floor(y) };
     const gate = gateAt(spot.x, spot.y);
-    if (inHouse(spot.x, spot.y)) walkHome();
+    const house = houseAt(spot.x, spot.y);
+    if (house) walkIn(house);
     else if (gate && !open(gate.zone)) walkTo(gate, () => locked(gate.zone));
     else if (isFree(spot.x, spot.y, open)) walk([[spot.x, spot.y]], spot, null);
     else if (zoneAt(spot.x, spot.y) && !open(zoneAt(spot.x, spot.y))) locked(zoneAt(spot.x, spot.y));
@@ -599,7 +601,8 @@ export function townScreen() {
         h('h2', { class: 'sr-only', tabindex: '-1' }, 'Túi đồ'),
         h('dl', { class: 'town-stats' }, box(levelOf(xp), 'Cấp độ'), box(streak(), 'Ngày liên tiếp'), box(done, `trên ${total} việc`)),
         storySection(),
-        h('ul', { class: 'list' }, h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkHome(); } }, h('span', { class: 'action-icon' }, icon('home')), h('span', null, h('b', null, 'Phòng của bạn'), h('small', null, 'Bày biện bằng đồ mua và quà được tặng')), icon('next')))),
+        h('ul', { class: 'list' }, h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('home'); } }, h('span', { class: 'action-icon' }, icon('home')), h('span', null, h('b', null, 'Phòng của bạn'), h('small', null, 'Bày biện bằng đồ mua và quà được tặng')), icon('next'))),
+          h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('tower'); } }, h('span', { class: 'action-icon' }, icon('sword')), h('span', null, h('b', null, 'Tháp Ngữ pháp'), h('small', null, 'Mỗi bài ngữ pháp là một tầng có boss canh')), icon('next')))),
         h('section', null, h('h3', null, 'Thẻ mở khu'), h('ul', { class: 'list' }, Object.entries(ZONES).filter(([, zone]) => zone.pass).map(([id, { pass }]) => {
           const { done: got, need } = passGoal(plan, id, at());
           return h('li', { class: 'item town-pass' }, h('span', { class: `action-icon ${open(id) ? 'on' : ''}` }, icon(open(id) ? 'pass' : 'lock')),
@@ -696,7 +699,7 @@ export function townScreen() {
   function refreshNews() {
     const calm = event.kind === 'sale';
     news.hidden = eventDone() && !calm;
-    newsTo = calm ? walkHome : holding() ? readThing : () => walkTo('guest', () => talk(byId.get('guest')));
+    newsTo = calm ? () => walkIn('home') : holding() ? readThing : () => walkTo('guest', () => talk(byId.get('guest')));
     news.replaceChildren(icon(calm ? 'home' : holding() ? 'bag' : 'hint'), h('span', null, holding() ? `Tìm chủ của ${lower(event.name)}` : event.news));
   }
 

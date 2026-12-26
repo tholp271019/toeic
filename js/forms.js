@@ -65,7 +65,7 @@ function grammarOf({ choices, answer_index: right }) {
   const oneRoot = cores.some((base) => cores.filter((c) => sameRoot(base, c)).length >= Math.min(cores.length, 3));
   if (oneRoot && !all(PRONOUNS) && !all(RELATIVES)) {
     const compares = plains.map((c) => /^(?:the )?(?:more|most|less|least|as)\s|(?:er|est)$/.test(c));
-    if (compares[right] && compares.filter(Boolean).length >= 2) return 'compare';
+    if (compares[right] && compares.filter(Boolean).length >= 2 && !plains.some((c) => /^to /.test(c))) return 'compare'; // có "to deliver" thì là chia động từ
     const helped = plains.filter((c) => c.split(/\s+/).length > 1).length; // "has sent", "to send"
     const named = cores.filter((c) => NAMED_ENDINGS.test(c) && !irregularOf(c) && !VERB_ENDINGS.test(c.replace(/(?:ives|ics|ers|ors|ists|tions|sions|ments|ances|ences|ities|als)$/, ''))).length;
     return named && !helped ? 'family' : 'verb';

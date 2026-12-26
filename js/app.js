@@ -11,6 +11,8 @@ import { stopListening, unlockAudio } from './listening.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
+import { grammarScreen, lessonScreen } from './view-grammar.js';
+import { towerScreen } from './view-tower.js';
 import { bossScreen, bossesScreen } from './view-boss.js';
 import { blitzScreen, crossScreen, sprintScreen } from './view-games.js';
 import { homeScreen, statsScreen } from './view-home.js';
@@ -25,6 +27,7 @@ import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
 import { cross } from './scene.js';
 import { examScreen } from './view-exam.js';
+import { books } from './scope.js';
 import { cardsScreen, quizScreen } from './view-session.js';
 
 const FLAG_SEEDED = 'toeic.seeded';
@@ -37,14 +40,17 @@ const screen = document.getElementById('screen');
  */
 const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
-  book: { view: bookScreen, tab: '#/' },
-  unit: { view: unitScreen, tab: '#/' },
+  // Sách chỉ gồm bài ngữ pháp thì có trang riêng, vì mỗi bài có phần lý thuyết.
+  book: { view: (name, side) => (books().get(name)?.every((unit) => unit.grammar) ? grammarScreen(name) : bookScreen(name, side)), tab: '#/' },
+  unit: { view: (id, side) => lessonScreen(id) ?? unitScreen(id, side), tab: '#/' },
+  grammar: { view: () => grammarScreen(), tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },
   review: { view: reviewScreen, tab: '#/practice' },
   errors: { view: errorsScreen, tab: '#/practice' },
   mocks: { view: mocksScreen, tab: '#/practice' },
   bosses: { view: bossesScreen, tab: '#/practice', skin: 'game', title: 'Boss Fight' },
+  tower: { view: towerScreen, tab: '#/practice', skin: 'game', title: 'Grammar Tower' },
   room: { view: roomScreen, tab: '#/practice', skin: 'game', title: 'My Room' },
   me: { view: meScreen, tab: '#/rewards', skin: 'game', title: 'My Avatar' },
   rewards: { view: rewardsScreen, tab: '#/rewards', skin: 'game' },
@@ -72,7 +78,7 @@ function parseRoute() {
 }
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
-const LISTS = ['home', 'book', 'errors'];
+const LISTS = ['home', 'book', 'errors', 'grammar', 'tower'];
 const DAILY = ['home', 'review', 'rewards']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';
@@ -95,7 +101,7 @@ function render() {
   markChests();
   paintBar();
   shown = location.hash;
-  const back = (name === 'home' && from === 'book') || (name === 'book' && from === 'unit') || (name === 'errors' && from === 'quiz');
+  const back = { home: ['book', 'grammar'], book: ['unit'], grammar: ['unit'], errors: ['quiz'], tower: ['boss'] }[name]?.includes(from);
   scrollTo(0, back ? scrolled.get(shown) ?? 0 : 0);
 }
 

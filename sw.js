@@ -2,14 +2,14 @@
 // Dữ liệu trong data/: ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu.
 // Thêm file mới vào giao diện thì thêm vào SHELL và tăng số phiên bản.
 const PREFIX = 'toeic-pwa-';
-const CACHE = `${PREFIX}v22`;
+const CACHE = `${PREFIX}v23`;
 
 const SHELL = [
   'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/toeic-pixel.ttf',
-  'js/app.js', 'js/avatar-draw.js', 'js/books.js', 'js/bosses.js', 'js/chest.js', 'js/chest-scene.js', 'js/clock.js', 'js/coach.js', 'js/config.js', 'js/crossword.js', 'js/db.js', 'js/decor.js', 'js/exam.js', 'js/feats.js', 'js/fight.js', 'js/forest.js', 'js/forms.js', 'js/gacha.js', 'js/game.js', 'js/gear.js', 'js/gemini.js', 'js/listening.js', 'js/memory.js', 'js/notebook.js', 'js/pdf.js', 'js/pdf-job.js', 'js/pdf-screen.js',
-  'js/pieces.js', 'js/pixels.js', 'js/plan.js', 'js/practice.js', 'js/progress.js', 'js/quests.js', 'js/scene.js', 'js/scope.js', 'js/score.js', 'js/speech.js', 'js/store.js', 'js/study.js', 'js/swipe.js', 'js/tips.js', 'js/town.js', 'js/town-cast.js', 'js/town-draw.js', 'js/town-map.js', 'js/town-life.js', 'js/town-story.js', 'js/town-room.js', 'js/town-room-draw.js', 'js/view-talk.js', 'js/view-room.js', 'js/trees.js', 'js/ui.js', 'js/validate.js',
-  'js/view-book.js', 'js/view-coach.js', 'js/view-home.js', 'js/view-me.js', 'js/view-session.js', 'js/view-data.js', 'js/view-practice.js', 'js/view-look.js',
-  'js/view-boss.js', 'js/view-errand.js', 'js/view-errors.js', 'js/view-exam.js', 'js/view-forest.js', 'js/view-games.js', 'js/view-goal.js', 'js/view-medals.js', 'js/view-mock.js', 'js/view-paper.js', 'js/view-review.js', 'js/view-rewards.js', 'js/view-shop.js', 'js/view-town.js', 'js/wares.js', 'js/zip.js',
+  'js/app.js', 'js/avatar-draw.js', 'js/books.js', 'js/bosses.js', 'js/chest.js', 'js/chest-scene.js', 'js/clock.js', 'js/coach.js', 'js/config.js', 'js/crossword.js', 'js/db.js', 'js/decor.js', 'js/exam.js', 'js/feats.js', 'js/fight.js', 'js/forest.js', 'js/forms.js', 'js/gacha.js', 'js/game.js', 'js/gear.js', 'js/gemini.js', 'js/grammar.js', 'js/listening.js', 'js/memory.js', 'js/notebook.js', 'js/pdf.js', 'js/pdf-job.js', 'js/pdf-screen.js',
+  'js/pieces.js', 'js/pixels.js', 'js/plan.js', 'js/practice.js', 'js/progress.js', 'js/quests.js', 'js/scene.js', 'js/scope.js', 'js/score.js', 'js/speech.js', 'js/store.js', 'js/study.js', 'js/swipe.js', 'js/tips.js', 'js/tower.js', 'js/town.js', 'js/town-cast.js', 'js/town-draw.js', 'js/town-map.js', 'js/town-life.js', 'js/town-story.js', 'js/town-room.js', 'js/town-room-draw.js', 'js/view-talk.js', 'js/view-room.js', 'js/trees.js', 'js/ui.js', 'js/validate.js',
+  'js/view-book.js', 'js/view-coach.js', 'js/view-grammar.js', 'js/view-home.js', 'js/view-me.js', 'js/view-session.js', 'js/view-data.js', 'js/view-practice.js', 'js/view-look.js',
+  'js/view-boss.js', 'js/view-errand.js', 'js/view-errors.js', 'js/view-exam.js', 'js/view-forest.js', 'js/view-games.js', 'js/view-goal.js', 'js/view-medals.js', 'js/view-mock.js', 'js/view-paper.js', 'js/view-review.js', 'js/view-rewards.js', 'js/view-shop.js', 'js/view-tower.js', 'js/view-town.js', 'js/wares.js', 'js/zip.js',
   'icons/books-180.png', 'icons/books-192.png', 'icons/books-512.png', 'icons/books-maskable-512.png',
 ];
 const DATA_URL = new URL('data/', self.registration.scope).href;

@@ -83,9 +83,10 @@ export const isWeekDone = (bosses, week) => bosses.week?.week === week;
 const grown = (n = 0, more) => n + (more ? 1 : 0);
 /**
  * Ghi kết quả một trận. `id`: một part, hoặc 'week'. `fight`: { won, missed }. Mỗi boss trao rương một lần, chế độ khó một lần nữa, boss tuần mỗi tuần một lần.
+ * `title`, `prize`: tên rương và phần thưởng của boss một bài ngữ pháp, `id` khi đó là mã bài.
  * Trong ví: `wins`, `tries`, `lost` (số câu sai ít nhất trong một trận thắng), `hard` (số trận khó đã thắng), `week` (tuần đã hạ boss tuần).
  */
-export function endFight(wallet, id, { won, missed }, { hard = false, week } = {}) {
+export function endFight(wallet, id, { won, missed }, { hard = false, week, title, prize = BOSS } = {}) {
   const before = wallet.bosses[id] ?? {};
   const row = { ...before, wins: grown(before.wins, won && !hard), tries: grown(before.tries, true) };
   if (won && !hard) row.lost = Math.min(before.lost ?? missed, missed);
@@ -94,7 +95,7 @@ export function endFight(wallet, id, { won, missed }, { hard = false, week } = {
   const box = !won ? null
     : id === 'week' ? before.week !== week && chest('week-boss', week, 'Hạ boss tuần', BOSS.week)
       : hard ? !before.hard && chest('boss-hard', id, `Hạ boss ${shortPart(id)}, chế độ khó`, BOSS.hard)
-        : !before.wins && chest('boss', id, `Hạ boss ${shortPart(id)}`, BOSS);
+        : !before.wins && chest('boss', id, title ?? `Hạ boss ${shortPart(id)}`, prize);
   return {
     ...wallet, bosses: { ...wallet.bosses, [id]: row },
     chests: box ? [...wallet.chests, { id: box.id, title: box.title, gold: box.gold, gems: box.gems, tickets: box.tickets }] : wallet.chests,

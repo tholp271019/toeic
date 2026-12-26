@@ -9,6 +9,7 @@ import { bookShelf } from './view-book.js';
 import { coachHead } from './view-coach.js';
 import { examNote } from './view-exam.js';
 import { forestCard } from './view-forest.js';
+import { grammarSection } from './view-grammar.js';
 import { goalSections, planSection } from './view-goal.js';
 import { mockResults } from './view-mock.js';
 import { fadingSection } from './view-review.js';
@@ -54,6 +55,7 @@ export function homeScreen() {
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),
       sundaySection(),
       planSection(),
+      grammarSection(),
       townCard(),
       all.words > 0 && forestCard(),
       fadingSection(3),

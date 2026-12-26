@@ -1,6 +1,6 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
 import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOCKS_KEPT, MOVE_GOLD, TOWN } from './config.js';
-import { EXAM_PARTS } from './exam.js';
+import { EXAM_PARTS, isReal } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
@@ -77,7 +77,7 @@ export const partResults = () => recentParts(partsByDay(), dayKey());
 function studyParts(day) {
   if (day.parts && day.plan?.weak) return null;
   const parts = day.parts ?? partsByDay()(day.day) ?? {};
-  const types = new Set(allQuestions().map((q) => q.type));
+  const types = new Set(allQuestions().filter((q) => !q.format).map((q) => q.type)); // câu trong bài ngữ pháp không vào phần luyện part
   return { parts, plan: day.plan?.weak ? day.plan : choosePlan(partResults(), EXAM_PARTS.filter((part) => types.has(part))) };
 }
 let known = {}; // những việc máy này làm được, tính lại khi dữ liệu trên máy đổi
@@ -89,7 +89,7 @@ function abilities() {
   const questions = questionsIn('*');
   known = { key, can: {
     audio: canSpeak(), fresh: words - cards.size >= 3 * FRESH_QUEST_MAX, kinds: Object.keys(TYPES).filter((type) => canSpeak() || !TYPES[type].audio),
-    errand: words >= TOWN.least || questions.length >= TOWN.least, race: questions.filter((q) => q.type === 'part5').length >= BLITZ.min,
+    errand: words >= TOWN.least || questions.length >= TOWN.least, race: questions.filter((q) => q.type === 'part5' && isReal(q)).length >= BLITZ.min,
     fight: stagesOf(questions, quality, store.wallet.bosses).some(({ state, enough }) => enough && (state === 'open' || state === 'done')),
   } };
   return known.can;

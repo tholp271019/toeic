@@ -1,9 +1,9 @@
 // Dữ liệu của một phạm vi học: một phần (unit_id), một bộ sách ("b:Tên bộ"),
-// các bài tập cùng part của một bộ ("p:part5:Tên bộ"), mọi câu cùng dạng ("f:part5:tense", bỏ trống dạng là cả part), hoặc tất cả ("*").
+// các bài tập cùng part của một bộ ("p:part5:Tên bộ"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
 import { groupBooks, partOf } from './books.js';
 import { LISTENING } from './exam.js';
-import { formOf } from './forms.js';
-import { OTHER, partKey } from './notebook.js';
+import { inOrder, isLessonOnly } from './grammar.js';
+import { formKey, partKey } from './notebook.js';
 import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { isDue, isMastered, isWrong } from './study.js';
@@ -13,7 +13,7 @@ const enc = encodeURIComponent;
 const BOOK = 'b:';
 
 const PART = /^p:(\w+):(.*)$/s;
-const FORM = /^f:(\w+):(\w*)$/;
+const FORM = /^f:(\w+):(.*)$/s;
 
 export const bookScope = (name) => BOOK + name;
 export const partScope = (part, name) => `p:${part}:${name}`;
@@ -30,11 +30,21 @@ export function unitsIn(scope) {
   return part ? list.filter((u) => u.questions.length && partOf(u) === part) : list;
 }
 export const wordsIn = (scope) => unitsIn(scope).flatMap((u) => u.vocabulary);
-/** Câu hỏi kèm đoạn văn của nó, nếu có. */
+/** Các bài ngữ pháp, theo thứ tự bài. */
+export const lessons = () => inOrder([...units.values()]);
+/** Sách ngữ pháp hay in chỗ trống dính vào chữ, như "We enjoy____.", nên tách ra cho dễ đọc. */
+const spaced = (text) => text.replace(/([a-z0-9,;:])(_{2,})/gi, '$1 $2').replace(/(_{2,})([a-z0-9])/gi, '$1 $2').replace(/(_{2,})\s+([.,?!])/g, '$1$2');
+/** Câu của một phần, kèm đoạn văn của nó nếu có. Câu của bài ngữ pháp thì kèm mã bài, tên bài và các mẹo của bài. */
+function questionsOf({ unit_id: lesson, grammar, passages, questions }) {
+  if (grammar) return questions.map((q) => ({ ...q, question: spaced(q.question), lesson, topic: grammar.title_vi, tips: grammar.tips_vi }));
+  return questions.map((q) => (q.passage_index === undefined ? q : { ...q, passage: passages[q.passage_index] }));
+}
+/** Câu hỏi trong một phạm vi. Câu chỉ hợp với bài của nó thì chỉ có khi học đúng bài đó. */
 export function questionsIn(scope) {
   const [, part, form] = FORM.exec(scope) ?? [];
-  if (part) return questionsIn('*').filter((q) => partKey(q) === part && (!form || (formOf(q) ?? OTHER) === form));
-  return unitsIn(scope).flatMap((u) => u.questions.map((q) => (q.passage_index === undefined ? q : { ...q, passage: u.passages[q.passage_index] })));
+  if (part) return questionsIn('*').filter((q) => partKey(q) === part && (!form || formKey(q) === form));
+  const list = unitsIn(scope).flatMap(questionsOf);
+  return units.has(scope) ? list : list.filter((q) => !isLessonOnly(q));
 }
 
 /** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. */

@@ -5,7 +5,7 @@ import { TOWN } from './config.js';
 import { EXAM_PARTS, groupsOf } from './exam.js';
 import { dayKey, daysTo } from './game.js';
 import { recallOf } from './memory.js';
-import { OTHER, partKey } from './notebook.js';
+import { GRAMMAR, OTHER, partKey } from './notebook.js';
 import { askWord } from './practice.js';
 import { isMastered, leftOf, shuffle, wordKey } from './study.js';
 import { PEOPLE, TOPIC_ORDER, ZONES } from './town-cast.js';
@@ -32,7 +32,7 @@ function pack(groups, enough) {
 /** Các nhiệm vụ của một bài: từ vựng trước, rồi tới câu hỏi theo từng part. Phần lẻ quá ít thì gộp vào nhiệm vụ đứng trước. */
 function errandsOf({ words, questions }) {
   const blocks = pack(words.map((w) => [w]), TOWN.size).map((list) => ({ words: list, questions: [] }));
-  for (const part of [...EXAM_PARTS, OTHER]) {
+  for (const part of [GRAMMAR, ...EXAM_PARTS, OTHER]) {
     const groups = groupsOf(questions.filter((q) => partKey(q) === part));
     const enough = groups.some((group) => group.length > 1) ? TOWN.least : TOWN.size;
     blocks.push(...pack(groups, enough).map((list) => ({ words: [], questions: list })));

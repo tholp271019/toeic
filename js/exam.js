@@ -17,8 +17,8 @@ export function groupsOf(questions) {
   return [...groups.values()];
 }
 
-/** Câu có đủ số đáp án như trong đề thật. */
-export const isReal = (q) => EXAM_PARTS.includes(q.type) && q.choices.length === (CHOICES[q.type] ?? 4);
+/** Câu có đủ số đáp án như trong đề thật. Bài luyện trong sách ngữ pháp (có `format`) không vào đề thi, để điểm ước tính sát với đề TOEIC. */
+export const isReal = (q) => !q.format && EXAM_PARTS.includes(q.type) && q.choices.length === (CHOICES[q.type] ?? 4);
 
 /** Ghép các nhóm câu, theo thứ tự ưu tiên, cho vừa đúng `size` câu. Nhóm không còn vừa thì bỏ qua; vẫn thiếu thì cắt bớt một nhóm. */
 export function fill(groups, size) {

@@ -41,7 +41,7 @@ export function featsOf(questions, answers, cards, wallet) {
   const parts = Object.fromEntries(EXAM_PARTS.map((part) => [part, { done: 0, wrong: 0 }]));
   for (const q of questions) {
     const answer = answers.get(q.id);
-    if (!answer || !parts[q.type]) continue;
+    if (!answer || q.format || !parts[q.type]) continue; // câu của bài ngữ pháp có boss và phần tiến độ riêng
     parts[q.type].done++;
     if (leftOf(answer)) parts[q.type].wrong++;
   }

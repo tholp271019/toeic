@@ -15,6 +15,7 @@ const TREES = [[1, 4], [1, 9], [15, 3], [26, 3], [26, 6], [16, 9], [16, 20], [20
 export const BUILDINGS = [
   { id: 'office', x: 2, y: 2, w: 7, h: 4, label: 'OFFICE', wall: '#efe4cc', roof: '#3f6f91', door: '#5b3a1e' },
   { id: 'home', x: 10, y: 3, w: 3, h: 3, label: 'HOME', wall: '#f7ead6', roof: '#7a5aa8', door: '#8a4b2a' },
+  { id: 'tower', x: 13, y: 1, w: 2, h: 4, label: 'GRAMMAR', wall: '#e9e2f2', roof: '#8d4fa3', door: '#5a3270' },
   { id: 'bistro', x: 17, y: 2, w: 8, h: 4, label: 'BISTRO', wall: '#f6d7b0', roof: '#b5432f', door: '#6b3b20' },
   { id: 'terminal', x: 2, y: 13, w: 9, h: 3, label: 'AIRPORT', wall: '#dfe8ee', roof: '#5b7d99', door: '#9fd3ef' },
   { id: 'hotel', x: 17, y: 13, w: 8, h: 3, label: 'HARBOR HOTEL', wall: '#f1ead8', roof: '#2f7f73', door: '#7a4a24' },
@@ -24,8 +25,12 @@ export const PROPS = [
   { kind: 'plane', x: 3, y: 19, w: 5, h: 2 }, { kind: 'table', x: 19, y: 9, w: 1, h: 1 }, { kind: 'table', x: 22, y: 9, w: 1, h: 1 },
   { kind: 'bench', x: 3, y: 9, w: 2, h: 1 }, { kind: 'lamp', x: 12, y: 9, w: 1, h: 1 }, { kind: 'lamp', x: 15, y: 9, w: 1, h: 1 }, { kind: 'lamp', x: 21, y: 19, w: 1, h: 1 },
 ];
-/** Cửa phòng riêng, nằm trên tường nhà nên đứng ở ô phía dưới để mở. */
+/** Hai nhà vào được: phòng riêng và tháp ngữ pháp. Cửa nằm trên tường nhà nên đứng ở ô phía dưới để mở. */
 export const HOME = { x: 11, y: 5 };
+export const DOORS = [{ id: 'home', ...HOME }, { id: 'tower', x: 13, y: 4 }, { id: 'tower', x: 14, y: 4 }];
+export const doorAt = (x, y) => DOORS.find((door) => door.x === x && door.y === y)?.id;
+/** Nhà vào được mà ô này là một phần của nó, để chạm vào đâu trên nhà cũng được. */
+export const houseAt = (x, y) => BUILDINGS.find((b) => DOORS.some(({ id }) => id === b.id) && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)?.id;
 export const GATES = [{ zone: 'airport', x: 12, y: 17 }, { zone: 'hotel', x: 15, y: 17 }];
 
 const PLACES = {

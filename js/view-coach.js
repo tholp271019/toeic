@@ -1,6 +1,7 @@
 // Nhân vật nhắc học ở trang Học và cuối lượt học. Luật chọn việc ở js/coach.js.
 import { avatarFace } from './avatar-draw.js';
 import { shortPart } from './books.js';
+import { nextLesson } from './view-grammar.js';
 import { adviceOf } from './coach.js';
 import { DAY_MOVES } from './config.js';
 import { formName } from './forms.js';
@@ -9,7 +10,7 @@ import { dayKey } from './game.js';
 import { OTHER, notebook, redoGoal } from './notebook.js';
 import { questLink } from './pieces.js';
 import { partResults, streak, today } from './progress.js';
-import { formScope, questionsIn, summarize } from './scope.js';
+import { formScope, homeOf, questionsIn, summarize } from './scope.js';
 import { isKnown } from './score.js';
 import * as store from './store.js';
 import { isWrong } from './study.js';
@@ -40,7 +41,14 @@ function weakGrammar(questions) {
   const rows = notebook(wrong, store.answers)
     .flatMap(({ part, forms }) => forms.filter(({ form }) => form !== 'meaning' && form !== OTHER).map((row) => ({ ...row, part })));
   const worst = rows.sort((a, b) => b.wrong - a.wrong)[0];
-  return worst && { name: formName(worst.part, worst.form).toLowerCase(), wrong: worst.wrong, href: `#/quiz/${enc(formScope(worst.part, worst.form))}/wrong` };
+  return worst && { name: (worst.name ?? formName(worst.part, worst.form)).toLowerCase(), wrong: worst.wrong, href: worst.name ? homeOf(worst.form) : `#/quiz/${enc(formScope(worst.part, worst.form))}/wrong` };
+}
+/** Bài ngữ pháp nên học tiếp. Hôm nay đã làm bài ngữ pháp rồi thì thôi. */
+function newLesson(questions) {
+  const today = dayKey();
+  if (questions.some((q) => q.lesson && dayKey(store.answers.get(q.id)?.last_at ?? 0) === today)) return undefined;
+  const unit = nextLesson();
+  return unit && { name: unit.grammar.title_vi, number: unit.grammar.lesson, href: homeOf(unit.unit_id) };
 }
 
 /** Các việc nên làm lúc này, bỏ những việc đã tắt hôm nay. */
@@ -56,7 +64,7 @@ function advice() {
   const { hidden } = seen();
   return adviceOf({
     hour: new Date().getHours(), streak: streak(), done: day.done || day.leave, movesLeft: Math.max(1, DAY_MOVES - day.moves), due: all.due, learn: Math.min(all.fresh, Math.max(0, store.wallet.goal - day.fresh)),
-    grammar: weakGrammar(questions), redo: target - done, weak: weak && isKnown(parts, weak) && { name: shortPart(weak), percent: Math.round((right / n) * 100), href: `#/quiz/${enc(formScope(weak))}/focus` },
+    grammar: weakGrammar(questions), lesson: newLesson(questions), redo: target - done, weak: weak && isKnown(parts, weak) && { name: shortPart(weak), percent: Math.round((right / n) * 100), href: `#/quiz/${enc(formScope(weak))}/focus` },
     quests: open.length, questHref: open.length ? questLink(open[0].key) : undefined, chests: store.wallet.chests.length, tickets: store.wallet.tickets,
   }).filter(({ key }) => !hidden.includes(key));
 }
