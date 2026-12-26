@@ -66,6 +66,7 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   lens: '<path stroke="#8a5a2b" stroke-width="3.200" d="M15 15l5.500 5.500"/><circle cx="10" cy="10" r="6.300" fill="#d8f0ff" stroke="#35506a" stroke-width="1.800"/><path stroke="#fff" stroke-width="1.800" d="M6.800 9.500a3.400 3.400 0 0 1 2.700-2.700"/>',
   candy: '<path fill="#ffb6d0" stroke="#9c3463" stroke-width="1.500" stroke-linejoin="round" d="M7 9L2.500 6.500v11L7 15zM17 9l4.500-2.500v11L17 15z"/><circle cx="12" cy="12" r="5.400" fill="#ff7eac" stroke="#9c3463" stroke-width="1.600"/><path stroke="#fff" stroke-width="1.500" d="M9.500 14.500c0-3 2-4.500 5-5"/>',
   combo: '<path fill="#ff9142" stroke="#8f3d0a" stroke-width="1.600" stroke-linejoin="round" d="M12.500 2.500c.6 3.600 5.700 6 5.700 11.300a6.200 6.200 0 0 1-12.400 0c0-2.600 1.500-4 2.400-5.800.9 1 1.400 1.800 1.600 3 1.700-2.200 2.900-5 2.700-8.500z"/><path fill="#ffd24a" stroke="none" d="M12.200 12.500c.4 1.700 2.300 2.300 2.300 4.300a2.500 2.500 0 0 1-5 0c0-1.800 1.700-2.500 2.700-4.300z"/>',
+  home: '<path d="M3.5 11.5L12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/>',
   bag: '<path d="M5 9.500h14V20H5zM9 9.500V7.500a3 3 0 0 1 6 0v2M5 13.500h14M12 12.500v2.500"/>',
   walk: '<circle cx="13" cy="4.500" r="1.800"/><path d="M12.500 9l-1.500 5 3.500 2.500.5 4.500M11 14l-2 3-3 3M12.500 9l-3.500 1.500-1.500 3M12.500 9l2.500 3 3 .5"/>',
   pass: '<path d="M4 7h16v11H4zM8.500 11a1.500 1.500 0 1 0 .1 0M13 11h4M13 14.500h4M10 4h4v3h-4z"/>',

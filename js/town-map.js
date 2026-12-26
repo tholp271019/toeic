@@ -10,10 +10,11 @@ const GROUNDS = [
 ];
 const FENCES = [[1, 12, 12, 1], [12, 12, 1, 9], [15, 12, 12, 1], [15, 12, 1, 9]];
 const WATER = [[22, 18, 4, 2]];
-const TREES = [[10, 3], [11, 4], [1, 4], [1, 9], [15, 3], [26, 3], [26, 6], [16, 9], [16, 20], [20, 20], [25, 13], [16, 13]];
+const TREES = [[1, 4], [1, 9], [15, 3], [26, 3], [26, 6], [16, 9], [16, 20], [20, 20], [25, 13], [16, 13]];
 
 export const BUILDINGS = [
   { id: 'office', x: 2, y: 2, w: 7, h: 4, label: 'OFFICE', wall: '#efe4cc', roof: '#3f6f91', door: '#5b3a1e' },
+  { id: 'home', x: 10, y: 3, w: 3, h: 3, label: 'HOME', wall: '#f7ead6', roof: '#7a5aa8', door: '#8a4b2a' },
   { id: 'bistro', x: 17, y: 2, w: 8, h: 4, label: 'BISTRO', wall: '#f6d7b0', roof: '#b5432f', door: '#6b3b20' },
   { id: 'terminal', x: 2, y: 13, w: 9, h: 3, label: 'AIRPORT', wall: '#dfe8ee', roof: '#5b7d99', door: '#9fd3ef' },
   { id: 'hotel', x: 17, y: 13, w: 8, h: 3, label: 'HARBOR HOTEL', wall: '#f1ead8', roof: '#2f7f73', door: '#7a4a24' },
@@ -23,6 +24,8 @@ export const PROPS = [
   { kind: 'plane', x: 3, y: 19, w: 5, h: 2 }, { kind: 'table', x: 19, y: 9, w: 1, h: 1 }, { kind: 'table', x: 22, y: 9, w: 1, h: 1 },
   { kind: 'bench', x: 3, y: 9, w: 2, h: 1 }, { kind: 'lamp', x: 12, y: 9, w: 1, h: 1 }, { kind: 'lamp', x: 15, y: 9, w: 1, h: 1 }, { kind: 'lamp', x: 21, y: 19, w: 1, h: 1 },
 ];
+/** Cửa phòng riêng, nằm trên tường nhà nên đứng ở ô phía dưới để mở. */
+export const HOME = { x: 11, y: 5 };
 export const GATES = [{ zone: 'airport', x: 12, y: 17 }, { zone: 'hotel', x: 15, y: 17 }];
 
 const PLACES = {
@@ -32,6 +35,14 @@ const PLACES = {
 };
 export const placeOf = (id) => ({ x: PLACES[id][0], y: PLACES[id][1] });
 const taken = new Map(Object.entries(PLACES).map(([id, [x, y]]) => [y * SIZE.w + x, id]));
+/** Đặt khách hoặc món đồ rơi của hôm nay lên bản đồ với id 'guest'. Không có `spot` thì dọn đi. */
+export function visit(spot) {
+  if (PLACES.guest) taken.delete(PLACES.guest[1] * SIZE.w + PLACES.guest[0]);
+  delete PLACES.guest;
+  if (!spot) return;
+  PLACES.guest = [spot.x, spot.y];
+  taken.set(spot.y * SIZE.w + spot.x, 'guest');
+}
 /** Nhân vật hoặc bảng tin đứng ở ô này. */
 export const whoAt = (x, y) => taken.get(y * SIZE.w + x);
 export const gateAt = (x, y) => GATES.find((gate) => gate.x === x && gate.y === y);

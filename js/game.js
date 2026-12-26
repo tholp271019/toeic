@@ -33,11 +33,12 @@ export function examDay(key) {
  * `mocks`: kết quả các lần thi thử bấm giờ, xem finishMock trong js/progress.js.
  * `medals`: huy hiệu đã đạt và ngày đạt. `marked`: mốc cấp cao nhất đã trao rương. `bosses`: kết quả từng màn.
  * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
+ * `town`: truyện, tình bạn và chuyện hôm nay ở TOEIC Town, xem js/town-life.js. `room`: phòng riêng, xem js/town-room.js.
  * `chain`: chuỗi nhiệm vụ của tuần gần nhất, xem js/quests.js. `kit`: số vật phẩm đánh boss đang có, ai cũng được tặng sẵn mỗi loại một món.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */

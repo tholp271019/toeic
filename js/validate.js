@@ -1,5 +1,7 @@
 // Kiểm tra dữ liệu trước khi lưu. Mọi hàm trả về mảng lỗi; mảng rỗng nghĩa là hợp lệ.
 
+import { decorOf } from './town-room.js';
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isFilled = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -113,6 +115,15 @@ const DAY_COUNTS = ['moves', 'fresh', 'review', 'quiz', 'drill', 'fixed', 'gold'
 
 const isSpan = (span) => span === undefined || (Array.isArray(span) && span.length === 2 && span.every(isCount) && span[0] <= span[1]);
 
+/** Mục nào có thì phải đúng dạng, thiếu thì coi như chưa chơi tới. */
+const isTown = ({ story, friends, talked, event, held } = {}) => (story === undefined || (isObject(story) && isFilled(story.start) && isFilled(story.week) && [story.opened, story.count, story.read].every(isCount)))
+  && (friends === undefined || (isObject(friends) && Object.values(friends).every(isCount)))
+  && (talked === undefined || (isObject(talked) && isFilled(talked.day) && Array.isArray(talked.ids)))
+  && [event, held].every((day) => day === undefined || isFilled(day));
+const isRoom = ({ own, put, paper, ground } = {}) => (own === undefined || (Array.isArray(own) && own.every(isFilled)))
+  && (put === undefined || (Array.isArray(put) && put.every((p) => isObject(p) && Boolean(decorOf(p.id)?.w) && isCount(p.x) && isCount(p.y))))
+  && [paper, ground].every((id) => id === undefined || Boolean(decorOf(id)));
+
 export function validateBackup(data) {
   if (!isObject(data) || data.app !== 'toeic-pwa') return ['Đây không phải bản sao lưu của app này'];
   if (data.version !== 1) return [`Không hỗ trợ bản sao lưu phiên bản ${JSON.stringify(data.version)}`];
@@ -166,6 +177,7 @@ export function validateBackup(data) {
       && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total))))
       && (w.chain === undefined || (isObject(w.chain) && isFilled(w.chain.week) && isCount(w.chain.paid) && Array.isArray(w.chain.steps) && w.chain.steps.every((x) => isObject(x) && isFilled(x.key) && isCount(x.target))))
       && (w.kit === undefined || (isObject(w.kit) && Object.values(w.kit).every(isCount)))
+      && (w.town === undefined || isTown(w.town)) && (w.room === undefined || isRoom(w.room))
       && (w.passes === undefined || (Array.isArray(w.passes) && w.passes.every(isFilled)))
       && [w.marked, w.fast].every((n) => n === undefined || isCount(n)) && (w.medals === undefined || (isObject(w.medals) && Object.values(w.medals).every(isFilled)))
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))

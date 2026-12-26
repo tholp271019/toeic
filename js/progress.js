@@ -13,6 +13,8 @@ import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.j
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
 import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, wordKey } from './study.js';
+import { befriend, endChapter, endChat, endEvent, giftsOf, isSale, openChapters, pickUp, storyOf } from './town-life.js';
+import { decorOf, giveDecor, ownsDecor, priceOf, putAway, putDecor, usePaint } from './town-room.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
 const { cards, answers, days, units } = store;
@@ -36,11 +38,14 @@ async function giveAwards() {
   const wallet = award(store.wallet, feats(), levelOf(xpNow()), dayKey());
   if (wallet !== store.wallet) await store.saveProgress({ wallet });
 }
-/** Ghi một lượt học kèm điểm kinh nghiệm của ngày và chuỗi nhiệm vụ tuần, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
+const xpInWeek = (rows, day) => weekOf(day).reduce((sum, key) => sum + (rows.get(key)?.xp ?? 0), 0);
+/** Ghi một lượt học kèm điểm kinh nghiệm của ngày, chuỗi nhiệm vụ tuần và chương truyện vừa đủ điểm, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
 async function saveStudy(change) {
   const gained = xpGain(change, answers, days);
   const rows = (change.days ?? (gained > 0 ? [today()] : [])).map((day) => ({ ...day, xp: (day.xp ?? 0) + gained }));
-  const wallet = payChain(change.wallet ?? store.wallet, new Map([...days, ...rows.map((day) => [day.day, day])]), dayKey(), abilities());
+  const all = new Map([...days, ...rows.map((day) => [day.day, day])]);
+  const paid = payChain(change.wallet ?? store.wallet, all, dayKey(), abilities());
+  const wallet = openChapters(paid, dayKey(), xpInWeek(all, dayKey()));
   await store.saveProgress({ ...change, ...(rows.length && { days: rows }), ...(wallet !== store.wallet && { wallet }) });
   await giveAwards().catch(() => {});
 }
@@ -90,7 +95,7 @@ function abilities() {
 /** Chuỗi nhiệm vụ của tuần này, xem chainOf trong js/quests.js. */
 export const chain = () => chainOf(store.wallet, dayKey(), abilities());
 /** Điểm kinh nghiệm kiếm được trong tuần có ngày `day`. */
-export const weekXp = (day = dayKey()) => weekOf(day).reduce((sum, key) => sum + (days.get(key)?.xp ?? 0), 0);
+export const weekXp = (day = dayKey()) => xpInWeek(days, day);
 
 /** Nhật ký hôm nay. Nhiệm vụ và kế hoạch được chốt khi ghi lượt học đầu tiên trong ngày. */
 export function today(now = Date.now()) {
@@ -250,6 +255,34 @@ export const finishErrand = (id, passed) => inTurn(async () => {
 });
 /** Nhận thẻ mở khu. Đã nhận thì giữ luôn, kể cả khi gỡ bớt sách. */
 export const takePasses = (zones) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, passes: [...new Set([...store.wallet.passes, ...zones])] } }));
+
+/** Truyện tuần đang ở đâu, xem storyOf trong js/town-life.js. */
+export const story = () => storyOf(store.wallet, dayKey(), weekXp());
+/** Đổi ví theo `change(ví)`, trả về những gì vừa được, xem giftsOf. */
+const changeWallet = (change) => inTurn(async () => {
+  const before = store.wallet;
+  const wallet = change(before);
+  if (wallet !== before) await store.saveProgress({ wallet });
+  return giftsOf(before, wallet);
+});
+/** Một câu đáp trong hội thoại. Tính như một bài luyện tập. */
+export const answerTalk = (right) => finishDrill('talk', right, []);
+export const finishChapter = (index, good) => changeWallet((wallet) => endChapter(wallet, dayKey(), index, good));
+export const finishChat = (id, good) => changeWallet((wallet) => endChat(wallet, id, dayKey(), good));
+export const finishEvent = () => changeWallet((wallet) => endEvent(wallet, dayKey()));
+export const takeThing = () => changeWallet((wallet) => pickUp(wallet, dayKey()));
+export const makeFriend = (id, points) => changeWallet((wallet) => befriend(wallet, id, points));
+
+/** Mua một món cho phòng riêng rồi đặt luôn nếu còn chỗ. Trả về false khi không đủ tiền hoặc đã có. */
+export const buyDecor = (id) => inTurn(async () => {
+  const thing = decorOf(id);
+  const next = !ownsDecor(store.wallet, id) && buy(store.wallet, { ...thing, price: priceOf(thing, isSale(dayKey())) });
+  if (next) await store.saveProgress({ wallet: giveDecor(next, id) });
+  return Boolean(next);
+});
+export const placeDecor = (id, x, y) => changeWallet((wallet) => putDecor(wallet, id, x, y));
+export const storeDecor = (id) => changeWallet((wallet) => putAway(wallet, id));
+export const paintRoom = (id) => changeWallet((wallet) => usePaint(wallet, id));
 
 /* ---------- Chuỗi, mục tiêu, đổi thưởng ---------- */
 

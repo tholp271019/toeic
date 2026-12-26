@@ -1,0 +1,101 @@
+// Phòng riêng ở TOEIC Town: bày biện bằng cách chạm vào món đồ rồi chạm vào chỗ muốn đặt. Luật ở js/town-room.js, hình ở js/town-room-draw.js.
+import { applyWear } from './decor.js';
+import { canPay, dayKey } from './game.js';
+import { buyDecor, paintRoom, placeDecor, storeDecor } from './progress.js';
+import * as store from './store.js';
+import { isDark } from './town-draw.js';
+import { isSale } from './town-life.js';
+import { DECOR, PAINTS, ROOM, SALE, decorOf, firstSpot, ownsDecor, priceOf, roomOf, spotAt, thingAt } from './town-room.js';
+import { decorPicture, drawRoom } from './town-room-draw.js';
+import { COINS, amount, ask, backLink, band, button, h, heading, page, toast } from './ui.js';
+
+const GROUPS = [['floor', 'Đồ đặt sàn'], ['rug', 'Thảm'], ['wall', 'Đồ treo tường'], ['paper', 'Tường'], ['ground', 'Sàn']];
+
+export function roomScreen() {
+  const sale = isSale(dayKey());
+  const purse = h('div', { class: 'row' });
+  const canvas = h('canvas', { class: 'room-map', role: 'img', 'aria-label': 'Phòng của bạn. Danh sách bên dưới có nút để đặt và cất từng món.' });
+  const hint = h('p', { class: 'room-hint', role: 'status' });
+  const tools = h('div', { class: 'room-tools' });
+  const lists = h('div', { class: 'stack' });
+  let picked = null; // món đang chọn để dời
+
+  const run = (work, message) => work.then((result) => {
+    if (result === false) return toast('Chưa đủ để mua.');
+    draw();
+    if (message) toast(message);
+  }, () => toast('Chưa lưu được. Hãy thử lại.'));
+
+  async function buy(thing) {
+    const price = `${priceOf(thing, sale)} ${COINS[thing.coin]}`;
+    if (!await ask({ title: thing.title, body: `Dùng ${price} để mua món này cho phòng của bạn.`, action: 'Mua' })) return;
+    if (thing.w) picked = thing.id;
+    const full = thing.w && !firstSpot(roomOf(store.wallet).put, thing.id);
+    await run(buyDecor(thing.id), full ? `Đã mua ${thing.title}. Phòng đang chật, hãy cất bớt đồ rồi đặt vào.` : `Đã mua ${thing.title}`);
+    if (!roomOf(store.wallet).put.some((p) => p.id === picked)) { picked = null; draw(); }
+  }
+  function putIn(thing) {
+    const spot = firstSpot(roomOf(store.wallet).put, thing.id);
+    if (!spot) return toast('Phòng đang chật. Hãy cất bớt đồ.');
+    picked = thing.id;
+    run(placeDecor(thing.id, spot.x, spot.y));
+    canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function takeOut(id) {
+    if (picked === id) picked = null;
+    run(storeDecor(id));
+  }
+
+  canvas.addEventListener('click', (event) => {
+    const box = canvas.getBoundingClientRect();
+    const x = Math.floor(((event.clientX - box.left) / box.width) * ROOM.w);
+    const y = Math.floor(((event.clientY - box.top) / box.height) * ROOM.h);
+    const { put } = roomOf(store.wallet);
+    const hit = thingAt(put, x, y);
+    if (hit?.id === picked && picked) picked = null;
+    else {
+      const spot = picked && spotAt(put, picked, x, y);
+      if (spot) return run(placeDecor(picked, spot.x, spot.y));
+      if (hit) picked = hit.id;
+      else if (picked) return toast('Chỗ này không đặt được món đang chọn.');
+    }
+    draw();
+  });
+
+  function row(thing) {
+    const { wallet } = store;
+    const { put, paper, ground } = roomOf(wallet);
+    const owned = ownsDecor(wallet, thing.id);
+    const inUse = thing.w ? put.some((p) => p.id === thing.id) : [paper, ground].includes(thing.id);
+    const price = priceOf(thing, sale);
+    const end = owned ? thing.w ? inUse ? button('Cất đi', () => takeOut(thing.id), 'compact') : button('Đặt', () => putIn(thing), 'compact')
+      : inUse ? h('span', { class: 'muted small' }, 'Đang dùng') : button('Dùng', () => run(paintRoom(thing.id)), 'compact')
+      : thing.from ? null : h('button', { type: 'button', class: 'btn compact price', disabled: !canPay(wallet, { ...thing, price }), onclick: () => buy(thing), 'aria-label': `Mua ${thing.title}, giá ${price} ${COINS[thing.coin]}` }, amount(thing.coin, price));
+    return h('li', { class: `ware decor-row ${owned || !thing.from ? '' : 'later'}` }, h('span', { class: 'decor-box' }, decorPicture(thing)),
+      h('span', null, h('b', null, thing.title), !owned && thing.from && h('small', null, thing.from)), end);
+  }
+
+  function draw() {
+    const { wallet } = store;
+    const room = roomOf(wallet);
+    drawRoom(canvas, room, { picked, dark: isDark() });
+    purse.replaceChildren(amount('gold', wallet.gold), amount('gem', wallet.gems));
+    hint.textContent = picked ? `${decorOf(picked).title}: chạm vào chỗ muốn đặt.` : 'Chạm vào một món để dời nó.';
+    tools.replaceChildren(...(picked ? [button('Cất đi', () => takeOut(picked), 'compact'), button('Xong', () => { picked = null; draw(); }, 'compact primary')] : []));
+    const mine = DECOR.filter((thing) => ownsDecor(wallet, thing.id));
+    const waiting = mine.filter((thing) => !room.put.some((p) => p.id === thing.id));
+    const section = (title, list, extra) => list.length > 0 && h('section', null, h('div', { class: 'item-head' }, h('h2', null, title), extra), h('ul', { class: 'list' }, list.map(row)));
+    const gifts = DECOR.filter((thing) => thing.from && !ownsDecor(wallet, thing.id));
+    lists.replaceChildren(...[
+      sale && h('p', { class: 'panel' }, `Hôm nay mọi món đồ trang trí giảm ${Math.round((1 - SALE) * 100)}%.`),
+      section('Đồ đang cất', waiting),
+      ...GROUPS.map(([on, title]) => section(title, [...DECOR, ...PAINTS].filter((thing) => thing.on === on && !thing.from && (!thing.w || !ownsDecor(wallet, thing.id))))),
+      section('Quà chờ nhận', gifts),
+      h('details', { class: 'panel' }, h('summary', null, `Đồ đang bày (${room.put.length})`), h('ul', { class: 'list' }, room.put.map((p) => row(decorOf(p.id)))))].filter(Boolean));
+  }
+
+  applyWear();
+  draw();
+  return [band('', backLink('Ra thị trấn', '#/town'), heading('Phòng của bạn'), purse),
+    page(h('div', { class: 'room-card' }, canvas, h('div', { class: 'room-bar' }, hint, tools)), lists)];
+}

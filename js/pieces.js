@@ -3,7 +3,7 @@ import { chestReward, markChests, wonChest } from './chest.js';
 import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
 import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
-import { chain, deckOf, today } from './progress.js';
+import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
 import { wordsIn } from './scope.js';
 import { sayButton } from './speech.js';
@@ -18,6 +18,7 @@ import { MEDALS } from './feats.js';
 import { PEOPLE } from './town-cast.js';
 import { isDark, postcard } from './town-draw.js';
 import { placeOf } from './town-map.js';
+import { CHAPTERS } from './town-story.js';
 import { medalPicture } from './view-medals.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
@@ -59,12 +60,18 @@ export function deck(scope) {
       h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }
 
+/** Truyện tuần đang ở đâu, một câu. */
+export function storyText({ ready, opened, total, goal }) {
+  if (ready >= 0) return `Chương ${ready + 1} đã mở. Gặp ${PEOPLE.find((p) => p.id === CHAPTERS[ready].who).name} để đọc.`;
+  if (goal) return `Chương ${opened + 1} mở khi đủ ${goal.need} điểm kinh nghiệm trong tuần, đang có ${goal.have}.`;
+  return opened < total ? `Chương ${opened + 1} chờ bạn vào tuần sau.` : 'Bạn đã đọc hết truyện của thị trấn.';
+}
 /** Lối vào TOEIC Town. */
 export function townCard() {
   const done = [...answers.values()].filter((a) => rowKind(a.id) === 'quest' && a.correct && !a.id.startsWith('quest:side:')).length;
   const people = PEOPLE.map((p) => ({ ...placeOf(p.id), look: p.look, dir: 'down', bubble: p === PEOPLE[0] && 'next' }));
   return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark()),
-    h('span', null, h('span', null, h('b', null, 'TOEIC Town'), h('span', { class: 'muted small' }, done ? `Đã giúp mọi người ${done} việc` : 'Đi quanh thị trấn, gặp mọi người và làm nhiệm vụ')), icon('next')));
+    h('span', null, h('span', null, h('b', null, 'TOEIC Town'), h('span', { class: 'muted small' }, done ? storyText(story()) : 'Đi quanh thị trấn, gặp mọi người và làm nhiệm vụ')), icon('next')));
 }
 /** Hai trò chơi dùng câu hỏi trong sách. */
 export const questionGames = () => [

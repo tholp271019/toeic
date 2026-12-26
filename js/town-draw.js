@@ -7,15 +7,15 @@ const [W, H] = [SIZE.w * TILE, SIZE.h * TILE];
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 const INK = '#1f2421';
 const BASE = { grass: '#74b94f', garden: '#84c65b', road: '#7c828b', plaza: '#e3d6b8', tarmac: '#9aa6b2', water: '#3b8fd1' };
-const PLAYER = { skin: '#f1c6a0', hair: '#2b2b2b', shirt: '#f2b632', pants: '#34495e' };
+export const PLAYER = { skin: '#f1c6a0', hair: '#2b2b2b', shirt: '#f2b632', pants: '#34495e' };
 
 /** Giao diện đang tối thì thị trấn cũng vào đêm. */
 export const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches;
 /** Trả về hàm tô một hình chữ nhật: (x, y, rộng, cao, màu). */
-const brush = (ctx) => (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+export const brush = (ctx) => (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
 // Số cố định cho mỗi ô, để cỏ và hoa rải đều mà lần nào vẽ cũng như nhau.
 const noise = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-function disc(R, cx, cy, r, color) {
+export function disc(R, cx, cy, r, color) {
   for (let dy = -r; dy <= r; dy++) {
     const half = Math.round(Math.sqrt(r * r - dy * dy));
     R(cx - half, cy + dy, half * 2, 1, color);
@@ -137,6 +137,24 @@ function paintBoard(R, id, x, y) {
   PAINT_BOARD[id](R, x, y);
 }
 
+/** Món đồ ai đó đánh rơi, vẽ trong một ô. */
+const PAINT_THING = {
+  keys(R, x, y) {
+    disc(R, x + 6, y + 6, 3, '#d9a520'); disc(R, x + 6, y + 6, 1, '#7c5a10'); R(x + 8, y + 7, 6, 2, '#d9a520'); R(x + 11, y + 9, 1, 2, '#d9a520'); R(x + 13, y + 9, 1, 2, '#d9a520');
+    R(x + 5, y + 9, 2, 5, '#b9c1c9'); R(x + 7, y + 11, 1, 1, '#b9c1c9'); R(x + 7, y + 13, 1, 1, '#b9c1c9');
+  },
+  notebook(R, x, y) { R(x + 3, y + 3, 10, 12, '#1f4e79'); R(x + 5, y + 3, 8, 11, '#2f6fa8'); R(x + 6, y + 5, 6, 3, '#f4f1ea'); for (let j = 4; j < 14; j += 3) R(x + 2, y + j, 3, 1, '#d5dbe0'); },
+  glasses(R, x, y) {
+    R(x + 1, y + 5, 14, 8, '#7a3b52'); R(x + 1, y + 5, 14, 2, '#96506a'); disc(R, x + 5, y + 9, 2, '#dff2ff'); disc(R, x + 11, y + 9, 2, '#dff2ff'); R(x + 7, y + 8, 2, 1, '#20242b');
+  },
+  folder(R, x, y) { R(x + 2, y + 3, 6, 3, '#d99a2b'); R(x + 2, y + 5, 12, 9, '#f0b544'); R(x + 4, y + 2, 9, 5, '#fff'); R(x + 5, y + 3, 6, 1, '#9aa5b0'); R(x + 2, y + 7, 12, 7, '#f7c767'); R(x + 5, y + 9, 6, 2, '#fff'); },
+  recipe(R, x, y) { R(x + 3, y + 2, 10, 13, '#fff6dc'); R(x + 3, y + 2, 10, 1, '#e4d5a5'); R(x + 5, y + 4, 6, 1, '#c0452f'); for (const j of [7, 9, 11]) R(x + 5, y + j, j === 11 ? 4 : 6, 1, '#8b8468'); disc(R, x + 11, y + 12, 1, '#d8443a'); },
+};
+function paintThing(R, id, x, y) {
+  R(x + 2, y + 14, 12, 2, 'rgba(0,0,0,.2)');
+  PAINT_THING[id](R, x, y);
+}
+
 function canvas(w, h) {
   const el = document.createElement('canvas');
   el.width = w;
@@ -167,7 +185,7 @@ export function paintTown() {
 /* ---------- Phần đổi theo thời gian ---------- */
 
 /** Một người. `step`: 0 đứng yên, 1 và 2 là hai nhịp chân. */
-function paintPerson(R, x, top, look, dir, step = 0) {
+export function paintPerson(R, x, top, look, dir, step = 0) {
   const y = top - 3;
   const dark = 'rgba(0,0,0,.16)';
   R(x + 3, top + 14, 10, 2, 'rgba(0,0,0,.22)');
@@ -199,9 +217,10 @@ function paintGate(R, { x, y }, open) {
 }
 
 function paintBubble(R, x, y, kind) {
-  const color = { next: '#ffd23f', work: '#ffffff', side: '#8fe0ff' }[kind];
+  const color = { next: '#ffd23f', work: '#ffffff', side: '#8fe0ff', story: '#ffb3d1', event: '#b9f08a' }[kind];
   R(x + 4, y, 8, 11, INK); R(x + 3, y + 1, 10, 9, INK); R(x + 4, y + 1, 8, 9, color); R(x + 7, y + 11, 2, 2, INK);
-  if (kind === 'side') { R(x + 6, y + 2, 4, 1, INK); R(x + 9, y + 3, 1, 2, INK); R(x + 7, y + 5, 2, 1, INK); R(x + 7, y + 6, 1, 1, INK); R(x + 7, y + 8, 1, 1, INK); } else { R(x + 7, y + 2, 2, 4, INK); R(x + 7, y + 7, 2, 2, INK); }
+  if (kind === 'story') for (const i of [4, 7, 10]) R(x + i, y + 5, 2, 2, INK);
+  else if (kind === 'side') { R(x + 6, y + 2, 4, 1, INK); R(x + 9, y + 3, 1, 2, INK); R(x + 7, y + 5, 2, 1, INK); R(x + 7, y + 6, 1, 1, INK); R(x + 7, y + 8, 1, 1, INK); } else { R(x + 7, y + 2, 2, 4, INK); R(x + 7, y + 7, 2, 2, INK); }
 }
 
 function label(ctx, text, x, y, size, back, color) {
@@ -217,9 +236,10 @@ function label(ctx, text, x, y, size, back, color) {
 
 /**
  * Vẽ một khung hình. `scale`: số điểm ảnh của máy cho một điểm ảnh của tranh, `cam`: góc trên bên trái, tính theo điểm ảnh của tranh.
+ * `thing`: { x, y, id, bubble } món đồ rơi, `rain`: đang mưa.
  * `people`: [{ x, y, look, dir, name, bubble }], `boards`: [{ x, y, bubble }], `player`: { x, y, dir, step }, x và y tính theo ô, có thể lẻ.
  */
-export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still }) {
+export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain }) {
   const { width, height } = ctx.canvas;
   const [vw, vh] = [width / scale, height / scale];
   ctx.setTransform(scale, 0, 0, scale, Math.round(-cam.x * scale), Math.round(-cam.y * scale));
@@ -243,6 +263,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   for (const gate of GATES) paintGate(R, gate, isOpen(gate.zone));
   if (target) { const [x, y] = [target.x * TILE, target.y * TILE]; for (const [i, j] of [[2, 2], [10, 2], [2, 13], [10, 13]]) R(x + i, y + j, 4, 1, '#fff'); for (const [i, j] of [[2, 2], [13, 2], [2, 10], [13, 10]]) R(x + i, y + j, 1, 4, '#fff'); }
 
+  if (thing) paintThing(R, thing.id, thing.x * TILE, thing.y * TILE);
   const cast = [...people.map((p) => ({ ...p, step: 0 })), { ...player, look: PLAYER }].filter(seen).sort((a, b) => a.y - b.y);
   for (const p of cast) paintPerson(R, p.x * TILE, p.y * TILE, p.look, p.dir, p.step);
 
@@ -251,9 +272,14 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
     for (const b of BUILDINGS) for (const [i, j] of windowsOf(b)) R(i, j, 8, 7, '#ffd98a');
     for (const p of PROPS) if (p.kind === 'lamp') { R(p.x * TILE + 5, p.y * TILE - 10, 6, 4, '#fff0b8'); disc(R, p.x * TILE + 8, p.y * TILE - 2, 13, 'rgba(255,221,130,.16)'); }
   }
+  if (rain) {
+    R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, 'rgba(40,58,96,.2)');
+    const fall = still ? 0 : time * 190;
+    for (let i = 0; i < (vw * vh) / 420; i++) R(cam.x + ((i * 61 + Math.floor(fall / 9)) % vw), cam.y + ((i * 97 + fall * (1 + (i % 3) / 6)) % (vh + 8)) - 8, 1, 5, 'rgba(214,232,255,.6)');
+  }
   for (const b of BUILDINGS) label(ctx, b.label, (b.x + b.w / 2) * TILE, b.y * TILE + Math.round(b.h * TILE * 0.42) - 9, 7, INK, '#fff');
   for (const p of cast) if (p.name) label(ctx, p.name, p.x * TILE + 8, p.y * TILE + 20, 5.5, 'rgba(20,24,40,.78)', '#fff');
-  for (const p of [...people, ...boards].filter((x) => x.bubble && seen(x))) {
+  for (const p of [...people, ...boards, ...(thing ? [thing] : [])].filter((x) => x.bubble && seen(x))) {
     const hop = still || p.bubble === 'work' ? 0 : Math.round(Math.sin(time * 5) * 1.5);
     paintBubble(R, p.x * TILE, p.y * TILE - 17 + hop, p.bubble);
   }
@@ -267,7 +293,7 @@ export function postcard(people, dark) {
   return el;
 }
 
-/** Hình nhỏ của một người hoặc bảng tin, đặt trong hộp thoại. */
+/** Hình nhỏ của một người, một món đồ rơi (`thing`) hoặc bảng tin, đặt trong hộp thoại. */
 export function portrait(who) {
   const el = canvas(TILE, TILE);
   el.className = 'town-face';
@@ -275,6 +301,7 @@ export function portrait(who) {
   const R = brush(el.getContext('2d'));
   R(0, 0, TILE, TILE, '#a9d3e8');
   if (who.look) paintPerson(R, 0, 5, who.look, 'down');
+  else if (who.thing) PAINT_THING[who.thing](R, 0, 0);
   else paintBoard(R, who.id, 0, 5);
   return el;
 }

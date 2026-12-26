@@ -55,9 +55,10 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 
 - **Chuỗi**: học đủ 10 lượt thì ngày đó được tính. Một lượt là một thẻ, một câu quiz hoặc một bài luyện tập.
 - **Khu rừng**: cứ 10 từ mới thì trồng được một cây, cộng dồn qua các ngày. Cứ 5 ngày chuỗi thì mọi cây lớn thêm một mức, đủ 30 ngày là trưởng thành. Đứt chuỗi thì cây chưa trưởng thành ngả vàng và phải góp lại từ đầu mức đang lên; mức đã đạt thì không mất. Thẻ giữ chuỗi, vé nghỉ phép và nối lại chuỗi cũng giữ cho cây. Mục **Giống cây muốn trồng** chọn giống cho cây kế tiếp; cây đã trồng giữ nguyên giống. Rừng tính thẳng từ nhật ký ngày và số từ đã học, trong ví chỉ lưu các lần chọn giống.
-- **Nhiệm vụ**: mỗi ngày ba việc, gồm ôn từ đến hạn, học từ mới theo mục tiêu, và một việc đổi theo ngày. Việc "Đúng 10 câu về từ đã học" mở một lượt trộn các dạng bài, chỉ hỏi những từ đã có thẻ; câu trong sách làm đúng cũng được tính. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
+- **Nhiệm vụ**: mỗi ngày ba việc, chừng 10 phút: một việc nhớ từ, một việc làm câu hoặc học từ mới, một việc chơi (một dạng luyện tập, một việc ở TOEIC Town, đấu nhanh, đánh boss). Mỗi ngày một bộ khác. Ôn từ tối đa 20, từ mới tối đa 10; phần còn lại vẫn có ở trang Học. Mỗi ngày được đổi miễn phí một nhiệm vụ, muốn đổi thêm thì dùng vé. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
+- **Chuỗi nhiệm vụ tuần**: mỗi tuần năm bước làm lần lượt, ví dụ học 2 ngày, đúng 40 câu, đánh 1 trận boss. Mỗi bước được 20 vàng, xong cả năm được rương lớn 80–160 vàng và 8–20 kim cương. Thứ Hai có chuỗi mới.
 - **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Thứ Bảy hằng tuần mọi con số này gấp đôi. Một từ hay một câu chỉ tính công một lần mỗi ngày.
-- **Kim cương**: xong hết nhiệm vụ trong ngày được 1, còn lại nằm trong rương.
+- **Kim cương** nằm trong rương. Xong cả ba nhiệm vụ trong ngày được một rương 15–40 vàng và 1–3 kim cương.
 - **Rương** có số kim cương ngẫu nhiên, mở ra mới biết: học đủ 5 ngày trong tuần, các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày, xong nhiệm vụ Chủ nhật, và đạt bài kiểm tra cuối tháng.
 - **Chủ nhật** có thêm ba nhiệm vụ: học đủ 40 lượt, đúng 20 câu về từ đã học, đúng 10 bài nghe.
 - **Bài kiểm tra** mở vào ngày cuối tháng: 35 câu lấy từ sách đã nạp, mỗi part 5 câu. Đoạn nghe chỉ phát một lần, nộp bài mới biết đúng sai, làm dở thì làm tiếp được. Đúng trên 70% thì được rương 50 đến 100 vàng và 5 đến 10 kim cương, mỗi tháng một lần; chưa đạt thì trong ngày được làm đề khác.
@@ -65,6 +66,8 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
   - *Phần thưởng của bạn*: tự đặt tên và giá cho một món ngoài đời.
   - *Giữ nhịp học*: thẻ giữ chuỗi (giữ tối đa 2, tự dùng khi lỡ ngày), vé đổi nhiệm vụ (giữ tối đa 3), vé nghỉ phép (3 ngày liền, đặt trước tới 14 ngày), nhân đôi vàng (một ngày), nối lại chuỗi (chuỗi từ 3 ngày, đứt trong 2 ngày qua).
   - *Trò chơi và gợi ý*: thử thách 60 giây và ô chữ (mở một lần, chơi ở trang Luyện tập, chỉ dùng từ đã học), gợi ý trong quiz (trả vàng mỗi lần, câu đó không được cộng vàng và không tính vào nhiệm vụ).
+  - *Vật phẩm đánh boss*: khiên, kính lúp, kẹo ngủ (mỗi thứ giữ tối đa 5).
+  - *Đồ cho phòng riêng*: lối vào phòng ở TOEIC Town, nơi mua và bày đồ.
   - *Giống cây*: 10 giống cho khu rừng, ngoài bốn giống có sẵn (sồi, thông, anh đào, phong).
   - *Trang trí*: khung, kiểu chữ và nền cho thẻ từ, hình đeo cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, ba giao diện màu.
 
@@ -90,10 +93,13 @@ App nhận dạng câu bằng quy tắc trong `js/forms.js`, nên có câu bị 
 
 - **Điểm kinh nghiệm**: câu đúng được 10 điểm, bài luyện từ đúng được 5, mỗi phút học được 5. Điểm tính lại từ kết quả đã lưu nên những gì học trước khi có mục này cũng được tính. Các cấp 5, 10, 15, 20 là mốc 400, 500, 600, 700, tới mốc được một rương 10–30 kim cương. Cấp nói lên công sức học, không phải điểm thi.
 - **Huy hiệu** (21 cái, trang Thưởng, mục Thành tích) tự trao khi đủ điều kiện và không bị lấy lại: sạch lỗi từng part, số từ đã thuộc, chuỗi ngày, đúng 10 câu nghe liên tiếp ở tốc độ từ 1,25×, các mốc về boss, đấu nhanh, thi thử và số câu đã diệt.
-- **Đánh boss** (trang Luyện tập): bảy màn ứng với bảy part, hạ boss màn trước mới mở màn sau. Mỗi trận tối đa 10 câu, đúng 8 câu thì qua, sai câu thứ ba thì thua. Không có gợi ý. Hạ mỗi boss lần đầu được một rương 20–50 vàng và 1–5 kim cương. Part nào máy chưa đủ câu thì được bỏ qua.
+- **Đánh boss** (trang Luyện tập): bảy màn ứng với bảy part, hạ boss màn trước mới mở màn sau. Boss có 120 máu, câu đúng gây 10 sát thương và tăng dần tới 20 khi đúng liên tiếp. Bạn có 3 tim, sai một câu mất một tim. Boss còn nửa máu thì dùng chiêu riêng của part đó, ví dụ hình chỉ hiện 8 giây, câu hỏi chỉ phát một lần, mỗi câu chỉ có 20 giây. Mỗi trận tối đa 12 câu, không có gợi ý. Hạ mỗi boss lần đầu được một rương 20–50 vàng và 1–5 kim cương. Part nào máy chưa đủ câu thì được bỏ qua.
+  - *Vật phẩm*: khiên đỡ một câu sai, kính lúp bớt đáp án sai ở một câu, kẹo ngủ làm boss không dùng chiêu trong 3 câu.
+  - *Chế độ khó* mở sau khi hạ boss: 150 máu, boss dùng chiêu ngay từ đầu, rương lần đầu 40–100 vàng và 5–12 kim cương.
+  - *Boss tuần*: sáu con thay phiên, đề là các câu từng làm sai, câu để lâu nhất đứng trước. Cần ít nhất 6 câu trong sổ lỗi sai. Mỗi tuần một rương 30–60 vàng và 3–8 kim cương.
 - **Đấu nhanh Part 5** (trang Luyện tập): 60 giây, trả lời càng nhiều câu càng tốt, app giữ kỷ lục. Câu sai vào sổ lỗi sai, nhưng kết quả không tính vào điểm ước tính vì trả lời vội.
 
-Luật nằm trong `js/feats.js`, các con số nằm trong `js/config.js`.
+Luật cấp và huy hiệu nằm trong `js/feats.js`, luật đánh boss trong `js/fight.js`, các con số trong `js/config.js`.
 
 ## TOEIC Town
 
@@ -107,8 +113,12 @@ Chế độ nhập vai, mở từ trang Học hoặc trang Luyện tập. Bạn 
 - **Thẻ mở khu**: xong 4 việc ở văn phòng hoặc nhà hàng thì được thẻ vào sân bay, xong 4 việc ở sân bay thì được thẻ khách sạn.
 - **Dùng chung tiến độ**: từ mới gặp trong trò chơi được thêm vào lịch ôn, từ đến hạn mà trả lời đúng thì tính là đã ôn, sai thì đến hạn ngay. Câu trong sách ghi vào phiếu trả lời và sổ lỗi sai như khi làm quiz. Vàng, chuỗi ngày, cấp độ là một. Mỗi nhiệm vụ xong lần đầu được thêm 30 điểm kinh nghiệm.
 - **Nhiệm vụ phụ**: từ và câu sai ở bất cứ đâu trong app quay lại bảng tin của khu sau 3 ngày, đến khi đúng ba lần liên tiếp.
+- **Truyện "Lễ hội Bến Cảng"**: tám chương, kể bằng hội thoại. Tới lượt mình thì chọn câu đáp hợp, như Part 2; đáp hợp thì thân với nhân vật hơn. Chương 1 mở sẵn. Mỗi tuần thêm một chương, mở khi đủ 600 điểm kinh nghiệm trong tuần. Tuần nào lỡ thì chương đó vẫn còn: tuần sau đủ 1.200 điểm thì mở cả hai. Đọc xong một chương được rương 30–60 vàng và 2–5 kim cương. Đọc lại từ túi đồ thì không có thưởng.
+- **Bạn bè**: mỗi ngày trò chuyện với mỗi nhân vật một lần. Trò chuyện, làm việc và trả đồ giúp thì được điểm thân. Đủ 4, 10, 20, 34, 50 điểm thì thêm một tim và được tặng vàng, tới tim thứ ba được tặng ảnh treo phòng.
+- **Chuyện bất ngờ**: mỗi ngày một chuyện, như khách lạc đường, trời mưa có người trú tạm, nhặt được đồ phải tìm đúng chủ, hoặc ngày đồ trang trí giảm 30%. Xong thì được rương 20–50 vàng và 1–2 kim cương, trừ ngày giảm giá.
+- **Phòng của bạn**: căn nhà mái tím. Mua đồ bằng vàng rồi chạm để đặt; đổi được giấy dán tường và sàn. Một số món chỉ có khi đọc truyện hoặc khi đủ thân.
 
-Chủ đề và lời thoại của nhân vật nằm trong `js/town-cast.js`, bản đồ trong `js/town-map.js`, các con số trong `js/config.js`.
+Chủ đề và lời thoại của nhân vật nằm trong `js/town-cast.js`, truyện và chuyện bất ngờ trong `js/town-story.js`, đồ trong phòng trong `js/town-room.js`, bản đồ trong `js/town-map.js`, các con số trong `js/config.js`. Truyện do app viết sẵn, không lấy từ sách.
 
 ## Giao diện
 
@@ -136,7 +146,12 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 | Nối cặp | nối 5 từ với 5 nghĩa |
 | Ghép chữ | nhìn nghĩa, ghép thành từ |
 | Xếp câu | sắp các từ thành câu ví dụ |
+| Nghe, gõ lại | nghe một từ, gõ lại bằng bàn phím |
+| Đúng hay sai | xem từ và nghĩa, bấm đúng hoặc sai trong 7 giây, 20 câu một lượt |
+| Từ khác loại | ba từ cùng từ loại, tìm từ còn lại |
+| Lật thẻ | lật hai thẻ một lần để tìm từ và nghĩa của nó |
 
+- Câu đúng được 10 điểm, cứ ba bài đúng liền thì hệ số tăng một, tối đa ×4. App giữ kỷ lục riêng cho từng dạng.
 - Từ đã học được hỏi trước, ưu tiên từ có mức nhớ thấp. Từ làm sai mà đã có thẻ thì đến hạn ngay trong flashcard; làm đúng không đổi lịch ôn.
 - Giọng đọc là giọng có sẵn của máy hoặc trình duyệt (Web Speech API). iPhone có sẵn giọng Mỹ, Anh, Úc. Máy không có giọng tiếng Anh thì app ẩn các bài nghe.
 - Tốc độ nghe có 5 mức từ 0,5× đến 1,5×, chọn ngay dưới flashcard, trong bài nghe, hoặc ở mục **Phát âm**. Đổi một chỗ thì áp dụng khắp app.
@@ -275,13 +290,20 @@ js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, đấu nhanh Part 5, ô chữ
 js/view-town.js         TOEIC Town: đi lại, gặp nhân vật, túi đồ
 js/view-errand.js       một nhiệm vụ ở TOEIC Town: câu hỏi và kết quả
+js/view-talk.js         truyện, trò chuyện và chuyện bất ngờ: lời thoại, chọn câu đáp
+js/view-room.js         phòng riêng: mua, đặt và cất đồ
 js/town.js              sinh nhiệm vụ từ dữ liệu, chia cho nhân vật, thẻ mở khu, nhiệm vụ phụ
 js/town-cast.js         các khu, nhân vật, chủ đề và lời thoại
 js/town-map.js          bản đồ và cách tìm đường
 js/town-draw.js         vẽ thị trấn
+js/town-story.js        truyện tám chương, câu trò chuyện, chuyện bất ngờ
+js/town-life.js         luật mở chương, tình bạn, chuyện bất ngờ
+js/town-room.js         đồ trang trí, giá, luật đặt đồ
+js/town-room-draw.js    vẽ phòng
 js/view-boss.js         bản đồ bảy màn và trận đánh boss
 js/view-medals.js       cấp độ và huy hiệu
-js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu, trận boss
+js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu
+js/fight.js             luật đánh boss: máu, đòn liên tiếp, vật phẩm, chế độ khó, boss tuần
 js/bosses.js            tên và hình vẽ của boss
 js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
@@ -289,7 +311,8 @@ js/scope.js             số liệu của một phần, một bộ hoặc tất 
 js/ui.js                công cụ dựng giao diện
 js/study.js             chấm thẻ, chọn thẻ và câu hỏi
 js/memory.js            đường cong quên (FSRS-6)
-js/game.js              luật chuỗi ngày, khu rừng, nhiệm vụ, ví
+js/game.js              luật chuỗi ngày, khu rừng, ví
+js/quests.js            nhiệm vụ ngày, Chủ nhật và chuỗi nhiệm vụ tuần
 js/wares.js             các món trong Cửa hàng và giá
 js/crossword.js         xếp ô chữ
 js/exam.js              ra đề kiểm tra và đề thi thử từ câu trong sách

@@ -62,6 +62,13 @@ export const FAST = { speed: 1.25, run: 10 }; // huy hiệu nghe nhanh: tốc đ
 // TOEIC Town. `size`: số từ hoặc câu lẻ của một nhiệm vụ, `least`: ít hơn thì gộp vào nhiệm vụ trước, `pass`: tỉ lệ đúng để qua,
 // `gate`: số nhiệm vụ để được thẻ mở khu kế tiếp, `sideDays`: câu sai sau chừng này ngày thì thành nhiệm vụ phụ.
 export const TOWN = { size: 6, least: 3, pass: 2 / 3, gate: 4, sideDays: 3 };
+// Truyện tuần ở TOEIC Town: `xp` điểm kinh nghiệm trong tuần thì mở một chương, gấp đôi thì mở thêm chương còn nợ, tối đa `perWeek` chương một tuần.
+export const STORY = { xp: 600, perWeek: 2 };
+export const CHAPTER_CHEST = { gold: [30, 60], gems: [2, 5] };
+export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2] }; // chuyện bất ngờ trong ngày
+// Tình bạn. Điểm cho mỗi lần trò chuyện, đáp đúng, giúp xong một việc, đáp đúng một câu trong truyện, trả đồ thất lạc.
+// `hearts`: số điểm để có 1, 2, 3… tim, `gifts`: vàng tặng ở từng mức, `photo`: mức được tặng ảnh.
+export const FRIEND = { chat: 1, chatRight: 2, errand: 1, reply: 2, found: 3, hearts: [4, 10, 20, 34, 50], gifts: [30, 50, 80, 120, 200], photo: 3 };
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

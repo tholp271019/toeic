@@ -181,8 +181,10 @@ export function shopSide(redraw) {
   const history = wallet.spent.length > 0 && longList(`${wallet.spent.length} lần đổi`, wallet.spent.map((x) => h('li', { class: 'item' }, h('div', { class: 'item-head' },
     h('span', null, x.title, h('span', { class: 'muted small' }, ` ${new Date(x.at).toLocaleDateString('vi-VN')}`)), amount(x.coin, x.price, '-')))));
 
+  const room = h('ul', { class: 'list' }, ware('home', 'Phòng của bạn', 'Giường, thảm, tranh, đèn… để bày trong nhà ở TOEIC Town.', linkButton('Xem', '#/room', 'compact')));
+
   const shelves = [
-    ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games], ['Vật phẩm đánh boss', 'Vật phẩm', kit, 'kit'],
+    ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games], ['Vật phẩm đánh boss', 'Vật phẩm', kit, 'kit'], ['Đồ cho phòng riêng', 'Phòng riêng', room],
     ['Giống cây', 'Giống cây', seeds, 'seeds'],
     ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Hình đeo cạnh chuỗi ngày', 'Hình đeo', badges],
     ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],

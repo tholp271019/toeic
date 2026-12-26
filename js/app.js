@@ -19,6 +19,7 @@ import { mockScreen, mocksScreen } from './view-mock.js';
 import { drillScreen, practiceScreen } from './view-practice.js';
 import { reviewScreen } from './view-review.js';
 import { townScreen } from './view-town.js';
+import { roomScreen } from './view-room.js';
 import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
 import { examScreen } from './view-exam.js';
@@ -38,6 +39,7 @@ const ROUTES = {
   errors: { view: errorsScreen, tab: '#/practice' },
   mocks: { view: mocksScreen, tab: '#/practice' },
   bosses: { view: bossesScreen, tab: '#/practice' },
+  room: { view: roomScreen, tab: '#/practice' },
   rewards: { view: rewardsScreen, tab: '#/rewards' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
