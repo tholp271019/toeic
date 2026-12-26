@@ -10,7 +10,8 @@ export const SALE = 0.7; // ngày giảm giá trả chừng này phần
  * `up`: hình cao thêm bao nhiêu điểm ảnh phía trên chỗ đứng. Không có `price` thì là quà: `from` nói cách nhận.
  */
 const item = (on, id, title, w, h, price, coin = 'gold', up = 0) => ({ kind: 'decor', on, id, title, w, h, price, coin, up });
-const gift = (on, id, title, w, h, from) => ({ kind: 'decor', on, id, title, w, h, from, up: 0 });
+const gift = (on, id, title, w, h, from, up = 0) => ({ kind: 'decor', on, id, title, w, h, from, up });
+const drawn = (id, title, w, up) => gift('floor', id, title, w, 1, 'Quay được ở trang Nhân vật', up);
 export const DECOR = [
   item('floor', 'bed', 'Giường gỗ', 2, 3, 0), item('floor', 'desk', 'Bàn học', 2, 1, 0, 'gold', 10),
   item('floor', 'chair', 'Ghế', 1, 1, 60, 'gold', 6), item('floor', 'plant', 'Chậu cây nhỏ', 1, 1, 60, 'gold', 4), item('floor', 'table', 'Bàn trà', 2, 1, 90),
@@ -22,6 +23,7 @@ export const DECOR = [
   item('wall', 'clock', 'Đồng hồ', 1, 1, 70), item('wall', 'rack', 'Kệ treo', 2, 1, 90), item('wall', 'cork', 'Bảng ghim', 2, 1, 110), item('wall', 'lights', 'Dây đèn', 3, 1, 140),
   item('wall', 'window', 'Cửa sổ', 2, 2, 150), item('wall', 'map', 'Bản đồ thế giới', 3, 2, 220),
   gift('wall', 'poster-lighthouse', 'Tranh ngọn hải đăng', 2, 2, 'Quà của chương 4'), gift('wall', 'poster-festival', 'Áp phích lễ hội', 2, 2, 'Quà của chương 8'),
+  drawn('office-copier', 'Máy photocopy', 1, 6), drawn('airport-suitcase', 'Vali du lịch', 1, 4), drawn('food-oven', 'Lò nướng', 1, 6), drawn('hotel-cart', 'Xe đẩy hành lý', 2, 14), drawn('site-toolbox', 'Hộp dụng cụ', 1, 0),
   ...PEOPLE.map((person) => gift('wall', `photo-${person.id}`, `Ảnh của ${person.name}`, 1, 1, `Quà khi thân với ${person.name} tới 3 tim`)),
 ];
 const paint = (on, id, title, price, coin = 'gold') => ({ kind: 'decor', on, id, title, price, coin });

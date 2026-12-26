@@ -1,5 +1,5 @@
 // Luật của chuỗi ngày, vàng, rương và thưởng. Không đụng tới DOM hay bộ nhớ. Việc chọn nhiệm vụ nằm trong js/quests.js.
-import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, SUNDAY_CHEST, TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FIRST_TICKETS, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, STREAK_TICKETS, SUNDAY_CHEST, TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS, WEEK_TICKETS } from './config.js';
 import { FIRST_SEEDS, LEAVE, REPAIR, SWAP } from './wares.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -34,11 +34,13 @@ export function examDay(key) {
  * `medals`: huy hiệu đã đạt và ngày đạt. `marked`: mốc cấp cao nhất đã trao rương. `bosses`: kết quả từng màn.
  * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
  * `town`: truyện, tình bạn và chuyện hôm nay ở TOEIC Town, xem js/town-life.js. `room`: phòng riêng, xem js/town-room.js.
+ * `tickets`: vé quay thưởng, `pity`: số lần quay liền nhau chưa có món hiếm, `gear`: các món quay được, `avatar`: nhân vật đang mặc gì, `sets`: các bộ đã đủ. Xem js/gear.js và js/gacha.js.
  * `chain`: chuỗi nhiệm vụ của tuần gần nhất, xem js/quests.js. `kit`: số vật phẩm đánh boss đang có, ai cũng được tặng sẵn mỗi loại một món.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
   looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
+  tickets: FIRST_TICKETS, pity: 0, gear: [], avatar: {}, sets: [],
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
@@ -113,17 +115,17 @@ export const nextMilestone = (streak) => MILESTONES.find(([n]) => n > streak);
 
 /* ---------- Rương ---------- */
 
-/** Một rương chưa mở. `prize`: { gold, gems }, mỗi mục là [ít nhất, nhiều nhất]. */
+/** Một rương chưa mở. `prize`: { gold, gems, tickets }. Vàng và kim cương là [ít nhất, nhiều nhất], vé thì là số có sẵn. */
 export const chest = (kind, day, title, prize) => ({ id: `${kind}:${day}`, title, ...prize });
-const streakChest = (n, gems, day) => chest(`streak${n}`, day, `Chuỗi ${n} ngày`, { gems });
+const streakChest = (n, gems, day) => chest(`streak${n}`, day, `Chuỗi ${n} ngày`, { gems, tickets: STREAK_TICKETS });
 
 /** Mở một rương: { got, wallet }, hoặc null khi không có rương đó. */
 export function openChest(wallet, id, random = Math.random) {
   const box = wallet.chests.find((c) => c.id === id);
   if (!box) return null;
   const draw = ([least, most] = [0, 0]) => least + Math.floor(random() * (most - least + 1));
-  const got = { gold: draw(box.gold), gems: draw(box.gems) };
-  return { got, wallet: { ...wallet, gold: wallet.gold + got.gold, gems: wallet.gems + got.gems, chests: wallet.chests.filter((c) => c !== box) } };
+  const got = { gold: draw(box.gold), gems: draw(box.gems), tickets: box.tickets ?? 0 };
+  return { got, wallet: { ...wallet, gold: wallet.gold + got.gold, gems: wallet.gems + got.gems, tickets: wallet.tickets + got.tickets, chests: wallet.chests.filter((c) => c !== box) } };
 }
 
 export const isPass = (right, total) => right / total > EXAM.pass;
@@ -233,7 +235,7 @@ export function play(days, wallet, before, { add, gold }) {
     next.best = Math.max(next.best, streak);
     const reached = MILESTONES.find(([n]) => n === streak);
     if (reached) win(streakChest(...reached, day.day));
-    if (doneInWeek(all, day.day) === WEEK_DAYS) win(chest('week', day.day, `Học đủ ${WEEK_DAYS} ngày trong tuần`, { gems: WEEK_CHEST }));
+    if (doneInWeek(all, day.day) === WEEK_DAYS) win(chest('week', day.day, `Học đủ ${WEEK_DAYS} ngày trong tuần`, { gems: WEEK_CHEST, tickets: WEEK_TICKETS }));
   }
   return { day, wallet: next, undo: { day: day.day, add, gold: paid } };
 }

@@ -11,6 +11,7 @@ const ART = {
   gold: '....kkkk..../..kkyyyykk../.kyywwyyyyk./.kywyyyyyok./kyyyyooyyyok/kyyyyooyyyok/kyyyyooyyyok/kyyyyooyyyok/.kyyyyyyyok./.kyyyyyyook./..kkooookk../....kkkk....',
   gem: '/..kkkkkkkk../.kwbbbbbbBk./kwbbwbbbbbBk/kkkkkkkkkkkk/kbbbkbbkBBBk/.kbbkbbkBBk./..kbbbbBBk../...kbbBBk.../....kbBk..../.....kk.....',
   xp: '......kkkk../.....kpppk../....kpppk.../...kpppk..../..kpppkkkk../.kppppppPk../.kkkkpppk.../....kppPk.../...kppPk..../...kpPk...../..kpPk....../..kkk.......',
+  ticket: '//kkkkkkkkkkkk/kmMMMMMkMMMk/kMMMyMMMMMMk/.kMyyyMkMMk./.kMMyMMMMMk./kMMMMMMkMMMk/kRRRRRRRRRRk/kkkkkkkkkkkk',
   heart: HEART,
   lost: HEART.replace(/[rwR]/g, 'd'),
   shield: '.kkkkkkkkkk./.kwuuuuuuUk./.kuuuwwuuUk./.kuwwwwwwUk./.kuwwwwwwUk./.kuuuwwuuUk./.kuuuwwuuUk./.kuuuuuuuUk./..kuuuuuUk../...kuuuUk.../....kuUk..../.....kk.....',

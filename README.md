@@ -58,7 +58,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 - **Nhiệm vụ**: mỗi ngày ba việc, chừng 10 phút: một việc nhớ từ, một việc làm câu hoặc học từ mới, một việc chơi (một dạng luyện tập, một việc ở TOEIC Town, đấu nhanh, đánh boss). Mỗi ngày một bộ khác. Ôn từ tối đa 20, từ mới tối đa 10; phần còn lại vẫn có ở trang Học. Mỗi ngày được đổi miễn phí một nhiệm vụ, muốn đổi thêm thì dùng vé. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
 - **Chuỗi nhiệm vụ tuần**: mỗi tuần năm bước làm lần lượt, ví dụ học 2 ngày, đúng 40 câu, đánh 1 trận boss. Mỗi bước được 20 vàng, xong cả năm được rương lớn 80–160 vàng và 8–20 kim cương. Thứ Hai có chuỗi mới.
 - **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Thứ Bảy hằng tuần mọi con số này gấp đôi. Một từ hay một câu chỉ tính công một lần mỗi ngày.
-- **Kim cương** nằm trong rương. Xong cả ba nhiệm vụ trong ngày được một rương 15–40 vàng và 1–3 kim cương.
+- **Kim cương** nằm trong rương. Xong cả ba nhiệm vụ trong ngày được một rương 15–40 vàng, 1–3 kim cương và 1 vé quay. Vừa được rương thì màn mở rương tự hiện: rương rơi xuống, rung, bật nắp rồi từng phần thưởng bay ra. Chạm để bỏ qua, hoặc để sau.
 - **Rương** có số kim cương ngẫu nhiên, mở ra mới biết: học đủ 5 ngày trong tuần, các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày, xong nhiệm vụ Chủ nhật, và đạt bài kiểm tra cuối tháng.
 - **Chủ nhật** có thêm ba nhiệm vụ: học đủ 40 lượt, đúng 20 câu về từ đã học, đúng 10 bài nghe.
 - **Bài kiểm tra** mở vào ngày cuối tháng: 35 câu lấy từ sách đã nạp, mỗi part 5 câu. Đoạn nghe chỉ phát một lần, nộp bài mới biết đúng sai, làm dở thì làm tiếp được. Đúng trên 70% thì được rương 50 đến 100 vàng và 5 đến 10 kim cương, mỗi tháng một lần; chưa đạt thì trong ngày được làm đề khác.
@@ -76,6 +76,16 @@ Kiểu chữ dùng phông có sẵn trong máy, nên trông hơi khác nhau gi�
 Mức thưởng nằm trong `js/config.js`, giá các món nằm trong `js/wares.js`, luật nằm trong `js/game.js`. Nhật ký ngày và ví có trong bản sao lưu.
 
 App không gửi được thông báo khi đang đóng: việc đó cần máy chủ. Lời nhắc chỉ hiện khi mở app.
+
+## Nhân vật, quay thưởng và nhắc học
+
+- **Nhân vật** của bạn có màu da, sáu kiểu tóc, màu tóc và màu áo chọn sẵn. Nhân vật hiện ở trang Học, trang Thưởng, và đi lại trong TOEIC Town. Mở từ thẻ **Nhân vật của bạn** ở trang Thưởng.
+- **Vé quay** nằm trong rương thưởng: xong ba nhiệm vụ trong ngày và hạ boss được 1 vé; boss khó, boss tuần, chuỗi nhiệm vụ tuần, học đủ 5 ngày trong tuần, mỗi cột mốc chuỗi ngày và đủ một bộ sưu tập được 2 vé. Vé không mua được. Ai cũng được tặng 3 vé để quay thử.
+- **Tỉ lệ** hiện ngay trên trang: thường 55%, vật phẩm đánh boss 17%, hiếm 22%, sử thi 6%. Cứ 10 lần quay liền nhau thì chắc chắn có ít nhất một món hiếm hoặc sử thi. Không bao giờ ra món đã có; bậc nào hết món mới thì nhận vàng hoặc kim cương.
+- **Bộ sưu tập**: 30 món chia thành năm bộ theo chủ đề TOEIC (văn phòng, sân bay, nhà hàng, khách sạn, công trường). Mỗi món là một từ tiếng Anh có phiên âm và nút nghe. Đủ bộ thì được thêm một rương. Bạn đồng hành đi theo nhân vật trong thị trấn, đồ trang trí thì đặt trong phòng riêng.
+- **Nhắc học**: nhân vật nói một việc nên làm nhất, chọn từ số liệu của bạn: chuỗi sắp đứt vào buổi tối, từ đến hạn, dạng ngữ pháp sai nhiều, câu trong sổ lỗi sai, từ mới, part yếu, nhiệm vụ. Bấm nút là tới đúng phần đó. Lời nhắc hiện ở trang Học và cuối lượt học (tối đa bốn lần một ngày). Tắt hai lời nhắc thì hôm đó thôi nhắc; tắt hẳn ở trang Nhân vật. App không gửi được thông báo khi đang đóng vì không có máy chủ.
+
+Danh sách món nằm trong `js/gear.js`, tỉ lệ và số vé trong `js/config.js`, thứ tự lời nhắc trong `js/coach.js`.
 
 ## Mục tiêu 700 điểm
 
@@ -333,7 +343,14 @@ js/notebook.js          gom câu sai, chọn câu làm lại
 js/score.js             ước tính điểm, tìm part yếu
 js/plan.js              kế hoạch trong ngày
 js/clock.js             đếm thời gian học
-js/chest.js             hình rương và màn mở rương
+js/chest.js             hình rương, dòng rương ở màn kết quả
+js/chest-scene.js       màn mở rương, dùng chung cho quay thưởng
+js/gear.js              các món của nhân vật và bộ sưu tập
+js/gacha.js             luật quay thưởng: tỉ lệ, bảo đảm món hiếm, đủ bộ
+js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành
+js/view-me.js           trang Nhân vật: tủ đồ, quay thưởng, bộ sưu tập
+js/coach.js             chọn việc nên nhắc
+js/view-coach.js        nhân vật và bong bóng nhắc học
 js/decor.js             khung và kiểu thẻ, hình đeo, pháo giấy
 js/forest.js            hình vẽ khoảnh rừng
 js/trees.js             hình vẽ các giống cây ở từng mức

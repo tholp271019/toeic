@@ -1,6 +1,6 @@
 // Trang Thưởng: khu rừng (js/view-forest.js), nhiệm vụ, thành tích (js/view-medals.js), và cửa hàng (js/view-shop.js).
 import { chestReward, chestSection } from './chest.js';
-import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS, WEEK_TICKETS } from './config.js';
 import { badge } from './decor.js';
 import { levelOf } from './feats.js';
 import { brokenStreak, dayKey, daysTo, doneInWeek, isDouble, nextMilestone, nextSaturday, nextSunday, weekOf } from './game.js';
@@ -9,6 +9,7 @@ import { questChoices, setGoal, streak, swapQuest, today, xpNow } from './progre
 import * as store from './store.js';
 import { examNote, examState } from './view-exam.js';
 import { forestSection, levelsSection, seedsSection } from './view-forest.js';
+import { meCard } from './view-me.js';
 import { medalsSide } from './view-medals.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
@@ -66,7 +67,7 @@ function forestSide(redraw) {
   return [
     broken && h('div', { class: 'note' }, h('p', null, h('b', null, `Chuỗi ${broken.count} ngày vừa đứt. `), `Nối lại được với ${REPAIR.price} kim cương, trong vòng ${REPAIR.within} ngày kể từ ngày lỡ. Cây cũng lấy lại phần đã góp.`),
       linkButton('Tới Cửa hàng', '#/rewards/shop', 'compact')),
-    forestSection(), seedsSection(redraw), levelsSection()];
+    meCard(), forestSection(), seedsSection(redraw), levelsSection()];
 }
 
 /** Những ngày có thưởng sắp tới: thứ Bảy, Chủ nhật và ngày kiểm tra. */
@@ -94,14 +95,14 @@ function questsSide(redraw) {
   const count = streak();
   const aim = nextMilestone(count);
   return [
-    chestSection(redraw), examNote(),
+    chestSection(redraw), meCard(), examNote(),
     h('div', { class: 'stack' }, questSection('Nhiệm vụ hôm nay') ?? h('p', { class: 'note' }, 'Nạp một bộ từ vựng để có nhiệm vụ mỗi ngày.'), swapButton(redraw)),
     chainSection(),
     sundaySection(),
     h('section', null, h('h2', null, 'Đường dài'),
       h('ul', { class: 'list' },
-        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: chestReward({ gems: WEEK_CHEST }) }),
-        aim && goalRow({ name: 'keep', title: `Chuỗi ${aim[0]} ngày`, value: count, target: aim[0], reward: chestReward({ gems: aim[1] }) }))),
+        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: chestReward({ gems: WEEK_CHEST, tickets: WEEK_TICKETS }) }),
+        aim && goalRow({ name: 'keep', title: `Chuỗi ${aim[0]} ngày`, value: count, target: aim[0], reward: chestReward({ gems: aim[1], tickets: STREAK_TICKETS }) }))),
     comingSection(),
     h('section', null, h('h2', null, 'Mục tiêu mỗi ngày'),
       h('div', { class: 'panel' },

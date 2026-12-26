@@ -1,4 +1,5 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
+import { townLook } from './avatar-draw.js';
 import { chestReward, markChests, wonChests } from './chest.js';
 import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
@@ -70,7 +71,7 @@ export function storyText({ ready, opened, total, goal }) {
 export function townCard() {
   const done = [...answers.values()].filter((a) => rowKind(a.id) === 'quest' && a.correct && !a.id.startsWith('quest:side:')).length;
   const people = PEOPLE.map((p) => ({ ...placeOf(p.id), look: p.look, dir: 'down', bubble: p === PEOPLE[0] && 'next' }));
-  return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark()),
+  return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark(), townLook(wallet)),
     h('span', null, h('span', null, h('b', null, 'TOEIC Town'), h('span', { class: 'muted small' }, done ? storyText(story()) : 'Đi quanh thị trấn, gặp mọi người và làm nhiệm vụ')), icon('next')));
 }
 /** Hai trò chơi dùng câu hỏi trong sách. */
@@ -136,6 +137,7 @@ function questInfo(key) {
 }
 /** Nhiệm vụ Chủ nhật có một loại đặt tên khác. */
 const EXTRA = { ...QUESTS, moves: { ...QUESTS.moves, title: (n) => `Học đủ ${n} lượt trong ngày` } };
+export const questLink = (key) => questInfo(key).href;
 export const questTitle = (quest) => questInfo(quest.key).title(quest.target);
 
 /** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. `unit`: đơn vị đứng sau con số. */

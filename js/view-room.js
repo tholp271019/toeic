@@ -1,4 +1,5 @@
 // Phòng riêng ở TOEIC Town: bày biện bằng cách chạm vào món đồ rồi chạm vào chỗ muốn đặt. Luật ở js/town-room.js, hình ở js/town-room-draw.js.
+import { townLook } from './avatar-draw.js';
 import { applyWear } from './decor.js';
 import { canPay, dayKey } from './game.js';
 import { buyDecor, paintRoom, placeDecor, storeDecor } from './progress.js';
@@ -78,7 +79,7 @@ export function roomScreen() {
   function draw() {
     const { wallet } = store;
     const room = roomOf(wallet);
-    drawRoom(canvas, room, { picked, dark: isDark() });
+    drawRoom(canvas, room, { picked, dark: isDark(), look: townLook(wallet) });
     purse.replaceChildren(amount('gold', wallet.gold), amount('gem', wallet.gems));
     hint.textContent = picked ? `${decorOf(picked).title}: chạm vào chỗ muốn đặt.` : 'Chạm vào một món để dời nó.';
     tools.replaceChildren(...(picked ? [button('Cất đi', () => takeOut(picked), 'compact'), button('Xong', () => { picked = null; draw(); }, 'compact primary')] : []));

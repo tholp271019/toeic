@@ -8,7 +8,6 @@ const PLAIN = 'ui-monospace, Menlo, Consolas, monospace';
 const PIXEL = '"Toeic Pixel"'; // không có dấu tiếng Việt, xem fonts/make-pixel.mjs
 const INK = '#1f2421';
 const BASE = { grass: '#74b94f', garden: '#84c65b', road: '#7c828b', plaza: '#e3d6b8', tarmac: '#9aa6b2', water: '#3b8fd1' };
-export const PLAYER = { skin: '#f1c6a0', hair: '#2b2b2b', shirt: '#f2b632', pants: '#34495e' };
 
 /** Giao diện đang tối thì thị trấn cũng vào đêm. */
 export const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches;
@@ -185,7 +184,7 @@ export function paintTown() {
 
 /* ---------- Phần đổi theo thời gian ---------- */
 
-/** Một người. `step`: 0 đứng yên, 1 và 2 là hai nhịp chân. */
+/** Một người. `step`: 0 đứng yên, 1 và 2 là hai nhịp chân. Mũ `cap`: `flat` thì không có lưỡi trai, `tall` thì cao như mũ đầu bếp. */
 export function paintPerson(R, x, top, look, dir, step = 0) {
   const y = top - 3;
   const dark = 'rgba(0,0,0,.16)';
@@ -204,9 +203,19 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
   if (look.beard && dir !== 'up') R(x + (dir === 'right' ? 7 : 4), y + 7, dir === 'down' ? 8 : 5, 2, look.hair);
   if (look.cap) {
     R(x + 3, y - 1, 10, 3, look.cap);
-    if (dir !== 'up') R(x + { down: 4, left: 1, right: 11 }[dir], y + 2, dir === 'down' ? 8 : 4, 1, look.cap);
+    if (look.tall) { R(x + 2, y - 5, 12, 5, look.cap); R(x + 2, y - 1, 12, 1, dark); }
+    if (dir !== 'up' && !look.flat) R(x + { down: 4, left: 1, right: 11 }[dir], y + 2, dir === 'down' ? 8 : 4, 1, look.cap);
     R(x + 3, y + 1, 10, 1, dark);
   }
+}
+
+/** Bạn đồng hành, vẽ nhỏ hơn người. Cỡ được làm tròn theo điểm ảnh của máy để nét không nhòe. */
+export function paintMate(ctx, sprite, x, y, scale) {
+  const size = (16 * Math.max(1, Math.round(scale * 0.62))) / scale;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  ctx.fillRect(x + 1, y + size - 1, size - 2, 1.5);
+  ctx.drawImage(sprite, x, y, size, size);
 }
 
 function paintGate(R, { x, y }, open) {
@@ -238,7 +247,7 @@ function label(ctx, text, x, y, size, back, color) {
 /**
  * Vẽ một khung hình. `scale`: số điểm ảnh của máy cho một điểm ảnh của tranh, `cam`: góc trên bên trái, tính theo điểm ảnh của tranh.
  * `thing`: { x, y, id, bubble } món đồ rơi, `rain`: đang mưa.
- * `people`: [{ x, y, look, dir, name, bubble }], `boards`: [{ x, y, bubble }], `player`: { x, y, dir, step }, x và y tính theo ô, có thể lẻ.
+ * `people`: [{ x, y, look, dir, name, bubble }], `boards`: [{ x, y, bubble }], `player`: { x, y, dir, step, look }, x và y tính theo ô, có thể lẻ. `look.mate`: bạn đồng hành đi ngay sau.
  */
 export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain }) {
   const { width, height } = ctx.canvas;
@@ -265,8 +274,13 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   if (target) { const [x, y] = [target.x * TILE, target.y * TILE]; for (const [i, j] of [[2, 2], [10, 2], [2, 13], [10, 13]]) R(x + i, y + j, 4, 1, '#fff'); for (const [i, j] of [[2, 2], [13, 2], [2, 10], [13, 10]]) R(x + i, y + j, 1, 4, '#fff'); }
 
   if (thing) paintThing(R, thing.id, thing.x * TILE, thing.y * TILE);
-  const cast = [...people.map((p) => ({ ...p, step: 0 })), { ...player, look: PLAYER }].filter(seen).sort((a, b) => a.y - b.y);
-  for (const p of cast) paintPerson(R, p.x * TILE, p.y * TILE, p.look, p.dir, p.step);
+  const [dx, dy] = { up: [0, 0.8], down: [0, -0.7], left: [0.75, 0.05], right: [-0.75, 0.05] }[player.dir];
+  const mate = player.look.mate && { x: player.x + dx, y: player.y + dy, mate: player.look.mate, hop: player.step === 1 ? 1 : 0 };
+  const cast = [...people.map((p) => ({ ...p, step: 0 })), player, ...(mate ? [mate] : [])].filter(seen).sort((a, b) => a.y - b.y);
+  for (const p of cast) {
+    if (p.mate) paintMate(ctx, p.mate, p.x * TILE + 3, p.y * TILE + 5 - p.hop, scale);
+    else paintPerson(R, p.x * TILE, p.y * TILE, p.look, p.dir, p.step);
+  }
 
   if (dark) {
     R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, 'rgba(14,18,58,.42)');
@@ -286,11 +300,11 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   }
 }
 
-/** Một góc thị trấn, làm hình cho thẻ mở trò chơi. `people`: như trong drawTown. */
-export function postcard(people, dark) {
+/** Một góc thị trấn, làm hình cho thẻ mở trò chơi. `people`: như trong drawTown, `look`: nhân vật của người học. */
+export function postcard(people, dark, look) {
   const el = canvas(672, 228);
   el.setAttribute('aria-hidden', 'true');
-  const paint = () => drawTown(el.getContext('2d'), { base: paintTown(), scale: 3, cam: { x: 18, y: 60 }, people, boards: [], player: { x: 6, y: 7, dir: 'left', step: 0 }, isOpen: () => false, time: 0, dark, still: true });
+  const paint = () => drawTown(el.getContext('2d'), { base: paintTown(), scale: 3, cam: { x: 18, y: 60 }, people, boards: [], player: { x: 6, y: 7, dir: 'left', step: 0, look }, isOpen: () => false, time: 0, dark, still: true });
   paint();
   // Lần mở app đầu tiên phông điểm ảnh có thể chưa nạp xong: có rồi thì vẽ lại chữ trên bảng tên.
   if (!document.fonts.check(`7px ${PIXEL}`)) document.fonts.load(`7px ${PIXEL}`).then(paint, () => {});

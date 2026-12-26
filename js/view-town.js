@@ -12,6 +12,7 @@ import { countErrands, isDone, isOpen, lessonsIn, newPasses, nextErrand, nextIn,
 import { ALL_DONE, BOARDS, BOARD_TASK, NOTHING, PEOPLE, ZONES } from './town-cast.js';
 import { chatOf, eventOf, friendOf, hasChatted, isEventDone, isHolding } from './town-life.js';
 import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
+import { townLook } from './avatar-draw.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
 import { BUILDINGS, HOME, SIZE, START, STEP, around, facing, findPath, gateAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
@@ -86,6 +87,7 @@ export function townScreen() {
   /* ---------- Đi lại ---------- */
 
   const me = { ...savedPlace(open), t: 0, moving: false, steps: 0 };
+  const myLook = townLook(store.wallet);
   [me.fromX, me.fromY] = [me.x, me.y];
   const looks = new Map(); // nhân vật đang quay mặt về phía người chơi
   let held = null; // hướng đang giữ
@@ -264,7 +266,7 @@ export function townScreen() {
       people: [...byId.values()].filter((p) => p.look).map((p) => ({ ...placeOf(p.id), look: p.look, name: p.name, dir: looks.get(p.id) ?? 'down', bubble: bubbles.get(p.id) })),
       thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: event.kind === 'rain',
       boards: BOARDS.map((b) => ({ ...placeOf(b.id), bubble: bubbles.get(b.id) })),
-      player: { ...spot, dir: me.dir, step: me.moving ? 1 + (me.steps % 2) : 0 },
+      player: { ...spot, dir: me.dir, step: me.moving ? 1 + (me.steps % 2) : 0, look: myLook },
     });
   }
   function frame(now) {

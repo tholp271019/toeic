@@ -12,6 +12,7 @@ import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js'
 import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
 import { swipeable } from './swipe.js';
 import { tipOf } from './tips.js';
+import { coachNext } from './view-coach.js';
 import { amount, band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
 import { HINT } from './wares.js';
@@ -209,7 +210,8 @@ export function cardsScreen(scope, only) {
         h('li', { class: 'bad' }, h('b', null, String(forgotten.size)), 'Phải ôn lại')),
       h('div', { class: 'stack' },
         more > 0 && button('Học tiếp', () => go(`#/cards/${enc(scope)}${only ? `/${only}` : ''}`), 'marker'),
-        linkButton('Xong', homeOf(scope)))).childNodes);
+        linkButton('Xong', homeOf(scope))),
+      coachNext('due', 'learn', 'streak')).childNodes);
     root.querySelector('h1').focus();
   }
 
@@ -450,6 +452,7 @@ export function quizScreen(scope, mode) {
               : missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),
             button(inOrder ? 'Làm lại từ đầu' : mode === 'focus' ? 'Luyện tiếp' : 'Làm lượt mới', () => go(again), missed.length || left ? '' : 'primary'),
             linkButton('Xong', exit)]),
+        coachNext(...(mode === 'daily' ? ['redo'] : mode === 'wrong' ? ['redo', 'grammar'] : ['weak'])),
         missedSection(missed)));
     scrollTo(0, 0);
     root.querySelector('h1').focus();

@@ -1,4 +1,4 @@
-// Màn mở rương phủ kín màn hình: rương rơi xuống, rung, bật nắp, rồi từng phần thưởng bay ra và đếm lên. Luôn vẽ kiểu điểm ảnh, kể cả ở phần học.
+// Màn mở rương phủ kín màn hình: rương rơi xuống, rung, bật nắp, rồi từng phần thưởng bay ra. Luôn vẽ kiểu điểm ảnh, kể cả ở phần học. Quay thưởng ở js/view-me.js cũng dùng màn này.
 // Luật của rương nằm trong js/game.js. Phần thưởng được lưu trước khi hiện, nên tắt ngang cũng không mất.
 import { party } from './decor.js';
 import { pixelIcon } from './pixels.js';
@@ -29,36 +29,46 @@ const LOOT = [...coin(3, 8), ...coin(17, 8), ...coin(6, 7), ...coin(14, 7), [9, 
 /** Rương đóng, cỡ nhỏ, cho các danh sách trong phần trò chơi. */
 export const pixelChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 0 120 116', 'aria-hidden': 'true' }, blocks([...BODY, ...LID_SHUT, ...LOCK]));
 
-const bigChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 -30 120 146', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' },
-  svg('g', { class: 'lid-open' }, blocks(LID_OPEN)), svg('g', { class: 'loot' }, blocks(LOOT)), blocks(BODY),
-  svg('g', { class: 'lid' }, blocks(LID_SHUT), svg('g', { class: 'crack' }, blocks([[3, 12, 18, 1, LIGHT]])), blocks(LOCK)));
+// Rương quay thưởng: cùng hình, gỗ đổi sang tím.
+const VIOLET = { '#b86a32': '#6a4fc0', '#8f4e22': '#4b3596', '#4a2510': '#281a5c', '#e59a58': '#b49cf5', '#cd7c3d': '#8465dc', '#a55c29': '#5c42ad', '#2f1608': '#170e3a', '#7a4a14': '#4b3596' };
+const violet = (list) => list.map(([x, y, w, h, fill]) => [x, y, w, h, VIOLET[fill] ?? fill]);
+
+const bigChest = (dye) => svg('svg', { class: 'chest pixel', viewBox: '0 -30 120 146', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' },
+  svg('g', { class: 'lid-open' }, blocks(dye(LID_OPEN))), svg('g', { class: 'loot' }, blocks(LOOT)), blocks(dye(BODY)),
+  svg('g', { class: 'lid' }, blocks(dye(LID_SHUT)), svg('g', { class: 'crack' }, blocks([[3, 12, 18, 1, LIGHT]])), blocks(LOCK)));
+/** Rương quay thưởng đang đóng, cho trang Quay thưởng. */
+export const giftChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 0 120 116', 'aria-hidden': 'true' }, blocks(violet([...BODY, ...LID_SHUT, ...LOCK])));
 
 /* ---------- Ánh sáng ---------- */
 
 const GRID = 60; // tia sáng vẽ trên lưới 60 × 60 rồi phóng to
 const RAYS = 12;
-/** Chùm tia sáng quay chậm sau rương. `moving` là false thì vẽ một lần rồi đứng yên. */
+const SUN = [255, 214, 110];
+/** Chùm tia sáng quay chậm sau rương. `moving` là false thì vẽ một lần rồi đứng yên. Trả về hàm đổi màu ánh sáng. */
 function shine(canvas, moving) {
+  let color = SUN;
+  let at = 2; // cộng 2 vòng để số luôn dương
   Object.assign(canvas, { width: GRID, height: GRID });
   const pen = canvas.getContext('2d');
-  const draw = (turn) => {
+  const draw = () => {
     const picture = pen.createImageData(GRID, GRID);
     for (let i = 0; i < GRID * GRID; i++) {
       const [x, y] = [(i % GRID) - GRID / 2 + 0.5, Math.floor(i / GRID) - GRID / 2 + 0.5];
       const far = Math.hypot(x, y) / (GRID / 2);
-      const lit = Math.floor((Math.atan2(y, x) / Math.PI + turn) * RAYS) % 2;
+      const lit = Math.floor((Math.atan2(y, x) / Math.PI + at) * RAYS) % 2;
       const alpha = far > 1 ? 0 : (lit ? 0.62 : 0.2) * (far < 0.5 ? 1 : far < 0.75 ? 0.6 : 0.28);
-      picture.data.set([255, 214, 110, alpha * 255], i * 4);
+      picture.data.set([...color, alpha * 255], i * 4);
     }
     pen.putImageData(picture, 0, 0);
   };
-  draw(2); // cộng 2 vòng để số luôn dương
-  if (!moving) return;
+  draw();
   let step = 0;
-  const timer = setInterval(() => {
-    if (!canvas.isConnected) clearInterval(timer);
-    else draw(2 + ((step += 1) % 60) / 60 * (2 / RAYS) * 6);
+  const timer = moving && setInterval(() => {
+    if (!canvas.isConnected) return clearInterval(timer);
+    at = 2 + ((step += 1) % 60) / 60 * (2 / RAYS) * 6;
+    draw();
   }, 110);
+  return (next) => { color = next; draw(); };
 }
 
 const SPARKS = 20;
@@ -84,21 +94,22 @@ const countUp = (el, n, hurry) => new Promise((resolve) => {
 });
 
 /**
- * Mở lần lượt các rương trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
- * `onopen(box, got)`: gọi khi một rương đã mở và đã lưu.
+ * Diễn lần lượt các rương trong `entries` trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
+ * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), và `open()` để mở rồi lưu.
+ * `open()` trả về { cards: [{ el, count }], say, light }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ), câu đọc cho trình đọc màn hình, màu ánh sáng. Trả về null là hỏng.
  */
-export function openChests(boxes, { ready = false, onopen } = {}) {
+export function playChests(entries, { ready = false, label = 'Mở rương' } = {}) {
   let press = () => {}; // lần chạm kế tiếp làm gì
   let over = false;
   const touch = () => new Promise((resolve) => { press = resolve; });
   const caption = h('p', { class: 'muted' });
   const title = h('h2');
-  const prizes = h('div', { class: 'prizes', 'aria-hidden': 'true' });
+  const prizes = h('div', { class: 'prizes' });
   const stage = h('div', { class: 'chest-stage' });
   const news = h('p', { class: 'sr-only', role: 'status' });
   const act = button('Mở rương', null, 'primary act');
   const later = button('Để sau', () => quit(), 'later');
-  const dialog = h('dialog', { class: 'chest-scene', 'data-skin': 'game', 'aria-label': 'Mở rương' }, h('header', null, caption, title), prizes, stage, news, h('footer', null, act, later));
+  const dialog = h('dialog', { class: 'chest-scene', 'data-skin': 'game', 'aria-label': label }, h('header', null, caption, title), prizes, stage, news, h('footer', null, act, later));
   const quit = () => { over = true; dialog.close(); };
   const enter = (step) => { dialog.dataset.step = step; };
   // Đang diễn thì chạm đâu cũng là bỏ qua. Lúc chờ thì chạm vào rương cũng mở.
@@ -107,16 +118,17 @@ export function openChests(boxes, { ready = false, onopen } = {}) {
     if (target.closest('.act') || (step === 'wait' && target.closest('.chest-stage')) || step === 'shake' || step === 'open') press();
   });
 
-  async function play(box, i) {
-    const last = i === boxes.length - 1;
+  async function play(entry, i) {
+    const last = i === entries.length - 1;
     const glow = h('canvas', { class: 'glow', 'aria-hidden': 'true' });
     dialog.classList.remove('still');
-    caption.textContent = boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng';
-    title.textContent = box.title;
+    dialog.classList.toggle('many', Boolean(entry.many));
+    caption.textContent = entry.caption;
+    title.textContent = entry.title;
     news.textContent = '';
     prizes.replaceChildren();
-    stage.replaceChildren(glow, bigChest());
-    shine(glow, !calm());
+    stage.replaceChildren(glow, bigChest(entry.gift ? violet : (list) => list));
+    const relight = shine(glow, !calm());
     if (!ready) {
       enter('wait');
       await touch();
@@ -129,29 +141,29 @@ export function openChests(boxes, { ready = false, onopen } = {}) {
     const rest = (ms) => (hurried ? undefined : Promise.race([nap(ms), skip]));
     act.textContent = 'Bỏ qua';
     enter('shake');
-    const [got] = await Promise.all([openBox(box.id).catch(() => null), rest(SHAKE)]);
-    if (!got) {
+    const opening = entry.open().catch((err) => { console.error(err); return null; });
+    opening.then((made) => made?.light && relight(made.light)); // màu ánh sáng lộ ra từ lúc rương còn rung
+    const [made] = await Promise.all([opening, rest(SHAKE)]);
+    if (!made) {
       quit();
       toast('Chưa mở được rương. Hãy thử lại.');
       return;
     }
-    onopen?.(box, got);
     if (over) return;
 
-    const won = [['gold', got.gold], ['gem', got.gems]].filter(([, n]) => n > 0);
-    const cards = won.map(([kind, n]) => h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])));
-    prizes.replaceChildren(...cards);
+    const { cards, say } = made;
+    prizes.replaceChildren(...cards.map(({ el }) => el));
     if (!hurried) stage.append(sparks());
     enter('open');
     party({ host: dialog });
     await rest(LID);
-    for (const [k, card] of cards.entries()) {
-      card.classList.add('on');
-      await countUp(card.querySelector('b'), won[k][1], () => hurried || over);
-      await rest(180);
+    for (const { el, count } of cards) {
+      el.classList.add('on');
+      if (count) await countUp(el.querySelector('b'), count, () => hurried || over);
+      await rest(entry.many ? 120 : 180);
     }
     if (over) return;
-    news.textContent = `Bạn được ${won.map(([kind, n]) => `${n} ${COINS[kind]}`).join(' và ')}.`;
+    news.textContent = say;
     act.textContent = last ? 'Nhận' : 'Mở rương tiếp theo';
     enter('done');
     act.focus({ preventScroll: true });
@@ -171,8 +183,23 @@ export function openChests(boxes, { ready = false, onopen } = {}) {
     document.body.append(dialog);
     dialog.showModal();
     (async () => {
-      for (const [i, box] of boxes.entries()) if (!over) await play(box, i);
+      for (const [i, entry] of entries.entries()) if (!over) await play(entry, i);
       if (!over) quit();
     })();
   });
 }
+
+/** Mở các rương thưởng. `onopen(box, got)`: gọi khi một rương đã mở và đã lưu. */
+export const openChests = (boxes, { ready, onopen } = {}) => playChests(boxes.map((box, i) => ({
+  caption: boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng', title: box.title,
+  async open() {
+    const got = await openBox(box.id);
+    if (!got) return null;
+    onopen?.(box, got);
+    const won = [['gold', got.gold], ['gem', got.gems], ['ticket', got.tickets]].filter(([, n]) => n > 0);
+    return {
+      cards: won.map(([kind, n]) => ({ count: n, el: h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])) })),
+      say: `Bạn được ${won.map(([kind, n]) => `${n} ${COINS[kind]}`).join(', ')}.`,
+    };
+  },
+})), { ready });

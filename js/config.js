@@ -16,12 +16,15 @@ export const DAY_MOVES = 10;              // số lượt học để một ngà
 export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ các lượt học, chưa tính nhiệm vụ
 export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
 export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 25, drill: 20, fixed: 30, moves: 20, hear: 25, combo: 25, kind: 25, race: 20, errand: 30, fight: 40 };
-export const DAY_CHEST = { gold: [15, 40], gems: [1, 3] }; // xong cả ba nhiệm vụ trong ngày
+// `tickets`: số vé quay thưởng trong rương, xem js/gacha.js. Vé chỉ có được nhờ học, không bán.
+export const DAY_CHEST = { gold: [15, 40], gems: [1, 3], tickets: 1 }; // xong cả ba nhiệm vụ trong ngày
 export const STEP_GOLD = 20;              // mỗi bước của chuỗi nhiệm vụ tuần
-export const CHAIN_CHEST = { gold: [80, 160], gems: [8, 20] }; // xong cả chuỗi
+export const CHAIN_CHEST = { gold: [80, 160], gems: [8, 20], tickets: 2 }; // xong cả chuỗi
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
 // Số kim cương trong rương: [ít nhất, nhiều nhất]. Mở ra mới biết được bao nhiêu.
 export const WEEK_CHEST = [1, 10];
+export const WEEK_TICKETS = 2;             // học đủ tuần
+export const STREAK_TICKETS = 2;           // mỗi cột mốc chuỗi ngày
 export const SUNDAY_CHEST = [1, 10];
 export const MILESTONES = [[3, [1, 10]], [7, [1, 10]], [14, [5, 15]], [30, [10, 30]], [60, [15, 45]], [100, [25, 75]], [200, [40, 120]], [365, [60, 180]]]; // [số ngày, kim cương trong rương]
 export const SUNDAY_QUESTS = { moves: 40, quiz: 20, hear: 10, drill: 20 }; // đích của các nhiệm vụ Chủ nhật
@@ -51,9 +54,9 @@ export const LEVEL_CHEST = [10, 30];
 // Đánh boss, luật ở js/fight.js. `hits`: sát thương của câu đúng thứ 1, 2, 3… liên tiếp, `rage`: máu còn chừng này phần thì boss dùng chiêu,
 // `size`: số câu tối đa, `shieldSize`: có khiên thì thêm chừng này câu. Vàng và kim cương là khoảng trong rương.
 export const BOSS = {
-  size: 12, life: 120, hearts: 3, hits: [10, 12, 14, 16, 18, 20], rage: 0.5, shieldSize: 2, gold: [20, 50], gems: [1, 5],
-  hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12] },
-  week: { least: 6, gold: [30, 60], gems: [3, 8] }, // cần ít nhất `least` câu từng làm sai
+  size: 12, life: 120, hearts: 3, hits: [10, 12, 14, 16, 18, 20], rage: 0.5, shieldSize: 2, gold: [20, 50], gems: [1, 5], tickets: 1,
+  hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12], tickets: 2 },
+  week: { least: 6, gold: [30, 60], gems: [3, 8], tickets: 2 }, // cần ít nhất `least` câu từng làm sai
 };
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu
 export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
@@ -69,6 +72,13 @@ export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2] }; // chuyện bất n
 // Tình bạn. Điểm cho mỗi lần trò chuyện, đáp đúng, giúp xong một việc, đáp đúng một câu trong truyện, trả đồ thất lạc.
 // `hearts`: số điểm để có 1, 2, 3… tim, `gifts`: vàng tặng ở từng mức, `photo`: mức được tặng ảnh.
 export const FRIEND = { chat: 1, chatRight: 2, errand: 1, reply: 2, found: 3, hearts: [4, 10, 20, 34, 50], gifts: [30, 50, 80, 120, 200], photo: 3 };
+// Quay thưởng. `ODDS`: tỉ lệ phần trăm của từng bậc, 'helper' là vật phẩm đánh boss. Cứ `PITY` lần thì chắc chắn có món hiếm trở lên.
+// `SPARE`: nhận thay khi bậc đó không còn món mới. `SET_CHEST`: rương khi đủ một bộ.
+export const FIRST_TICKETS = 3;            // tặng để quay thử
+export const ODDS = { common: 55, helper: 17, rare: 22, epic: 6 };
+export const PITY = 10;
+export const SPARE = { helper: { gold: 40 }, common: { gold: 40 }, rare: { gems: 4 }, epic: { gems: 12 } };
+export const SET_CHEST = { gold: [100, 200], gems: [10, 20], tickets: 2 };
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

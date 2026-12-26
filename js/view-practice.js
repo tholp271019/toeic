@@ -5,6 +5,7 @@ import { earnedSince, finishDrill, finishRound, mark, today } from './progress.j
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { accent, accents, autoSpeak, autoTalk, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setAutoTalk, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
+import { coachNext } from './view-coach.js';
 import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, icon, ipa, linkButton, meter, page, posName, toast } from './ui.js';
 import { earnings, missingScreen, questionGames, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
@@ -478,6 +479,7 @@ export function drillScreen(scope, type) {
           review.length > 0 && button('Luyện lại từ sai', () => begin(review, 'mix'), 'primary'),
           button('Làm lượt mới', () => go(`#/drill/${enc(scope)}/${type}`), review.length ? '' : 'primary'),
           linkButton(isLearned ? 'Xong' : 'Chọn dạng khác', exit)),
+        coachNext(),
         review.length > 0 && h('section', null, h('h2', null, 'Từ cần xem lại'),
           h('ul', { class: 'list' }, review.map((w) => wordRow(w))))));
     scrollTo(0, 0);

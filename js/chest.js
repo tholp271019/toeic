@@ -23,13 +23,13 @@ export const chestPicture = () => (inGame() ? pixelChest() : smoothChest());
 
 const span = ([least, most]) => `${least}–${most}`;
 /** Phần thưởng là một rương: hình rương và khoảng có thể nhận. */
-export const chestReward = ({ gold, gems }) => h('span', { class: 'chest-reward' }, icon('chest'), h('span', { class: 'sr-only' }, 'Rương ngẫu nhiên, '),
-  gold && amount('gold', span(gold)), gems && amount('gem', span(gems)));
+export const chestReward = ({ gold, gems, tickets }) => h('span', { class: 'chest-reward' }, icon('chest'), h('span', { class: 'sr-only' }, 'Rương ngẫu nhiên, '),
+  gold && amount('gold', span(gold)), gems && amount('gem', span(gems)), tickets && amount('ticket', tickets));
 
 /** Chấm báo ở mục Thưởng khi còn rương chưa mở. */
 export const markChests = () => document.querySelector('#tabs a[href="#/rewards"]')?.classList.toggle('has-chest', store.wallet.chests.length > 0);
 
-const loot = ({ gold, gems }) => h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'));
+const loot = ({ gold, gems, tickets }) => h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), tickets > 0 && amount('ticket', tickets, '+'));
 
 const PAUSE = 1100; // xem kết quả một lát rồi màn mở rương mới hiện, tính bằng mili giây
 /** Có gì đang che màn hình không: hộp thoại khác, hoặc màn chuyển cảnh. */

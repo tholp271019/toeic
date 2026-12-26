@@ -154,7 +154,7 @@ test('rương: số nhận được luôn nằm trong khoảng, mở xong thì h
     seen.add(openChest(wallet, 'week:x').got.gems);
   }
   assert.deepEqual([...seen].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual([openChest(wallet, 'week:x', () => 0).got, openChest(wallet, 'week:x', () => 0.9999).got], [{ gold: 0, gems: 1 }, { gold: 0, gems: 10 }]);
+  assert.deepEqual([openChest(wallet, 'week:x', () => 0).got, openChest(wallet, 'week:x', () => 0.9999).got], [{ gold: 0, gems: 1, tickets: 0 }, { gold: 0, gems: 10, tickets: 0 }]);
   assert.equal(openChest(openChest(wallet, 'week:x').wallet, 'week:x'), null);
   const base = { app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [] };
   assert.deepEqual(validateBackup({ ...base, wallet: [{ ...wallet, exams: { '2026-12': { right: 26, total: 35, passed: true } } }] }), []);

@@ -97,6 +97,6 @@ export function endFight(wallet, id, { won, missed }, { hard = false, week } = {
         : !before.wins && chest('boss', id, `Hạ boss ${shortPart(id)}`, BOSS);
   return {
     ...wallet, bosses: { ...wallet.bosses, [id]: row },
-    chests: box ? [...wallet.chests, { id: box.id, title: box.title, gold: box.gold, gems: box.gems }] : wallet.chests,
+    chests: box ? [...wallet.chests, { id: box.id, title: box.title, gold: box.gold, gems: box.gems, tickets: box.tickets }] : wallet.chests,
   };
 }

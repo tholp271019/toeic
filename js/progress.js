@@ -4,6 +4,8 @@ import { EXAM_PARTS } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
+import { pull } from './gacha.js';
+import { dress } from './gear.js';
 import { memoryOf } from './memory.js';
 import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
@@ -350,7 +352,16 @@ export const swapQuest = (from, to) => inTurn(async () => {
 });
 export const setWishes = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wishes: change(store.wallet.wishes) } }));
 
-/** Mở một rương. Trả về { gold, gems } vừa được, hoặc null khi không còn rương đó. */
+/** Quay thưởng `n` lần. Trả về { got, full } như pull trong js/gacha.js, hoặc null khi không đủ vé. */
+export const spin = (n) => inTurn(async () => {
+  const made = pull(store.wallet, n);
+  if (made) await store.saveProgress({ wallet: made.wallet });
+  return made;
+});
+/** Đổi một mục của nhân vật, xem dress trong js/gear.js. */
+export const setAvatar = (key, value) => changeWallet((wallet) => dress(wallet, key, value));
+
+/** Mở một rương. Trả về { gold, gems, tickets } vừa được, hoặc null khi không còn rương đó. */
 export const openBox = (id) => inTurn(async () => {
   const made = openChest(store.wallet, id);
   if (made) await store.saveProgress({ wallet: made.wallet });

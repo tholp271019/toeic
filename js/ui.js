@@ -57,6 +57,7 @@ sprout: '<path stroke="#5a7f2a" stroke-width="2.200" d="M12 20.500V11"/><g strok
   hint: '<path d="M9.500 18h5M10.500 21h3M9.300 15.500c0-1.200-.4-2-1.300-2.900a5.600 5.600 0 1 1 8 0c-.9.900-1.300 1.700-1.300 2.900z"/>',
   party: '<path d="M4 20l4-10.500 6.500 6.500zM14 3.500v3M20.500 10h-3M19 4.500l-3.500 3.500M17 14.500l2.500 1M9.500 7l-1-2.500"/>',
   erase: '<path d="M9 5.500h11.500v13H9L3.500 12zM12 9.500l5 5M17 9.500l-5 5"/>',
+  ticket: '<path fill="#ff8db4" stroke="#8c2750" stroke-width="1.600" stroke-linejoin="round" d="M3 6.500h18V10a2 2 0 0 0 0 4v3.500H3V14a2 2 0 0 0 0-4z"/><path stroke="#8c2750" stroke-width="1.500" stroke-dasharray="2 2" d="M15.500 7.500v9"/><path fill="#fff" stroke="none" d="M9.300 8.700l1 2.100 2.300.3-1.700 1.600.4 2.300-2-1.100-2 1.100.4-2.300L6 11.100l2.300-.3z"/>',
   xp: '<path fill="#cdb0ff" stroke="#5a35a0" stroke-width="1.600" d="M13.500 2.500L4.800 13.500h5.700L9 21.500l9.700-11.800h-6z"/>',
   heart: '<path fill="#f4647d" stroke="#8c2740" stroke-width="1.600" d="M12 20.200C5.500 15.500 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2.500 6.800-9 11.500z"/>',
   lost: '<path stroke-width="1.600" stroke-dasharray="2.500 2.800" d="M12 20.200C5.500 15.500 3 12 3 8.700a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2.500 6.800-9 11.500z"/>',
@@ -139,7 +140,7 @@ const POS = {
 /** Tên từ loại bằng tiếng Việt; loại lạ thì giữ nguyên như trong dữ liệu. */
 export const posName = (pos) => POS[pos.trim().toLowerCase()] ?? pos;
 
-export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp', xp: 'điểm kinh nghiệm' };
+export const COINS = { gold: 'vàng', gem: 'kim cương', sprout: 'ngày liên tiếp', xp: 'điểm kinh nghiệm', ticket: 'vé quay' };
 /** Một con số có hình đồng vàng, kim cương, mầm cây hoặc tia chớp (điểm kinh nghiệm) đứng trước. `n` cũng có thể là một khoảng, như "1–10". */
 export const amount = (kind, n, sign = '') => h('span', { class: 'amount' }, icon(kind), h('b', null, `${sign}${n.toLocaleString('vi-VN')}`),
   h('span', { class: 'sr-only' }, ` ${COINS[kind]}`));

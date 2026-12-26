@@ -6,6 +6,7 @@ import * as store from './store.js';
 import { TYPES } from './practice.js';
 import { chainRow, deck, progressPanel, questSection, studyTiles, sundaySection, townCard } from './pieces.js';
 import { bookShelf } from './view-book.js';
+import { coachHead } from './view-coach.js';
 import { examNote } from './view-exam.js';
 import { forestCard } from './view-forest.js';
 import { goalSections, planSection } from './view-goal.js';
@@ -44,7 +45,7 @@ export function homeScreen() {
   const all = summarize('*');
   const date = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
   return [
-    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), h('p', null, planText(all)), purse({ href: '#/rewards' }),
+    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), coachHead(planText(all)), purse({ href: '#/rewards' }),
       h('a', { class: 'band-tool', href: '#/look' }, icon('look'), 'Giao diện')),
     page(
       deck('*'),

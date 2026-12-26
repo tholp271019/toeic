@@ -173,7 +173,7 @@ export function validateBackup(data) {
       && (w.swaps === undefined || isCount(w.swaps)) && (w.items === undefined || (Array.isArray(w.items) && w.items.every(isFilled)))
       && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
       && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))))
-      && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems))))
+      && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems) && (c.tickets === undefined || isCount(c.tickets)))))
       && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total))))
       && (w.chain === undefined || (isObject(w.chain) && isFilled(w.chain.week) && isCount(w.chain.paid) && Array.isArray(w.chain.steps) && w.chain.steps.every((x) => isObject(x) && isFilled(x.key) && isCount(x.target))))
       && (w.kit === undefined || (isObject(w.kit) && Object.values(w.kit).every(isCount)))
@@ -181,6 +181,7 @@ export function validateBackup(data) {
       && (w.passes === undefined || (Array.isArray(w.passes) && w.passes.every(isFilled)))
       && [w.marked, w.fast].every((n) => n === undefined || isCount(n)) && (w.medals === undefined || (isObject(w.medals) && Object.values(w.medals).every(isFilled)))
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))
+      && [w.tickets, w.pity].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar))
       && (w.exams === undefined || (isObject(w.exams) && Object.values(w.exams).every((x) => isObject(x) && isCount(x.right) && isCount(x.total))));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });

@@ -1,6 +1,6 @@
 // Vẽ phòng riêng và từng món đồ bằng các hình chữ nhật, cùng cỡ điểm ảnh với bản đồ thị trấn.
 import { PEOPLE } from './town-cast.js';
-import { PLAYER, TILE, brush, disc, paintPerson } from './town-draw.js';
+import { TILE, brush, disc, paintMate, paintPerson } from './town-draw.js';
 import { ROOM, decorOf } from './town-room.js';
 
 const [W, H, WALL] = [ROOM.w * TILE, ROOM.h * TILE, ROOM.wall * TILE];
@@ -35,6 +35,11 @@ const PAINT = {
     R(x + 1, y + 14, 30, 2, SHADE); legs(R, x, y, 32, '#6b4423'); R(x, y + 2, 32, 4, '#c08a50'); R(x, y + 6, 32, 6, '#a9713d'); R(x + 20, y + 7, 9, 4, '#8a5a2b'); R(x + 24, y + 8, 2, 1, '#f2d675');
     R(x + 4, y - 9, 13, 9, '#2b3140'); R(x + 5, y - 8, 11, 7, '#8fd0f0'); R(x + 6, y - 7, 5, 1, '#fff'); R(x + 9, y, 3, 2, '#2b3140'); R(x + 21, y - 2, 7, 2, '#c0452f'); R(x + 22, y - 4, 6, 2, '#2f7f73'); R(x + 21, y, 8, 2, '#f2b632');
   },
+  'office-copier'(R, x, y) { R(x + 1, y + 14, 14, 2, SHADE); R(x + 1, y - 2, 14, 17, '#cfd6e0'); R(x + 1, y - 2, 14, 1, '#fff'); R(x, y - 6, 16, 5, '#eef1f6'); R(x + 1, y - 5, 9, 2, '#9fd3ef'); R(x + 11, y - 5, 4, 3, '#3a4157'); R(x + 12, y - 4, 1, 1, '#6be38f'); R(x + 3, y + 2, 10, 2, '#3a4157'); R(x + 4, y + 3, 8, 3, '#fff'); R(x + 3, y + 8, 10, 1, '#97a5b0'); R(x + 3, y + 11, 10, 1, '#97a5b0'); },
+  'airport-suitcase'(R, x, y) { R(x + 2, y + 14, 12, 2, SHADE); R(x + 5, y - 4, 1, 6, '#4a4f57'); R(x + 10, y - 4, 1, 6, '#4a4f57'); R(x + 5, y - 4, 6, 1, '#4a4f57'); R(x + 2, y + 1, 12, 13, '#1f8a85'); R(x + 2, y + 1, 12, 1, '#5cc7c1'); for (const i of [5, 8, 11]) R(x + i, y + 3, 1, 9, '#176a66'); R(x + 9, y + 4, 4, 3, '#ffc93c'); R(x + 3, y + 14, 2, 2, '#22262f'); R(x + 11, y + 14, 2, 2, '#22262f'); },
+  'food-oven'(R, x, y) { R(x + 1, y + 14, 14, 2, SHADE); R(x + 1, y - 5, 14, 20, '#dfe5ea'); R(x + 1, y - 5, 14, 1, '#fff'); R(x + 1, y - 2, 14, 1, '#97a5b0'); for (const i of [3, 7, 11]) R(x + i, y - 4, 2, 1, '#d1453b'); R(x + 3, y + 2, 10, 9, '#2b2f3a'); R(x + 4, y + 3, 8, 7, '#7a3618'); R(x + 5, y + 7, 6, 2, '#ffb23f'); R(x + 6, y + 5, 4, 2, '#e8c07a'); R(x + 3, y, 10, 1, '#6d7a85'); },
+  'hotel-cart'(R, x, y) { R(x + 2, y + 14, 28, 2, SHADE); for (const i of [2, 28]) R(x + i, y - 12, 2, 25, '#d9a520'); R(x + 2, y - 13, 28, 2, '#ffd866'); R(x + 14, y - 15, 4, 2, '#d9a520'); R(x + 1, y + 10, 30, 3, '#a02c38'); R(x + 1, y + 12, 30, 1, '#d9a520'); for (const i of [4, 25]) R(x + i, y + 13, 3, 3, '#22262f'); R(x + 5, y + 1, 11, 9, '#8a5a2b'); R(x + 5, y + 1, 11, 1, '#b07d48'); R(x + 9, y - 1, 3, 2, '#5b3a1e'); R(x + 17, y - 3, 9, 13, '#3f6fb5'); R(x + 17, y - 3, 9, 1, '#7ea6dd'); R(x + 20, y - 5, 3, 2, '#22314f'); R(x + 7, y - 5, 7, 4, '#d9784f'); },
+  'site-toolbox'(R, x, y) { R(x + 1, y + 14, 14, 2, SHADE); R(x + 5, y + 2, 6, 1, '#4a4f57'); R(x + 5, y + 2, 1, 4, '#4a4f57'); R(x + 10, y + 2, 1, 4, '#4a4f57'); R(x + 1, y + 5, 14, 10, '#c0392b'); R(x + 1, y + 5, 14, 2, '#e8655a'); R(x + 1, y + 9, 14, 1, '#8f2525'); R(x + 6, y + 8, 4, 3, '#ffc93c'); },
   chair(R, x, y) { R(x + 3, y + 14, 10, 2, SHADE); R(x + 3, y - 5, 10, 11, '#2f7f73'); R(x + 4, y - 4, 8, 9, '#45a394'); R(x + 3, y + 6, 10, 4, '#2f7f73'); R(x + 4, y + 10, 2, 5, '#4a4f57'); R(x + 10, y + 10, 2, 5, '#4a4f57'); },
   plant(R, x, y) { R(x + 3, y + 14, 10, 2, SHADE); R(x + 4, y + 8, 8, 7, '#c4633f'); R(x + 3, y + 7, 10, 2, '#d9784f'); disc(R, x + 8, y + 3, 5, '#2e7a33'); disc(R, x + 6, y + 2, 3, '#4fa34a'); disc(R, x + 10, y, 2, '#5bb04f'); },
   table(R, x, y) { R(x + 2, y + 14, 28, 2, SHADE); legs(R, x, y - 1, 32, '#7a4f26'); R(x + 1, y + 5, 30, 4, '#d3a064'); R(x + 1, y + 9, 30, 3, '#b07d48'); R(x + 7, y + 1, 5, 5, '#fff'); R(x + 12, y + 2, 1, 3, '#fff'); R(x + 8, y + 1, 3, 1, '#7a4a24'); R(x + 18, y + 3, 9, 3, '#e07a2f'); R(x + 19, y + 3, 7, 1, '#fff'); },
@@ -90,7 +95,7 @@ const GLOW = { lamp: [8, -8], lights: [24, 8], tv: [16, -5], fish: [16, -2] };
  * Vẽ cả phòng lên canvas rộng ROOM.w × ROOM.h ô. `room`: xem roomOf trong js/town-room.js. `picked`: món đang chọn, được viền vàng.
  * Trả về chính canvas đó.
  */
-export function drawRoom(canvas, room, { picked, dark, scale = 4 } = {}) {
+export function drawRoom(canvas, room, { picked, dark, look, scale = 4 } = {}) {
   if (canvas.width !== W * scale) [canvas.width, canvas.height] = [W * scale, H * scale];
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -101,7 +106,10 @@ export function drawRoom(canvas, room, { picked, dark, scale = 4 } = {}) {
   if (picked) for (let y = 0; y < ROOM.h; y++) for (let x = 0; x < ROOM.w; x++) if ((decorOf(picked).on === 'wall') === (y < ROOM.wall)) R(x * TILE + 7, y * TILE + 7, 2, 2, 'rgba(255,255,255,.65)');
   const list = [...room.put, { id: 'me', x: 4, y: ROOM.h - 1 }].map((p) => ({ ...p, layer: p.id === 'me' ? 2 : LAYERS.indexOf(decorOf(p.id).on), foot: p.y + (decorOf(p.id)?.h ?? 1) }));
   for (const p of list.sort((a, b) => a.layer - b.layer || a.foot - b.foot)) {
-    if (p.id === 'me') paintPerson(R, p.x * TILE, p.y * TILE, PLAYER, 'down');
+    if (p.id === 'me') {
+      paintPerson(R, p.x * TILE, p.y * TILE, look, 'down');
+      if (look.mate) paintMate(ctx, look.mate, p.x * TILE + 17, p.y * TILE + 5, scale);
+    }
     else paintDecor(R, p.id, p.x * TILE, p.y * TILE);
   }
   if (dark) {

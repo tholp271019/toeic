@@ -1,0 +1,91 @@
+// Nhân vật nhắc học ở trang Học và cuối lượt học. Luật chọn việc ở js/coach.js.
+import { avatarFace } from './avatar-draw.js';
+import { shortPart } from './books.js';
+import { adviceOf } from './coach.js';
+import { DAY_MOVES } from './config.js';
+import { formName } from './forms.js';
+import { avatarOf } from './gear.js';
+import { dayKey } from './game.js';
+import { OTHER, notebook, redoGoal } from './notebook.js';
+import { questLink } from './pieces.js';
+import { partResults, streak, today } from './progress.js';
+import { formScope, questionsIn, summarize } from './scope.js';
+import { isKnown } from './score.js';
+import * as store from './store.js';
+import { isWrong } from './study.js';
+import { h, icon, linkButton } from './ui.js';
+
+const FLAG_OFF = 'toeic.coach.off';
+const SEEN = 'toeic.coach'; // { day, hidden: [các việc đã tắt hôm nay], after: số lần nhắc cuối lượt học hôm nay }
+const HUSH = 2; // tắt chừng này lời nhắc trong ngày thì hôm đó thôi nhắc
+const AFTER_MAX = 4; // cuối lượt học thì nhắc tối đa chừng này lần một ngày
+const REWARDS = ['chests', 'tickets', 'rest']; // cuối lượt học chỉ nhắc việc học, còn rương thì màn kết quả đã báo
+const enc = encodeURIComponent;
+
+export const remindersOn = () => localStorage.getItem(FLAG_OFF) !== '1';
+export const setReminders = (on) => (on ? localStorage.removeItem(FLAG_OFF) : localStorage.setItem(FLAG_OFF, '1'));
+
+function seen() {
+  const fresh = { day: dayKey(), hidden: [], after: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SEEN));
+    return saved?.day === fresh.day && Array.isArray(saved.hidden) ? { ...fresh, ...saved } : fresh;
+  } catch { return fresh; }
+}
+const keep = (change) => localStorage.setItem(SEEN, JSON.stringify({ ...seen(), ...change }));
+
+/** Dạng ngữ pháp đang sai nhiều nhất trong Part 5 và Part 6. */
+function weakGrammar(questions) {
+  const wrong = questions.filter((q) => (q.type === 'part5' || q.type === 'part6') && isWrong(store.answers.get(q.id)));
+  const rows = notebook(wrong, store.answers)
+    .flatMap(({ part, forms }) => forms.filter(({ form }) => form !== 'meaning' && form !== OTHER).map((row) => ({ ...row, part })));
+  const worst = rows.sort((a, b) => b.wrong - a.wrong)[0];
+  return worst && { name: formName(worst.part, worst.form).toLowerCase(), wrong: worst.wrong, href: `#/quiz/${enc(formScope(worst.part, worst.form))}/wrong` };
+}
+
+/** Các việc nên làm lúc này, bỏ những việc đã tắt hôm nay. */
+function advice() {
+  const day = today();
+  const all = summarize('*');
+  const questions = questionsIn('*');
+  const parts = partResults();
+  const { weak } = day.plan ?? {};
+  const [n, right] = parts[weak] ?? [0, 0];
+  const { done, target } = redoGoal(questions, store.answers, day);
+  const open = day.quests.filter((q) => !q.paid);
+  const { hidden } = seen();
+  return adviceOf({
+    hour: new Date().getHours(), streak: streak(), done: day.done || day.leave, movesLeft: Math.max(1, DAY_MOVES - day.moves), due: all.due, learn: Math.min(all.fresh, Math.max(0, store.wallet.goal - day.fresh)),
+    grammar: weakGrammar(questions), redo: target - done, weak: weak && isKnown(parts, weak) && { name: shortPart(weak), percent: Math.round((right / n) * 100), href: `#/quiz/${enc(formScope(weak))}/focus` },
+    quests: open.length, questHref: open.length ? questLink(open[0].key) : undefined, chests: store.wallet.chests.length, tickets: store.wallet.tickets,
+  }).filter(({ key }) => !hidden.includes(key));
+}
+
+const face = (mood) => h('a', { class: 'coach-face', href: '#/me', 'aria-label': 'Nhân vật của bạn' }, avatarFace(avatarOf(store.wallet), mood));
+/** Bong bóng lời nhắc: câu nói, nút tới việc đó, và nút tắt lời nhắc này tới hết ngày. */
+const bubble = ({ key, label, href }, text, kind, gone) => h('div', { class: 'coach-say' }, h('p', null, text), linkButton(label, href, `compact ${kind}`),
+  h('button', { type: 'button', class: 'coach-close', 'aria-label': 'Hôm nay thôi nhắc việc này', onclick: () => { keep({ hidden: [...seen().hidden, key] }); gone(); } }, icon('close')));
+let last = ''; // lời nhắc hiện lần trước, để chỉ nảy ra khi có lời mới
+
+/** Nhân vật và lời nhắc ở đầu trang Học. `plain`: câu thay thế khi người học không muốn được nhắc. */
+export function coachHead(plain) {
+  if (!remindersOn()) return h('p', null, plain);
+  const quiet = () => h('div', { class: 'coach quiet' }, face('happy'), h('p', null, plain));
+  const [tip] = seen().hidden.length < HUSH ? advice() : [];
+  if (!tip) return quiet();
+  const pop = last !== tip.text;
+  last = tip.text;
+  const root = h('div', { class: `coach ${pop ? 'pop' : ''}` }, face(tip.mood), bubble(tip, tip.text, 'primary', () => root.replaceWith(quiet())));
+  return root;
+}
+
+/** Lời nhắc ở màn kết quả: việc nên làm tiếp theo. `but`: các việc vừa làm xong, không nhắc lại. */
+export function coachNext(...but) {
+  const { hidden, after } = seen();
+  if (!remindersOn() || hidden.length >= HUSH || after >= AFTER_MAX) return null;
+  const tip = advice().find(({ key }) => !REWARDS.includes(key) && !but.includes(key));
+  if (!tip) return null;
+  keep({ after: after + 1 });
+  const root = h('div', { class: 'coach next pop' }, face('happy'), bubble(tip, [h('b', null, 'Tiếp theo: '), tip.text], '', () => root.remove()));
+  return root;
+}
