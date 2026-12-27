@@ -6,12 +6,13 @@ import { adviceFor, judge } from './say-check.js';
 import { homeOf, soundLessons } from './scope.js';
 import { play as sound } from './sfx.js';
 import { hush, sayButton, speak } from './speech.js';
-import { canDictate, canJudge, canRecord, canTalk, hasJudge, listenOnce, recordOnce, setJudge } from './voice-in.js';
+import { canDictate, canJudge, canRecord, canTalk, hasJudge, judgeAgain, judgeFailed, listenOnce, needsHint, recordOnce } from './voice-in.js';
 import { amount, button, h, icon, toast } from './ui.js';
 
 const WHY = {
-  denied: 'App chưa được dùng micro. Trên iPhone: mở Cài đặt, tìm Safari, vào Micrô rồi chọn Cho phép. Sau đó mở lại app.',
-  blocked: 'Máy này không cho app nhận dạng giọng nói.',
+  denied: 'App chưa được dùng micro. Trên iPhone: vào Cài đặt > Ứng dụng > Safari > Micrô, chọn Cho phép, rồi mở lại app.',
+  again: 'Lần này máy chưa nghe được. Lần đầu dùng thường bị vậy. Nếu máy hỏi quyền micro thì chọn Cho phép, rồi bấm micro lần nữa.',
+  blocked: 'Máy vẫn chưa nhận dạng được giọng nói. Đóng hẳn app rồi mở lại thường sẽ chạy.',
   stuck: 'Máy không mở được micro. Bạn vẫn nghe mẫu và học tiếp bình thường. Muốn thử lại thì đóng hẳn app rồi mở lại.',
   viet: 'Bàn phím đang ở tiếng Việt. Bấm biểu tượng quả địa cầu để đổi sang English rồi đọc lại.',
   silent: 'Máy không nghe thấy gì. Đưa micro lại gần và đọc to hơn.',
@@ -47,7 +48,7 @@ function asPrinted(text, marks) {
 }
 const marked = (bits, gap = '') => bits.flatMap(([text, ok], i) => [i > 0 && gap, ok ? text : h('mark', { class: 'off' }, text)]).filter(Boolean);
 
-const NEXT = { type: ' Bạn dùng micro trên bàn phím nhé.', record: ' Bạn ghi âm rồi tự nghe so với mẫu nhé.' };
+const NEXT = { type: ' Trong lúc này bạn dùng micro trên bàn phím nhé.', record: ' Bạn ghi âm rồi tự nghe so với mẫu nhé.' };
 /** Cách dùng khi máy không tự chấm được, hoặc null khi không còn cách nào. */
 const otherWay = () => (canDictate() ? 'type' : canRecord() ? 'record' : null);
 const VIET = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
@@ -85,6 +86,7 @@ function openTalk(items) {
       h('div', { class: 'row say-model' }, sayButton(item.text, { label: 'Nghe mẫu', clear: true }), sayButton(item.text, { label: 'Nghe chậm', clear: true, slow: true })),
       way === 'type' && typing(more),
       way && way !== 'type' && h('div', { class: 'say-mic' }, mic, h('p', { role: 'status' }, now.live ? now.heard || (now.open ? 'Đang nghe, bạn đọc đi' : 'Đang mở micro') : way === 'judge' ? 'Bấm micro rồi đọc' : url ? 'Bấm micro để ghi lại' : 'Bấm micro, đọc, rồi bấm lần nữa để dừng')),
+      way === 'judge' && needsHint() && !now.live && !now.error && h('p', { class: 'note small' }, 'Lần đầu iPhone hỏi quyền micro, bạn chọn Cho phép. Để máy khỏi hỏi lại: Cài đặt > Ứng dụng > Safari > Micrô > Cho phép.'),
       now.error && h('p', { class: 'note bad' }, WHY[now.error] ?? WHY.blocked, now.moved && NEXT[way]),
       result && h('div', { class: `note answer ${result.state === 'wrong' ? 'bad' : 'good'}` },
         h('b', null, WORDS[result.state]), now.gold > 0 && h('span', { class: 'gain' }, amount('gold', now.gold, '+')),
@@ -96,7 +98,7 @@ function openTalk(items) {
       h('div', { class: 'say-foot' },
         way === 'judge' && canRecord() && !now.live && h('button', { type: 'button', class: 'link small', onclick: () => change('record') }, 'Ghi âm rồi tự nghe lại'),
         way === 'judge' && canDictate() && !now.live && h('button', { type: 'button', class: 'link small', onclick: () => change('type') }, 'Dùng micro trên bàn phím'),
-        way !== 'judge' && way && hasJudge() && !now.live && h('button', { type: 'button', class: 'link small', onclick: () => { setJudge(true); change('judge'); } }, 'Thử để máy chấm'),
+        way !== 'judge' && way && hasJudge() && !now.live && h('button', { type: 'button', class: 'link small', onclick: () => { judgeAgain(); change('judge'); } }, 'Thử để máy chấm'),
         way && h('p', { class: 'muted small' }, WAY[way], way === 'judge' && ' Máy chỉ đoán ra từ, không chấm được từng âm.')),
     ].filter(Boolean));
     if (onMic) mic.focus({ preventScroll: true });
@@ -166,8 +168,11 @@ function openTalk(items) {
     work = null;
     if (got.error === 'stopped') return draw();
     if (got.error) {
+      if (got.error === 'blocked') {
+        judgeFailed();
+        if (canJudge()) return draw({ error: 'again' });
+      }
       const broken = got.error === 'blocked' || got.error === 'stuck';
-      if (got.error === 'blocked') setJudge(false);
       if (broken) way = got.error === 'blocked' ? otherWay() : null;
       return draw({ error: got.error, moved: broken && way });
     }
