@@ -6,6 +6,7 @@ import { stopListening } from './listening.js';
 import { earnings, storyText } from './pieces.js';
 import { earnedSince, finishChapter, finishChat, finishEvent, makeFriend, mark, story, streak, takePasses, takeThing, xpNow } from './progress.js';
 import { questionsIn, unitsIn } from './scope.js';
+import { play } from './sfx.js';
 import * as store from './store.js';
 import { studying } from './clock.js';
 import { countErrands, isDone, isOpen, lessonsIn, newPasses, nextErrand, nextIn, nextPass, passGoal, planTown, sideErrand, sideSoon, sideWork, sizeOf } from './town.js';
@@ -480,6 +481,7 @@ export function townScreen() {
   function talkEnd({ who, tag, title, text, line, start, gifts, foot }) {
     placeEvent();
     refresh();
+    play('finish');
     show({
       who, tag,
       body: [h('div', { class: 'town-end' }, h('h2', { tabindex: '-1' }, title), text && h('p', null, text), earnings(earnedSince(start)), giftNews(gifts)), line && spokenLine(line)],

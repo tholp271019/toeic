@@ -8,6 +8,7 @@ import { band, h, heading, toast } from './ui.js';
 import { pdfScreen } from './pdf-screen.js';
 import { dataScreen } from './view-data.js';
 import { stopListening, unlockAudio } from './listening.js';
+import { startSounds } from './sfx.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
@@ -150,6 +151,7 @@ function tellNewLook() {
 async function start() {
   document.fonts?.load('18px "Toeic Pixel"').catch(() => {}); // nạp sẵn, để vào trò chơi là có chữ ngay
   tellNewLook();
+  startSounds();
   unlockOnTap();
   startClock();
   addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"], a[href="#/town"]')) unlockAudio(); }, true);

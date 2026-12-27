@@ -7,6 +7,7 @@ import { focusOn, redoToday } from './notebook.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord, xpNow } from './progress.js';
 import { homeOf, questionsIn, wordsIn } from './scope.js';
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
+import { play as sound } from './sfx.js';
 import * as store from './store.js';
 import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
 import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
@@ -49,6 +50,12 @@ export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('d
   h('span', { class: 'bubble' }, LETTERS[i]), text && h('span', { lang }, text),
   right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
 }));
+
+/** Tiếng đúng hay sai của câu vừa trả lời, đúng liên tiếp thì tiếng cao dần. `results`: đúng hay sai của các câu đã làm. */
+export function markSound(results) {
+  if (!results.at(-1)) return sound('wrong');
+  return sound('right', { run: results.length - 1 - results.lastIndexOf(false) });
+}
 
 /* ---------- Flashcard ---------- */
 
@@ -199,6 +206,7 @@ export function cardsScreen(scope, only) {
 
   function finish() {
     studying(null);
+    sound('finish');
     // Đủ mục tiêu từ mới trong ngày thì không mời học thêm.
     const enough = only === 'ahead' || (only === 'new' && scope === '*' && !newLeft());
     const more = enough ? 0 : deckOf(scope, only).length;
@@ -387,6 +395,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
         results.push(i === q.answer_index);
         gains.push(xpNow() - before);
         show(index);
+        markSound(results);
       } catch {
         toast('Chưa lưu được kết quả. Hãy chọn lại.');
         busy = false;
@@ -473,6 +482,7 @@ export function quizScreen(scope, mode) {
 
   function finish(results) {
     const missed = list.filter((_, i) => !results[i]);
+    sound('finish', { share: 1 - missed.length / list.length });
     const killed = hunted.filter((q) => !isWrong(answers.get(q.id))).length;
     const left = mode === 'wrong' ? pool.filter((q) => isWrong(answers.get(q.id))).length : 0;
     root.replaceChildren(

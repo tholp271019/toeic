@@ -1,4 +1,5 @@
 // Đọc tiếng Anh bằng giọng có sẵn trong máy (Web Speech API): không cần mạng, không cần tài khoản.
+import { yieldTo } from './sfx.js';
 import { h, icon, toast } from './ui.js';
 
 const KEY_ACCENT = 'toeic.accent';
@@ -10,6 +11,8 @@ const SLOW = 0.6; // nút Nghe chậm
 export const SPEEDS = [[0.5, 'Rất chậm'], [0.75, 'Chậm'], [1, 'Bình thường'], [1.25, 'Nhanh'], [1.5, 'Rất nhanh']];
 const ACCENTS = { 'en-US': 'Mỹ', 'en-GB': 'Anh', 'en-AU': 'Úc', 'en-CA': 'Canada' }; // bốn giọng trong đề TOEIC
 const synth = globalThis.speechSynthesis;
+const SOFT = 0.3; // máy đang đọc thì hiệu ứng nhỏ lại còn chừng này
+yieldTo(() => (synth?.speaking ? SOFT : 1));
 
 // iOS và macOS liệt kê cả giọng đùa vui lẫn giọng máy cũ, nghe rất khó hiểu.
 const POOR = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;

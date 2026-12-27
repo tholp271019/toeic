@@ -3,14 +3,15 @@ import { FLIP, JUDGE } from './config.js';
 import { TYPES, buildPractice, isArranged, isTyped, scoreOf, shortMeaning, timesOf, withoutAudio } from './practice.js';
 import { earnedSince, finishDrill, finishRound, mark, today } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
+import { play } from './sfx.js';
 import { accent, accents, autoSpeak, autoTalk, canSpeak, newVoice, onVoicesReady, sayButton, setAccent, setAutoSpeak, setAutoTalk, setSpeed, speak, speaksOffline, speed, speedPicker, SPEEDS, speedText } from './speech.js';
 import * as store from './store.js';
 import { coachNext } from './view-coach.js';
 import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, icon, ipa, linkButton, meter, page, posName, toast } from './ui.js';
-import { earnings, missingScreen, questionGames, townCard, wordRow } from './pieces.js';
+import { earnings, missingScreen, questionGames, soundSwitch, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
-import { answerStrip, choiceList, exampleLines, notice, sessionHead } from './view-session.js';
+import { answerStrip, choiceList, exampleLines, markSound, notice, sessionHead } from './view-session.js';
 import { has } from './decor.js';
 import { CROSS, SPRINT } from './wares.js';
 
@@ -68,6 +69,7 @@ function voicePanel() {
         h('input', { type: 'checkbox', role: 'switch', checked: autoSpeak(), onchange: (e) => setAutoSpeak(e.target.checked) })),
       h('label', { class: 'switch' }, h('span', null, 'Nhân vật ở TOEIC Town tự đọc lời thoại'),
         h('input', { type: 'checkbox', role: 'switch', checked: autoTalk(), onchange: (e) => setAutoTalk(e.target.checked) })),
+      soundSwitch(),
       h('div', { class: 'row' }, sayButton(sample, { label: 'Nghe thử' })),
       h('p', { class: 'muted small' }, speaksOffline() ? 'Giọng có sẵn trong máy, dùng được khi không có mạng. ' : 'Giọng đọc của trình duyệt này cần có mạng. ',
         'Không nghe thấy thì tăng âm lượng và thử tắt chế độ im lặng.'));
@@ -107,7 +109,7 @@ export function practiceScreen(scope = '*') {
       scope === '*' && gameSection(true, s.questions > 0),
       scope === '*' && h('ul', { class: 'list' }, h('li', null, action('curve', 'Ôn từ sắp quên', s.due ? `${s.due} từ đến hạn hôm nay` : 'Lịch ôn theo đường cong quên', '#/review'))),
       quizzes,
-      canSpeak() && voicePanel(),
+      canSpeak() ? voicePanel() : h('section', null, h('h2', null, 'Âm thanh'), h('div', { class: 'panel' }, soundSwitch())),
       h('p', { class: 'muted small' }, 'Từ làm sai mà bạn đã học sẽ quay lại trong lượt flashcard kế tiếp.')),
   ];
 }
@@ -285,6 +287,7 @@ function flipView(ex, { body, finish }) {
     if (a.word !== b.word) { closing = setTimeout(close, 1100); return; }
     for (const { el } of open) { el.classList.add('found'); el.disabled = true; }
     open = [];
+    if (left > 1) play('pair');
     if (--left === 0) finish(turns <= FLIP.turns, [], { turns });
   }
   draw();
@@ -327,6 +330,7 @@ function matchView(ex, { body, finish }) {
         el.addEventListener('animationend', () => el.classList.remove('miss'), { once: true });
       }
     }
+    if (!ok || left > 1) play(ok ? 'pair' : 'wrong');
     if (!ok) wrong.add(en.word);
     else if (--left === 0) finish(!wrong.size, [...wrong]);
   }
@@ -406,6 +410,7 @@ export function drillScreen(scope, type) {
     /** `late`: hết giờ mà chưa trả lời. `turns`: số lần lật của trò lật thẻ. */
     function finish(ok, wrongWords = ok ? [] : [ex.word], { late, turns } = {}) {
       results.push(ok);
+      markSound(results);
       for (const w of wrongWords) missed.set(w.id, w);
       save(ex, ok, wrongWords);
       drawTop();
@@ -463,6 +468,7 @@ export function drillScreen(scope, type) {
     const record = store.wallet.records[round] ?? 0;
     if (round) await finishRound(round, score, best).catch(() => toast('Chưa lưu được kỷ lục.'));
     const right = results.filter(Boolean).length;
+    play('finish', { share: right / results.length });
     const review = [...missed.values()];
     const day = today();
     const quest = isLearned && day.quests.find((q) => q.key === 'quiz' && !q.paid);

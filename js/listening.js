@@ -1,5 +1,6 @@
 // Phần nghe và hình của một câu hỏi. Bài nghe không có file thì máy đọc lời thoại thay.
 import * as store from './store.js';
+import { yieldTo } from './sfx.js';
 import { canSpeak, hush, speakScript, speed, speedPicker } from './speech.js';
 import { h, icon, toast } from './ui.js';
 
@@ -15,16 +16,20 @@ const audio = globalThis.Audio && new Audio();
 let current = {};
 const finished = () => { current.ended = true; const run = current.onended; current.onended = null; run?.(); };
 /** Trả lời xong thì được nghe lại thoải mái, dù câu đó chỉ phát một lần. */
-export const freeListening = () => current.free?.();
+export const freeListening = () => { current.answered = true; current.free?.(); };
 /** Chạy `run` khi đoạn đang phát được nghe hết, hoặc ngay lập tức khi đã nghe hết từ trước. */
 export const whenHeard = (run) => { if (current.ended) run(); else current.onended = run; };
 let url;
+let reading = false; // máy đang đọc lời thoại thay cho file nghe
+// Đang phát, hoặc sắp phát mà chưa trả lời, thì hiệu ứng im hẳn để không lấn phần nghe.
+yieldTo(() => (reading || (url && !audio.paused && !audio.ended) || (current.key && !current.ended && !current.answered) ? 0 : 1));
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function stopListening() {
   hush();
   current = {};
+  reading = false;
   if (!audio) return;
   audio.pause();
   if (url) URL.revokeObjectURL(url);
@@ -85,7 +90,7 @@ function filePlayer(name, once, fixed) {
 function voicePlayer(text, note, once, fixed) {
   let playing = false;
   let single = once;
-  const mark = (on) => { playing = on; show(on); lock(single); };
+  const mark = (on) => { playing = on; show(on); lock(single); if (current.el === el) reading = on; };
   const read = () => { mark(true); speakScript(text, () => { mark(false); if (current.el === el) finished(); }, fixed); };
   const { el, show, lock } = shell('voice', once ? `${ONCE} ${note}` : note, () => {
     if (!playing) return read();

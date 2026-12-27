@@ -8,10 +8,11 @@ import { earnings, wordRow } from './pieces.js';
 import { practiceOrder, quickChoice } from './practice.js';
 import { earnedSince, finishBlitz, finishDrill, mark } from './progress.js';
 import { questionsIn, wordsIn } from './scope.js';
+import { play as sound } from './sfx.js';
 import * as store from './store.js';
 import { shuffle } from './study.js';
 import { band, bigWord, button, go, h, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
-import { choiceList, missedSection, notice, sessionHead } from './view-session.js';
+import { choiceList, markSound, missedSection, notice, sessionHead } from './view-session.js';
 import { CROSS, SPRINT } from './wares.js';
 
 const EXIT = '#/practice';
@@ -61,6 +62,7 @@ function race({ game, title, about, seconds, unit, kind, deal, save, review }) {
     const log = [];
     let score = 0;
     let over = false;
+    let beat = seconds; // số giây đang hiện, mười giây cuối thì nghe tích tắc
     const end = Date.now() + seconds * 1000;
     const clock = h('b', { class: 'clock' });
     const count = h('span', null, `0 ${unit}`);
@@ -73,7 +75,10 @@ function race({ game, title, about, seconds, unit, kind, deal, save, review }) {
       if (!root.isConnected) return clearInterval(timer);
       const left = Math.max(0, end - Date.now());
       time.firstChild.style.width = `${left / seconds / 10}%`;
-      clock.textContent = `${Math.ceil(left / 1000)} giây`;
+      const now = Math.ceil(left / 1000);
+      if (now < beat && now <= 10 && now) sound('tick', { left: now });
+      beat = now;
+      clock.textContent = `${now} giây`;
       if (!left) finish();
     };
     clearInterval(timer);
@@ -88,6 +93,7 @@ function race({ game, title, about, seconds, unit, kind, deal, save, review }) {
           if (over) return;
           const right = i === answer;
           log.push({ item, right });
+          markSound(log.map((x) => x.right));
           if (right) count.textContent = `${++score} ${unit}`;
           draw(i);
           setTimeout(next, right ? SHOW_RIGHT : SHOW_WRONG);
@@ -102,6 +108,7 @@ function race({ game, title, about, seconds, unit, kind, deal, save, review }) {
       studying(null);
       await save(score, log).catch(() => toast('Chưa lưu được kết quả.'));
       if (!root.isConnected) return;
+      sound('finish', { share: score > before ? 1 : 0.6 });
       root.replaceChildren(
         band('', sessionHead('*', 'Kết quả', null, '', EXIT),
           h('p', { class: 'score' }, String(score)),
@@ -268,6 +275,7 @@ export function crossScreen() {
     for (const entry of cells.get(cell).entries) {
       if (solved.has(entry) || !isFull(entry) || !isRight(entry)) continue;
       solved.add(entry);
+      if (solved.size < entries.length) sound('right', { run: solved.size });
       const own = !helped.has(entry);
       saving = save('cross', own, own ? [] : [entry.word]);
     }
@@ -314,6 +322,7 @@ export function crossScreen() {
     await saving;
     if (!root.isConnected) return;
     const own = entries.length - helped.size;
+    sound('finish', { share: own / entries.length });
     root.replaceChildren(
       band('', sessionHead('*', 'Kết quả', null, '', EXIT),
         h('p', { class: 'score' }, `${own}/${entries.length}`),

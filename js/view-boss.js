@@ -9,7 +9,7 @@ import { buildExam } from './exam.js';
 import { HEARTS, fightOf, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from './fight.js';
 import { dayKey } from './game.js';
 import { unlockAudio, whenHeard } from './listening.js';
-import { earnings, missingScreen } from './pieces.js';
+import { earnings, missingScreen, soundSwitch } from './pieces.js';
 import { earnedSince, finishFight, mark, spendItem } from './progress.js';
 import { homeOf, lessons, quality, questionsIn } from './scope.js';
 import * as store from './store.js';
@@ -189,6 +189,7 @@ export function bossScreen(id, mode) {
           foe.note && h('li', null, foe.note),
           !rewarded && h('li', null, foe.first, chestReward(foe.prize))),
         h('div', { class: 'kit-bar', role: 'group', 'aria-label': 'Vật phẩm mang theo' }, h('p', { class: 'small' }, 'Mang theo vật phẩm'), h('div', { class: 'kit-picks' }, kit)),
+        soundSwitch(),
         h('div', { class: 'stack' }, button('Vào trận', begin, 'marker'),
           stage && beaten && (hard ? linkButton('Về chế độ thường', `#/boss/${id}`) : stage.hard && linkButton([icon('crown'), before.hard ? 'Chế độ khó, đã thắng' : 'Chế độ khó'], `#/boss/${id}/hard`)),
           lesson && linkButton('Xem lại bài học', homeOf(id)),

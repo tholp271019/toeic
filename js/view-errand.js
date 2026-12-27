@@ -7,12 +7,13 @@ import { GRAMMAR, OTHER, partKey } from './notebook.js';
 import { earnings, wordRow } from './pieces.js';
 import { answerQuestion, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
 import { quality } from './scope.js';
+import { play } from './sfx.js';
 import * as store from './store.js';
 import { autoTalk, canSpeak, hush, newVoice, sayButton, setAutoTalk, speak, speakScript, speedPicker } from './speech.js';
 import { buildErrand, glossary, needOf } from './town.js';
 import { FAILED } from './town-cast.js';
 import { button, h, icon, ipa, posName, toast } from './ui.js';
-import { answerNote, askLine, answerStrip, choiceList, exampleLines, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
+import { answerNote, askLine, answerStrip, choiceList, exampleLines, markSound, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
 
 export const usable = (q) => quality(q) > 0;
 const blanks = (text) => text.replace(/_{2,}\s*(?:\(\d+\))?/g, ' blank ');
@@ -154,6 +155,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
         results.push(ok);
         step.gain = xpNow() - before;
         ask(index, i);
+        markSound(results);
       } catch {
         toast('Chưa lưu được kết quả. Hãy chọn lại.');
         busy = false;
@@ -188,6 +190,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
       await finishErrand(errand.id, passed);
       next = await after(passed);
     } catch { toast('Chưa lưu được kết quả nhiệm vụ.'); }
+    play('finish', { share: passed ? 1 : 0 });
     const missed = steps.filter((_, i) => !results[i]);
     const words = [...new Set(missed.map((step) => step.word).filter(Boolean))];
     show({

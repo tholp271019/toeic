@@ -3,6 +3,7 @@
 import { party } from './decor.js';
 import { pixelIcon } from './pixels.js';
 import { openBox } from './progress.js';
+import { play as sound, silence } from './sfx.js';
 import { COINS, button, h, svg, toast } from './ui.js';
 
 const SHAKE = 1000; // mili giây, khớp với css/style.css
@@ -141,6 +142,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     const rest = (ms) => (hurried ? undefined : Promise.race([nap(ms), skip]));
     act.textContent = 'Bỏ qua';
     enter('shake');
+    if (!hurried) sound('shake');
     const opening = entry.open().catch((err) => { console.error(err); return null; });
     opening.then((made) => made?.light && relight(made.light)); // màu ánh sáng lộ ra từ lúc rương còn rung
     const [made] = await Promise.all([opening, rest(SHAKE)]);
@@ -155,11 +157,14 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     prizes.replaceChildren(...cards.map(({ el }) => el));
     if (!hurried) stage.append(sparks());
     enter('open');
+    silence();
+    sound('open');
     party({ host: dialog });
     await rest(LID);
     for (const { el, count } of cards) {
       el.classList.add('on');
       if (count) await countUp(el.querySelector('b'), count, () => hurried || over);
+      if (!hurried && !over) sound('coin');
       await rest(entry.many ? 120 : 180);
     }
     if (over) return;

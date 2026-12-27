@@ -8,6 +8,7 @@ import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishMock, mark } from './progress.js';
 import { quality, questionsIn } from './scope.js';
 import { scoreOf } from './score.js';
+import { play } from './sfx.js';
 import * as store from './store.js';
 import { ask, backLink, band, button, go, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { gapText, rangeText } from './view-goal.js';
@@ -171,6 +172,7 @@ export function mockScreen(kind) {
   function result({ right, score, used, start }) {
     const missed = state.list.filter((q) => !isRight(q));
     const blank = state.list.filter(isBlank).length;
+    play('finish', { share: right / total });
     const pace = Math.round(used / Math.max(1, total - blank));
     root.className = 'session';
     root.replaceChildren(

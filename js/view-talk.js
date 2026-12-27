@@ -10,7 +10,7 @@ import { decorOf } from './town-room.js';
 import { decorPicture } from './town-room-draw.js';
 import { button, h, icon, toast } from './ui.js';
 import { spokenLine } from './view-errand.js';
-import { answerStrip, choiceList } from './view-session.js';
+import { answerStrip, choiceList, markSound } from './view-session.js';
 
 /** Hàng tim của một người. */
 export const heartRow = (hearts, most) => h('span', { class: 'hearts', role: 'img', 'aria-label': `Thân ${hearts} trên ${most} tim` },
@@ -48,6 +48,7 @@ export function runTalk({ steps, cast, tag, show, onend, onclose, counted = true
         return;
       }
       results.push({ who, right });
+      markSound(results.map((r) => r.right));
       scene(index, choices, i);
     }
 

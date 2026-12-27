@@ -187,6 +187,13 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 - Giọng đọc là giọng có sẵn của máy hoặc trình duyệt (Web Speech API). iPhone có sẵn giọng Mỹ, Anh, Úc. Máy không có giọng tiếng Anh thì app ẩn các bài nghe.
 - Tốc độ nghe có 5 mức từ 0,5× đến 1,5×, chọn ngay dưới flashcard, trong bài nghe, hoặc ở mục **Phát âm**. Đổi một chỗ thì áp dụng khắp app.
 
+### Âm thanh hiệu ứng
+
+- Tiếng đúng, sai (đúng liên tiếp thì cao dần), tích tắc ở năm giây cuối (mười giây với trò tính giờ), chém, đòn riêng của từng boss, khiên đỡ, nổi giận, tim đập khi còn một tim, VICTORY, GAME OVER, rung và mở rương, huy hiệu, kết quả. Thi thử và bài kiểm tra tháng chỉ có tiếng báo kết quả.
+- App tự tạo các tiếng này bằng Web Audio trong `js/sfx.js`, không có tệp âm thanh nào phải tải, nên chạy được khi mất mạng.
+- **Nhường phần nghe**: bài nghe sắp phát, đang phát hoặc máy đang đọc lời thoại thì hiệu ứng tắt hẳn; giọng đọc từ và câu đang nói thì hiệu ứng nhỏ còn 30%. Hiệu ứng không bao giờ làm bài nghe dừng hay nhỏ đi.
+- Tắt bật bằng công tắc **Âm thanh hiệu ứng** ở **Luyện tập > Phát âm**, hoặc ngay trước khi vào trận boss. App nhớ lựa chọn trên máy.
+
 ## Thêm nội dung
 
 - **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ**.
@@ -376,6 +383,7 @@ js/forest.js            hình vẽ khoảnh rừng
 js/trees.js             hình vẽ các giống cây ở từng mức
 js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví
 js/practice.js          dựng bài tập từ danh sách từ
+js/sfx.js               âm thanh hiệu ứng, luật nhường phần nghe
 js/speech.js            phát âm
 js/listening.js         phát file nghe, hiện hình của câu hỏi
 js/zip.js               đọc gói ZIP

@@ -7,6 +7,7 @@ import { shine } from './chest-scene.js';
 import { avatarOf } from './gear.js';
 import { pixelated } from './pixels.js';
 import { bits } from './scene.js';
+import { play, silence } from './sfx.js';
 import * as store from './store.js';
 import { h } from './ui.js';
 import { sessionHead } from './view-session.js';
@@ -97,18 +98,19 @@ export function makeArena({ name, art, strike, rules, status, title, exit }) {
     /** Sân thấp lại khi câu có đoạn văn hoặc hình, để nhường chỗ đọc. */
     low(on) { el.classList.toggle('low', Boolean(on)); },
     /** Hiện đúng tình hình hiện tại, không diễn gì. `asleep`: boss đang ngủ vì kẹo. */
-    show(fight, asleep = false) { turn++; life(fight); mood(fight); hearts.replaceChildren(status(fight)); foe.rest(asleep ? 'sleep' : 'idle'); },
+    show(fight, asleep = false) { turn++; life(fight); mood(fight); hearts.replaceChildren(status(fight)); foe.rest(asleep ? 'sleep' : 'idle'); if (fight.hearts === 1) play('heart'); },
     /** Đặt đồng hồ đếm ngược vào sân, hoặc bỏ đi. */
     clock(node) { clock.replaceChildren(...(node ? [node] : [])); },
     /** Boss rơi xuống sân. */
-    enter() { foe.act('enter', TIMES.enter); later(calm() ? 0 : 380, () => { fx('dust', { to: middle(foe.el, 0, 0.42) }); quake(true); }); },
+    enter() { foe.act('enter', TIMES.enter); later(calm() ? 0 : 380, () => { fx('dust', { to: middle(foe.el, 0, 0.42) }); play('enter'); quake(true); }); },
     /** Boss niệm chiêu `text` của nó. */
-    cast(text) { foe.act('cast', TIMES.cast); shout('call', text, field, 1500); fx('spell', { from: middle(foe.el) }); },
+    cast(text) { foe.act('cast', TIMES.cast); shout('call', text, field, 1500); play('spell'); fx('spell', { from: middle(foe.el) }); },
     /** Người học trả lời đúng: chém một nhát. Trả về số mili giây tới lúc xong. */
     hit(fight) {
       const mine = ++turn;
       hero.act('attack', 420);
       later(calm() ? 0 : HIT_AT, () => {
+        play('slash', { power: fight.run });
         fx('slash', { to: middle(foe.body, 0, 0.05), power: fight.run });
         foe.act(fight.won ? 'fall' : 'hit', fight.won ? 0 : TIMES.hit);
         shout(`damage ${fight.run > 3 ? 'big' : ''}`, `-${fight.hit}`, foe.el, 1100);
@@ -123,8 +125,10 @@ export function makeArena({ name, art, strike, rules, status, title, exit }) {
       foe.act('cast', TIMES.cast);
       shout('call', strike.title, field, 1300);
       later(calm() ? 0 : 260, () => {
+        play(strike.kind);
         const land = fx(strike.kind, { from: middle(foe.body, -0.12, 0.08), to: middle(hero.el, 0, -0.05), colors: [art.glow], text: art.sign, power: fight.rage ? 2 : 1 });
         later(land, () => {
+          play(fight.blocked ? 'guard' : 'hurt');
           if (fight.blocked) { fx('guard', { to: middle(hero.el) }); hero.act('guard', 500); } else { hero.act(fight.lost ? 'lost' : 'hurt', fight.lost ? 0 : 700); quake(fight.rage); }
           if (mine === turn) hearts.replaceChildren(status(fight, !fight.blocked));
           if (fight.lost) foe.act('gloat');
@@ -136,7 +140,8 @@ export function makeArena({ name, art, strike, rules, status, title, exit }) {
     /** Boss gục: nổ liên tiếp rồi ngã. */
     fall() {
       hero.rest('cheer');
-      for (const [ms, dx, dy] of [[260, -0.25, -0.2], [520, 0.25, 0.1], [780, -0.1, 0.2], [1040, 0.1, -0.1]]) later(ms, () => { fx('burst', { to: middle(foe.el, dx, dy), colors: [art.glow], power: ms }); quake(ms > 900); });
+      play('fall');
+      for (const [ms, dx, dy] of [[260, -0.25, -0.2], [520, 0.25, 0.1], [780, -0.1, 0.2], [1040, 0.1, -0.1]]) later(ms, () => { fx('burst', { to: middle(foe.el, dx, dy), colors: [art.glow], power: ms }); play('burst'); quake(ms > 900); });
     },
   };
 }
@@ -157,6 +162,7 @@ export function cutIn({ tag, title, text, art, tone = '', ms = 1700 }) {
       removeEventListener('hashchange', close);
       document.removeEventListener('keydown', key, true);
       el.remove();
+      silence();
       resolve();
     };
     const key = (event) => { event.preventDefault(); event.stopPropagation(); close(); };
@@ -165,6 +171,7 @@ export function cutIn({ tag, title, text, art, tone = '', ms = 1700 }) {
     document.addEventListener('keydown', key, true);
     el.addEventListener('click', close);
     document.body.append(el);
+    play(tone === 'rage' ? 'rage' : 'versus');
   });
 }
 
@@ -182,6 +189,8 @@ export function endScene({ won, art, exit }, ...rest) {
   const el = h('header', { class: `band ending ${won ? 'victory' : 'defeat'}` }, won ? bits() : h('span', { class: 'embers', 'aria-hidden': 'true' }, Array.from({ length: 14 }, (_, i) => h('i', { style: `--i: ${i}; left: ${(i * 43 + 5) % 97}%` }))),
     h('div', { class: 'wrap' }, sessionHead('*', won ? 'Kết quả: thắng' : 'Kết quả: thua', null, '', exit), h('div', { class: 'podium' }, glow, foe.el, hero.el), banner(won ? 'VICTORY' : 'GAME OVER'), rest));
   clearFx();
+  silence();
+  play(won ? 'victory' : 'over');
   if (won) (async () => { // vài chùm pháo hoa ở hai bên chữ
     for (const [dx, dy] of [[-0.32, -0.1], [0.34, -0.25], [-0.05, -0.42], [0.3, 0.1]]) {
       await nap(330);

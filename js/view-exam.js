@@ -8,6 +8,7 @@ import { stopListening, unlockAudio } from './listening.js';
 import { earnings } from './pieces.js';
 import { earnedSince, finishExam, mark } from './progress.js';
 import { quality, questionsIn } from './scope.js';
+import { play } from './sfx.js';
 import * as store from './store.js';
 import { ask, band, button, go, h, linkButton, meter, toast } from './ui.js';
 import { studying } from './clock.js';
@@ -110,6 +111,7 @@ export function examScreen() {
     const passed = isPass(right, TOTAL);
     const missed = state.list.filter((q) => !isRight(q));
     const again = examState().open;
+    play('finish', { share: passed ? 1 : 0 });
     root.replaceChildren(
       band('', sessionHead('*', 'Kết quả', null, '', EXIT),
         h('p', { class: 'score' }, `${right}/${TOTAL}`),

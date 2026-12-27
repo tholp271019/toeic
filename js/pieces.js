@@ -7,6 +7,7 @@ import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
 import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
 import { wordsIn } from './scope.js';
+import { play, ringing, setSound, soundOn } from './sfx.js';
 import { sayButton } from './speech.js';
 import { answers, cards, days, wallet } from './store.js';
 import { blockName } from './plan.js';
@@ -219,8 +220,7 @@ export function chainSection() {
 export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, streak, planted, grown, timed }, { pause } = {}) {
   markChests();
   if (!gold && !gems && !xp && !medals.length && !chests.length && !streak && !planted.length && !timed.length) return null;
-  if (quests.length || level || medals.length) party();
-  return h('div', { class: 'earned' },
+  const el = h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), xp > 0 && amount('xp', xp, '+')),
     level > 0 && h('p', null, icon('xp'), `Lên cấp ${level}`),
     MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title)))),
@@ -229,7 +229,16 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
     timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
     wonChests(chests, pause), forestNews({ planted, grown }));
+  if (quests.length || level || medals.length) {
+    party();
+    setTimeout(() => setTimeout(() => { if (el.isConnected) play('medal'); }, ringing() + 150)); // chờ tiếng báo kết quả dứt rồi mới tới tiếng này
+  }
+  return el;
 }
+
+/** Công tắc âm thanh hiệu ứng. Bật lên thì nghe thử một tiếng ngay. */
+export const soundSwitch = (label = 'Âm thanh hiệu ứng') => h('label', { class: 'switch' }, h('span', null, label),
+  h('input', { type: 'checkbox', role: 'switch', checked: soundOn(), onchange: ({ target }) => { setSound(target.checked); play('right', { run: 5 }); } }));
 
 /* ---------- Từ vựng ---------- */
 

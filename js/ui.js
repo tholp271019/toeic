@@ -1,5 +1,6 @@
 // Công cụ dựng giao diện. Nội dung luôn đi qua textContent nên dữ liệu nạp vào không chèn được HTML.
 import { pixelIcon } from './pixels.js';
+import { play } from './sfx.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -173,6 +174,7 @@ export const linkButton = (label, href, kind = '') => h('a', { class: `btn ${kin
  * Thanh đếm ngược: { el, stop }. Hết giờ thì gọi `onend` một lần. Tự dừng khi không còn trên màn hình.
  */
 export function fuse(seconds, onend) {
+  let beat = seconds;
   const end = Date.now() + seconds * 1000;
   const bar = h('i');
   const text = h('b', null, `${seconds} giây`);
@@ -183,7 +185,10 @@ export function fuse(seconds, onend) {
     shown = true;
     const left = Math.max(0, end - Date.now());
     bar.style.width = `${left / seconds / 10}%`;
-    text.textContent = `${Math.ceil(left / 1000)} giây`;
+    const now = Math.ceil(left / 1000);
+    if (now < beat && now <= 5 && now) play('tick', { left: now }); // năm giây cuối thì nghe tích tắc
+    beat = now;
+    text.textContent = `${now} giây`;
     el.classList.toggle('late', left < Math.min(5000, seconds * 400));
     if (!left) { clearInterval(timer); onend(); }
   }, 100);
