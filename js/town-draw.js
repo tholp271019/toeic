@@ -2,6 +2,7 @@
 import { BUILDINGS, GATES, PROPS, SIZE, ground, placeOf, trees } from './town-map.js';
 import { BOARDS } from './town-cast.js';
 import { drawAir } from './effects.js';
+import { HATS, dressGround, dressTown, drawBright, drawBulbs, drawFest } from './town-fest-draw.js';
 
 export const TILE = 16;
 const [W, H] = [SIZE.w * TILE, SIZE.h * TILE];
@@ -177,9 +178,13 @@ function canvas(w, h) {
   return el;
 }
 let painted;
-/** Cả thị trấn, trừ người, cổng và chữ. `woods`: một ô rừng, lặp lại ở ngoài rìa bản đồ. */
-export function paintTown() {
-  if (painted) return painted;
+/**
+ * Cả thị trấn, trừ người, cổng và chữ. `woods`: một ô rừng, lặp lại ở ngoài rìa bản đồ.
+ * `fest`: { id, main } ngày lễ đang trang trí, khi đó có thêm `fest` và `bulbs`, xem js/town-fest-draw.js. Chỉ giữ bản vẽ gần nhất.
+ */
+export function paintTown(fest) {
+  const key = fest?.key ?? '';
+  if (painted?.key === key) return painted;
   const woods = canvas(TILE, TILE);
   const leaf = brush(woods.getContext('2d'));
   leaf(0, 0, TILE, TILE, '#5b9f43');
@@ -187,13 +192,16 @@ export function paintTown() {
   const el = canvas(W, H);
   const R = brush(el.getContext('2d'));
   for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) paintTile(R, x, y);
+  if (fest) dressGround(R, fest.id);
   paintRoads(R);
   for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) if (kindAt(x, y) === 'fence') paintFence(R, x, y);
   for (const [x, y] of [...trees].sort((a, b) => a[1] - b[1])) paintTree(R, x, y);
   for (const b of BUILDINGS) paintBuilding(R, b);
   for (const p of PROPS) PAINT_PROP[p.kind](R, p.x * TILE, p.y * TILE);
   for (const { id } of BOARDS) { const { x, y } = placeOf(id); paintBoard(R, id, x * TILE, y * TILE); }
-  painted = { town: el, woods };
+  const year = fest?.main.slice(0, 4);
+  const bulbs = fest ? dressTown(R, leaf, fest.id, year) : [];
+  painted = { key, town: el, woods, fest: fest?.id, year, bulbs };
   return painted;
 }
 
@@ -226,6 +234,7 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
     if (look.wide) R(x + 1, y + 1, 14, 2, look.cap);
     R(x + 3, y + 1, 10, 1, dark);
   }
+  if (look.fest) HATS[look.fest](R, x, y, look.nth ?? 0);
   if (look.aura) for (const [i, j, size] of [[1, 0, 2], [14, 3, 1], [0, 7, 1], [14, 9, 2], [2, 13, 1]]) R(x + i, y + j, size, size, look.aura);
 }
 
@@ -267,9 +276,10 @@ function label(ctx, text, x, y, size, back, color) {
 /**
  * Vẽ một khung hình. `scale`: số điểm ảnh của máy cho một điểm ảnh của tranh, `cam`: góc trên bên trái, tính theo điểm ảnh của tranh.
  * `thing`: { x, y, id, bubble } món đồ rơi, `rain`: đang mưa, `air`: thứ bay trong không khí ngày lễ, `wake`: những gì đi theo người chơi, xem js/effects.js.
+ * `lively`: đồ ngày lễ có cử động và đèn có nhấp nháy không. `sign`: { text, back } chữ trên băng rôn ngang đường.
  * `people`: [{ x, y, look, dir, name, bubble }], `boards`: [{ x, y, bubble }], `player`: { x, y, dir, step, look }, x và y tính theo ô, có thể lẻ. `look.mate`: bạn đồng hành đi ngay sau.
  */
-export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain, air, wake }) {
+export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain, air, wake, lively, sign }) {
   const { width, height } = ctx.canvas;
   const [vw, vh] = [width / scale, height / scale];
   ctx.setTransform(scale, 0, 0, scale, Math.round(-cam.x * scale), Math.round(-cam.y * scale));
@@ -293,6 +303,9 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   for (const gate of GATES) paintGate(R, gate, isOpen(gate.zone));
   if (target) { const [x, y] = [target.x * TILE, target.y * TILE]; for (const [i, j] of [[2, 2], [10, 2], [2, 13], [10, 13]]) R(x + i, y + j, 4, 1, '#fff'); for (const [i, j] of [[2, 2], [13, 2], [2, 10], [13, 10]]) R(x + i, y + j, 1, 4, '#fff'); }
 
+  const near = (x, y) => x > cam.x - 40 && x < cam.x + vw + 40 && y > cam.y - 20 && y < cam.y + vh + 80;
+  const pulse = still || !lively ? 0.6 : time;
+  if (base.fest) drawFest(R, base.fest, pulse, near);
   if (thing) paintThing(R, thing.id, thing.x * TILE, thing.y * TILE);
   const [dx, dy] = { up: [0, 0.8], down: [0, -0.7], left: [0.75, 0.05], right: [-0.75, 0.05] }[player.dir];
   const mate = player.look.mate && { x: player.x + dx, y: player.y + dy, mate: player.look.mate, hop: player.step === 1 || (player.look.lively && !still && Math.floor(time * 3) % 2) ? 1 : 0 };
@@ -308,6 +321,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
     for (const b of BUILDINGS) for (const [i, j] of windowsOf(b)) R(i, j, 8, 7, '#ffd98a');
     for (const p of PROPS) if (p.kind === 'lamp') { R(p.x * TILE + 5, p.y * TILE - 10, 6, 4, '#fff0b8'); disc(R, p.x * TILE + 8, p.y * TILE - 2, 13, 'rgba(255,221,130,.16)'); }
   }
+  if (base.fest) { if (dark) drawBright(R, base.fest, base.year, near); drawBulbs(R, base.bulbs, pulse, dark, near); }
   wake?.over(R, time);
   if (air && !still) drawAir(R, air, time, cam, vw, vh);
   if (rain) {
@@ -317,6 +331,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   }
   for (const b of BUILDINGS) label(ctx, b.label, (b.x + b.w / 2) * TILE, b.y * TILE + (b.id === 'tower' ? 35 : // mái tháp hay bị các bảng ở đầu màn hình che, nên tên nằm ngay trên cửa
      Math.round(b.h * TILE * 0.42) - 9), 7, INK, '#fff');
+  if (sign) { const [x, y] = [14 * TILE, 8 * TILE - 4]; for (const i of [-24, 24]) R(x + i - 1, y, 2, 10, '#3b4046'); label(ctx, sign.text, x, y, sign.text.length > 15 ? 5.5 : 6.5, sign.back, '#fff'); }
   for (const p of cast) if (p.name) label(ctx, p.name, p.x * TILE + 8, p.y * TILE + 20, 5.5, 'rgba(20,24,40,.78)', '#fff');
   for (const p of [...people, ...boards, ...(thing ? [thing] : [])].filter((x) => x.bubble && seen(x))) {
     const hop = still || p.bubble === 'work' ? 0 : Math.round(Math.sin(time * 5) * 1.5);
@@ -324,11 +339,12 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   }
 }
 
-/** Một góc thị trấn, làm hình cho thẻ mở trò chơi. `people`: như trong drawTown, `look`: nhân vật của người học. */
-export function postcard(people, dark, look) {
-  const el = canvas(672, 228);
+/** Một góc thị trấn, làm hình cho thẻ mở trò chơi và để xem trước đồ trang trí. `people`: như trong drawTown, `look`: nhân vật của người học, `fest`: như trong paintTown. */
+export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 60 }, player = { x: 6, y: 7, dir: 'left' }, scale = 3, height = 228 } = {}) {
+  const base = paintTown(fest);
+  const el = canvas(672, height);
   el.setAttribute('aria-hidden', 'true');
-  const paint = () => drawTown(el.getContext('2d'), { base: paintTown(), scale: 3, cam: { x: 18, y: 60 }, people, boards: [], player: { x: 6, y: 7, dir: 'left', step: 0, look }, isOpen: () => false, time: 0, dark, still: true });
+  const paint = () => drawTown(el.getContext('2d'), { base, scale, cam, people, boards: [], player: { ...player, step: 0, look }, isOpen: () => false, time: 0, dark, still: true, sign });
   paint();
   // Lần mở app đầu tiên phông điểm ảnh có thể chưa nạp xong: có rồi thì vẽ lại chữ trên bảng tên.
   if (!document.fonts.check(`7px ${PIXEL}`)) document.fonts.load(`7px ${PIXEL}`).then(paint, () => {});

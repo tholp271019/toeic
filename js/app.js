@@ -168,7 +168,7 @@ async function start() {
   startSounds();
   unlockOnTap();
   startClock();
-  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"], a[href="#/town"]')) unlockAudio(); }, true);
+  addEventListener('click', (event) => { if (event.target.closest?.('a[href^="#/quiz"], a[href^="#/mock/"], a[href^="#/town"]')) unlockAudio(); }, true);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Không bật được chế độ offline:', err));
   }

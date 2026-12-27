@@ -3,7 +3,8 @@ import { FRIEND, STORY, TOWN } from './config.js';
 import { levelOf, xpFor } from './feats.js';
 import { dayKey } from './game.js';
 import { stopListening } from './listening.js';
-import { earnings, storyText } from './pieces.js';
+import { startMusic, stopMusic } from './music.js';
+import { earnings, festSwitches, storyText } from './pieces.js';
 import { earnedSince, finishChapter, finishChat, finishEvent, makeFriend, mark, story, streak, takePasses, takeThing, xpNow } from './progress.js';
 import { questionsIn, unitsIn, usable } from './scope.js';
 import { play } from './sfx.js';
@@ -16,11 +17,13 @@ import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { townLook } from './avatar-draw.js';
 import { makeWake } from './effects.js';
 import { festsOn } from './festivals.js';
+import { TOWN_FESTS, decorFor, festOn, greetingOf, townFest } from './town-fest.js';
+import { withHat } from './town-fest-draw.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
 import { isLessonOnly } from './grammar.js';
-import { DOORS, SIZE, START, STEP, around, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
+import { DOORS, SIZE, START, STEP, around, decorate, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
-import { hush, newVoice } from './speech.js';
+import { hush, newVoice, sayButton } from './speech.js';
 import { runErrand, sayLine, sizeText, spokenLine } from './view-errand.js';
 import { notice } from './view-session.js';
 import { giftNews, heartRow, runTalk } from './view-talk.js';
@@ -45,7 +48,8 @@ function savedPlace(open) {
   return { ...START };
 }
 
-export function townScreen() {
+/** `trying`: mã ngày lễ đang xem thử, từ trang Lịch sự kiện. */
+export function townScreen(trying) {
   const plan = planTown(unitsIn('*').map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id).filter((q) => !isLessonOnly(q)) })));
   if (!plan.lessons.length) return [notice('*', 'TOEIC Town', 'Thị trấn cần có từ vựng hoặc câu hỏi thì mới có việc để làm.', linkButton('Mở trang Dữ liệu', '#/data', 'marker'))];
 
@@ -65,6 +69,19 @@ export function townScreen() {
     else byId.delete('guest');
   }
   placeEvent();
+  const tried = decorFor(trying, today);
+  let decor; // ngày lễ đang trang trí
+  let base;
+  /** Treo hoặc gỡ đồ theo công tắc. Gọi trước khi đặt người chơi lên bản đồ, vì có đồ thì có ô không vào được. */
+  function dress() {
+    decor = tried ?? townFest(today);
+    decorate(Boolean(decor));
+    base = paintTown(decor);
+  }
+  dress();
+  const nth = (id) => PEOPLE.findIndex((person) => person.id === id) + 1;
+  const dressed = (who) => (who?.look ? { ...who, look: withHat(who.look, decor?.id, nth(who.id)) } : who);
+  const greeted = new Set(); // những người đã chào trong lần vào này
   const off = new AbortController();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,7 +95,7 @@ export function townScreen() {
   const news = h('button', { type: 'button', class: 'town-news', onclick: () => newsTo?.() });
   const zoneName = h('p', { class: 'town-zone', role: 'status' });
   const top = h('div', { class: 'town-top' },
-    h('div', { class: 'town-bar' }, h('a', { class: 'town-round', href: EXIT, 'aria-label': 'Rời thị trấn' }, icon('close')), level, days,
+    h('div', { class: 'town-bar' }, h('a', { class: 'town-round', href: tried ? '#/events' : EXIT, 'aria-label': 'Rời thị trấn' }, icon('close')), level, days,
       h('button', { type: 'button', class: 'town-round', 'aria-label': 'Túi đồ', onclick: openBag }, icon('bag'))),
     goal, news, zoneName);
   const pad = h('div', { class: 'town-pad', role: 'group', 'aria-label': 'Nút đi' }, Object.entries(ARROWS).map(([dir, name]) =>
@@ -93,7 +110,8 @@ export function townScreen() {
   const me = { ...savedPlace(open), t: 0, moving: false, steps: 0 };
   const myLook = townLook(store.wallet);
   const wake = !still && myLook.wake && makeWake(myLook.wake);
-  const [fest] = festsOn(dayKey());
+  const [fest] = festsOn(today);
+  const raining = event.kind === 'rain' && !tried;
   [me.fromX, me.fromY] = [me.x, me.y];
   const looks = new Map(); // nhân vật đang quay mặt về phía người chơi
   let held = null; // hướng đang giữ
@@ -230,7 +248,6 @@ export function townScreen() {
 
   /* ---------- Vẽ ---------- */
 
-  const base = paintTown();
   const view = { dpr: 1, scale: 2, cam: { x: 0, y: 0 }, pads: [0, 0] };
   let frameId = 0;
   let before = 0;
@@ -271,9 +288,9 @@ export function townScreen() {
     drawnAt = now;
     if (wake) wake.stand(spot.x * TILE, spot.y * TILE, now / 1000);
     drawTown(ctx, {
-      base, scale: view.scale, cam: view.cam, isOpen: open, target, still, time: now / 1000, dark: isDark(),
-      people: [...byId.values()].filter((p) => p.look).map((p) => ({ ...placeOf(p.id), look: p.look, name: p.name, dir: looks.get(p.id) ?? 'down', bubble: bubbles.get(p.id) })),
-      thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: event.kind === 'rain', air: event.kind !== 'rain' && fest?.air, wake: wake || null,
+      base, scale: view.scale, cam: view.cam, isOpen: open, target, still, time: now / 1000, dark: isDark() || Boolean(decor && TOWN_FESTS[decor.id].night), lively: festOn('air'), sign: decor && { text: TOWN_FESTS[decor.id].sign, back: decor.tone },
+      people: [...byId.values()].filter((p) => p.look).map((p) => ({ ...placeOf(p.id), look: withHat(p.look, decor?.id, nth(p.id)), name: p.name, dir: looks.get(p.id) ?? 'down', bubble: bubbles.get(p.id) })),
+      thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: raining, air: !raining && festOn('air') && (decor ?? fest)?.air, wake: wake || null,
       boards: BOARDS.map((b) => ({ ...placeOf(b.id), bubble: bubbles.get(b.id) })),
       player: { ...spot, dir: me.dir, step: me.moving ? 1 + (me.steps % 2) : 0, look: myLook },
     });
@@ -305,7 +322,12 @@ export function townScreen() {
     const [x, y] = path.shift();
     if (!step(facing(me, { x, y }))) stopWalk();
   }
+  /** Nhạc ngày lễ: chỉ khi đang đi dạo, mở hộp thoại thì im để còn nghe và đọc. */
+  function playTune() {
+    if (decor && festOn('music')) startMusic(TOWN_FESTS[decor.id].tune, { el: root }); else stopMusic();
+  }
   function run() {
+    playTune();
     before = performance.now();
     cancelAnimationFrame(frameId);
     frameId = requestAnimationFrame(frame);
@@ -318,6 +340,7 @@ export function townScreen() {
       busy = true;
       release();
       stopWalk();
+      stopMusic();
       top.inert = controls.inert = true;
       draw(performance.now());
     }
@@ -327,7 +350,7 @@ export function townScreen() {
     closeSheet = () => onclose();
     const content = h('div', { class: 'town-body' }, body);
     sheet.replaceChildren(
-      h('div', { class: 'town-who' }, who?.id && portrait(who), h('div', null, h('b', { id: 'town-who', class: latin(who?.name ?? 'TOEIC Town') }, who?.name ?? 'TOEIC Town'), tag && h('small', null, tag)),
+      h('div', { class: 'town-who' }, who?.id && portrait(dressed(who)), h('div', null, h('b', { id: 'town-who', class: latin(who?.name ?? 'TOEIC Town') }, who?.name ?? 'TOEIC Town'), tag && h('small', null, tag)),
         right && h('div', { class: 'town-right' }, right, count && h('span', { class: 'sr-only' }, count)),
         h('button', { type: 'button', class: 'close', 'aria-label': 'Đóng', onclick: () => closeSheet() }, icon('close'))),
       content, foot.length ? h('div', { class: `town-foot ${foot.length > 1 ? 'two' : ''}` }, foot) : '');
@@ -370,6 +393,21 @@ export function townScreen() {
   const lessonsOfPerson = (person) => plan.people.get(person.id);
   const helloOf = (person, errand) => person.hello[(errand.number + errand.lesson.title.length) % person.hello.length];
 
+  /** Lần đầu gặp trong ngày lễ thì chào trước rồi mới vào việc. */
+  function greet(who, line) {
+    if (!decor || greeted.has(who.id)) return line;
+    greeted.add(who.id);
+    const { en, vi } = greetingOf(decor, nth(who.id));
+    return { en: `${en} ${line.en}`, vi: `${vi} ${line.vi}` };
+  }
+  /** Từ tiếng Anh của ngày lễ, mỗi người dạy một từ. */
+  function festWord(who) {
+    if (!decor) return null;
+    const [word, ipa, vi] = greetingOf(decor, nth(who.id)).word;
+    return h('div', { class: 'town-word' }, h('small', null, `Từ của dịp ${decor.title}`),
+      h('p', { class: 'say-line' }, sayButton(word), h('span', null, h('b', { class: 'en', lang: 'en' }, word), h('span', { class: 'ipa' }, ipa), h('small', null, vi))));
+  }
+
   function talk(who) {
     if (who.thing) return findThing(who);
     if (!who.look) return board(who);
@@ -383,7 +421,7 @@ export function townScreen() {
     if (errand) return offer(who, errand);
     const some = lessons.some((lesson) => nextIn(lesson, at()));
     show({
-      who, tag: who.role, body: [h('h2', { class: 'sr-only', tabindex: '-1' }, who.name), spokenLine(some ? ALL_DONE : NOTHING), friendRow(who)],
+      who, tag: who.role, body: [h('h2', { class: 'sr-only', tabindex: '-1' }, who.name), spokenLine(greet(who, some ? ALL_DONE : NOTHING)), festWord(who), friendRow(who)],
       foot: [some && button('Ôn lại một bài', () => pickLesson(who), 'primary'), button('Đóng', close)].filter(Boolean),
     });
   }
@@ -394,13 +432,13 @@ export function townScreen() {
     show({
       who, tag: who.role, right: progress(lessonsOfPerson(who)),
       body: [
-        spokenLine(helloOf(who, errand)),
+        spokenLine(greet(who, helloOf(who, errand))),
         h('div', { class: 'town-task' },
           h('h2', { tabindex: '-1' }, lesson.title),
           h('p', { class: 'muted small' }, `${lesson.book}. Việc ${errand.number} trong ${errand.total} của bài${redo ? ', đã xong, làm lại để ôn' : ''}.`),
           h('p', null, sizeText(errand)),
           meter(countErrands([lesson], at()).done, countErrands([lesson], at()).total)),
-        friendRow(who)],
+        festWord(who), friendRow(who)],
       foot: [button('Nhận việc', () => begin(who, errand), 'primary'), lessonsOfPerson(who).length > 1 ? button('Bài khác', () => pickLesson(who)) : button('Để sau', close)],
     });
   }
@@ -620,7 +658,8 @@ export function townScreen() {
           h('li', null, h('button', { type: 'button', class: 'action', onclick: () => guide(b) }, portrait(b), h('span', null, h('b', null, b.name), h('small', null, `${sizeOf(side[b.zone])} câu từng sai`)), icon('next')))))),
         Object.entries(ZONES).map(([id, zone]) => lessonsIn(plan, id).length > 0 && h('section', null,
           h('div', { class: 'item-head' }, h('h3', null, zone.name), h('span', { class: 'muted small' }, open(id) ? progress(lessonsIn(plan, id)) : 'Chưa mở')),
-          open(id) && h('ul', { class: 'list' }, PEOPLE.filter((p) => p.zone === id).map(personRow))))],
+          open(id) && h('ul', { class: 'list' }, PEOPLE.filter((p) => p.zone === id).map(personRow)))),
+        h('section', null, h('h3', null, 'Trang trí ngày lễ'), festSwitches(dress))],
       foot: [button('Cách chơi', () => intro()), button('Đóng', close, 'primary')],
     });
   }
@@ -705,6 +744,12 @@ export function townScreen() {
 
   /** Dòng báo chuyện bất ngờ của hôm nay, ngay dưới việc đang làm. */
   function refreshNews() {
+    if (tried) {
+      news.hidden = false;
+      newsTo = () => { location.hash = '#/events'; };
+      news.replaceChildren(icon('gift'), h('span', null, `Xem thử: ${tried.title}`));
+      return;
+    }
     const calm = event.kind === 'sale';
     news.hidden = eventDone() && !calm;
     newsTo = calm ? () => walkIn('home') : holding() ? readThing : () => walkTo('guest', () => talk(byId.get('guest')));

@@ -5,8 +5,9 @@ import { DAY_MOVES, FEST } from './config.js';
 import { comingFests, festsOn, itemsOf, progressOf } from './festivals.js';
 import { dayKey, daysTo } from './game.js';
 import { ALL_GEAR, avatarOf, ownsGear } from './gear.js';
-import { stepTitle, stepLink } from './pieces.js';
+import { decorCard, festSwitches, stepTitle, stepLink } from './pieces.js';
 import { today } from './progress.js';
+import { TOWN_FESTS, decorSpan } from './town-fest.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { amount, backLink, band, h, heading, icon, meter, page } from './ui.js';
@@ -65,11 +66,23 @@ function festPanel(fest, redraw) {
       h('div', { class: 'fest-day' }, icon(done ? 'check' : 'gift'), h('b', null, done ? 'Đã nhận rương lớn' : `Qua cả ${steps.length} mốc`), chestReward(FEST.chest))));
 }
 
+/** TOEIC Town khi trang trí cho ngày lễ này: hình xem trước, ngày treo, các từ tiếng Anh và lối vào dạo thử. */
+function decorView(fest) {
+  const [from, to] = decorSpan(fest);
+  return h('section', { class: 'fest-town' }, h('h3', null, 'TOEIC Town trang trí'),
+    h('a', { class: 'fest-view', href: `#/town/${fest.id}`, 'aria-label': `Dạo thử TOEIC Town dịp ${fest.title}` }, decorCard(fest)),
+    h('p', { class: 'muted small' }, `Treo từ ${short(from)} đến ${short(to)}. Mọi người dạy bạn: `, TOWN_FESTS[fest.id].words.map(([word, , vi], i) => [i > 0 && ', ', h('span', { class: 'en', lang: 'en' }, word), ` (${vi})`]), '.'),
+    h('a', { class: 'btn', href: `#/town/${fest.id}` }, 'Dạo thử'));
+}
+
 /** Một ngày lễ trong lịch, mở ra để xem các món của nó. */
 function festRow(fest, redraw) {
   const items = itemsOf(fest);
   const have = items.filter((thing) => ownsGear(store.wallet, thing)).length;
-  return h('details', { class: 'panel fest-row', 'data-fest': fest.id, style: `--tone: ${fest.tone}` },
+  let shown = false;
+  // Hình thị trấn chỉ vẽ khi mở ra, vì cả năm có 13 bộ.
+  const open = ({ target }) => { if (target.open && !shown) { shown = true; target.append(decorView(fest)); } };
+  return h('details', { ontoggle: open, class: 'panel fest-row', 'data-fest': fest.id, style: `--tone: ${fest.tone}` },
     h('summary', null, h('b', { class: 'fest-date' }, short(fest.main)), h('span', null, h('b', null, fest.title), h('small', null, `${waitText(fest, dayKey())} · ${span(fest)}`)), h('b', { class: 'count' }, `${have}/${items.length}`)),
     h('p', null, fest.about), words(fest), h('ul', { class: 'album' }, items.map((thing) => thingTile(thing, redraw))));
 }
@@ -96,8 +109,9 @@ export function eventsScreen() {
       page(open.map((fest) => festPanel(fest, draw)),
         h('section', null, h('h2', null, 'Xem theo tháng'), month),
         h('section', null, h('div', { class: 'item-head' }, h('h2', null, 'Cả năm và quà'), h('b', { class: 'count' }, `${festive.filter((thing) => ownsGear(store.wallet, thing)).length}/${festive.length} món`)),
-          h('p', { class: 'muted small' }, 'Quà của mỗi ngày lễ năm nào cũng có lại, nên lỡ năm nay thì sang năm nhận tiếp. Tết, Rằm tháng Giêng, Giỗ Tổ và Trung thu tính theo âm lịch.'),
-          h('div', { class: 'stack' }, all.map((fest) => festRow(fest, draw))))));
+          h('p', { class: 'muted small' }, 'Mở từng ngày lễ để xem quà và xem trước TOEIC Town trang trí. Quà của mỗi ngày lễ năm nào cũng có lại, nên lỡ năm nay thì sang năm nhận tiếp. Tết, Rằm tháng Giêng, Giỗ Tổ và Trung thu tính theo âm lịch.'),
+          h('div', { class: 'stack' }, all.map((fest) => festRow(fest, draw)))),
+        h('section', null, h('h2', null, 'Trang trí TOEIC Town'), h('div', { class: 'panel' }, h('p', { class: 'muted small' }, 'Thị trấn tự trang trí trước mỗi ngày lễ vài ngày. Tắt bớt cử động nếu thấy tốn pin.'), festSwitches()))));
   }
   draw();
   return [root];

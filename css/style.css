@@ -1937,6 +1937,14 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 .fest-date { display: grid; place-items: center; min-height: 44px; border-radius: var(--r-sm); background: var(--tone); color: #fff; font-size: 16px; }
 .fest-row > :not(summary) { margin-top: 12px; }
 .fest-row, .calendar { scroll-margin-top: calc(16px + env(safe-area-inset-top)); }
+.fest-town { display: grid; gap: 10px; }
+.fest-view { display: block; overflow: hidden; border-radius: var(--r-sm); box-shadow: 0 0 0 var(--bw) var(--line); }
+.fest-view canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.fest-switches { display: grid; gap: 6px; }
+.town-word { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+.town-word small { font-size: 14px; color: var(--muted); }
+.town-word .say-line b { font-size: 21px; }
+.town-word .say-line small { font-size: 16px; color: inherit; }
 /* Lịch tháng, xem js/view-calendar.js. */
 .calendar { display: grid; gap: 14px; }
 .cal-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; text-align: center; }

@@ -70,9 +70,23 @@ export const trees = [...TREES];
 each([0, 0, SIZE.w, SIZE.h], (x, y) => { if (!x || !y || x === SIZE.w - 1 || y === SIZE.h - 1) trees.push([x, y]); });
 for (const [x, y] of trees) walls[y][x] = true;
 
+/**
+ * Chỗ bày đồ ngày lễ, theo ô: `west` và `north` là hai chỗ cao, `stage` là sân nhỏ trước văn phòng, `side` ở khu nhà hàng, `pots` là các chậu trước cửa nhà.
+ * Đều nằm ngoài lối đi chính, chỗ đứng của mọi người và chỗ khách hay đồ rơi, xem SPOTS trong js/town-life.js.
+ */
+export const FEST_SPOTS = { west: [9, 2, 1, 4], north: [15, 2, 2, 4], stage: [5, 9, 2, 1], side: [23, 9, 1, 1], pots: [[3, 6], [7, 6], [19, 6], [24, 6], [3, 16], [9, 16], [19, 16], [24, 16]] };
+const festive = new Set();
+/** Bày hoặc dọn đồ ngày lễ: các ô có đồ thì không đi vào được. */
+export function decorate(on) {
+  festive.clear();
+  if (!on) return;
+  const { pots, ...rest } = FEST_SPOTS;
+  for (const box of [...Object.values(rest), ...pots.map(([x, y]) => [x, y, 1, 1])]) each(box, (x, y) => festive.add(y * SIZE.w + x));
+}
+
 /** Đi vào ô này được không. `open(zone)`: khu đã mở chưa. */
 export function isFree(x, y, open) {
-  if (x < 0 || y < 0 || x >= SIZE.w || y >= SIZE.h || walls[y][x] || whoAt(x, y)) return false;
+  if (x < 0 || y < 0 || x >= SIZE.w || y >= SIZE.h || walls[y][x] || festive.has(y * SIZE.w + x) || whoAt(x, y)) return false;
   const gate = gateAt(x, y);
   return !gate || open(gate.zone);
 }

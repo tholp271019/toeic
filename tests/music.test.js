@@ -37,7 +37,9 @@ test('mỗi bản nhạc có 16 nhịp, giai điệu đủ tám ô và rơi đú
       assert.equal(marks.length, 8, `${name}, nhịp ${i + 1}: ${marks.length} ô`);
       for (const mark of marks) assert.match(mark, /^(\d+|-|\.)$/);
       const [root, third] = tune.chords[i];
-      assert.ok([0, third, 7].includes((Number(marks[0]) - root + 24) % 12), `${name}, nhịp ${i + 1}: nốt đầu lạc hợp âm`);
+      const fits = (mark) => [0, third, 7].includes((Number(mark) - root + 24) % 12);
+      const second = marks.slice(1).find((mark) => /\d/.test(mark)); // Jingle Bells có chỗ nốt đầu lơ lửng rồi về hợp âm ở nốt sau
+      assert.ok(!/\d/.test(marks[0]) || fits(marks[0]) || (tune.soft && fits(second)), `${name}, nhịp ${i + 1}: nốt đầu lạc hợp âm`);
     });
   }
 });

@@ -23,6 +23,8 @@ import { MEDALS } from './feats.js';
 import { avatarOf, honorOf } from './gear.js';
 import { PEOPLE } from './town-cast.js';
 import { isDark, postcard } from './town-draw.js';
+import { TOWN_FESTS, festOn, setFestOn, townFest } from './town-fest.js';
+import { withHat } from './town-fest-draw.js';
 import { placeOf } from './town-map.js';
 import { CHAPTERS } from './town-story.js';
 import { medalPicture } from './view-medals.js';
@@ -82,11 +84,26 @@ export function storyText({ ready, opened, total, goal }) {
   if (goal) return `Chương ${opened + 1} mở khi đủ ${goal.need} điểm kinh nghiệm trong tuần, đang có ${goal.have}.`;
   return opened < total ? `Chương ${opened + 1} chờ bạn vào tuần sau.` : 'Bạn đã đọc hết truyện của thị trấn.';
 }
+const townPeople = (fest) => PEOPLE.map((p, i) => ({ ...placeOf(p.id), look: withHat(p.look, fest?.id, i + 1), dir: 'down' }));
+const nightIn = (fest) => Boolean(fest && TOWN_FESTS[fest.id].night);
+/** Hình xem trước thị trấn khi trang trí cho ngày lễ `fest`. */
+export const decorCard = (fest) => postcard(townPeople(fest), nightIn(fest), townLook(wallet), { fest, sign: { text: TOWN_FESTS[fest.id].sign, back: fest.tone }, scale: 2, height: 392, cam: { x: 62, y: 2 }, player: { x: 13, y: 10, dir: 'down' } });
+/** Ba công tắc của đồ trang trí ngày lễ ở TOEIC Town. `onchange`: gọi sau khi đổi. */
+export function festSwitches(onchange = () => {}) {
+  const line = (what, label, on, set) => h('label', { class: 'switch' }, h('span', null, label),
+    h('input', { type: 'checkbox', role: 'switch', checked: on, 'data-fest-switch': what, onchange: ({ target }) => { set(target.checked); onchange(what); } }));
+  return h('div', { class: 'fest-switches' },
+    line('decor', 'Đồ trang trí', festOn('decor'), (on) => setFestOn('decor', on)),
+    line('air', 'Tuyết, pháo hoa, đèn nhấp nháy', festOn('air'), (on) => setFestOn('air', on)),
+    // Nhạc ngày lễ cũng là nhạc nền: đang tắt hết nhạc mà bật ở đây thì bật lại cả nhạc nền.
+    line('music', 'Nhạc ngày lễ', festOn('music') && musicOn(), (on) => { setFestOn('music', on); if (on) setMusic(true); }));
+}
 /** Lối vào TOEIC Town. */
 export function townCard() {
   const done = [...answers.values()].filter((a) => rowKind(a.id) === 'quest' && a.correct && !a.id.startsWith('quest:side:')).length;
-  const people = PEOPLE.map((p) => ({ ...placeOf(p.id), look: p.look, dir: 'down', bubble: p === PEOPLE[0] && 'next' }));
-  return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark(), townLook(wallet)),
+  const decor = townFest(dayKey());
+  const people = townPeople(decor).map((p, i) => ({ ...p, bubble: !i && 'next' }));
+  return h('a', { class: 'town-card', href: '#/town' }, postcard(people, isDark() || nightIn(decor), townLook(wallet), { fest: decor }),
     h('span', null, h('span', null, h('b', null, 'TOEIC Town'), h('span', { class: 'muted small' }, done ? storyText(story()) : 'Đi quanh thị trấn, gặp mọi người và làm nhiệm vụ')), icon('next')));
 }
 /** Hai trò chơi dùng câu hỏi trong sách. */

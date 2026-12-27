@@ -106,6 +106,9 @@ Danh sách món nằm trong `js/gear.js`, tỉ lệ và số vé trong `js/confi
 - Mỗi dịp kéo dài 3 đến 11 ngày. Mỗi ngày học đủ 10 lượt thì được một rương có 2 vé. Bốn mốc học trao quần áo và phụ kiện của dịp đó; qua cả bốn thì được rương lớn 100–200 vàng, 10–20 kim cương và 8 vé.
 - Có 44 món đồ lễ, chỉ nhận được nhờ học trong dịp lễ, không bán và không quay ra. Năm nào cũng có lại. Món đã có thì đổi thành 100 vàng.
 - Suốt dịp lễ, TOEIC Town có không khí riêng: pháo hoa, cánh đào, đèn lồng, bóng bay, tuyết. Trang **Lịch sự kiện** mở từ trang Thưởng (và từ trang Học khi sự kiện còn không quá 7 ngày): lịch từng tháng, còn mấy ngày nữa tới, ngày âm lịch và quà của cả năm.
+- **TOEIC Town trang trí theo từng dịp**, mỗi ngày lễ một bộ: Tết có cây mai, cây đào, câu đối, đèn lồng, bánh chưng, cây nêu và múa lân; Giáng sinh có tuyết phủ mái nhà, cây thông, ông già Noel, người tuyết; Trung thu có trăng tròn, đèn ông sao, đèn thả trên hồ. Đồ treo trước sự kiện ba ngày và gỡ khi hết sự kiện, riêng Tết Nguyên Đán treo từ hai tuần trước mùng 1 đến hết mùng 10.
+- Trong dịp lễ, mọi người ở thị trấn đội mũ theo dịp, chào một câu riêng và mỗi người dạy một từ tiếng Anh kèm phiên âm. Có nhạc nhẹ khi đi dạo, mở hộp thoại thì nhạc im.
+- Mở một ngày lễ ở trang **Lịch sự kiện** để xem trước thị trấn, bấm **Dạo thử** để đi trong đó ngay hôm nay. Ba công tắc (đồ trang trí; tuyết, pháo hoa, đèn nhấp nháy; nhạc ngày lễ) nằm cuối trang này và trong túi đồ ở thị trấn.
 
 Danh sách dịp lễ và các mốc nằm trong `js/festivals.js`, số quà ở mục `FEST` trong `js/config.js`.
 
@@ -384,6 +387,8 @@ js/view-tower.js        Tháp Ngữ pháp: các tầng và boss
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng
 js/view-games.js        thử thách 60 giây, đấu nhanh Part 5, ô chữ
+js/town-fest.js         ngày treo trang trí ở TOEIC Town, lời chào, từ và công tắc
+js/town-fest-draw.js    hình của 13 bộ trang trí và mũ theo dịp
 js/view-town.js         TOEIC Town: đi lại, gặp nhân vật, túi đồ
 js/view-errand.js       một nhiệm vụ ở TOEIC Town: câu hỏi và kết quả
 js/view-talk.js         truyện, trò chuyện và chuyện bất ngờ: lời thoại, chọn câu đáp
