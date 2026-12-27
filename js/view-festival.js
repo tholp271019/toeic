@@ -1,4 +1,4 @@
-// Trang Sự kiện: ngày lễ đang diễn ra, các mốc và quà của nó, rồi lịch các ngày lễ sắp tới. Luật ở js/festivals.js.
+// Trang Sự kiện: ngày lễ đang diễn ra, các mốc và quà của nó, rồi lịch tháng và các ngày lễ sắp tới. Luật ở js/festivals.js.
 import { gearPicture } from './avatar-draw.js';
 import { chestReward } from './chest.js';
 import { DAY_MOVES, FEST } from './config.js';
@@ -10,24 +10,30 @@ import { today } from './progress.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { amount, backLink, band, h, heading, icon, meter, page } from './ui.js';
+import { calendar, short, span, waitText } from './view-calendar.js';
 import { showThing, thingTile } from './view-thing.js';
 
-const short = (key) => key.split('-').slice(1).reverse().map(Number).join('/');
-const span = ({ start, end }) => `${short(start)} – ${short(end)}`;
 const leftText = (left) => (left > 0 ? `Còn ${left + 1} ngày` : 'Hôm nay là ngày cuối');
 const face = (thing) => gearPicture(thing, avatarOf(store.wallet));
 const nowOf = (fest) => progressOf(fest, store.wallet, store.days, dayKey());
 
-/** Thẻ dẫn tới sự kiện đang mở, đặt ở trang Học. Không có sự kiện thì trả về null. */
-export function festCard() {
-  const [fest] = festsOn(dayKey());
-  if (!fest) return null;
+const gifts = (fest) => h('span', { class: 'fest-gifts', 'aria-hidden': 'true' }, itemsOf(fest).slice(0, 3).map((thing) => h('span', { class: 'got-face' }, face(thing))));
+
+/** Thẻ dẫn tới lịch sự kiện: sự kiện đang mở, hoặc sự kiện kế tiếp nếu còn không quá `within` ngày. Không có thì trả về null. */
+export function festCard(within = Infinity) {
+  const now = dayKey();
+  const [fest] = festsOn(now);
+  if (!fest) {
+    const [next] = comingFests(now);
+    return daysTo(now, next.start) > within ? null : h('a', { class: 'fest-card', href: '#/events', style: `--tone: ${next.tone}` },
+      h('span', null, h('small', null, `Sự kiện kế tiếp · ${waitText(next, now).toLowerCase()}`), h('b', null, next.title), h('small', null, `${span(next)}. Xem lịch`)), gifts(next));
+  }
   const { steps, left, done } = nowOf(fest);
   const next = steps.find((step) => !step.paid);
   return h('a', { class: 'fest-card', href: '#/events', style: `--tone: ${fest.tone}` },
     h('span', null, h('small', null, `Sự kiện · ${leftText(left).toLowerCase()}`), h('b', null, fest.title),
       h('small', null, done ? 'Bạn đã nhận đủ quà. Học tiếp vẫn có rương mỗi ngày.' : `${stepTitle(next)}: ${next.have}/${next.target}`)),
-    h('span', { class: 'fest-gifts', 'aria-hidden': 'true' }, itemsOf(fest).slice(0, 3).map((thing) => h('span', { class: 'got-face' }, face(thing)))));
+    gifts(fest));
 }
 
 /** Tên tiếng Anh, câu chúc và nút nghe. */
@@ -63,14 +69,21 @@ function festPanel(fest, redraw) {
 function festRow(fest, redraw) {
   const items = itemsOf(fest);
   const have = items.filter((thing) => ownsGear(store.wallet, thing)).length;
-  const wait = daysTo(dayKey(), fest.start);
-  return h('details', { class: 'panel fest-row', style: `--tone: ${fest.tone}` },
-    h('summary', null, h('b', { class: 'fest-date' }, short(fest.main)), h('span', null, h('b', null, fest.title), h('small', null, wait > 0 ? `${span(fest)}, còn ${wait} ngày` : 'Đang diễn ra')), h('b', { class: 'count' }, `${have}/${items.length}`)),
+  return h('details', { class: 'panel fest-row', 'data-fest': fest.id, style: `--tone: ${fest.tone}` },
+    h('summary', null, h('b', { class: 'fest-date' }, short(fest.main)), h('span', null, h('b', null, fest.title), h('small', null, `${waitText(fest, dayKey())} · ${span(fest)}`)), h('b', { class: 'count' }, `${have}/${items.length}`)),
     h('p', null, fest.about), words(fest), h('ul', { class: 'album' }, items.map((thing) => thingTile(thing, redraw))));
 }
 
 export function eventsScreen() {
   const root = h('div');
+  /** Mở phần quà của sự kiện vừa chạm trong lịch. */
+  const show = (el) => el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const month = calendar(({ id }) => {
+    const row = root.querySelector(`[data-fest="${id}"]`);
+    row.open = true;
+    row.querySelector('summary').focus({ preventScroll: true });
+    show(row);
+  });
   function draw() {
     const now = dayKey();
     const open = festsOn(now);
@@ -78,9 +91,11 @@ export function eventsScreen() {
     const festive = ALL_GEAR.filter((thing) => thing.fest);
     const [next] = all;
     root.replaceChildren(
-      band('', backLink('Thưởng', '#/rewards/quests'), heading('Ngày lễ'), h('p', null, open.length ? `Đang có: ${open.map((fest) => fest.title).join(', ')}.` : `Sắp tới là ${next.title}, còn ${daysTo(now, next.start)} ngày.`)),
+      band('', backLink('Thưởng', '#/rewards/quests'), heading('Lịch sự kiện'), h('p', null, open.length ? `Đang có: ${open.map((fest) => fest.title).join(', ')}.` : `Sắp tới là ${next.title}. ${waitText(next, now)}.`),
+        open.length > 0 && h('button', { type: 'button', class: 'btn compact', onclick: () => show(month) }, 'Xem lịch tháng')),
       page(open.map((fest) => festPanel(fest, draw)),
-        h('section', null, h('div', { class: 'item-head' }, h('h2', null, 'Lịch ngày lễ'), h('b', { class: 'count' }, `${festive.filter((thing) => ownsGear(store.wallet, thing)).length}/${festive.length} món`)),
+        h('section', null, h('h2', null, 'Xem theo tháng'), month),
+        h('section', null, h('div', { class: 'item-head' }, h('h2', null, 'Cả năm và quà'), h('b', { class: 'count' }, `${festive.filter((thing) => ownsGear(store.wallet, thing)).length}/${festive.length} món`)),
           h('p', { class: 'muted small' }, 'Quà của mỗi ngày lễ năm nào cũng có lại, nên lỡ năm nay thì sang năm nhận tiếp. Tết, Rằm tháng Giêng, Giỗ Tổ và Trung thu tính theo âm lịch.'),
           h('div', { class: 'stack' }, all.map((fest) => festRow(fest, draw))))));
   }

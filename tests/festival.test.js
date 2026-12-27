@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FEST } from '../js/config.js';
 import { AIRS, drawAir, halo, makeWake, swarm } from '../js/effects.js';
-import { FESTIVALS, comingFests, festOf, festsOn, itemsOf, payFests, progressOf, stepsOf } from '../js/festivals.js';
+import { FESTIVALS, addMonths, comingFests, festOf, festsIn, festsOn, itemsOf, monthDays, payFests, progressOf, stepsOf } from '../js/festivals.js';
 import { addDays, newDay, newWallet, openWallet } from '../js/game.js';
 import { FESTIVE, GEAR, PERFECT_SET, SETS, SLOTS, avatarOf, fxOf, giveGear, ownsGear } from '../js/gear.js';
-import { fromLunar } from '../js/lunar.js';
+import { fromLunar, toLunar } from '../js/lunar.js';
 import { validateBackup } from '../js/validate.js';
 
 const backup = (wallet) => validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], wallet: [JSON.parse(JSON.stringify(wallet))] });
@@ -17,6 +17,30 @@ test('lịch âm khớp lịch Việt Nam, kể cả năm Tết khác Trung Qu�
   for (const [year, day] of Object.entries(tet)) assert.equal(fromLunar(Number(year), 1, 1), `${year}-${day}`);
   assert.deepEqual([2024, 2025, 2026, 2027].map((year) => fromLunar(year, 3, 10)), ['2024-04-18', '2025-04-07', '2026-04-26', '2027-04-16']);
   assert.deepEqual([2023, 2024, 2025, 2026, 2027].map((year) => fromLunar(year, 8, 15)), ['2023-09-29', '2024-09-17', '2025-10-06', '2026-09-25', '2027-09-15']);
+});
+
+test('đổi dương sang âm khớp với chiều ngược lại, kể cả tháng nhuận', () => {
+  let before = toLunar('2022-12-31');
+  for (let key = '2023-01-01'; key < '2030-01-01'; key = addDays(key, 1)) {
+    const now = toLunar(key);
+    assert.ok(now.day === before.day + 1 || (now.day === 1 && [29, 30].includes(before.day)), key);
+    if (!now.leap) assert.equal(fromLunar(now.year, now.month, now.day), key);
+    before = now;
+  }
+  assert.deepEqual(toLunar('2027-02-06'), { year: 2027, month: 1, day: 1, leap: false });
+  assert.deepEqual(toLunar('2027-02-05').month, 12);
+  assert.deepEqual([toLunar('2023-03-22'), toLunar('2025-07-25')], [{ year: 2023, month: 2, day: 1, leap: true }, { year: 2025, month: 6, day: 1, leap: true }]);
+});
+
+test('lịch tháng: đủ ngày, đúng thứ, sự kiện vắt qua hai năm hiện ở cả hai tháng', () => {
+  assert.deepEqual([addMonths('2026-12', 1), addMonths('2027-01', -1), addMonths('2026-12', 12)], ['2027-01', '2026-12', '2027-12']);
+  const [dec, feb] = [monthDays('2026-12'), monthDays('2028-02')];
+  assert.deepEqual([dec.blanks, dec.days.length, dec.range], [1, 31, ['2026-12-01', '2026-12-31']]);
+  assert.deepEqual([feb.blanks, feb.days.length], [1, 29]);
+  const ids = (month) => festsIn(...monthDays(month).range).map((fest) => fest.key);
+  assert.deepEqual(['2026-12', '2027-01', '2027-02', '2027-07'].map(ids), [['noel:2026', 'newyear:2027'], ['newyear:2027'], ['tet:2027', 'valentine:2027', 'lantern:2027'], []]);
+  // Lịch và luật mở sự kiện phải nói cùng một điều.
+  for (let key = '2026-12-01'; key < '2030-01-01'; key = addDays(key, 1)) assert.deepEqual(festsIn(key, key).map((fest) => fest.key), festsOn(key).map((fest) => fest.key), key);
 });
 
 test('mỗi ngày lễ có đủ quà, câu chúc, thứ bay trong không khí và bốn mốc', () => {

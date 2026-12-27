@@ -52,7 +52,7 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
-      festCard(),
+      festCard(7),
       gapNote(linkButton('Mở trang Dữ liệu', '#/data', 'compact'), true),
       examNote(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),

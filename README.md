@@ -105,7 +105,7 @@ Danh sách món nằm trong `js/gear.js`, tỉ lệ và số vé trong `js/confi
 - Mười ba dịp trong năm: Tết Dương lịch, Tết Nguyên Đán, Rằm tháng Giêng, Lễ Tình nhân, 8/3, Giỗ Tổ Hùng Vương, 30/4 và 1/5, Quốc tế Thiếu nhi, Quốc khánh, Trung thu, 20/10, 20/11, Giáng sinh. Ngày âm lịch được tính ngay trong app theo giờ Việt Nam, không cần mạng.
 - Mỗi dịp kéo dài 3 đến 11 ngày. Mỗi ngày học đủ 10 lượt thì được một rương có 2 vé. Bốn mốc học trao quần áo và phụ kiện của dịp đó; qua cả bốn thì được rương lớn 100–200 vàng, 10–20 kim cương và 8 vé.
 - Có 44 món đồ lễ, chỉ nhận được nhờ học trong dịp lễ, không bán và không quay ra. Năm nào cũng có lại. Món đã có thì đổi thành 100 vàng.
-- Suốt dịp lễ, TOEIC Town có không khí riêng: pháo hoa, cánh đào, đèn lồng, bóng bay, tuyết. Trang **Ngày lễ** mở từ trang Học hoặc trang Thưởng, có lịch cả năm.
+- Suốt dịp lễ, TOEIC Town có không khí riêng: pháo hoa, cánh đào, đèn lồng, bóng bay, tuyết. Trang **Lịch sự kiện** mở từ trang Thưởng (và từ trang Học khi sự kiện còn không quá 7 ngày): lịch từng tháng, còn mấy ngày nữa tới, ngày âm lịch và quà của cả năm.
 
 Danh sách dịp lễ và các mốc nằm trong `js/festivals.js`, số quà ở mục `FEST` trong `js/config.js`.
 
@@ -127,7 +127,7 @@ App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở r
 - **Sổ lỗi sai** gom các câu từng làm sai, theo part rồi theo dạng: thì và dạng động từ, từ loại, giới từ, liên từ, câu hỏi Who, câu hỏi suy luận… Mỗi câu là một con quái: đúng 3 lần liên tiếp thì diệt được, sai lại thì đếm từ đầu, đúng nhờ gợi ý thì không tính. Mỗi ngày app chọn 10 câu để săn, tối đa 7 câu sắp diệt xong đứng trước, rồi tới câu sai nhiều lần và câu để lâu. Câu vừa làm hôm nay để tới mai mới hỏi. Bấm vào một dạng để làm lại riêng dạng đó, rồi luyện thêm câu mới cùng dạng.
 - **Thi thử bấm giờ** (trang Luyện tập) có hai loại: bài ngắn 30 câu trong 20 phút, và cả đề 200 câu với 45 phút nghe, 75 phút đọc. Phần nghe chỉ phát một lần và không quay lại được. Phần đọc có phiếu trả lời để nhảy tới câu bất kỳ. Hết giờ thì tự nộp. Thoát ra thì đồng hồ dừng, lần sau làm tiếp. Số câu mỗi part theo [đề hiện nay](https://www.iibc-global.org/english/toeic/test/lr/about/format.html), nhưng câu hỏi lấy từ sách đã nạp.
 - **Bài thi ngắn** có đủ bảy part: 3 câu Part 1, 5 câu Part 2, một hội thoại, một bài nói, một đoạn Part 6, một hoặc hai đoạn Part 7, còn lại là Part 5. Không cắt dở đoạn nào. Đề ưu tiên câu có file nghe thật, câu chưa làm trong 7 ngày qua và câu thuộc bài đã học (có từ đã học, đúng chủ đề ngữ pháp đã làm bài, hoặc nằm trong phần sách đã học quá nửa). Kết quả cho biết đúng bao nhiêu câu thuộc bài đã học, đúng bao nhiêu câu ngoài bài, và mỗi câu đọc mất bao nhiêu giây so với nhịp nên có.
-- **Thưởng theo mốc điểm**: nộp cả đề đạt 450, 550, 650, 750, 850, 990 điểm ước tính thì được rương, mốc càng cao rương càng lớn (5 tới 50 vé); mốc 990 kèm một món Huyền thoại chưa có. Mỗi mốc thưởng một lần, đạt lại mốc cũ thì được rương nhỏ 5 vé. Đề phải có ít nhất 140 câu chưa làm trong 30 ngày qua thì điểm mới tính vào mốc. Theo bảng quy đổi đang dùng, 990 điểm cần đúng cả 200 câu.
+- **Thưởng theo mốc điểm**: nộp cả đề đạt 450, 550, 650, 750, 850, 990 điểm ước tính thì được rương, mốc càng cao rương càng lớn (5 tới 100 vé). Mốc 990 có 2.000 vàng, 200 kim cương, 100 vé, huy hiệu Điểm tuyệt đối và bộ Đỉnh 990 gồm 8 món có hiệu ứng riêng; bộ này không bán và không quay được. Mỗi mốc thưởng một lần, đạt lại mốc cũ thì được rương nhỏ 5 vé. Đề phải có ít nhất 140 câu chưa làm trong 30 ngày qua thì điểm mới tính vào mốc. Theo bảng quy đổi đang dùng, 990 điểm cần đúng cả 200 câu.
 - **Thống kê** mở đầu bằng điểm ước tính so với mục tiêu, điểm sáu tuần gần đây, tỉ lệ đúng từng part và các lần thi thử.
 - **Mẹo và bẫy** hiện sau mỗi câu, bên dưới lý do chọn đáp án. Mẹo soạn sẵn theo dạng câu; riêng Part 2 có thêm bẫy lấy từ chính câu đó, như đáp án lặp lại từ của câu hỏi.
 
@@ -370,7 +370,8 @@ js/view-town.js         TOEIC Town: đi lại, gặp nhân vật, túi đồ
 js/view-errand.js       một nhiệm vụ ở TOEIC Town: câu hỏi và kết quả
 js/view-talk.js         truyện, trò chuyện và chuyện bất ngờ: lời thoại, chọn câu đáp
 js/view-room.js         phòng riêng: mua, đặt và cất đồ
-js/view-festival.js     trang Ngày lễ
+js/view-festival.js     trang Lịch sự kiện
+js/view-calendar.js     lịch tháng trong trang Lịch sự kiện
 js/view-show.js         trang Trưng bày hiệu ứng
 js/town.js              sinh nhiệm vụ từ dữ liệu, chia cho nhân vật, thẻ mở khu, nhiệm vụ phụ
 js/town-cast.js         các khu, nhân vật, chủ đề và lời thoại
@@ -416,7 +417,7 @@ js/chest-scene.js       màn mở rương, dùng chung cho quay thưởng
 js/gear.js              các món của nhân vật: quay được, bán ở tiệm, tặng kèm huy hiệu
 js/deals.js             ưu đãi mỗi ngày
 js/festivals.js         các dịp lễ trong năm, mốc và quà
-js/lunar.js             đổi ngày âm lịch Việt Nam sang dương lịch
+js/lunar.js             đổi qua lại giữa ngày âm lịch Việt Nam và dương lịch
 js/gacha.js             luật quay thưởng: tỉ lệ, bảo đảm món hiếm, đủ bộ
 js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành
 js/festive-draw.js      vẽ quần áo và phụ kiện ngày lễ

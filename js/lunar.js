@@ -54,3 +54,18 @@ export function fromLunar(year, month, day) {
   if (end - k > 12 && after >= leapAfter(k)) after++;
   return keyOf(newMoon(k + after) + day - 1);
 }
+
+/** Ngày âm của một ngày dương "2026-02-17": { year, month, day, leap }. `leap`: tháng nhuận. */
+export function toLunar(key) {
+  const number = dayNumber(...key.split('-').map(Number));
+  let k = Math.floor((number - 2415021) / MONTH) + 1;
+  while (newMoon(k) > number) k--;
+  let from = Number(key.slice(0, 4));
+  if (winterMoon(from) > k) from--;
+  const start = winterMoon(from);
+  let after = k - start;
+  const extra = winterMoon(from + 1) - start > 12 ? leapAfter(start) : Infinity;
+  const leap = after === extra;
+  if (after >= extra) after--;
+  return { year: after < 2 ? from : from + 1, month: ((after + 10) % 12) + 1, day: number - newMoon(k) + 1, leap };
+}

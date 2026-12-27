@@ -59,6 +59,20 @@ export function comingFests(day) {
   const list = near(day).filter(({ end }) => end >= day).sort(byStart);
   return list.filter((fest, i) => list.findIndex(({ id }) => id === fest.id) === i);
 }
+/** Các sự kiện có ít nhất một ngày từ `from` tới `to`, xếp theo ngày. */
+export const festsIn = (from, to) => [...new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4)), Number(to.slice(0, 4)) + 1])]
+  .flatMap((year) => FESTIVALS.map((fest) => inYear(fest, year))).filter(({ start, end }) => start <= to && end >= from).sort(byStart);
+/** Tháng cách `month` ("2026-12") `n` tháng. */
+export function addMonths(month, n) {
+  const count = Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1 + n;
+  return `${Math.floor(count / 12)}-${pad((count % 12) + 1)}`;
+}
+/** Các ngày của một tháng để xếp vào lịch bắt đầu từ thứ Hai: { blanks: số ô trống đầu tháng, days, range: [ngày đầu, ngày cuối] }. */
+export function monthDays(month) {
+  const [year, number] = month.split('-').map(Number);
+  const days = Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => `${month}-${pad(i + 1)}`);
+  return { blanks: (new Date(year, number - 1, 1).getDay() + 6) % 7, days, range: [days[0], days.at(-1)] };
+}
 export const festOf = (id, day) => comingFests(day).find((fest) => fest.id === id);
 
 /** Tổng của một loại số đếm trong các ngày của sự kiện. */
