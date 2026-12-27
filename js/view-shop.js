@@ -98,8 +98,8 @@ export function shopSide(redraw) {
   const ware = (name, title, detail, end) => h('li', { class: 'ware' }, h('span', { class: 'action-icon' }, icon(name)),
     h('span', null, h('b', null, title), h('small', null, detail)), end);
   const done = (text) => h('span', { class: 'muted small' }, text);
-  /** Món huyền thoại không bán: dẫn sang trang Quay. */
-  const pullOnly = () => h('a', { class: 'pull-only', href: '#/me/pull' }, tierTag('legend'), h('span', null, 'Chỉ có khi quay'));
+  /** Món không bán: món huyền thoại dẫn sang trang Quay, món của mốc 990 dẫn sang trang Thi thử. */
+  const pullOnly = ({ tier }) => h('a', { class: 'pull-only', href: tier === 'legend' ? '#/me/pull' : '#/mocks' }, tierTag(tier), h('span', null, tier === 'legend' ? 'Chỉ có khi quay' : 'Thi đạt 990 điểm'));
 
   /* Phần thưởng tự đặt */
   const wishRow = (wish) => h('li', { class: 'ware' },
@@ -151,7 +151,7 @@ export function shopSide(redraw) {
     h('span', { class: 'seed-bed wide', 'aria-hidden': 'true' }, treePicture(item.id, 3), treePicture(item.id, TREE_LEVELS)), h('b', null, item.title), h('span', { class: 'muted small' }, item.detail),
     growing.length === 1 && growing[0] === item.id ? h('b', { class: 'state-done small' }, 'Đang trồng')
       : has(item) ? button('Trồng', () => plant(item), 'compact')
-        : item.tier ? pullOnly() : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở giống này, trồng bao nhiêu cây cũng được. Cây kế tiếp trong rừng sẽ là giống này.`, { extra: seedsFrom([item.id]) })))));
+        : item.tier ? pullOnly(item) : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở giống này, trồng bao nhiêu cây cũng được. Cây kế tiếp trong rừng sẽ là giống này.`, { extra: seedsFrom([item.id]) })))));
 
   /* Đồ trang trí: mua xong là dùng luôn */
   const choices = (kind, list, sample) => h('div', { class: 'looks' }, list.map((item) => {
@@ -159,7 +159,7 @@ export function shopSide(redraw) {
     return h('div', { class: 'look' }, sample(item), h('b', null, item.title), h('span', { class: 'muted small' }, item.detail),
       using ? h('b', { class: 'state-done small' }, 'Đang dùng')
         : has(item) ? button('Dùng mẫu này', () => wear({ [kind]: item.id }), 'compact')
-          : item.tier ? pullOnly() : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
+          : item.tier ? pullOnly(item) : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
   }));
   const card = (attrs, around) => h('span', { class: 'look-desk', 'data-theme': theme(), 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
   const frames = choices('frame', FRAMES, (item) => card({ 'data-font': 'plain' }, frame(item.id)));

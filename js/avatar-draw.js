@@ -1,7 +1,7 @@
 // Vẽ nhân vật của người học, các món mặc lên người và bạn đồng hành, bằng các hình chữ nhật như js/town-draw.js. Danh sách món nằm trong js/gear.js.
-import { halo, swarm } from './effects.js';
+import { digits, halo, swarm } from './effects.js';
 import { festiveArt } from './festive-draw.js';
-import { GEAR, HAIRS, SHIRTS, SKINS, TINTS, avatarOf, fxOf } from './gear.js';
+import { GEAR, HAIRS, PERFECT, SHIRTS, SKINS, TINTS, avatarOf, fxOf } from './gear.js';
 import { STILL, animate, canMove } from './motion.js';
 import { brush, disc } from './town-draw.js';
 
@@ -47,6 +47,11 @@ const OUTFITS = {
   'wear-sweater': { body: '#c2574a', sleeve: '#c2574a', pants: '#3b4668', over: (R) => { R(12, 23, 8, 1, '#8f3a30'); for (let x = 10; x < 22; x++) { R(x, x % 4 < 2 ? 25 : 26, 1, 1, WHITE); R(x, x % 4 < 2 ? 28 : 27, 1, 1, '#ffd9a0'); } R(10, 30, 12, 1, '#8f3a30'); } },
   'wear-raincoat': { body: '#f2c230', sleeve: '#f2c230', pants: '#3f8f6b', over: (R) => { box(R, 9, 30, 14, 5, '#f2c230'); R(10, 30, 12, 2, '#f2c230'); R(11, 23, 10, 2, '#d99a1b'); R(15, 25, 1, 9, '#d99a1b'); for (const y of [26, 29, 32]) R(17, y, 1, 1, INK); R(18, 31, 3, 1, '#d99a1b'); R(11, 31, 3, 1, '#d99a1b'); } },
   'wear-suit': { body: '#33406a', sleeve: '#33406a', pants: '#2a3454', over: (R) => { R(13, 23, 6, 2, WHITE); R(14, 25, 4, 2, WHITE); R(15, 27, 2, 1, WHITE); R(15, 23, 2, 5, '#3fa7d6'); R(12, 23, 1, 3, '#1f2947'); R(19, 23, 1, 3, '#1f2947'); R(13, 25, 1, 2, '#1f2947'); R(18, 25, 1, 2, '#1f2947'); R(16, 29, 1, 1, GOLD); R(19, 27, 2, 1, WHITE); } },
+  'perfect-gown': { body: '#2b3580', sleeve: '#2b3580', pants: '#2b3580', town: '#3a47a8', over: (R) => {
+    box(R, 8, 30, 16, 7, '#2b3580'); R(9, 29, 14, 2, '#2b3580'); R(9, 34, 14, 2, GOLD); R(9, 34, 14, 1, '#fff0b0');
+    R(9, 23, 3, 9, '#fff6df'); R(20, 23, 3, 9, '#fff6df'); R(12, 23, 1, 11, GOLD); R(19, 23, 1, 11, GOLD); R(9, 31, 3, 3, '#fff6df'); R(20, 31, 3, 3, '#fff6df');
+    R(13, 23, 6, 1, WHITE); digits(R, '990', 10, 27, INK); digits(R, '990', 10, 26, '#ffe06a');
+  } },
 };
 /** `under`: vẽ trước đầu, `over`: vẽ sau tóc. */
 const ACCS = {
@@ -76,6 +81,18 @@ const HATS = {
     motes(R, 'fairy', t, -2, -8, 36, 22, 5);
     for (let i = 0; i < 3; i++) { const a = (t - STILL) * 1.5 + 3.5 + i * 2.1; R(Math.round(15 + Math.cos(a) * 16), Math.round(1 + Math.sin(a) * 6), 2, 2, '#fff7a8'); }
   },
+  'perfect-crown': (R, t) => {
+    const tips = [[4, -1], [10, -4], [18, -4], [24, -1]];
+    for (const [x, y] of tips) { box(R, x, y, 5, 10, GOLD); R(x + 1, y + 1, 1, 6, '#fff0b0'); }
+    box(R, 12, -7, 8, 15, GOLD); R(13, -6, 2, 8, '#fff0b0');
+    box(R, 4, 4, 25, 8, GOLD); R(5, 4, 23, 2, GOLD); R(6, 5, 20, 1, '#fff0b0'); R(5, 10, 23, 1, '#d9951c');
+    for (const [x, c] of [[6, '#4aa8ea'], [24, '#4aa8ea']]) { R(x, 7, 2, 2, c); R(x, 7, 1, 1, WHITE); }
+    R(10, 5, 13, 7, '#2b3580'); digits(R, '990', 11, 6, '#ffe88a');
+    const lit = Math.floor((t - STILL) * 3) % 4; // bốn viên ngọc sáng lần lượt
+    tips.forEach(([x, y], i) => { box(R, x, y - 3, 5, 5, i === lit ? WHITE : '#ff7f8c'); R(x + 1, y - 2, 1, 1, WHITE); });
+    disc(R, 16, -6, 4, INK); disc(R, 16, -6, 3, '#8fe0f7'); R(14, -8, 2, 2, WHITE);
+    if (Math.sin((t - STILL) * 4) > -0.2) { R(16, -12, 1, 3, WHITE); R(21, -7, 3, 1, WHITE); R(9, -7, 3, 1, WHITE); }
+  },
   'wear-beanie': (R) => { box(R, 13, -5, 6, 6, WHITE); box(R, 7, -1, 18, 11, '#3f8fd6'); R(8, 3, 16, 2, WHITE); R(10, 0, 5, 1, '#8cc4f2'); box(R, 5, 7, 22, 6, '#2b6cb0'); for (let x = 8; x < 26; x += 3) R(x, 8, 1, 4, '#5d9be0'); },
   'wear-beret': (R) => { R(17, -1, 3, 3, INK); R(18, -1, 1, 3, '#b8364e'); box(R, 4, 1, 25, 8, '#b8364e'); box(R, 6, 7, 20, 4, '#8c2338'); R(6, 8, 21, 1, '#b8364e'); R(8, 2, 9, 1, '#e07a8e'); },
   'wear-straw': (R) => { box(R, 8, -2, 16, 12, '#f0cf7a'); for (const y of [0, 2]) R(9, y, 14, 1, '#d9b357'); R(9, 4, 14, 3, '#d1453b'); box(R, 1, 7, 30, 5, '#f0cf7a'); for (let x = 3; x < 30; x += 4) R(x, 9, 2, 1, '#d9b357'); },
@@ -93,6 +110,13 @@ const HANDS = {
     box(R, -2, 7, 16, 4, GOLD); R(-1, 9, 14, 1, '#d9951c'); disc(R, 6, 11, 3, INK); disc(R, 6, 11, 2, Math.sin((t - STILL) * 4) > 0.5 ? WHITE : '#bfeaf7'); R(5, 10, 1, 1, WHITE);
     R(5, 12 + (Math.floor(t * 12) % 24), 1, 3, WHITE);
     motes(R, 'ocean', t, -6, -6, 22, 30, 5);
+  },
+  'perfect-diploma': (R, t) => {
+    box(R, -5, 13, 16, 19, GOLD); R(-3, 15, 12, 15, '#fff8e6'); R(-4, 14, 14, 1, '#fff0b0');
+    digits(R, '990', -2, 17, '#b06a00'); R(-1, 23, 8, 1, '#9aa6bd'); R(0, 25, 6, 1, '#9aa6bd');
+    disc(R, 7, 28, 3, INK); disc(R, 7, 28, 2, '#e0404f'); R(6, 27, 1, 1, WHITE); R(5, 31, 2, 4, '#e0404f'); R(8, 31, 2, 4, '#c2303f');
+    const at = Math.floor((t * 10) % 34); // một vệt sáng lướt qua mặt giấy
+    for (let i = 0; i < 15; i++) { const x = at - i - 3; if (x >= -3 && x < 8) R(x, 15 + i, 2, 1, 'rgba(255,255,255,.75)'); }
   },
   'wear-pen': (R) => { box(R, 3, 11, 5, 10, '#2b6cb0'); R(4, 12, 1, 7, '#7fb8f0'); R(7, 13, 1, 6, GOLD); box(R, 3, 19, 5, 12, '#23407a'); R(4, 20, 3, 1, GOLD); R(4, 31, 3, 2, GOLD); R(4, 33, 1, 1, INK); R(6, 33, 1, 1, INK); R(5, 31, 1, 4, INK); },
   'wear-drink': (R) => { R(1, 22, 9, 10, INK); R(2, 22, 7, 9, WHITE); R(2, 25, 7, 4, '#c08a50'); R(4, 26, 3, 2, '#e9c79a'); box(R, 0, 19, 11, 4, '#6b4423'); R(2, 20, 5, 1, '#a9713d'); R(3, 15, 1, 2, WHITE); R(4, 13, 1, 2, WHITE); R(7, 16, 1, 2, WHITE); },
@@ -160,6 +184,21 @@ const AURAS = {
     back: (R, t) => { orbit(R, -1); planets(R, t, false); },
     front: (R, t) => { orbit(R, 1); planets(R, t, true); if (Math.floor(t * 2) % 3) spark(R, 2, 3, '#b48cff'); if (Math.floor(t * 2 + 1) % 3) spark(R, 30, 1, GOLD); motes(R, 'galaxy', t, -6, -6, 44, 26, 4, { edge: true }); },
   },
+  // Hai cành nguyệt quế ôm quanh người, ánh sáng chạy từ gốc lên ngọn.
+  'perfect-laurel': { back: (R, t) => {
+    const lit = Math.floor(t * 9) % 16;
+    for (let i = 0; i < 11; i++) {
+      const a = Math.PI * (0.56 + i * 0.083);
+      for (const side of [1, -1]) {
+        const [x, y] = [Math.round(15.5 + side * Math.cos(a) * 20.5), Math.round(17 + Math.sin(a) * 21)];
+        const [leaf, light] = i === lit ? [WHITE, WHITE] : [GOLD, '#fff0b0'];
+        const out = side * Math.sign(Math.cos(a) || -1);
+        R(x - 1, y - 1, 4, 4, '#8a5a00'); R(x, y, 2, 2, '#d9951c');
+        R(x + out * 3 - 1, y - 4, 4, 5, '#8a5a00'); R(x + out * 3, y - 3, 2, 3, leaf); R(x + out * 3, y - 3, 1, 1, light);
+        R(x - out * 3 - 1, y - 3, 4, 4, '#8a5a00'); R(x - out * 3, y - 2, 2, 2, leaf);
+      }
+    }
+  }, front: (R, t) => motes(R, 'perfect', t, -7, -7, 46, 42, 5, { edge: true, seed: 3 }) },
   'medal-flame': { back: (R) => { const high = [12, 18, 15, 24, 30, 26, 34, 38, 33, 40, 36, 41, 38, 42, 39, 43]; for (let x = 0; x < 32; x++) { const n = high[x < 16 ? x : 31 - x]; R(x, 37 - n, 1, n, '#e8501f'); R(x, 41 - n, 1, n - 4, '#ff9a2e'); if (n > 14) R(x, 47 - n, 1, n - 10, '#ffd84d'); } }, front: (R) => { for (const [x, y] of [[2, 12], [28, 9], [5, 3], [25, 0]]) { R(x, y, 2, 2, '#ff9a2e'); R(x, y, 1, 1, '#fff0b0'); } } },
   'medal-rainbow': { back: (R) => { ['#e8505b', '#ff9a3c', '#ffd84d', '#5cc97a', '#4aa8ea', '#8f6be0'].forEach((c, i) => { const r = 20 - i * 1.5; for (let y = -Math.floor(r); y <= 10; y++) { const half = Math.round(Math.sqrt(r * r - y * y)); R(16 - half, 17 + y, half * 2, 1, c); } }); for (const x of [-3, 25]) { R(x + 1, 27, 8, 4, WHITE); R(x + 3, 25, 4, 2, WHITE); R(x, 29, 10, 3, WHITE); R(x + 1, 31, 8, 1, '#cfe0f5'); } } },
 };
@@ -268,7 +307,7 @@ function drawMate(R, ctx, id, x, y, now) {
 
 const CARD = 48; // cả người: khuôn vuông 48, nhân vật đứng giữa
 const FACE = 34; // chân dung: đầu và vai
-const LIVELY = new Set(GEAR.filter((thing) => thing.tier === 'legend').map((thing) => thing.id));
+const LIVELY = new Set([...GEAR, ...PERFECT].filter((thing) => ['legend', 'perfect'].includes(thing.tier)).map((thing) => thing.id));
 /** Nhân vật có gì cử động không: 'fx' là có hiệu ứng của cả bộ, true là có món huyền thoại. */
 const alive = (avatar) => (avatar.fx ? 'fx' : Object.values(avatar).some((id) => LIVELY.has(id)));
 /** Một canvas `w` × `h` điểm ảnh của tranh. Cỡ hiện ra do CSS quyết định. `paint(R, ctx, giây)`, `live`: xem `alive`. */
@@ -302,7 +341,7 @@ export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R,
 export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx, t) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood, t); }, alive(avatar));
 export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx, t) => drawMate(R, ctx, id, 0, 0, t), LIVELY.has(id));
 /** Món to hơn các món cùng chỗ thì lấy khung hình rộng hơn: [trái, trên, cạnh]. */
-const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34] };
+const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48] };
 /** Hình của một món, mặc thử lên chính nhân vật `avatar` để thấy hợp hay không. Đồ trang trí phòng thì xem decorPicture trong js/town-room-draw.js. */
 export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx, t) => drawMate(R, ctx, id, 2, 3, t), LIVELY.has(id));
@@ -317,20 +356,20 @@ export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ct
 
 const SMALL_HATS = {
   'airport-cap': { cap: '#2f4478' }, 'site-helmet': { cap: '#f7c531' }, 'hotel-cap': { cap: '#c2353f', flat: true }, 'food-hat': { cap: WHITE, flat: true, tall: true }, 'clinic-cap': { cap: '#48ad94', flat: true }, 'tet-hat': { cap: '#f3dfa2', wide: true },
-  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true }, 'fairy-wreath': { cap: '#4fae6b', flat: true },
+  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true }, 'fairy-wreath': { cap: '#4fae6b', flat: true }, 'perfect-crown': { cap: '#ffe06a', flat: true, tall: true },
 };
 const SMALL_BACKS = { 'wear-backpack': '#e08a1e', 'wear-cape': '#c2353f', 'wear-guitar': '#d98a3a', 'wear-wings': WHITE, 'medal-shield': '#3f8fd6', 'phoenix-wings': '#ff8a2e' };
-const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD, 'ocean-trident': GOLD };
-const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea', 'galaxy-orbit': '#b48cff' };
+const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD, 'ocean-trident': GOLD, 'perfect-diploma': '#fff8e6' };
+const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea', 'galaxy-orbit': '#b48cff', 'perfect-laurel': '#ffd84d' };
 
 // Ghép các món của ngày lễ vào những bảng ở trên.
 const FEST = festiveArt({ box, disc, spark, INK, GOLD, WHITE });
 for (const [table, more] of [[OUTFITS, FEST.outfits], [ACCS, FEST.accs], [HATS, FEST.hats], [HANDS, FEST.hands], [BACKS, FEST.backs], [AURAS, FEST.auras], [MATES, FEST.mates],
   [SMALL_HATS, FEST.small.hats], [SMALL_BACKS, FEST.small.backs], [SMALL_HANDS, FEST.small.hands], [SMALL_AURAS, FEST.small.auras]]) Object.assign(table, more);
 
-/** Bản nhỏ của nhân vật cho bản đồ: xem paintPerson trong js/town-draw.js. `wake`: hiệu ứng của bộ huyền thoại, xem makeWake trong js/effects.js. */
-export function townLook(wallet) {
-  const avatar = avatarOf(wallet);
+/** Bản nhỏ của nhân vật cho bản đồ: xem paintPerson trong js/town-draw.js. `wake`: hiệu ứng của bộ huyền thoại, xem makeWake trong js/effects.js. `trying`: các món mặc thử, { chỗ mặc: id }. */
+export function townLook(wallet, trying) {
+  const avatar = { ...avatarOf(wallet), ...trying };
   const { town, body, pants = '#34495e' } = OUTFITS[avatar.outfit] ?? {};
   const fx = fxOf(wallet);
   return { skin: SKINS[avatar.skin], hair: TINTS[avatar.tint], shirt: town ?? body ?? SHIRTS[avatar.shirt], pants, long: avatar.hair === 'long', ...SMALL_HATS[avatar.hat],

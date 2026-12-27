@@ -1,15 +1,15 @@
-// Trang Trưng bày: xem năm bộ huyền thoại và hiệu ứng khi đủ bộ, chọn hiệu ứng để dùng, bật tắt từng phần. Hình hiệu ứng ở js/effects.js.
+// Trang Trưng bày: xem năm bộ huyền thoại, bộ của mốc 990 điểm và hiệu ứng khi đủ bộ, chọn hiệu ứng để dùng, bật tắt từng phần. Hình hiệu ứng ở js/effects.js.
 import { avatarCard, townLook } from './avatar-draw.js';
 import { chestReward } from './chest.js';
-import { LEGEND_CHEST } from './config.js';
+import { LEGEND_CHEST, PEAKS } from './config.js';
 import { applyWear } from './decor.js';
 import { halo, makeWake } from './effects.js';
-import { FX_PARTS, SLOTS, avatarOf, fxOf, ownsGear, setsOf } from './gear.js';
+import { FX_PARTS, PERFECT_SET, avatarOf, fxOf, fxSets, ownsGear, wearsOf } from './gear.js';
 import { animate, isCalm } from './motion.js';
-import { setFx } from './progress.js';
+import { setFx, wearPerfect } from './progress.js';
 import * as store from './store.js';
 import { TILE, brush, paintMate, paintPerson } from './town-draw.js';
-import { backLink, band, button, h, heading, page, toast } from './ui.js';
+import { backLink, band, button, h, heading, linkButton, page, toast } from './ui.js';
 import { pictureOf, showThing } from './view-thing.js';
 
 /** Hiệu ứng của từng bộ, viết thành lời. */
@@ -19,17 +19,18 @@ const ABOUT = {
   galaxy: { glow: 'Sao và sao băng', steps: 'Dấu sao sáng', trail: 'Hai ngôi sao chổi' },
   ocean: { glow: 'Bong bóng nước', steps: 'Vòng sóng lan', trail: 'Ba chú cá bơi theo' },
   fairy: { glow: 'Đom đóm và cánh hoa', steps: 'Hoa mọc sau mỗi bước', trail: 'Ba nàng bướm' },
+  perfect: { glow: 'Pháo giấy, sao và số 990', steps: 'Mỗi ba bước in ra 990', trail: 'Ba đồng vàng 9, 9, 0' },
 };
-const SCENES = { dragon: ['#5a1a2a', '#8f2c34', '#c98a2e', '#e0a94a'], phoenix: ['#3b1230', '#8a2f2f', '#6b3a34', '#87493c'], galaxy: ['#161238', '#2f2470', '#3a3080', '#4a3f9a'], ocean: ['#0f4f78', '#2f8fb8', '#d9c48a', '#e8d6a2'], fairy: ['#1f5a4a', '#4f9f74', '#4f9a58', '#66b56e'] };
+const SCENES = { dragon: ['#5a1a2a', '#8f2c34', '#c98a2e', '#e0a94a'], phoenix: ['#3b1230', '#8a2f2f', '#6b3a34', '#87493c'], galaxy: ['#161238', '#2f2470', '#3a3080', '#4a3f9a'], ocean: ['#0f4f78', '#2f8fb8', '#d9c48a', '#e8d6a2'], fairy: ['#1f5a4a', '#4f9f74', '#4f9a58', '#66b56e'], perfect: ['#1b2360', '#3a47a8', '#a82436', '#c8404f'] };
 const [W, H, GROUND] = [118, 66, 28];
 const SPEED = 34; // điểm ảnh mỗi giây khi đi trên sân khấu
 
-/** Sân khấu nhỏ: nhân vật đi qua đi lại, để thấy dấu chân và vệt bay theo sau. `parts`: các phần đang bật. */
-function walkway(set, parts) {
+/** Sân khấu nhỏ: nhân vật đi qua đi lại, để thấy dấu chân và vệt bay theo sau. `parts`: các phần đang bật, `trying`: các món mặc thử. */
+function walkway(set, parts, trying) {
   const scale = 6;
   const el = h('canvas', { class: 'show-walk', role: 'img', 'aria-label': 'Nhân vật đi qua đi lại với hiệu ứng của bộ này', width: W * scale, height: H * scale });
   const ctx = el.getContext('2d');
-  const look = townLook(store.wallet);
+  const look = townLook(store.wallet, trying);
   const wake = makeWake({ set, ...parts });
   const [sky, low, ground, light] = SCENES[set];
   const R = brush(ctx);
@@ -61,7 +62,7 @@ function walkway(set, parts) {
 
 export function showScreen(first) {
   const root = h('div');
-  const sets = () => setsOf(store.wallet).filter((set) => set.legend);
+  const sets = () => fxSets(store.wallet);
   const start = fxOf(store.wallet).set;
   let picked = sets().some((set) => set.id === first) ? first : start ?? [...sets()].sort((a, b) => b.have - a.have)[0].id;
   const save = (change, text) => setFx(change).then(() => { applyWear(); draw(); if (text) toast(text); }, () => toast('Chưa lưu được. Hãy thử lại.'));
@@ -73,25 +74,29 @@ export function showScreen(first) {
     const fx = fxOf(wallet);
     const saved = wallet.fx ?? {};
     const parts = Object.fromEntries(Object.keys(FX_PARTS).map((part) => [part, saved[part] !== false]));
-    const worn = set.items.find((thing) => SLOTS[thing.slot]);
+    const wears = wearsOf(set);
+    const top = set.id === PERFECT_SET.id;
+    const tier = top ? PERFECT_SET.id : 'legend';
     const inUse = fx.set === set.id;
     const { fx: old, ...avatar } = avatarOf(wallet);
     const held = document.activeElement?.closest?.('.show-sets, .switch') && [document.activeElement.closest('.switch') ? '.switch input' : '.show-sets input', document.activeElement];
     const spot = held && [...root.querySelectorAll(held[0])].indexOf(held[1]);
     root.replaceChildren(
-      band('', backLink('Sưu tập', '#/me/sets'), heading('Trưng bày'), h('p', null, 'Đủ năm món của một bộ thì nhân vật có hiệu ứng riêng của bộ đó.')),
+      band('', backLink('Sưu tập', '#/me/sets'), heading('Trưng bày'), h('p', null, 'Đủ mọi món của một bộ thì nhân vật có hiệu ứng riêng của bộ đó.')),
       page(
-        h('fieldset', { class: 'show-sets' }, h('legend', { class: 'sr-only' }, 'Bộ huyền thoại'), list.map((one) => h('label', { 'data-tier': 'legend' },
+        h('fieldset', { class: 'show-sets' }, h('legend', { class: 'sr-only' }, 'Bộ có hiệu ứng'), list.map((one) => h('label', { 'data-tier': one.id === PERFECT_SET.id ? one.id : 'legend' },
           h('input', { type: 'radio', name: 'show', checked: one.id === picked, 'aria-label': `Bộ ${one.title}, có ${one.have} trên ${one.items.length} món`, onchange: () => { picked = one.id; draw(); } }),
           h('span', null, h('span', { class: 'got-face' }, pictureOf(one.items[0])), h('b', null, one.full ? 'Đủ' : `${one.have}/${one.items.length}`))))),
         h('section', { class: 'panel show-stage', 'data-set': set.id },
           h('div', { class: 'item-head' }, h('h2', null, set.title, h('small', { class: 'latin set-en', lang: 'en' }, set.en)), h('b', { class: 'count' }, set.full ? inUse ? 'Đang dùng' : 'Đã đủ bộ' : 'Xem thử')),
-          h('div', { class: 'show-row' }, avatarCard({ ...avatar, [worn.slot]: worn.id, ...(parts.glow && { fx: set.id }) }, 'happy'),
+          h('div', { class: 'show-row' }, avatarCard({ ...avatar, ...wears, ...(parts.glow && { fx: set.id }) }, 'happy'),
             h('dl', { class: 'show-about' }, ['glow', 'steps', 'trail'].map((part) => h('div', { class: parts[part] ? '' : 'off' }, h('dt', null, FX_PARTS[part]), h('dd', null, ABOUT[set.id][part]))))),
-          walkway(set.id, parts),
-          h('ul', { class: 'album five' }, set.items.map((thing) => { const owned = ownsGear(wallet, thing); return h('li', null, h('button', { type: 'button', 'data-tier': 'legend', class: owned ? '' : 'waiting', 'aria-label': `${thing.title}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(thing, draw) }, h('span', { class: 'got-face' }, pictureOf(thing)))); })),
+          walkway(set.id, parts, top ? wears : {}),
+          h('ul', { class: `album five ${top ? 'eight' : ''}` }, set.items.map((thing) => { const owned = ownsGear(wallet, thing); return h('li', null, h('button', { type: 'button', 'data-tier': tier, class: owned ? '' : 'waiting', 'aria-label': `${thing.title}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(thing, draw) }, h('span', { class: 'got-face' }, pictureOf(thing)))); })),
           set.full ? inUse ? button('Thôi dùng hiệu ứng', () => save({ set: '' }, 'Đã tắt hiệu ứng của bộ.')) : button('Dùng hiệu ứng này', () => save({ set: set.id }, `Đang dùng hiệu ứng ${set.title}.`), 'primary')
-            : h('p', { class: 'set-prize small' }, `Còn thiếu ${set.items.length - set.have} món. Đủ bộ được hiệu ứng này và`, chestReward(LEGEND_CHEST))),
+            : top ? [h('p', { class: 'set-prize small' }, 'Thi cả đề 120 phút đạt 990 điểm thì được cả bộ, huy hiệu Điểm tuyệt đối và', chestReward({ ...PEAKS.at(-1)[1], set: undefined })), linkButton('Tới trang Thi thử', '#/mocks', 'primary')]
+            : h('p', { class: 'set-prize small' }, `Còn thiếu ${set.items.length - set.have} món. Đủ bộ được hiệu ứng này và`, chestReward(LEGEND_CHEST)),
+          top && set.full && Object.entries(wears).some(([slot, id]) => avatar[slot] !== id) && button('Mặc cả bộ', () => wearPerfect().then(() => { draw(); toast('Đã mặc cả bộ Đỉnh 990.'); }, () => toast('Chưa lưu được. Hãy thử lại.')))),
         h('section', { class: 'panel' }, h('h2', null, 'Bật tắt hiệu ứng'),
           Object.entries(FX_PARTS).map(([part, label]) => h('label', { class: 'switch' }, h('span', null, label), h('input', { type: 'checkbox', role: 'switch', checked: parts[part], onchange: ({ target }) => save({ [part]: target.checked }) }))),
           h('p', { class: 'muted small' }, isCalm() ? 'Máy của bạn đang bật Giảm chuyển động, nên mọi hình đứng yên. Tắt mục đó trong Cài đặt của máy để xem chuyển động.'

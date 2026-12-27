@@ -195,6 +195,8 @@ function crystal(level, [face, shade, light], { grown }) {
 const hung = (tall, places, color, thing) => places.map(([x, from, to]) => [stroke(`M${x * tall} ${-from * tall}V${-to * tall}`, color, 1.1), thing(x * tall, -to * tall)]);
 const cash = (x, y, r = 5) => [ball(x, y, r, '#a8641a'), ball(x - 0.4, y - 0.4, r * 0.8, '#ffe06a'), path(`M${x - r * 0.32} ${y - r * 0.32}h${r * 0.64}v${r * 0.64}h${-r * 0.64}z`, '#8a4f10')];
 const lamp = (x, y) => [svg('circle', { cx: x, cy: y, r: 7, fill: '#fff3a8', 'fill-opacity': 0.4 }), ball(x, y, 4, '#ffb93c'), ball(x - 0.6, y - 0.6, 2.2, '#fff6cf')];
+/** Huy chương vàng, dải lụa đỏ. */
+const award = (x, y) => [path(`M${x - 3} ${y - 9}h6l-1.500 6h-3z`, '#e0404f'), ball(x, y, 5, '#a8641a'), ball(x - 0.3, y - 0.3, 4.1, '#ffd84d'), spark(x, y, 3.2, '#ffffff')];
 const LOW = [[-0.34, 0.6, 0.47], [-0.16, 0.6, 0.39], [0.08, 0.58, 0.45], [0.24, 0.62, 0.38], [0.38, 0.6, 0.5]];
 
 function blaze(level, [leaf, shade, light], { grown }) {
@@ -229,6 +231,9 @@ function kelp(level, [leaf, shade, light], { grown, thirsty }) {
     grown && [fish(-27, -52, 1, '#ff8a5c'), fish(28, -34, -1, '#ffc93c')]];
 }
 
+/** Tán trắng vàng của cây vinh danh: huy chương treo dưới, một ngôi sao lớn trên ngọn. */
+const honours = (tall) => [hung(tall, LOW, '#c2923a', award), spots(tall, 6).map(([x, y], i) => spark(x, y, i % 2 ? 3 : 4.4, i % 2 ? '#ffffff' : '#ffc93c')), spark(0, -tall * 1.02, 11, '#d9951c'), spark(0, -tall * 1.02, 8.5, '#ffe06a')];
+
 /** Mỗi giống: màu lá, màu khi trưởng thành nếu có, và cách vẽ. `own`: có hình riêng từ mức 0, không dùng mầm chung. */
 const SPECIES = {
   oak: { leaf: GREEN, draw: leafy(ROUND, { extra: (tall) => dots(spots(tall, 8), 3, '#f2713f') }) },
@@ -250,6 +255,7 @@ const SPECIES = {
   'galaxy-tree': { leaf: ['#7f72dc', '#5a4bb4', '#aea3f5'], ripe: ['#4a3dae', '#2d2478', '#7462dc'], draw: leafy(ROUND, { bark: '#3d3470', extra: heavens }) },
   'ocean-tree': { leaf: ['#2fae9a', '#1d7d74', '#7be0c6'], draw: kelp },
   'fairy-tree': { leaf: ['#62c795', '#3f9d74', '#a2ecc4'], ripe: ['#7fe8b8', '#46b98a', '#d6ffe8'], draw: leafy(WIDE, { bark: '#a88f78', extra: (tall) => [hung(tall, LOW, '#8a6f55', lamp), spark(-tall * 0.42, -tall * 0.82, 4, '#fff7a8'), spark(tall * 0.42, -tall * 0.86, 4.5, '#fff7a8'), spark(tall * 0.05, -tall * 1, 4, '#fff7a8')] }) },
+  'perfect-tree': { leaf: ['#c9cf6a', '#a3a845', '#ecefa8'], ripe: ['#ffe9a3', '#e6b84a', '#fffbe8'], draw: leafy(ROUND, { bark: '#8a6a3c', extra: honours }) },
 };
 
 const shadow = (level) => svg('ellipse', { cx: 3, cy: 1, rx: 6 + level * 3.4, ry: 2.6 + level * 1.3, fill: '#143214', 'fill-opacity': 0.2 });
@@ -273,7 +279,7 @@ export function treeMotes(ctx, set, t, level, x, y, k, seed = 0) {
   swarm((i, j, a, b, c) => R(Math.round(x) + left + i, Math.round(y) + top + j, a, b, c), set, t, w, h, { n: 3 + level, seed });
 }
 /** Bản hình vẽ mịn của cây huyền thoại: cả cây đung đưa và có những đốm sáng bay lên, chuyển động nằm trong css/style.css. */
-const MOTES = { dragon: '#ffc93c', phoenix: '#ff8a2e', galaxy: '#a78bf0', ocean: '#7fd3ea', fairy: '#f5d94e' };
+const MOTES = { dragon: '#ffc93c', phoenix: '#ff8a2e', galaxy: '#a78bf0', ocean: '#7fd3ea', fairy: '#f5d94e', perfect: '#ffd23f' };
 export function magicTree(set, level, parts) {
   const [left, top, w, h] = crownOf(level);
   const spots = [[0.1, 0.5, 0], [0.88, 0.62, 1.1], [0.3, 0.12, 2], [0.7, 0.28, 0.6], [0.5, 0.75, 1.6], [0.98, 0.2, 2.5]].slice(0, 2 + level);

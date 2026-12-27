@@ -1,8 +1,9 @@
 // Điểm kinh nghiệm, cấp độ và huy hiệu. Không đụng tới DOM hay bộ nhớ.
 import { shortPart } from './books.js';
-import { CLEAN_MIN, FAST, HITS, LEVEL_CHEST, LEVEL_MARKS, TARGET, XP, XP_STEP } from './config.js';
+import { CLEAN_MIN, FAST, HITS, LEVEL_CHEST, LEVEL_MARKS, PEAKS, TARGET, XP, XP_STEP } from './config.js';
 import { EXAM_PARTS } from './exam.js';
 import { chest } from './game.js';
+import { bestScore } from './peaks.js';
 import { isMastered, leftOf, rowKind } from './study.js';
 
 /* ---------- Điểm kinh nghiệm và cấp độ ---------- */
@@ -50,6 +51,7 @@ export function featsOf(questions, answers, cards, wallet) {
   return {
     parts, known: [...cards.values()].filter(isMastered).length, killed: killedIn(answers.values()), streak: wallet.best, fast: wallet.fast,
     bosses: wins.length, perfect: wins.filter((b) => b.lost === 0).length, hard: rows.filter((b) => b.hard).length, weekly: wallet.bosses.week?.wins ?? 0, run: wallet.records.run ?? 0, blitz: wallet.records.blitz ?? 0,
+    top: Math.max(bestScore(wallet), ...Object.keys(wallet.peaks).map(Number)),
     mock: Math.max(0, ...wallet.mocks.map((mock) => mock.score?.total ?? 0)),
   };
 }
@@ -60,6 +62,7 @@ const speedName = String(FAST.speed).replace('.', ',');
 const reach = (key, n) => (feats) => [Math.min(n, feats[key]), n];
 /** `mark`: hình hoặc chữ trên huy hiệu, `tone`: màu trong css/style.css, `at(feats)`: [đang có, cần có]. */
 export const MEDALS = [
+  { id: 'perfect', tone: 'crown', mark: '990', title: 'Điểm tuyệt đối', detail: 'Công nhận bạn đã thi cả đề đạt 990 điểm, đúng cả 200 câu', at: reach('top', PEAKS.at(-1)[0]) },
   ...EXAM_PARTS.map((part) => ({
     id: `clean-${part}`, tone: 'leaf', mark: part.at(-1), title: `Sạch lỗi ${shortPart(part)}`, detail: `Làm ít nhất ${CLEAN_MIN} câu và không còn câu nào trong sổ lỗi sai`,
     at: ({ parts: { [part]: { done, wrong } } }) => [done - wrong, Math.max(CLEAN_MIN, done)],

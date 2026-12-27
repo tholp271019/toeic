@@ -4,9 +4,9 @@ import { EXAM_PARTS, isReal } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
-import { giveLegend, pull } from './gacha.js';
+import { pull } from './gacha.js';
 import { priceToday } from './deals.js';
-import { FESTIVE, dress, gearOf, giveGear, ownsGear } from './gear.js';
+import { FESTIVE, dress, gearOf, giveGear, givePerfect, ownsGear, perfectOf, wearsOf } from './gear.js';
 import { payFests } from './festivals.js';
 import { memoryOf } from './memory.js';
 import { enterMock, payPeaks } from './peaks.js';
@@ -375,17 +375,19 @@ export const spin = (n) => inTurn(async () => {
 });
 /** Đổi một mục của nhân vật, xem dress trong js/gear.js. */
 export const setAvatar = (key, value) => changeWallet((wallet) => dress(wallet, key, value));
-/** Đổi hiệu ứng của bộ huyền thoại: { set, glow, steps, trail, move }, xem fxOf trong js/gear.js. */
+/** Mặc cả bộ của mốc 990 lên người. */
+export const wearPerfect = () => changeWallet((wallet) => Object.entries(wearsOf(perfectOf(wallet))).reduce((next, [slot, id]) => dress(next, slot, id), wallet));
+/** Đổi hiệu ứng của một bộ đã đủ: { set, glow, steps, trail, move }, xem fxOf trong js/gear.js. */
 export const setFx = (change) => changeWallet((wallet) => ({ ...wallet, fx: { ...wallet.fx, ...change } }));
 
-/** Mở một rương. Trả về { gold, gems, tickets, item } vừa được, hoặc null khi không còn rương đó. `item`: món Huyền thoại trong rương của mốc điểm cao nhất. */
+/** Mở một rương. Trả về { gold, gems, tickets, set } vừa được, hoặc null khi không còn rương đó. `set`: có kèm cả bộ của mốc 990. Rương 990 của bản trước ghi là `legend`, nay cũng được cả bộ. */
 export const openBox = (id) => inTurn(async () => {
   const box = store.wallet.chests.find((one) => one.id === id);
   const made = openChest(store.wallet, id);
   if (!made) return null;
-  const { wallet, item, gems = 0 } = box.legend ? giveLegend(made.wallet) : made;
-  await store.saveProgress({ wallet });
-  return { ...made.got, gems: made.got.gems + gems, item };
+  const set = Boolean(box.set || box.legend);
+  await store.saveProgress({ wallet: set ? givePerfect(made.wallet) : made.wallet });
+  return { ...made.got, set };
 });
 
 /** Số dư lúc bắt đầu một lượt học, để cuối lượt biết đã được gì. */

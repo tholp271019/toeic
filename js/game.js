@@ -116,7 +116,7 @@ export const nextMilestone = (streak) => MILESTONES.find(([n]) => n > streak);
 
 /* ---------- Rương ---------- */
 
-/** Một rương chưa mở. `prize`: { gold, gems, tickets, legend }. Vàng và kim cương là [ít nhất, nhiều nhất], vé thì là số có sẵn. `legend`: có kèm một món Huyền thoại, xem openBox trong js/progress.js. */
+/** Một rương chưa mở. `prize`: { gold, gems, tickets, set }. Vàng và kim cương là [ít nhất, nhiều nhất], vé thì là số có sẵn. `set`: có kèm cả một bộ đồ, xem openBox trong js/progress.js. */
 export const chest = (kind, day, title, prize) => ({ id: `${kind}:${day}`, title, ...prize });
 const streakChest = (n, gems, day) => chest(`streak${n}`, day, `Chuỗi ${n} ngày`, { gems, tickets: STREAK_TICKETS });
 

@@ -1,5 +1,5 @@
 // Vẽ phòng riêng và từng món đồ bằng các hình chữ nhật, cùng cỡ điểm ảnh với bản đồ thị trấn.
-import { swarm } from './effects.js';
+import { digits, swarm } from './effects.js';
 import { STILL, animate, canMove } from './motion.js';
 import { PEOPLE } from './town-cast.js';
 import { TILE, brush, disc, paintMate, paintPerson } from './town-draw.js';
@@ -147,6 +147,17 @@ const PAINT = {
     motes(R, 'galaxy', t, x, y - 16, 32, 24, 5);
     for (const [i, j] of [[2, -11], [28, -13], [21, -10], [7, -12]]) R(x + i, y + j, 1, 1, '#fff6cf');
   },
+  'perfect-podium'(R, x, y, t) {
+    R(x + 1, y + 15, 30, 1, SHADE);
+    const step = (i, top, w, one) => { R(x + i, y + top, w, 15 - top, '#8a5a00'); R(x + i + 1, y + top + 1, w - 2, 13 - top, '#fff6df'); R(x + i + 1, y + top + 1, w - 2, 1, '#ffd84d'); if (one) digits(R, one, x + i + 2, y + top + 4, '#2b3580'); };
+    step(0, 5, 10); step(22, 7, 10); step(8, 0, 16, '990');
+    const lift = Math.round(Math.sin((t - STILL) * 2.4) * 1); // cúp khẽ bồng lên
+    const [cx, cy] = [x + 16, y - 17 + lift];
+    R(cx - 4, y - 3, 8, 3, '#6b3d08'); R(cx - 3, y - 3, 6, 2, '#2b3580'); R(cx - 1, cy + 8, 2, 6 - lift, '#d9951c');
+    R(cx - 8, cy, 16, 6, '#8a5a00'); R(cx - 7, cy + 1, 14, 4, '#ffd84d'); R(cx - 6, cy + 2, 12, 2, '#8a5a00'); R(cx - 5, cy - 2, 10, 11, '#8a5a00'); R(cx - 4, cy - 1, 8, 8, '#ffd84d'); R(cx - 3, cy + 7, 6, 1, '#d9951c'); R(cx - 3, cy - 1, 1, 7, '#fff3b8'); R(cx - 4, cy - 1, 8, 1, '#fff3b8');
+    R(cx, cy + 1, 1, 5, '#fff'); R(cx - 1, cy + 3, 3, 1, '#fff');
+    motes(R, 'perfect', t, x - 1, y - 21, 34, 30, 5, { edge: true });
+  },
   'ocean-pearl'(R, x, y, t) {
     const shell = (rows, top, fold, color, line) => rows.forEach((half, j) => { R(x + 16 - half - 1, top + j, half * 2 + 2, 1, line); R(x + 16 - half, top + j, half * 2, 1, color); for (let i = -12; i <= 12; i += 6) if (Math.abs(i) < half) R(x + 16 + Math.round(i * (fold ? 1 - j / 14 : 0.6 + j / 26)), top + j, 1, 1, line); });
     R(x + 3, y + 15, 26, 1, SHADE); R(x + 10, y - 9, 12, 1, '#8a3f66'); shell([5, 8, 10, 12, 13, 14, 14, 14, 13, 12, 11], y - 8, false, '#f58fb5', '#c25c88');
@@ -176,11 +187,11 @@ function paintDecor(R, id, x, y, t = STILL) {
   paintPhoto(R, x, y, PEOPLE.find((person) => `photo-${person.id}` === id).look);
 }
 
-const LIVELY = ['dragon-statue', 'phoenix-torch', 'galaxy-orrery', 'ocean-pearl', 'fairy-fountain'];
+const LIVELY = ['dragon-statue', 'phoenix-torch', 'galaxy-orrery', 'ocean-pearl', 'fairy-fountain', 'perfect-podium'];
 /** Trong phòng có món nào cử động không. */
 export const isLively = (room) => room.put.some((p) => LIVELY.includes(p.id));
 const LAYERS = ['wall', 'rug', 'floor'];
-const GLOW = { lamp: [8, -8], lights: [24, 8], tv: [16, -5], fish: [16, -2], fireplace: [16, 6], arcade: [8, -4], vending: [6, -3], lantern: [8, 13], chandelier: [16, 11], 'dragon-statue': [8, -4], 'phoenix-torch': [8, -6], 'galaxy-orrery': [16, -3], 'ocean-pearl': [16, 2], 'fairy-fountain': [16, -2] };
+const GLOW = { lamp: [8, -8], lights: [24, 8], tv: [16, -5], fish: [16, -2], fireplace: [16, 6], arcade: [8, -4], vending: [6, -3], lantern: [8, 13], chandelier: [16, 11], 'dragon-statue': [8, -4], 'phoenix-torch': [8, -6], 'galaxy-orrery': [16, -3], 'ocean-pearl': [16, 2], 'fairy-fountain': [16, -2], 'perfect-podium': [16, -10] };
 /**
  * Vẽ cả phòng lên canvas rộng ROOM.w × ROOM.h ô. `room`: xem roomOf trong js/town-room.js. `picked`: món đang chọn, được viền vàng.
  * `t`: giây, cho những món cử động. Trả về chính canvas đó.

@@ -11,7 +11,7 @@ const FIRST = { skin: 1, hair: 'short', tint: 0, shirt: 0 };
 
 /* ---------- Quay được ---------- */
 
-export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại' };
+export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại', perfect: 'Điểm tuyệt đối' };
 /** Chỗ mặc trên nhân vật. */
 export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành' };
 /** Món không mặc lên người: 'decor' vào phòng riêng ở TOEIC Town, ba loại kia có cùng `id` trong js/wares.js và nằm trong `items` của ví. */
@@ -141,7 +141,19 @@ export const FESTIVE = [
   gift('noel', 'santa-suit', 'outfit', 'Áo ông già Noel', 'costume', '/ˈkɑːstuːm/'), gift('noel', 'reindeer', 'mate', 'Tuần lộc', 'reindeer', '/ˈreɪndɪr/'),
 ];
 
-export const ALL_GEAR = [...GEAR, ...WARDROBE, ...HONORS, ...FESTIVE];
+/* ---------- Bộ của mốc 990 điểm ---------- */
+
+/** Không quay được, không bán: nhận cả bộ khi thi cả đề đạt 990 điểm. */
+const P = 'perfect';
+export const PERFECT_SET = { id: P, title: 'Đỉnh 990', en: 'Perfect Score' };
+export const PERFECT = [
+  item('perfect-crown', 'hat', P, 'Vương miện 990', 'perfect score', '/ˌpɜːrfɪkt ˈskɔːr/'), item('perfect-gown', 'outfit', P, 'Lễ phục vinh danh', 'achievement', '/əˈtʃiːvmənt/'),
+  item('perfect-diploma', 'hand', P, 'Giấy chứng nhận 990', 'certificate', '/sərˈtɪfɪkət/'), item('perfect-laurel', 'aura', P, 'Vòng nguyệt quế', 'excellence', '/ˈeksələns/'),
+  item('perfect-podium', 'decor', P, 'Bục vinh quang', 'podium', '/ˈpoʊdiəm/'), item('perfect-card', 'card', P, 'Khung nguyệt quế', 'laurel', '/ˈlɔːrəl/'),
+  item('perfect-paper', 'paper', P, 'Nền pháo giấy', 'confetti', '/kənˈfeti/'), item('perfect-tree', 'seed', P, 'Cây vinh danh', 'recognition', '/ˌrekəɡˈnɪʃn/'),
+];
+
+export const ALL_GEAR = [...GEAR, ...WARDROBE, ...HONORS, ...FESTIVE, ...PERFECT];
 const byId = new Map(ALL_GEAR.map((thing) => [thing.id, thing]));
 export const gearOf = (id) => byId.get(id);
 
@@ -167,19 +179,30 @@ export function giveGear(wallet, { id, slot }) {
 }
 
 /** Các bộ sưu tập: [{ id, title, en, legend, items, have, full }]. */
-export const setsOf = (wallet) => SETS.map((set) => {
-  const items = GEAR.filter((thing) => thing.set === set.id);
+const countSet = (wallet, set, items) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };
-});
+};
+export const setsOf = (wallet) => SETS.map((set) => countSet(wallet, set, GEAR.filter((thing) => thing.set === set.id)));
+/** Bộ của mốc 990 điểm, cùng dạng với một bộ trong setsOf. */
+export const perfectOf = (wallet) => countSet(wallet, PERFECT_SET, PERFECT);
+/** Các bộ có hiệu ứng riêng khi đủ: năm bộ huyền thoại và bộ của mốc 990. */
+export const fxSets = (wallet) => [...setsOf(wallet).filter((set) => set.legend), perfectOf(wallet)];
+/** Các món của một bộ mặc được lên người: { chỗ mặc: id }. */
+export const wearsOf = ({ items }) => Object.fromEntries(items.filter(({ slot }) => SLOTS[slot]).map(({ slot, id }) => [slot, id]));
+/** Trao cả bộ của mốc 990 và dùng luôn hiệu ứng. Món đang mặc giữ nguyên, chỗ còn trống thì mặc món mới. */
+export function givePerfect(wallet) {
+  const next = PERFECT.filter((thing) => !ownsGear(wallet, thing)).reduce(giveGear, wallet);
+  return { ...next, sets: [...new Set([...next.sets, P])], fx: { ...next.fx, set: P } };
+}
 
-/* ---------- Hiệu ứng của bộ huyền thoại ---------- */
+/* ---------- Hiệu ứng khi đủ bộ ---------- */
 
 /** Các phần bật tắt riêng được: ánh sáng quanh người, dấu chân, vệt bay theo sau, và chuyển động của từng món. */
 export const FX_PARTS = { glow: 'Lấp lánh quanh người', steps: 'Dấu chân khi đi', trail: 'Vệt sáng theo sau', move: 'Đồ Huyền thoại chuyển động' };
 /** Bộ đang dùng hiệu ứng, chỉ chọn được bộ đã đủ. Chưa chọn lần nào thì là bộ đủ gần nhất, chọn '' là không dùng. `glow`, `steps`, `trail` chỉ có khi có bộ. */
 export function fxOf(wallet) {
-  const full = setsOf(wallet).filter((set) => set.legend && set.full).map((set) => set.id);
+  const full = fxSets(wallet).filter((set) => set.full).map((set) => set.id);
   const { set: chosen = wallet.sets?.findLast((id) => full.includes(id)) ?? full[0], ...off } = wallet.fx ?? {};
   const set = full.includes(chosen) ? chosen : null;
   return { set, full, ...Object.fromEntries(Object.keys(FX_PARTS).map((part) => [part, off[part] !== false && (part === 'move' || Boolean(set))])) };

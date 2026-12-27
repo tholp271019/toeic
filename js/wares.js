@@ -22,6 +22,8 @@ export const PARTY = { kind: 'item', id: 'party', title: 'Pháo giấy ăn mừn
 
 /** Món huyền thoại: không bán, chỉ có trong lượt quay. Xem GEAR trong js/gear.js. */
 const legend = (id, title, detail) => ({ id, title, detail, tier: 'legend' });
+/** Món của bộ 990 điểm: không bán, không quay được. Xem PERFECT trong js/gear.js. */
+const perfect = (id, title, detail) => ({ id, title, detail, tier: 'perfect' });
 
 // Mẫu đầu tiên của mỗi loại là mẫu gốc, không mất gì. Hình của từng mẫu nằm trong css/style.css.
 // Giống cây cho khu rừng, hình vẽ nằm trong js/trees.js. Bốn giống đầu có sẵn.
@@ -35,6 +37,7 @@ export const SEEDS = [
   seed('noel', 'Thông Noel', 'Có đèn, sao và hộp quà', 20, 'gem'), seed('crystal', 'Pha lê', 'Đổi sang tím khi trưởng thành', 30, 'gem'),
   legend('dragon-tree', 'Kim tiền', 'Lá vàng, sai trĩu đồng tiền cổ'), legend('phoenix-tree', 'Tái sinh', 'Tán lửa cháy mãi không tàn'), legend('galaxy-tree', 'Sao băng', 'Mang cả bầu trời đêm'),
   legend('ocean-tree', 'Rong biển', 'Có cá bơi và bong bóng'), legend('fairy-tree', 'Thần tiên', 'Treo đèn, đom đóm bay quanh'),
+  perfect('perfect-tree', 'Vinh danh', 'Lá trắng vàng, treo đầy huy chương'),
 ];
 /** Thứ tự trồng khi người học chưa chọn giống lần nào. */
 export const FIRST_SEEDS = ['oak', 'pine', 'cherry', 'oak', 'maple', 'pine', 'maple', 'oak', 'cherry', 'pine', 'cherry'];
@@ -50,6 +53,7 @@ export const FRAMES = [
   frame('gold', 'Mạ vàng', 'Góc trang trí cổ điển', 20, 'gem'),
   legend('dragon-card', 'Khung vảy rồng', 'Vảy vàng óng, mây cuộn ở góc'), legend('phoenix-card', 'Khung than hồng', 'Lông vũ lửa ở bốn góc'), legend('galaxy-card', 'Khung chòm sao', 'Sao nối thành hình trên nền tím'),
   legend('ocean-card', 'Khung san hô', 'San hô và bong bóng nước'), legend('fairy-card', 'Khung đom đóm', 'Dây lá, hoa nhỏ và đom đóm'),
+  perfect('perfect-card', 'Khung nguyệt quế', 'Cành lá vàng, huy chương 990 ở góc'),
 ];
 const font = (id, title, detail) => ({ kind: 'item', id, title, detail, price: 300, coin: 'gold' });
 export const FONTS = [
@@ -63,6 +67,7 @@ export const PATTERNS = [
   pattern('stripe', 'Kẻ chéo', 'Nghiêng đều như vải sọc'), pattern('plaid', 'Ca rô', 'Như khăn trải bàn'),
   legend('dragon-paper', 'Nền đồng tiền cổ', 'Tiền vàng lỗ vuông'), legend('phoenix-paper', 'Nền tia lửa', 'Đốm lửa bay lên'), legend('galaxy-paper', 'Nền ngân hà', 'Hành tinh và các vì sao'),
   legend('ocean-paper', 'Nền bong bóng', 'Bóng nước và đàn cá'), legend('fairy-paper', 'Nền tán lá', 'Lá nhỏ đan nhau'),
+  perfect('perfect-paper', 'Nền pháo giấy', 'Sao vàng và giấy màu ngày vinh danh'),
 ];
 const badge = (id, title) => ({ kind: 'item', id, title, price: 10, coin: 'gem' });
 export const BADGES = [badge('star', 'Ngôi sao'), badge('clover', 'Cỏ bốn lá'), badge('owl', 'Cú đêm'), badge('rocket', 'Tên lửa'), badge('cup', 'Cúp vàng'), badge('crown', 'Vương miện'),

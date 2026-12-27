@@ -1,11 +1,10 @@
 // Bài thi ngắn đủ bảy part, nội dung đã học, và thưởng theo mốc điểm.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MOCKS, MOCKS_KEPT, MOCK_FRESH, PEAKS, PEAK_AGAIN, SHORT_REST, SPARE } from '../js/config.js';
+import { MOCKS, MOCKS_KEPT, MOCK_FRESH, LEGEND_PITY, PEAKS, PEAK_AGAIN, SHORT_REST } from '../js/config.js';
 import { buildShort, groupsOf } from '../js/exam.js';
-import { giveLegend } from '../js/gacha.js';
-import { chest, newWallet, openChest, openWallet } from '../js/game.js';
-import { GEAR, SETS, giveGear } from '../js/gear.js';
+import { award, featsOf } from '../js/feats.js';
+import { newWallet, openChest, openWallet } from '../js/game.js';
 import { learnedIn } from '../js/learned.js';
 import { bestScore, enterMock, isRanked, nextPeak, payPeaks } from '../js/peaks.js';
 import { freshIn, scoreOf } from '../js/score.js';
@@ -66,9 +65,9 @@ test('nhận ra câu thuộc nội dung đã học', () => {
 
 const mock = (total, more = {}) => ({ at: NOW, kind: 'full', right: 100, total: 200, score: { total }, fresh: 200, ...more });
 
-test('mốc điểm: đủ sáu mốc của người dùng, thưởng tăng dần, chỉ mốc cuối kèm món Huyền thoại', () => {
+test('mốc điểm: đủ sáu mốc của người dùng, thưởng tăng dần, chỉ mốc cuối kèm bộ đồ riêng', () => {
   assert.deepEqual(PEAKS.map(([points]) => points), [450, 550, 650, 750, 850, 990]);
-  assert.deepEqual(PEAKS.map(([, prize]) => prize.legend), [undefined, undefined, undefined, undefined, undefined, 1]);
+  assert.deepEqual(PEAKS.map(([, prize]) => prize.set), [undefined, undefined, undefined, undefined, undefined, 'perfect']);
   PEAKS.reduce(([, a], [n, b]) => { assert.ok(b.tickets > a.tickets && b.gold[1] > a.gold[1] && b.gems[1] > a.gems[1]); return [n, b]; });
   assert.equal(scoreOf(100, 100).total, 990);
   assert.ok(PEAK_AGAIN.gold[1] <= PEAKS[0][1].gold[1]);
@@ -107,23 +106,17 @@ test('thi ngắn nhiều lần không đẩy mất kết quả của cả đề'
   assert.deepEqual([wallet.mocks.filter(({ kind }) => kind === 'short').length, wallet.mocks.at(-1).at], [MOCKS_KEPT, MOCKS_KEPT + 4]);
 });
 
-test('rương mốc 990 có một món Huyền thoại chưa có; đủ bộ thì được luôn rương của bộ', () => {
-  const legends = GEAR.filter((thing) => thing.tier === 'legend');
-  const top = { ...newWallet(), luck: 30, chests: [chest('peak', 990, 'x', PEAKS.at(-1)[1])] };
-  const opened = openChest(top, 'peak:990', () => 0);
-  assert.deepEqual([opened.got.tickets, opened.wallet.chests], [50, []]);
-  const { wallet, item } = giveLegend(opened.wallet, () => 0);
-  assert.equal(item.tier, 'legend');
-  assert.equal(wallet.luck, 30, 'không đụng tới bộ đếm 100 lần quay');
-  const set = SETS.find((one) => one.legend);
-  const [last, ...others] = legends.filter((thing) => thing.set === set.id);
-  const almost = legends.filter((thing) => thing !== last).reduce((w, thing) => giveGear(w, thing), { ...newWallet(), sets: SETS.filter((one) => one.id !== set.id).map(({ id }) => id) });
-  assert.equal(others.length, 4);
-  const done = giveLegend(almost);
-  assert.equal(done.item, last);
-  assert.deepEqual(done.wallet.chests.map(({ id }) => id), [`set:${set.id}`]);
-  const spare = giveLegend(done.wallet);
-  assert.deepEqual([spare.item, spare.gems, spare.wallet.gems - done.wallet.gems], [undefined, SPARE.legend.gems, SPARE.legend.gems]);
+test('mốc 990: rương có vàng, kim cương, vé và cả bộ đồ; huy hiệu công nhận chỉ có khi thi cả đề đủ câu mới', () => {
+  const won = enterMock(newWallet(), mock(990, { score: scoreOf(100, 100) }), '2026-12-27');
+  const box = won.chests.at(-1);
+  assert.deepEqual([box.id, box.set], ['peak:990', 'perfect']);
+  for (const random of [() => 0, () => 0.999]) assert.deepEqual(openChest(won, 'peak:990', random).got, { gold: 2000, gems: 200, tickets: 100 });
+  assert.ok(PEAKS.at(-1)[1].tickets >= LEGEND_PITY, 'đủ vé để chắc chắn có một món Huyền thoại');
+  const medals = (wallet) => award(wallet, featsOf([], new Map(), new Map(), wallet), 1, '2026-12-27').medals;
+  assert.equal(medals(won).perfect, '2026-12-27');
+  assert.equal(medals({ ...won, mocks: [] }).perfect, '2026-12-27', 'kết quả cũ đã bị bỏ bớt thì mốc vẫn còn');
+  assert.equal(medals(enterMock(newWallet(), mock(985), '2026-12-27')).perfect, undefined);
+  assert.equal(medals(enterMock(newWallet(), mock(990, { fresh: MOCK_FRESH - 1 }), '2026-12-27')).perfect, undefined);
 });
 
 test('ví cũ mở được, bản sao lưu có mốc điểm và kết quả bài ngắn vẫn hợp lệ', () => {
@@ -133,5 +126,5 @@ test('ví cũ mở được, bản sao lưu có mốc điểm và kết quả b�
   const good = enterMock(enterMock(newWallet(), mock(990, { score: scoreOf(100, 100) }), '2026-12-27'), { at: 2, kind: 'short', right: 20, total: 30, parts: { part1: [3, 2] }, known: [12, 9] }, '2026-12-27');
   assert.deepEqual(validateBackup(file(good)), []);
   assert.deepEqual(validateBackup(file(JSON.parse(JSON.stringify(good)))), []);
-  for (const bad of [{ peaks: { 450: 5 } }, { chests: [{ id: 'a', title: 'b', legend: -1 }] }, { mocks: [mock(500, { fresh: 'x' })] }]) assert.equal(validateBackup(file({ ...good, ...bad })).length, 1, JSON.stringify(bad));
+  for (const bad of [{ peaks: { 450: 5 } }, { chests: [{ id: 'a', title: 'b', legend: -1 }] }, { chests: [{ id: 'a', title: 'b', set: 5 }] }, { mocks: [mock(500, { fresh: 'x' })] }]) assert.equal(validateBackup(file({ ...good, ...bad })).length, 1, JSON.stringify(bad));
 });

@@ -1,4 +1,4 @@
-// Hiệu ứng vẽ bằng điểm ảnh: ánh sáng của năm bộ huyền thoại, dấu chân và linh vật theo sau ở TOEIC Town, và thứ bay trong không khí những ngày lễ.
+// Hiệu ứng vẽ bằng điểm ảnh: ánh sáng của năm bộ huyền thoại và bộ 990, dấu chân và linh vật theo sau ở TOEIC Town, và thứ bay trong không khí những ngày lễ.
 // Vị trí mọi hạt tính thẳng từ thời gian nên không phải nhớ gì. `R(x, y, rộng, cao, màu)` là hàm tô của js/town-draw.js.
 
 const frac = (x) => x - Math.floor(x);
@@ -16,6 +16,11 @@ const twinkle = (R, x, y, p, c) => { const r = p < 0.2 || p > 0.8 ? 0 : p < 0.38
 const coin = (R, x, y, turn) => { const w = [4, 3, 1, 3][floor(turn * 8) % 4]; const left = round(x - w / 2); R(left, y, w, 4, '#a8641a'); R(left, y, Math.max(1, w - 1), 3, '#ffd84d'); if (w > 2) R(left + 1, y + 1, 1, 1, '#8a4f10'); };
 const ring = (R, x, y, big) => { const n = big ? 2 : 1; R(x + 1, y, n, 1, '#bfeaf7'); R(x + 1, y + n + 1, n, 1, '#7fc8e4'); R(x, y + 1, 1, n, '#bfeaf7'); R(x + n + 1, y + 1, 1, n, '#7fc8e4'); R(x + 1, y + 1, 1, 1, WHITE); };
 const bug = (R, x, y, glow) => { R(x - 1, y - 1, 4, 4, fade('#fff07a', glow * 0.35)); R(x, y, 2, 2, fade('#fffbc9', glow)); };
+
+const DIGITS = { 9: ['111', '101', '111', '001', '111'], 0: ['111', '101', '101', '101', '111'] };
+/** Viết số bằng chữ số rộng 3, cao 5 điểm ảnh, cách nhau 1 điểm ảnh. */
+export const digits = (R, text, x, y, color) => [...text].forEach((one, i) => DIGITS[one].forEach((row, j) => [...row].forEach((bit, k) => { if (bit === '1') R(x + i * 4 + k, y + j, 1, 1, color); })));
+const PAPERS = ['#ff6f7d', '#6ebeff', '#6fdc8c', '#d092ff', '#ffd84d'];
 
 /* ---------- Ánh sáng quanh người, quanh cây ---------- */
 
@@ -37,6 +42,12 @@ const SETS = {
     if (i % 3 === 2) { const [at, down] = [round(x + sin(p * 11 + a * 6) * 3), round(p * h)]; const flat = floor(p * 14) % 2; R(at, down, flat ? 3 : 2, flat ? 1 : 2, b > 0.5 ? '#8fe0a6' : '#ff9fc0'); return; }
     bug(R, round(x + sin(p * 6 + a * 6) * 4), round(b * h * 0.9 + cos(p * 5 + b * 6) * 3), sin(p * PI));
   } },
+  // Bộ 990: giấy màu rơi, sao vàng, và số 990 bay lên bên cạnh người (trên cây thì không, vì cả rừng sẽ đầy số).
+  perfect: { life: 2.8, dot: (R, { p, a, b, x, w, h, i, edge }) => {
+    if (i === 0 && edge) { const at = round(b > 0.5 ? w * 0.86 - 5 : w * 0.14 - 5); const up = round(h * (0.86 - p * 0.8)); digits(R, '990', at, up + 1, fade('#7a4a00', sin(p * PI) * 0.8)); digits(R, '990', at, up, fade('#ffe06a', sin(p * PI) * 1.6)); return; }
+    if (i % 3 === 1) return twinkle(R, round(x), round(b * h), p, a > 0.5 ? '#ffd84d' : '#fff3b8');
+    const flat = floor(p * 16 + b * 4) % 2; R(round(x + sin(p * 9 + a * 6) * 2), round(p * (h + 2)), flat ? 3 : 2, flat ? 1 : 2, PAPERS[floor(b * 5)]);
+  } },
 };
 /**
  * Ánh sáng của một bộ trong khung `w` × `h`, tính từ góc trên bên trái. `n`: số hạt, `seed`: để hai hình cạnh nhau không giống hệt nhau.
@@ -49,11 +60,11 @@ export function swarm(R, set, t, w, h, { n = 9, seed = 0, edge = false } = {}) {
     const key = floor(turn) * 17 + i + seed * 3;
     const [a, b] = [hash(key), hash(key + 0.37)];
     const side = edge ? (a < 0.5 ? a * 0.56 : 1 - (1 - a) * 0.56) : a;
-    dot(R, { p: frac(turn), a, b, x: side * w, w, h, i, t });
+    dot(R, { p: frac(turn), a, b, x: side * w, w, h, i, t, edge });
   }
 }
 
-const RAYS = { dragon: '#ffd84d', phoenix: '#ff8a2e', galaxy: '#a98bff', ocean: '#5fd0ee', fairy: '#8fe08a' };
+const RAYS = { dragon: '#ffd84d', phoenix: '#ff8a2e', galaxy: '#a98bff', ocean: '#5fd0ee', fairy: '#8fe08a', perfect: '#ffe27a' };
 /** Mười hai tia sáng xoay chậm quanh điểm `x`, `y`, vẽ sau lưng người đã sưu tập đủ bộ. */
 export function halo(R, set, t, x, y) {
   for (let i = 0; i < 12; i++) {
@@ -71,6 +82,8 @@ const PRINTS = {
   galaxy: (R, x, y, k, up, age) => { cross(R, x, y, floor(age * 4) % 2 ? 1 : 2, fade('#b48cff', k)); R(x, y, 1, 1, fade(WHITE, k)); },
   ocean: (R, x, y, k, up, age) => { const half = Math.min(5, 1 + floor(age * 2.2)); R(x - half, y - 1, half * 2 + 1, 1, fade('#bfeaf7', k)); R(x - half, y + 1, half * 2 + 1, 1, fade('#4fb4d6', k)); R(x - half - 1, y, 1, 1, fade('#8fe0f7', k)); R(x + half + 1, y, 1, 1, fade('#8fe0f7', k)); },
   fairy: (R, x, y, k, up, age, n) => { if (age < 0.25) return R(x, y, 1, 1, fade('#3f9f6b', k)); const c = ['#ff9fc0', WHITE, '#ffd84d', '#c7adf5'][n % 4]; R(x, y + 1, 1, 2, fade('#2f8550', k)); R(x - 1, y - 1, 3, 1, fade(c, k)); R(x, y - 2, 1, 3, fade(c, k)); R(x, y - 1, 1, 1, fade('#d9771c', k)); return undefined; },
+  // Ba bước liền nhau in ra 9, 9, 0.
+  perfect: (R, x, y, k, up, age, n) => { const one = '990'[(n - 1) % 3]; digits(R, one, x - 1, y - 1, fade('#8a5a00', k)); digits(R, one, x - 1, y - 2, fade('#ffd84d', k)); if (age < 0.5) cross(R, x, y - 4, floor(age * 6), fade('#fff3b8', 1 - age * 2)); },
 };
 
 /* ---------- Linh vật bay lượn theo sau ---------- */
@@ -121,6 +134,15 @@ const SPIRITS = {
     const [x, y] = [round(fx), round(fy + sin(t * 4 + i * 2))];
     R(x - 3, y - 3, 7, 7, fade('#fff07a', 0.16)); R(x, y - 1, 1, 4, '#5a3a22');
     if (floor(t * 8 + i) % 2) { R(x - 3, y - 2, 3, 3, color); R(x + 1, y - 2, 3, 3, color); R(x - 2, y + 1, 2, 2, WHITE); R(x + 1, y + 1, 2, 2, WHITE); } else { R(x - 1, y - 2, 1, 3, color); R(x + 1, y - 2, 1, 3, color); }
+  }),
+  // Ba đồng vàng mang số 9, 9, 0 bay thành hàng, kéo theo bụi sao.
+  perfect: (R, at, only, t) => [...'990'].forEach((one, i) => {
+    const shift = i * 0.27;
+    if (i === 2) for (let k = 9; k > 0; k--) { const { x, y, over } = at(shift + 0.12 + k * 0.06); if (only(over)) R(round(x + sin(k * 3 + t * 6)), round(y + cos(k * 2) * 1.5), k < 4 ? 2 : 1, k < 4 ? 2 : 1, fade(k % 2 ? '#ffe88a' : '#ffffff', 1 - k / 10)); }
+    const { x: fx, y: fy, over } = at(shift);
+    if (!only(over)) return;
+    const [x, y] = [round(fx), round(fy + sin(t * 5 - i) * 1)];
+    R(x - 2, y - 4, 5, 9, '#8a5a00'); R(x - 3, y - 3, 7, 7, '#8a5a00'); R(x - 2, y - 3, 5, 7, '#ffd84d'); R(x - 2, y - 3, 5, 1, '#fff3b8'); digits(R, one, x - 1, y - 2, '#6b3d08');
   }),
 };
 

@@ -10,7 +10,7 @@ const dateOf = (key) => key.split('-').reverse().map(Number).join('/');
 const count = (n) => n.toLocaleString('vi-VN');
 
 /** Hình một huy hiệu. */
-export const medalPicture = ({ mark, tone }, state = '') => h('span', { class: `medal ${tone} ${state}`, 'aria-hidden': 'true' }, /^\d$/.test(mark) ? h('b', null, mark) : icon(mark));
+export const medalPicture = ({ mark, tone }, state = '') => h('span', { class: `medal ${tone} ${state}`, 'aria-hidden': 'true' }, /^\d+$/.test(mark) ? h('b', null, mark) : icon(mark));
 
 function levelCard() {
   const xp = xpNow();

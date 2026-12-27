@@ -5,7 +5,7 @@ import { FEST } from '../js/config.js';
 import { AIRS, drawAir, halo, makeWake, swarm } from '../js/effects.js';
 import { FESTIVALS, comingFests, festOf, festsOn, itemsOf, payFests, progressOf, stepsOf } from '../js/festivals.js';
 import { addDays, newDay, newWallet, openWallet } from '../js/game.js';
-import { FESTIVE, GEAR, SETS, SLOTS, avatarOf, fxOf, giveGear, ownsGear } from '../js/gear.js';
+import { FESTIVE, GEAR, PERFECT_SET, SETS, SLOTS, avatarOf, fxOf, giveGear, ownsGear } from '../js/gear.js';
 import { fromLunar } from '../js/lunar.js';
 import { validateBackup } from '../js/validate.js';
 
@@ -89,7 +89,7 @@ test('hiệu ứng chỉ có khi đủ bộ huyền thoại, chọn được b�
 test('mọi hiệu ứng vẽ được ở mọi lúc, với số hợp lệ', () => {
   let count = 0;
   const R = (x, y, w, h, color) => { count++; assert.ok([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && /^(#[0-9a-f]{6}([0-9a-f]{2})?|rgba\(.+\))$/i.test(color), `${[x, y, w, h, color]}`); };
-  for (const { id } of SETS.filter((set) => set.legend)) {
+  for (const { id } of [...SETS.filter((set) => set.legend), PERFECT_SET]) {
     const wake = makeWake({ set: id, glow: true, steps: true, trail: true });
     wake.under(R, 0); wake.over(R, 0); // chưa đứng ở đâu cả thì cũng không hỏng
     for (let t = 0; t < 12; t += 0.13) {

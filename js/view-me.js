@@ -4,7 +4,7 @@ import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
 import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { bestTier, legendLeft, pityLeft } from './gacha.js';
-import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, setsOf } from './gear.js';
+import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import * as store from './store.js';
 import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
@@ -149,9 +149,10 @@ const setPanel = (redraw) => (set) => h('section', { class: 'panel' },
   h('ul', { class: 'album' }, set.items.map((item) => {
     const owned = ownsGear(store.wallet, item);
     return h('li', null, h('button', { type: 'button', 'data-tier': item.tier, class: isHidden(item) ? 'unseen' : '', 'aria-label': `${item.title}, ${TIERS[item.tier].toLowerCase()}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(item, redraw) },
-      h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), set.legend && owned && h('b', { class: 'state-done small' }, 'Đã có')));
+      h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), (set.legend || set.id === 'perfect') && owned && h('b', { class: 'state-done small' }, 'Đã có')));
   })),
-  store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(set.legend ? LEGEND_CHEST : SET_CHEST)));
+  set.id === 'perfect' ? h('p', { class: 'muted small' }, set.full ? 'Bạn đã đạt 990 điểm và có cả bộ.' : 'Không quay được. Thi cả đề 120 phút đạt 990 điểm thì được cả bộ.')
+    : store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(set.legend ? LEGEND_CHEST : SET_CHEST)));
 
 function setsSide(redraw) {
   const sets = setsOf(store.wallet);
@@ -161,7 +162,9 @@ function setsSide(redraw) {
     h('h2', { class: 'sets-title' }, 'Năm bộ Huyền thoại'),
     h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`),
     linkButton([icon('star'), 'Xem hiệu ứng của từng bộ'], '#/show', 'primary'),
-    sets.filter((set) => set.legend).map(setPanel(redraw))];
+    sets.filter((set) => set.legend).map(setPanel(redraw)),
+    h('h2', { class: 'sets-title' }, 'Bộ của điểm tuyệt đối'),
+    setPanel(redraw)(perfectOf(store.wallet))];
 }
 
 export function meScreen(side = '') {

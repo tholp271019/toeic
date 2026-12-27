@@ -85,7 +85,7 @@ function peakSection() {
     h('ul', { class: 'list peaks' }, PEAKS.map(([points, prize]) => {
       const day = wallet.peaks[points];
       return h('li', { class: `peak ${day ? 'done' : ''} ${next?.[0] === points ? 'next' : ''}` }, h('b', { class: 'peak-no' }, String(points)),
-        h('span', null, chestReward(prize), h('small', { class: 'muted' }, day ? `Đã đạt ngày ${new Date(`${day}T12:00`).toLocaleDateString('vi-VN')}` : next?.[0] === points ? 'Mốc kế tiếp' : 'Chưa đạt')),
+        h('span', null, chestReward(prize), prize.set && h('a', { class: 'small', href: `#/show/${prize.set}` }, 'Kèm huy hiệu Điểm tuyệt đối. Xem bộ đồ'), h('small', { class: 'muted' }, day ? `Đã đạt ngày ${new Date(`${day}T12:00`).toLocaleDateString('vi-VN')}` : next?.[0] === points ? 'Mốc kế tiếp' : 'Chưa đạt')),
         day && icon('check'));
     })),
     h('p', { class: 'muted small' }, `Mỗi mốc thưởng một lần, qua nhiều mốc cùng lúc thì nhận hết. Đạt lại mốc cũ thì được rương nhỏ có ${PEAK_AGAIN.tickets} vé. Đây là điểm ước tính, không phải điểm chính thức của ETS; mốc 990 cần đúng cả 200 câu.`));

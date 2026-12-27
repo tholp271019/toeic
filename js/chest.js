@@ -1,5 +1,6 @@
 // Rương thưởng: hình rương đóng, dòng ở màn kết quả và danh sách chưa mở. Luật nằm trong js/game.js, màn mở rương trong js/chest-scene.js.
 import { openChests, pixelChest } from './chest-scene.js';
+import { PERFECT_SET } from './gear.js';
 import * as store from './store.js';
 import { amount, button, h, icon, inGame, svg } from './ui.js';
 
@@ -21,15 +22,15 @@ const smoothChest = () => svg('svg', { class: 'chest', viewBox: '0 0 120 116', '
 /** Hình rương đóng, theo phong cách của trang đang mở. */
 export const chestPicture = () => (inGame() ? pixelChest() : smoothChest());
 
-const span = ([least, most]) => `${least}–${most}`;
+const span = ([least, most]) => (least === most ? least.toLocaleString('vi-VN') : `${least}–${most}`);
 /** Phần thưởng là một rương: hình rương và khoảng có thể nhận. */
-export const chestReward = ({ gold, gems, tickets, legend }) => h('span', { class: 'chest-reward' }, icon('chest'), h('span', { class: 'sr-only' }, 'Rương ngẫu nhiên, '),
-  gold && amount('gold', span(gold)), gems && amount('gem', span(gems)), tickets && amount('ticket', tickets), legend && h('span', { class: 'tier', 'data-tier': 'legend' }, `${legend} món Huyền thoại`));
+export const chestReward = ({ gold, gems, tickets, set }) => h('span', { class: 'chest-reward' }, icon('chest'), h('span', { class: 'sr-only' }, set ? 'Rương có ' : 'Rương ngẫu nhiên, '),
+  gold && amount('gold', span(gold)), gems && amount('gem', span(gems)), tickets && amount('ticket', tickets), set && h('span', { class: 'tier', 'data-tier': 'perfect' }, `Bộ ${PERFECT_SET.title}`));
 
 /** Chấm báo ở mục Thưởng khi còn rương chưa mở. */
 export const markChests = () => document.querySelector('#tabs a[href="#/rewards"]')?.classList.toggle('has-chest', store.wallet.chests.length > 0);
 
-const loot = ({ gold, gems, tickets, item }) => h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), tickets > 0 && amount('ticket', tickets, '+'), item && h('b', null, item.title));
+const loot = ({ gold, gems, tickets, set }) => h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), tickets > 0 && amount('ticket', tickets, '+'), set && h('b', null, `Bộ ${PERFECT_SET.title}`));
 
 const PAUSE = 1100; // xem kết quả một lát rồi màn mở rương mới hiện, tính bằng mili giây
 /** Có gì đang che màn hình không: hộp thoại khác, hoặc màn chuyển cảnh. */

@@ -41,14 +41,14 @@ export const MOCKS = {
 export const MOCKS_KEPT = 40;              // mỗi loại đề giữ lại chừng này lần thi để xem
 export const SHORT_REST = 7;               // bài ngắn tránh các câu vừa làm trong chừng này ngày, khi còn câu khác
 export const PACE = { part5: 25, part6: 35, part7: 60 }; // số giây nên dành cho một câu, để kịp giờ khi thi thật
-// Thưởng theo mốc điểm của cả đề 120 phút, mỗi mốc một lần. `legend`: kèm một món Huyền thoại. PEAK_AGAIN: đạt lại mốc cũ.
+// Thưởng theo mốc điểm của cả đề 120 phút, mỗi mốc một lần. `set`: kèm cả một bộ đồ, xem PERFECT trong js/gear.js. PEAK_AGAIN: đạt lại mốc cũ.
 export const PEAKS = [
   [450, { gold: [100, 200], gems: [10, 20], tickets: 5 }],
   [550, { gold: [150, 300], gems: [15, 25], tickets: 8 }],
   [650, { gold: [200, 400], gems: [20, 35], tickets: 12 }],
   [750, { gold: [300, 500], gems: [30, 50], tickets: 18 }],
   [850, { gold: [500, 800], gems: [50, 80], tickets: 25 }],
-  [990, { gold: [1000, 1500], gems: [100, 150], tickets: 50, legend: 1 }],
+  [990, { gold: [2000, 2000], gems: [200, 200], tickets: 100, set: 'perfect' }],
 ];
 export const PEAK_AGAIN = { gold: [50, 100], gems: [5, 10], tickets: 5 };
 export const MOCK_FRESH = 140;             // đề phải có chừng này câu mới (chưa làm trong FRESH_DAYS ngày) thì điểm mới tính vào mốc

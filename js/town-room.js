@@ -30,6 +30,7 @@ export const DECOR = [
   gift('wall', 'poster-lighthouse', 'Tranh ngọn hải đăng', 2, 2, 'Quà của chương 4'), gift('wall', 'poster-festival', 'Áp phích lễ hội', 2, 2, 'Quà của chương 8'),
   drawn('office-copier', 'Máy photocopy', 1, 6), drawn('airport-suitcase', 'Vali du lịch', 1, 4), drawn('food-oven', 'Lò nướng', 1, 6), drawn('hotel-cart', 'Xe đẩy hành lý', 2, 14), drawn('site-toolbox', 'Hộp dụng cụ', 1, 0), drawn('clinic-cabinet', 'Tủ thuốc', 1, 14), drawn('tet-kumquat', 'Chậu quất', 1, 14),
   drawn('dragon-statue', 'Tượng rồng vàng', 1, 15), drawn('phoenix-torch', 'Lư lửa phượng hoàng', 1, 16), drawn('galaxy-orrery', 'Mô hình hệ Mặt Trời', 2, 15), drawn('ocean-pearl', 'Trai ngọc khổng lồ', 2, 9), drawn('fairy-fountain', 'Đài phun nước tiên', 2, 15),
+  gift('floor', 'perfect-podium', 'Bục vinh quang', 2, 1, 'Thi cả đề đạt 990 điểm', 20),
   ...PEOPLE.map((person) => gift('wall', `photo-${person.id}`, `Ảnh của ${person.name}`, 1, 1, `Quà khi thân với ${person.name} tới 3 tim`)),
 ];
 const paint = (on, id, title, price, coin = 'gold') => ({ kind: 'decor', on, id, title, price, coin });
@@ -56,7 +57,7 @@ const WORDS = {
   'poster-lighthouse': ['lighthouse', '/ˈlaɪthaʊs/'], 'poster-festival': ['festival', '/ˈfestɪvl/'], photo: ['portrait', '/ˈpɔːrtrət/'],
   'office-copier': ['photocopier', '/ˈfoʊtoʊkɑːpiər/'], 'airport-suitcase': ['suitcase', '/ˈsuːtkeɪs/'], 'food-oven': ['oven', '/ˈʌvən/'], 'hotel-cart': ['luggage cart', '/ˈlʌɡɪdʒ kɑːrt/'], 'site-toolbox': ['toolbox', '/ˈtuːlbɑːks/'],
   'clinic-cabinet': ['medicine cabinet', '/ˈmedɪsn kæbɪnət/'], 'tet-kumquat': ['potted plant', '/ˌpɑːtɪd ˈplænt/'],
-  'dragon-statue': ['statue', '/ˈstætʃuː/'], 'phoenix-torch': ['torch', '/tɔːrtʃ/'], 'galaxy-orrery': ['solar system', '/ˈsoʊlər sɪstəm/'], 'ocean-pearl': ['pearl', '/pɜːrl/'], 'fairy-fountain': ['fountain', '/ˈfaʊntn/'],
+  'dragon-statue': ['statue', '/ˈstætʃuː/'], 'phoenix-torch': ['torch', '/tɔːrtʃ/'], 'galaxy-orrery': ['solar system', '/ˈsoʊlər sɪstəm/'], 'ocean-pearl': ['pearl', '/pɜːrl/'], 'fairy-fountain': ['fountain', '/ˈfaʊntn/'], 'perfect-podium': ['podium', '/ˈpoʊdiəm/'],
   'paper-cream': ['wallpaper', '/ˈwɔːlpeɪpər/'], 'paper-mint': ['mint', '/mɪnt/'], 'paper-sky': ['sky', '/skaɪ/'], 'paper-line': ['stripe', '/straɪp/'], 'paper-brick': ['brick', '/brɪk/'], 'paper-wood': ['wood panel', '/ˈwʊd pænl/'],
   'paper-night': ['night sky', '/ˌnaɪt ˈskaɪ/'], 'paper-city': ['city view', '/ˌsɪti ˈvjuː/'],
   'ground-wood': ['wooden floor', '/ˌwʊdn ˈflɔːr/'], 'ground-dark': ['hardwood', '/ˈhɑːrdwʊd/'], 'ground-tile': ['tile', '/taɪl/'], 'ground-mat': ['straw mat', '/ˌstrɔː ˈmæt/'], 'ground-soft': ['carpeting', '/ˈkɑːrpɪtɪŋ/'],

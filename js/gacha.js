@@ -63,14 +63,6 @@ function payFull(wallet) {
   return { full, wallet: { ...wallet, sets: [...wallet.sets, ...full.map((set) => set.id)], chests: [...wallet.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] } };
 }
 
-/** Tặng một món huyền thoại chưa có: { wallet, item }. Đã đủ cả thì đổi thành kim cương: { wallet, gems }. Không đụng tới bộ đếm của lượt quay. */
-export function giveLegend(wallet, random = Math.random) {
-  const fresh = GEAR.filter((thing) => thing.tier === 'legend' && !ownsGear(wallet, thing));
-  if (!fresh.length) return { wallet: { ...wallet, gems: wallet.gems + SPARE.legend.gems }, gems: SPARE.legend.gems };
-  const item = pick(fresh, random);
-  return { wallet: payFull(giveGear(wallet, item)).wallet, item };
-}
-
 const ORDER = ['helper', 'common', ...TOP];
 /** Bậc cao nhất trong một lượt quay, để chọn màu ánh sáng. */
 export const bestTier = (got) => ORDER[Math.max(...got.map(({ tier }) => ORDER.indexOf(tier)))];

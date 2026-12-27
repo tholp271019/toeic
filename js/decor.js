@@ -72,6 +72,12 @@ const CORNERS = {
     line('M7 78Q12 44 22 28Q34 13 78 7', '#3f9d6b', 2.4), [[9, 62, -30], [12, 48, 200], [16, 38, -20], [38, 16, 250], [50, 12, 60], [63, 9, 230]].map(([x, y, turn], i) => leaf(x, y, turn, 14, i % 2 ? '#8fdcae' : '#55b97f')),
     place === 'tr' || place === 'bl' ? [flower(25, 25, 13, ['#fff', '#b9a3e8', '#ffc93c']), flower(43, 28, 7, ['#ffd1e2', '#e58fb0', '#ffc93c'])] : flower(23, 25, 9, ['#ffd1e2', '#e58fb0', '#ffc93c']),
     [[30, 50], [54, 27], [15, 14]].map(([x, y]) => [svg('circle', { cx: x, cy: y, r: 6, fill: '#ffe45c', 'fill-opacity': 0.35 }), dot(x, y, 2.6, '#f5c518')])],
+  // Bộ 990 điểm: hai cành nguyệt quế ôm góc. Chỉ góc trên bên trái mang số, vì ba góc kia là hình lật lại.
+  'perfect-card': (place) => [
+    line('M7 76Q9 44 24 27Q42 10 77 7', '#c2923a', 2.4),
+    [[8, 66, -50], [10, 53, 215], [14, 42, -40], [41, 14, 230], [53, 10, 40], [66, 8, 215]].map(([x, y, turn], i) => leaf(x, y, turn, 15, i % 2 ? '#ffe06a' : '#e0a92e')),
+    dot(21, 21, 15.500, '#8a5a00'), dot(21, 21, 13.500, '#ffd84d'), dot(21, 21, 10.800, '#2b3580'),
+    place === 'tl' ? svg('text', { x: 21, y: 25, 'text-anchor': 'middle', 'font-size': 10.500, 'font-weight': 800, 'font-family': 'system-ui, sans-serif', fill: '#ffe88a' }, '990') : spark(21, 21, 9, '#ffe88a')],
   gold: () => [
     line('M7 78V7H78', '#c2923a', 3), line('M13 78V32H20V20H32V13H78', '#c2923a', 1.4),
     [18, 32, 45, 58, 72].map((deg) => { const a = (deg * Math.PI) / 180; return line(`M${10 + 3 * Math.cos(a)} ${10 + 3 * Math.sin(a)}L${10 + 15 * Math.cos(a)} ${10 + 15 * Math.sin(a)}`, '#dcb25c', 1.4); }),

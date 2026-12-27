@@ -1,11 +1,15 @@
 // Màn mở rương phủ kín màn hình: rương rơi xuống, rung, bật nắp, rồi từng phần thưởng bay ra. Luôn vẽ kiểu điểm ảnh, kể cả ở phần học. Quay thưởng ở js/view-me.js cũng dùng màn này.
 // Luật của rương nằm trong js/game.js. Phần thưởng được lưu trước khi hiện, nên tắt ngang cũng không mất.
 import { party } from './decor.js';
+import { drawAir } from './effects.js';
+import { PERFECT, PERFECT_SET } from './gear.js';
+import { animate } from './motion.js';
 import { pixelIcon } from './pixels.js';
 import { openBox } from './progress.js';
 import { play as sound, silence } from './sfx.js';
+import { brush } from './town-draw.js';
 import { COINS, button, h, svg, toast } from './ui.js';
-import { gotCard } from './view-thing.js';
+import { perfectCards } from './view-thing.js';
 
 const SHAKE = 1000; // mili giây, khớp với css/style.css
 const LID = 380; // nắp bật lên bao lâu thì phần thưởng đầu tiên bay ra
@@ -33,7 +37,10 @@ export const pixelChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 0
 
 // Rương quay thưởng: cùng hình, gỗ đổi sang tím.
 const VIOLET = { '#b86a32': '#6a4fc0', '#8f4e22': '#4b3596', '#4a2510': '#281a5c', '#e59a58': '#b49cf5', '#cd7c3d': '#8465dc', '#a55c29': '#5c42ad', '#2f1608': '#170e3a', '#7a4a14': '#4b3596' };
-const violet = (list) => list.map(([x, y, w, h, fill]) => [x, y, w, h, VIOLET[fill] ?? fill]);
+// Rương của mốc 990 điểm: xanh đêm, viền trắng vàng.
+const NAVY = { '#b86a32': '#2f3f9c', '#8f4e22': '#22307c', '#4a2510': '#131b4d', '#e59a58': '#fff3b8', '#cd7c3d': '#4457c4', '#a55c29': '#2b3988', '#2f1608': '#0b1034', '#7a4a14': '#22307c' };
+const dyed = (colors) => (list) => list.map(([x, y, w, h, fill]) => [x, y, w, h, colors[fill] ?? fill]);
+const violet = dyed(VIOLET);
 
 const bigChest = (dye) => svg('svg', { class: 'chest pixel', viewBox: '0 -30 120 146', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' },
   svg('g', { class: 'lid-open' }, blocks(dye(LID_OPEN))), svg('g', { class: 'loot' }, blocks(LOOT)), blocks(dye(BODY)),
@@ -76,6 +83,14 @@ export function shine(canvas, moving) {
   return (next) => { color = next; draw(); };
 }
 
+/** Pháo hoa sau lưng rương của mốc 990 điểm, vẽ to từng điểm ảnh. */
+function fireworks() {
+  const [w, h2] = [Math.ceil(innerWidth / 3), Math.ceil(innerHeight / 3)];
+  const el = h('canvas', { class: 'fireworks', 'aria-hidden': 'true', width: w, height: h2 });
+  const pen = el.getContext('2d');
+  return animate(el, (t) => { pen.clearRect(0, 0, w, h2); drawAir(brush(pen), 'firework', t, { x: 0, y: 0 }, w, h2); }, { always: true, fast: true });
+}
+
 const SPARKS = 20;
 /** Các mảnh vuông bắn ra từ miệng rương. */
 const sparks = () => h('div', { class: 'sparks', 'aria-hidden': 'true' }, Array.from({ length: SPARKS }, (_, i) => {
@@ -100,7 +115,7 @@ const countUp = (el, n, hurry) => new Promise((resolve) => {
 
 /**
  * Diễn lần lượt các rương trong `entries` trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
- * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), `grand` (có kèm một món Huyền thoại, nằm ở hàng riêng), và `open()` để mở rồi lưu.
+ * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), `grand` (rương của mốc 990 điểm: có cả huy hiệu và bộ đồ, nằm ở hàng riêng, có pháo hoa), và `open()` để mở rồi lưu.
  * `open()` trả về { cards: [{ el, count, cheer }], say, light, title }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ, `cheer`: ra kèm tiếng nhạc mừng), câu đọc cho trình đọc màn hình, màu ánh sáng, tên mới của màn khi có món đặc biệt. Trả về null là hỏng.
  */
 export function playChests(entries, { ready = false, label = 'Mở rương' } = {}) {
@@ -133,7 +148,8 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     title.textContent = entry.title;
     news.textContent = '';
     prizes.replaceChildren();
-    stage.replaceChildren(glow, bigChest(entry.gift ? violet : (list) => list));
+    stage.replaceChildren(glow, bigChest(entry.gift ? violet : entry.grand ? dyed(NAVY) : (list) => list));
+    dialog.querySelector('.fireworks')?.remove();
     const relight = shine(glow, !calm());
     if (!ready) {
       enter('wait');
@@ -162,6 +178,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     if (made.title) { title.textContent = made.title; dialog.classList.add('lucky'); }
     prizes.replaceChildren(...cards.map(({ el }) => el));
     if (!hurried) stage.append(sparks());
+    if (entry.grand) dialog.prepend(fireworks());
     enter('open');
     silence();
     sound('open');
@@ -202,17 +219,16 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
 
 /** Mở các rương thưởng. `onopen(box, got)`: gọi khi một rương đã mở và đã lưu. */
 export const openChests = (boxes, { ready, onopen } = {}) => playChests(boxes.map((box, i) => ({
-  caption: boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng', title: box.title, grand: box.legend > 0,
+  caption: boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng', title: box.title, grand: Boolean(box.set || box.legend),
   async open() {
     const got = await openBox(box.id);
     if (!got) return null;
     onopen?.(box, got);
     const won = [['gold', got.gold], ['gem', got.gems], ['ticket', got.tickets]].filter(([, n]) => n > 0);
-    const { item } = got;
     return {
-      cards: [...won.map(([kind, n]) => ({ count: n, el: h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])) })), ...(item ? [{ el: gotCard({ tier: item.tier, item }), cheer: true }] : [])],
-      say: `Bạn được ${[...won.map(([kind, n]) => `${n} ${COINS[kind]}`), ...(item ? [`món Huyền thoại ${item.title}`] : [])].join(', ')}.`,
-      ...(item && { title: 'Huyền thoại!' }),
+      cards: [...won.map(([kind, n]) => ({ count: n, el: h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])) })), ...(got.set ? perfectCards().map((el) => ({ el, cheer: true })) : [])],
+      say: `Bạn được ${[...won.map(([kind, n]) => `${n} ${COINS[kind]}`), ...(got.set ? [`huy hiệu Điểm tuyệt đối`, `cả bộ ${PERFECT_SET.title} gồm ${PERFECT.map((thing) => thing.title).join(', ')}`] : [])].join(', ')}.`,
+      ...(got.set && { title: '990 điểm tuyệt đối!', light: RAINBOW }),
     };
   },
 })), { ready });
