@@ -4,16 +4,17 @@ import { HITS, REDO_DAILY, REDO_HURT } from './config.js';
 import { EXAM_PARTS, fill, groupsOf } from './exam.js';
 import { formOf } from './forms.js';
 import { dayKey } from './game.js';
+import { PHONICS } from './phonics.js';
 import { isWrong, leftOf, shuffle } from './study.js';
 
 export const OTHER = 'other';
 export const GRAMMAR = 'grammar'; // câu trong các bài ngữ pháp, gom theo từng bài
-/** Part của một câu; câu của bài ngữ pháp là 'grammar', câu không theo dạng đề TOEIC là 'other'. */
-export const partKey = (q) => (q.lesson ? GRAMMAR : EXAM_PARTS.includes(q.type) ? q.type : OTHER);
-/** Dạng của một câu. Câu của bài ngữ pháp thì dạng là chính bài đó. */
+/** Part của một câu; câu của bài ngữ pháp là 'grammar', câu của bài phát âm là 'phonics', câu không theo dạng đề TOEIC là 'other'. */
+export const partKey = (q) => (q.type === PHONICS ? PHONICS : q.lesson ? GRAMMAR : EXAM_PARTS.includes(q.type) ? q.type : OTHER);
+/** Dạng của một câu. Câu của bài ngữ pháp hay phát âm thì dạng là chính bài đó. */
 export const formKey = (q) => q.lesson ?? formOf(q) ?? OTHER;
 /** Tên mục trong sổ lỗi sai. */
-export const partName = (part) => (part === GRAMMAR ? 'Ngữ pháp' : PARTS[part]);
+export const partName = (part) => ({ [GRAMMAR]: 'Ngữ pháp', [PHONICS]: 'Phát âm' }[part] ?? PARTS[part]);
 
 /** [{ part, wrong, forms: [{ form, name, wrong, right, done }] }] theo thứ tự part, dạng sai nhiều đứng trước. Chỉ gồm những gì đang có câu sai. `name`: tên bài, chỉ có ở câu của bài ngữ pháp. */
 export function notebook(questions, answers) {
@@ -27,7 +28,7 @@ export function notebook(questions, answers) {
     row[isWrong(answer) ? 'wrong' : 'right']++;
     parts.set(partKey(q), forms.set(row.form, row));
   }
-  return [GRAMMAR, ...EXAM_PARTS, OTHER].filter((part) => parts.has(part)).map((part) => {
+  return [PHONICS, GRAMMAR, ...EXAM_PARTS, OTHER].filter((part) => parts.has(part)).map((part) => {
     const forms = [...parts.get(part).values()].filter((row) => row.wrong).sort((a, b) => b.wrong - a.wrong || a.right / a.done - b.right / b.done);
     return { part, forms, wrong: forms.reduce((n, row) => n + row.wrong, 0) };
   }).filter((row) => row.wrong);

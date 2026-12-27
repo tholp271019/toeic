@@ -7,6 +7,7 @@ const KEY_AUTO = 'toeic.autoSpeak';
 const KEY_TALK = 'toeic.autoTalk';
 const KEY_SPEED = 'toeic.speed';
 const SLOW = 0.6; // nút Nghe chậm
+const CLEAR = 0.85; // bài phát âm: đọc chậm hơn một chút, luôn giọng Mỹ cho khớp phiên âm
 /** Các tốc độ đọc: [số lần so với bình thường, tên]. */
 export const SPEEDS = [[0.5, 'Rất chậm'], [0.75, 'Chậm'], [1, 'Bình thường'], [1.25, 'Nhanh'], [1.5, 'Rất nhanh']];
 const ACCENTS = { 'en-US': 'Mỹ', 'en-GB': 'Anh', 'en-AU': 'Úc', 'en-CA': 'Canada' }; // bốn giọng trong đề TOEIC
@@ -83,16 +84,17 @@ function help() {
   toast('Không nghe thấy? Tăng âm lượng và thử tắt chế độ im lặng.');
 }
 
-/** `asked`: người dùng vừa bấm nút nghe, nên cần báo khi không phát được. */
-export function speak(text, { slow = false, asked = false, el } = {}) {
+/** `asked`: người dùng vừa bấm nút nghe, nên cần báo khi không phát được. `clear`: đọc rõ từng âm, dùng ở bài phát âm. */
+export function speak(text, { slow = false, asked = false, clear = false, el } = {}) {
   if (!synth) return;
   hush();
   const voices = synth.getVoices();
-  const voice = pickVoice(voices, lang, navigator.onLine) ?? voicesNow()[0];
+  const accentNow = clear ? 'en-US' : lang;
+  const voice = pickVoice(voices, accentNow, navigator.onLine) ?? voicesNow()[0];
   const utterance = new SpeechSynthesisUtterance(text);
   if (voice) utterance.voice = voice;
-  utterance.lang = voice ? langOf(voice) : lang;
-  utterance.rate = slow ? Math.min(SLOW, speed()) : speed();
+  utterance.lang = voice ? langOf(voice) : accentNow;
+  utterance.rate = Math.min(speed(), slow ? SLOW : clear ? CLEAR : Infinity);
   const mark = (on) => el?.classList.toggle('playing', on);
   utterance.onstart = () => { clearTimeout(watchdog); mark(true); };
   utterance.onend = () => mark(false);
@@ -167,11 +169,11 @@ export function unlockOnTap() {
 }
 
 /** Nút loa. Không có `label` thì chỉ hiện biểu tượng. */
-export function sayButton(text, { label, kind = '', slow = false } = {}) {
+export function sayButton(text, { label, kind = '', slow = false, clear = false } = {}) {
   if (!canSpeak()) return null;
   const el = h('button', {
     type: 'button', class: `say ${kind} ${label ? 'wide' : ''}`, 'aria-label': label ? undefined : `Nghe ${text}`,
-    onclick: () => speak(text, { slow, asked: true, el }),
+    onclick: () => speak(text, { slow, clear, asked: true, el }),
   }, icon('sound'), label);
   return el;
 }

@@ -6,7 +6,8 @@
 //   bigstep2:paper, ets:paper  cả đề trong sách                grammar:20       bài ngữ pháp 20 (gặp lại thì phải đúng 80%)
 //   grammar:weak, mistakes     ngữ pháp yếu, sổ lỗi sai        boss:part, boss:lesson, boss:tower   đánh boss
 //   short_test, full_test      thi thử, hoặc cửa qua chặng nếu ở màn cuối
-//   phonics, dictation, shadowing, reading   app chưa có, hiện "Sắp có"
+//   phonics                    cả gói bài phát âm, xong bài này mở bài kế
+//   dictation, shadowing, reading   app chưa có, hiện "Sắp có"
 
 /** Bài học mỗi ngày: số phút của từng phần. Chủ nhật chỉ ôn nhẹ. */
 export const DAILY = { review: 10, words: 15, grammar: 15, practice: 20 };

@@ -187,7 +187,7 @@ export function bookShelf() {
   return h('section', null, h('h2', null, 'Bộ sách'),
     h('ul', { class: 'list' }, list.map(({ name, parts, s }) => row(bookLink(name),
       h('span', { class: 'cover', 'aria-hidden': 'true' }, s.words ? `${Math.round((s.seen / s.words) * 100)}%` : icon('file')), name,
-      parts.every((u) => u.grammar) ? `${parts.length} bài, ${parts.reduce((sum, u) => sum + u.questions.length, 0)} câu` : [s.words && `${parts.filter((u) => u.vocabulary.length).length} topic, ${s.words} từ`, s.questions && `${s.questions} câu bài tập`].filter(Boolean).join(', ')))));
+      parts.every((u) => u.grammar || u.phonics) ? `${parts.length} bài, ${parts.reduce((sum, u) => sum + u.questions.length, 0)} câu` : [s.words && `${parts.filter((u) => u.vocabulary.length).length} topic, ${s.words} từ`, s.questions && `${s.questions} câu bài tập`].filter(Boolean).join(', ')))));
 }
 
 /** Hỏi rồi xóa cả bộ. Trả về true khi đã xóa. */

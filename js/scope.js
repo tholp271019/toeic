@@ -5,6 +5,7 @@ import { QUESTIONS_PER_SESSION } from './config.js';
 import { LISTENING } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
+import { PHONICS, inSoundOrder } from './phonics.js';
 import { deal, levelOf, plainWord } from './road.js';
 import { canSpeak } from './speech.js';
 import * as store from './store.js';
@@ -36,10 +37,13 @@ export function unitsIn(scope) {
 export const wordsIn = (scope) => (isRoad(scope) ? roadShare().dealt.get(scope)?.words ?? [] : unitsIn(scope).flatMap((u) => u.vocabulary));
 /** Các bài ngữ pháp, theo thứ tự bài. */
 export const lessons = () => inOrder([...units.values()]);
+/** Các bài phát âm, theo thứ tự bài. */
+export const soundLessons = () => inSoundOrder([...units.values()]);
 /** Sách ngữ pháp hay in chỗ trống dính vào chữ, như "We enjoy____.", nên tách ra cho dễ đọc. */
 const spaced = (text) => text.replace(/([a-z0-9,;:])(_{2,})/gi, '$1 $2').replace(/(_{2,})([a-z0-9])/gi, '$1 $2').replace(/(_{2,})\s+([.,?!])/g, '$1$2');
-/** Câu của một phần, kèm đoạn văn của nó nếu có. Câu của bài ngữ pháp thì kèm mã bài, tên bài và các mẹo của bài. */
-function questionsOf({ unit_id: lesson, grammar, passages, questions }) {
+/** Câu của một phần, kèm đoạn văn của nó nếu có. Câu của bài ngữ pháp hay phát âm thì kèm mã bài, tên bài và các mẹo của bài. */
+function questionsOf({ unit_id: lesson, grammar, phonics, passages, questions }) {
+  if (phonics) return questions.map((q) => ({ ...q, type: PHONICS, lesson, topic: phonics.title_vi, tips: phonics.tips_vi ?? [] }));
   if (grammar) return questions.map((q) => ({ ...q, question: spaced(q.question), lesson, topic: grammar.title_vi, tips: grammar.tips_vi }));
   return questions.map((q) => (q.passage_index === undefined ? q : { ...q, passage: passages[q.passage_index] }));
 }

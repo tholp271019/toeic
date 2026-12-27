@@ -50,7 +50,7 @@ function savedPlace(open) {
 
 /** `trying`: mã ngày lễ đang xem thử, từ trang Lịch sự kiện. */
 export function townScreen(trying) {
-  const plan = planTown(unitsIn('*').map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id).filter((q) => !isLessonOnly(q)) })));
+  const plan = planTown(unitsIn('*').filter((unit) => !unit.phonics).map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id).filter((q) => !isLessonOnly(q)) })));
   if (!plan.lessons.length) return [notice('*', 'TOEIC Town', 'Thị trấn cần có từ vựng hoặc câu hỏi thì mới có việc để làm.', linkButton('Mở trang Dữ liệu', '#/data', 'marker'))];
 
   const pool = plan.lessons.flatMap((lesson) => lesson.words);

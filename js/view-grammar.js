@@ -3,6 +3,7 @@ import { bookOf } from './books.js';
 import { LESSON_BOSS } from './config.js';
 import { topicFor, topicOf } from './grammar.js';
 import { ring } from './pieces.js';
+import { soundTheory } from './sound-parts.js';
 import { floorOf } from './tower.js';
 import { homeOf, lessons, questionsIn, summarize } from './scope.js';
 import * as store from './store.js';
@@ -64,15 +65,19 @@ export function grammarSection() {
 const formulaBox = (text) => h('ul', { class: 'formula' }, text.split(/\s+\|\s+/).map((line) => h('li', null,
   line.split(/(\s(?:\+|→|=)\s)/).map((bit, i) => (i % 2 ? h('i', null, bit) : bit)))));
 
-const leadOf = ({ grammar }) => grammar.summary_vi && h('p', { class: 'lead' }, grammar.summary_vi);
-/** Quy tắc, ví dụ và mẹo. */
-function theory({ grammar: g }) {
+const textOf = ({ grammar, phonics }) => grammar ?? phonics;
+export const leadOf = (unit) => textOf(unit).summary_vi && h('p', { class: 'lead' }, textOf(unit).summary_vi);
+/** Quy tắc, ví dụ và mẹo. Bài phát âm thì có thêm thẻ từng âm và các cặp từ dễ lẫn. */
+export function theory(unit) {
+  const { rules = [], examples = [], tips_vi: tips = [] } = textOf(unit);
+  const clear = Boolean(unit.phonics);
   return [
-    g.rules.length > 0 && h('section', null, h('h2', null, 'Quy tắc'), h('ol', { class: 'rules' }, g.rules.map((rule) => h('li', { class: 'panel' },
+    ...(unit.phonics ? soundTheory(unit.phonics) : []),
+    rules.length > 0 && h('section', null, h('h2', null, 'Quy tắc'), h('ol', { class: 'rules' }, rules.map((rule) => h('li', { class: 'panel' },
       h('h3', null, rule.name), rule.formula && formulaBox(rule.formula), rule.note_vi && h('p', null, rule.note_vi))))),
-    g.examples.length > 0 && h('section', null, h('h2', null, 'Ví dụ'), h('ul', { class: 'list' }, g.examples.map(({ en, vi }) => h('li', { class: 'item sample' },
-      h('div', null, h('p', { class: 'en', lang: 'en' }, en), h('p', { class: 'muted small' }, vi)), sayButton(en))))),
-    g.tips_vi.length > 0 && h('section', null, h('h2', null, 'Mẹo làm bài'), h('ul', { class: 'panel lesson-tips' }, g.tips_vi.map((tip) => h('li', null, icon('hint'), h('span', null, tip))))),
+    examples.length > 0 && h('section', null, h('h2', null, 'Ví dụ'), h('ul', { class: 'list' }, examples.map(({ en, vi }) => h('li', { class: 'item sample' },
+      h('div', null, h('p', { class: 'en', lang: 'en' }, en), h('p', { class: 'muted small' }, vi)), sayButton(en, { clear }))))),
+    tips.length > 0 && h('section', null, h('h2', null, clear ? 'Mẹo' : 'Mẹo làm bài'), h('ul', { class: 'panel lesson-tips' }, tips.map((tip) => h('li', null, icon('hint'), h('span', null, tip))))),
   ];
 }
 
@@ -133,11 +138,13 @@ export function lessonFor(q) {
   return key && lessons().find((unit) => topicOf(unit.grammar)?.key === key);
 }
 
+const subjectOf = ({ phonics }) => (phonics ? 'Phát âm' : 'Ngữ pháp');
 /** Mở lý thuyết của một bài ngay trên màn hình đang làm, để không mất lượt học. */
 function openLesson(unit) {
   const close = () => dialog.close();
-  const dialog = h('dialog', { class: 'lesson-dialog', 'aria-label': unit.grammar.title_vi },
-    h('div', { class: 'lesson-top' }, h('div', null, h('p', { class: 'muted small' }, `Ngữ pháp, bài ${unit.grammar.lesson}`), h('h2', { tabindex: '-1' }, unit.grammar.title_vi)),
+  const { lesson, title_vi: title } = textOf(unit);
+  const dialog = h('dialog', { class: 'lesson-dialog', 'aria-label': title },
+    h('div', { class: 'lesson-top' }, h('div', null, h('p', { class: 'muted small' }, `${subjectOf(unit)}, bài ${lesson}`), h('h2', { tabindex: '-1' }, title)),
       h('button', { type: 'button', class: 'close', 'aria-label': 'Đóng', onclick: close }, icon('close'))),
     h('div', { class: 'lesson-body page' }, leadOf(unit), theory(unit)),
     h('div', { class: 'lesson-foot' }, h('button', { type: 'button', class: 'btn primary', onclick: close }, 'Quay lại câu hỏi')));
@@ -148,9 +155,9 @@ function openLesson(unit) {
   dialog.querySelector('h2').focus();
 }
 
-/** Nút mở bài ngữ pháp liên quan tới câu, hoặc null khi câu không hỏi ngữ pháp hay máy chưa có bài đó. */
+/** Nút mở bài ngữ pháp hoặc phát âm liên quan tới câu, hoặc null khi câu không hỏi ngữ pháp hay máy chưa có bài đó. */
 export function lessonButton(q) {
   const unit = lessonFor(q);
-  return unit ? h('button', { type: 'button', class: 'lesson-link', onclick: () => openLesson(unit) }, icon('grammar'),
-    h('span', null, h('small', null, 'Mở bài ngữ pháp'), h('b', null, unit.grammar.title_vi)), icon('next')) : null;
+  return unit ? h('button', { type: 'button', class: 'lesson-link', onclick: () => openLesson(unit) }, icon(unit.phonics ? 'sound' : 'grammar'),
+    h('span', null, h('small', null, `Mở bài ${subjectOf(unit).toLowerCase()}`), h('b', null, textOf(unit).title_vi)), icon('next')) : null;
 }

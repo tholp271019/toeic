@@ -10,12 +10,15 @@ import { homeOf, isRoad, mixable, questionsIn, usable, wordsIn } from './scope.j
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import { play as sound } from './sfx.js';
 import * as store from './store.js';
-import { autoSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
+import { autoSpeak, canSpeak, newVoice, sayButton, speak, speedPicker } from './speech.js';
 import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
+import { PHONICS } from './phonics.js';
+import { holdToHear, promptSound, replay } from './sound-parts.js';
 import { swipeable } from './swipe.js';
 import { tipOf } from './tips.js';
 import { coachNext } from './view-coach.js';
 import { lessonButton } from './view-grammar.js';
+import { nextSoundButton } from './view-phonics.js';
 import { amount, band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
 import { HINT } from './wares.js';
@@ -263,7 +266,7 @@ export function questionText(q, answered) {
   return fills ? parts.flatMap((part, i) => (i ? [h('mark', null, fills[i - 1]), q.format ? part.replace(/^\s*\([^)]*\)/, '') : part] : [part])) : q.question;
 }
 /** Lời dẫn cho câu của bài ngữ pháp mà không có chỗ trống, như câu đổi sang bị động. */
-export const askLine = (q) => q.lesson && !/_{2,}/.test(q.question) && h('p', { class: 'ask-line' }, `${q.topic}: chọn đáp án đúng`);
+export const askLine = (q) => q.lesson && q.type !== PHONICS && !/_{2,}/.test(q.question) && h('p', { class: 'ask-line' }, `${q.topic}: chọn đáp án đúng`);
 
 /** Đoạn văn của câu. Bài Part 6 có nhiều chỗ trống đánh số: tô đúng chỗ đang hỏi, trả lời xong thì điền vào. */
 export function passageBox(q, answered) {
@@ -297,17 +300,20 @@ export function answerNote(q, right, ...extra) {
     q.explanation_vi && h('p', null, q.explanation_vi),
     lesson && tipLines(lesson),
     !right && lessonButton(q),
-    spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' })));
+    q.type === PHONICS ? replay(q) : spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' })));
 }
 /** Lời thoại của bài nghe. Câu sau có thể chung đoạn nghe này, nên chỉ hiện khi bấm xem. */
 export const scriptBox = (q) => q.passage && h('details', { class: 'script' },
   h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage));
 
+/** Đề của bài phát âm viết bằng tiếng Việt, đề của các bài khác là tiếng Anh. */
+const textKind = (q) => (q.type === PHONICS ? { lang: 'vi' } : { class: 'en', lang: 'en' });
 /** Câu đã điền đáp án đúng, kèm lời giải và mẹo. */
 const solvedLines = (q) => [
-  h('p', { class: 'en', lang: 'en' }, solvedText(q)),
+  h('p', textKind(q), solvedText(q)),
   !Array.isArray(questionText(q, true)) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
   h('p', { class: 'muted small' }, q.explanation_vi),
+  q.type === PHONICS && replay(q),
   foldedTips(q)];
 const pictureOf = (q) => q.image && store.media.has(q.image) && thumbnail(q.image);
 
@@ -322,9 +328,10 @@ export function wrongItem(q) {
   return h('li', { class: 'item wrong-item' },
     pictureOf(q), askLine(q),
     spoken ? h('p', null, 'Câu nghe, bấm bên dưới để xem lời.') : [
-      h('p', { class: 'en', lang: 'en' }, questionText(q, false)),
+      h('p', textKind(q), questionText(q, false)),
       h('ul', { class: 'en picks', lang: 'en' }, q.choices.map((text, i) => h('li', null, `${LETTERS[i]}. ${text}`)))],
     h('p', { class: 'muted small' }, `Đã sai ${row.attempts - row.correct} lần. Đúng ${leftOf(row)} lần liên tiếp nữa là ra khỏi sổ.`),
+    q.type === PHONICS && promptSound(q, store.units.get(q.lesson)?.phonics),
     lessonButton(q),
     h('details', { class: 'script' }, h('summary', null, 'Xem đáp án và lời giải'), h('div', { class: 'solved' }, solvedLines(q))));
 }
@@ -432,14 +439,20 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
       type: 'button', class: 'btn compact price', disabled: !canPay(store.wallet, HINT), onclick: hint,
     }, icon('hint'), `Bớt ${extra} đáp án sai`, amount(HINT.coin, HINT.price));
 
+    const sounds = q.type === PHONICS;
+    const choices = choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick);
+    const holds = sounds && q.tts_choices && !answered && canSpeak();
+    if (holds) holdToHear(choices, q.choices);
     root.replaceChildren(
       ...(top ? [band('slim', sessionHead(scope, title, ...top(results, index), exit))] : []),
       h('div', { class: 'wrap fill quiz' },
         q.image && picture(q.image),
         hear ? hear.player : q.passage && passageBox(q, answered),
         askLine(q),
-        h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
-        choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick),
+        h('h2', { class: `question ${sounds ? 'vi' : ''}`, lang: sounds ? 'vi' : 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
+        sounds && !answered && promptSound(q, store.units.get(q.lesson)?.phonics),
+        choices,
+        holds && h('p', { class: 'muted small hold-hint' }, 'Nhấn giữ một đáp án để nghe.'),
         hintButton,
         hints && !answered && lefts[index] > 0 && lessonButton(q), // câu đang nằm trong sổ lỗi sai thì được xem lại bài trước khi làm
         answered && answerNote(q, right, right && gains[index] > 0 && h('span', { class: 'gain' }, amount('xp', gains[index], '+')), comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right)),
@@ -453,6 +466,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     if (answered) root.querySelector('.note').focus();
     else {
       root.querySelector('.question').focus({ preventScroll: true });
+      if (sounds && q.tts_text && autoSpeak() && canSpeak()) speak(q.tts_text, { clear: true });
       scrollTo(0, 0);
     }
   }
@@ -494,6 +508,7 @@ export function quizScreen(scope, mode) {
     sound('finish', { share: 1 - missed.length / list.length });
     const killed = hunted.filter((q) => !isWrong(answers.get(q.id))).length;
     const left = mode === 'wrong' ? pool.filter((q) => isWrong(answers.get(q.id))).length : 0;
+    const onward = mode !== 'daily' && nextSoundButton(scope, missed.length || left ? '' : 'primary'); // xong bài phát âm thì mời sang bài kế
     root.replaceChildren(
       band('', sessionHead(scope, 'Kết quả', null, '', exit),
         h('p', { class: 'score' }, `${list.length - missed.length}/${list.length}`),
@@ -506,7 +521,8 @@ export function quizScreen(scope, mode) {
           mode === 'daily' ? linkButton('Về sổ lỗi sai', exit, 'primary') : [
             left > 0 ? button('Săn tiếp', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary')
               : missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),
-            button(inOrder ? 'Làm lại từ đầu' : mode === 'next' ? 'Làm tiếp' : mode === 'focus' ? 'Luyện tiếp' : 'Làm lượt mới', () => go(again), missed.length || left ? '' : 'primary'),
+            onward,
+            button(inOrder ? 'Làm lại từ đầu' : mode === 'next' ? 'Làm tiếp' : mode === 'focus' ? 'Luyện tiếp' : 'Làm lượt mới', () => go(again), missed.length || left || onward ? '' : 'primary'),
             linkButton(mode === 'next' ? 'Xem màn này' : 'Xong', exit)]),
         coachNext(...(mode === 'daily' ? ['redo'] : mode === 'wrong' ? ['redo', 'grammar'] : ['weak'])),
         missedSection(missed)));

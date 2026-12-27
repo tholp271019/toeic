@@ -10,6 +10,7 @@ import { coachHead } from './view-coach.js';
 import { examNote } from './view-exam.js';
 import { forestCard } from './view-forest.js';
 import { grammarSection } from './view-grammar.js';
+import { phonicsSection } from './view-phonics.js';
 import { goalSections, planSection } from './view-goal.js';
 import { mockResults } from './view-mock.js';
 import { isStarted } from './road.js';
@@ -61,6 +62,7 @@ export function homeScreen() {
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),
       sundaySection(),
       !isStarted(store.wallet) && planSection(), // theo lộ trình thì đã có Màn hôm nay
+      phonicsSection(),
       grammarSection(),
       townCard(),
       all.words > 0 && forestCard(),

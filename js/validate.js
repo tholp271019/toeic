@@ -37,6 +37,29 @@ function checkGrammar(grammar, errors) {
   return undefined;
 }
 
+const SOUND_LISTS = { sounds: ['ipa', 'name_vi'], minimal_pairs: ['a', 'b'], rules: ['name'], examples: ['en'] };
+/** Phần lý thuyết của một bài phát âm, xem js/view-phonics.js. Bài nối âm, trọng âm không có `sounds`; mục nào thiếu thì trang bài bỏ qua mục đó. */
+function checkPhonics(phonics, errors) {
+  if (!isObject(phonics)) return errors.push('Phần: "phonics" phải là một đối tượng');
+  if (!Number.isInteger(phonics.lesson) || phonics.lesson < 1) errors.push('Phát âm: "lesson" phải là số thứ tự của bài');
+  checkFields(phonics, ['title_vi'], [], 'Phát âm', errors);
+  const rows = (list, key, filled, where) => {
+    if (list === undefined) return;
+    if (!Array.isArray(list)) { errors.push(`${where}: "${key}" phải là một mảng`); return; }
+    list.forEach((row, i) => {
+      const at = `${where}, "${key}" #${i + 1}`;
+      if (!isObject(row)) { errors.push(`${at}: phải là một đối tượng`); return; }
+      checkFields(row, filled, [], at, errors);
+      for (const [name, value] of Object.entries(row)) if (!filled.includes(name) && /_vi$|ipa$|^(?:vi|formula)$/.test(name) && value != null && typeof value !== 'string') errors.push(`${at}: "${name}" phải là chuỗi`);
+      if (key === 'sounds') rows(row.examples, 'examples', ['word'], at);
+    });
+  };
+  for (const [key, filled] of Object.entries(SOUND_LISTS)) rows(phonics[key], key, filled, 'Phát âm');
+  for (const key of ['title_en', 'summary_vi']) if (key in phonics && typeof phonics[key] !== 'string') errors.push(`Phát âm: "${key}" phải là chuỗi`);
+  if (phonics.tips_vi !== undefined && !(Array.isArray(phonics.tips_vi) && phonics.tips_vi.every(isFilled))) errors.push('Phát âm: "tips_vi" phải là mảng các câu');
+  return undefined;
+}
+
 /**
  * @param unit nội dung một file phần
  * @param otherUnits các phần khác đang có, để phát hiện id trùng giữa các phần
@@ -52,6 +75,7 @@ export function validateUnit(unit, otherUnits = []) {
   checkFields(unit, ['unit_id', 'title'], ['source_pages'], 'Phần', errors);
   if ('book' in unit && !isFilled(unit.book)) errors.push('Phần: "book" phải là tên sách');
   if ('grammar' in unit) checkGrammar(unit.grammar, errors);
+  if ('phonics' in unit) checkPhonics(unit.phonics, errors);
   const passages = unit.passages ?? [];
   if (!Array.isArray(passages) || !passages.every(isFilled)) errors.push('Phần: "passages" phải là mảng các đoạn văn');
 
@@ -90,6 +114,7 @@ export function validateUnit(unit, otherUnits = []) {
       checkFields(q, QUESTION_FILLED, QUESTION_TEXT, where, errors);
       if ('format' in q && !isFilled(q.format)) errors.push(`${where}: "format" phải là tên dạng bài`);
       for (const key of QUESTION_FILES) if (key in q && !isFilled(q[key])) errors.push(`${where}: "${key}" phải là tên file`);
+      if (q.tts_text != null && typeof q.tts_text !== 'string') errors.push(`${where}: "tts_text" phải là chữ để đọc`);
       checkId(q.id, where);
 
       if (!('choices' in q)) errors.push(`${where}: thiếu trường "choices"`);

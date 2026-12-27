@@ -37,7 +37,7 @@ test('lộ trình có 4 chặng, 32 màn, tuần liền nhau và màn cuối là
     assert.deepEqual(levelsIn(i).filter(({ jobs }) => jobs.some(({ kind }) => kind === 'gate')).map(({ last }) => last), [true]);
   }
   const jobs = LEVELS.flatMap((level) => level.jobs);
-  assert.ok(jobs.every(({ kind }) => ['soon', 'words', 'part', 'paper', 'lesson', 'weak', 'fix', 'boss', 'test', 'gate'].includes(kind)));
+  assert.ok(jobs.every(({ kind }) => ['soon', 'words', 'part', 'paper', 'sounds', 'lesson', 'weak', 'fix', 'boss', 'test', 'gate'].includes(kind)));
   assert.ok(jobs.filter(({ kind }) => ['words', 'part', 'weak', 'fix'].includes(kind)).every(({ need }) => need > 0));
   assert.equal(new Set(jobs.filter(({ kind, again }) => kind === 'lesson' && !again).map((job) => job.lesson)).size, 26, 'đủ 26 bài ngữ pháp');
 });
@@ -68,8 +68,8 @@ test('chia nội dung: đúng sách, đúng thứ tự, không màn nào trùng 
 test('từng loại việc đếm đúng, và biết việc nào chưa có trong app hoặc trên máy', () => {
   const states = (id, facts, since = 0) => statesOf(levelOf(id), facts, since).map(({ state, value }) => [state, value]);
   const facts = factsOf();
-  assert.deepEqual(states('s1-1', facts), [['soon', 0], ['open', 0], ['open', 0]]);
-  assert.deepEqual(states('s1-1', factsOf({ dealt: deal([]) })).map(([state]) => state), ['soon', 'lack', 'lack']);
+  assert.deepEqual(states('s1-1', facts), [['lack', 0], ['open', 0], ['open', 0]]);
+  assert.deepEqual(states('s1-1', factsOf({ dealt: deal([]) })).map(([state]) => state), ['lack', 'lack', 'lack']);
   // Từ đã học ở sách khác cũng tính.
   const twin = book('la', [{ id: 'khac', word: 'SIX word 0' }], []);
   assert.equal(states('s1-1', factsOf({ dealt: deal([...LIBRARY, twin]), twins: twinsOf([...LIBRARY, twin]), cards: new Map([['khac', { box: 2 }]]) }))[1][1], 1);

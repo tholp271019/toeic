@@ -13,7 +13,7 @@ import { comeBack, newLeft, passOver, roadFacts, startStage, today } from './pro
 import { LEVELS, gateOf, isStarted, levelNow, levelOf, levelsIn, placement, roadOf, stateOf, statesOf } from './road.js';
 import { pathOf } from './road-path.js';
 import { DAILY, LIGHT, STAGES } from './roadmap.js';
-import { homeOf, lessons, questionsIn, summarize, usable } from './scope.js';
+import { homeOf, lessons, questionsIn, soundLessons, summarize, usable } from './scope.js';
 import * as store from './store.js';
 import { nextLesson } from './view-grammar.js';
 import { focusLink } from './view-goal.js';
@@ -35,7 +35,7 @@ function rowsOf(level, facts = roadFacts()) {
 
 /* ---------- Một việc của màn ---------- */
 
-const SOON = { phonics: 'Bài phát âm 44 âm', dictation: 'Nghe chép chính tả Part 3', shadowing: 'Nhại theo bài nghe Part 3 và 4', reading: 'Bài đọc tiếng Anh thật' };
+const SOON = { dictation: 'Nghe chép chính tả Part 3', shadowing: 'Nhại theo bài nghe Part 3 và 4', reading: 'Bài đọc tiếng Anh thật' };
 /** Bài ngữ pháp đang đúng ít nhất trong số bài đã làm; chưa làm bài nào thì là bài nên học tiếp. */
 function weakLesson() {
   const done = lessons().map((unit) => ({ unit, s: summarize(unit.unit_id) })).filter(({ s }) => s.answered);
@@ -55,6 +55,7 @@ function jobInfo({ job, target, unit }, facts) {
       return { name: LISTENING.includes(job.parts[0]) ? 'listen' : 'practice', title: text, href: `#/quiz/${enc(job.id)}/next`, unit: ` câu. ${booksOf(units)}` };
     }
     case 'paper': return { name: 'file', title: units.length ? `${job.times > 1 ? `${job.times} đề` : 'Cả đề'} trong ${booksOf(units)}` : 'Đề hoàn chỉnh trong sách', href: `#/quiz/${enc(job.id)}/next`, unit: ' câu' };
+    case 'sounds': return { name: 'sound', title: unit ? `Phát âm bài ${unit.phonics.lesson}: ${unit.phonics.title_vi}` : 'Bài phát âm 44 âm', href: unit ? homeOf(unit.unit_id) : '#/phonics', unit: ' bài' };
     case 'lesson': return { name: 'grammar', title: unit ? `${job.again ? 'Ôn bài' : 'Bài'} ${job.lesson}: ${unit.grammar.title_vi}` : `Bài ngữ pháp ${job.lesson}`, href: unit && homeOf(unit.unit_id), unit: job.again && target < unit?.questions.length ? ' câu đúng' : ' câu' };
     case 'weak': { const weak = weakLesson(); return { name: 'grammar', title: `Đúng ${job.need} câu ngữ pháp ở các bài yếu`, href: weak && homeOf(weak.unit_id), unit: ' câu' }; }
     case 'fix': return { name: 'bug', title: `Đúng ${job.need} câu trong sổ lỗi sai`, href: '#/quiz/*/wrong', unit: ' câu' };
@@ -349,7 +350,13 @@ function stepsToday(level, facts) {
   const asked = doneToday(lessons().flatMap((unit) => unit.questions));
   const grammar = lesson && { name: 'grammar', title: `Ngữ pháp bài ${lesson.grammar.lesson}: ${lesson.grammar.title_vi}`, value: Math.min(asked, ROAD.today.lesson), target: ROAD.today.lesson, href: homeOf(lesson.unit_id), unit: ' câu', minutes: DAILY.grammar };
 
-  return [{ ...review, minutes: DAILY.review }, learn, grammar, practiceStep(first('part', 'paper', 'test', 'boss', 'gate'), rows, facts, day)].filter(Boolean);
+  return [{ ...review, minutes: DAILY.review }, learn, soundStep(first('sounds')?.unit) ?? grammar, practiceStep(first('part', 'paper', 'test', 'boss', 'gate'), rows, facts, day)].filter(Boolean);
+}
+/** Màn có bài phát âm chưa xong thì học phát âm thay cho ngữ pháp. */
+function soundStep(unit) {
+  if (!unit) return undefined;
+  const done = doneToday(soundLessons().flatMap(({ questions }) => questions));
+  return { name: 'sound', title: `Phát âm bài ${unit.phonics.lesson}: ${unit.phonics.title_vi}`, value: Math.min(done, ROAD.today.lesson), target: ROAD.today.lesson, href: homeOf(unit.unit_id), unit: ' câu', minutes: DAILY.grammar };
 }
 /** Bước luyện Part: việc còn dở của màn, hoặc part yếu khi màn không có việc nào như vậy. */
 function practiceStep(row, rows, facts, day) {

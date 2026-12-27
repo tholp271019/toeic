@@ -13,6 +13,7 @@ import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
 import { grammarScreen, lessonScreen } from './view-grammar.js';
+import { phonicsScreen, soundScreen } from './view-phonics.js';
 import { towerScreen } from './view-tower.js';
 import { bossScreen, bossesScreen } from './view-boss.js';
 import { blitzScreen, crossScreen, sprintScreen } from './view-games.js';
@@ -38,16 +39,22 @@ const FLAG_SEEDED = 'toeic.seeded';
 const SEED_VERSION = '3'; // tăng khi sửa nội dung trong data/, để máy đã cài nhận bản mới
 const screen = document.getElementById('screen');
 
+function bookOrLessons(name, side) {
+  const all = (key) => books().get(name)?.every((unit) => unit[key]);
+  return all('grammar') ? grammarScreen(name) : all('phonics') ? phonicsScreen(name) : bookScreen(name, side);
+}
+
 /**
  * `tab`: mục sáng ở thanh cuối màn hình, không có thì là một lượt học chiếm cả màn hình.
  * `skin: 'game'`: trang thuộc phần trò chơi, có hình khối và màu pixel. `title`: tên hiện trong màn chuyển cảnh, là tiếng Anh vì phông điểm ảnh không có dấu.
  */
 const ROUTES = {
   home: { view: homeScreen, tab: '#/' },
-  // Sách chỉ gồm bài ngữ pháp thì có trang riêng, vì mỗi bài có phần lý thuyết.
-  book: { view: (name, side) => (books().get(name)?.every((unit) => unit.grammar) ? grammarScreen(name) : bookScreen(name, side)), tab: '#/' },
-  unit: { view: (id, side) => lessonScreen(id) ?? unitScreen(id, side), tab: '#/' },
+  // Sách chỉ gồm bài ngữ pháp hoặc bài phát âm thì có trang riêng, vì mỗi bài có phần lý thuyết.
+  book: { view: bookOrLessons, tab: '#/' },
+  unit: { view: (id, side) => soundScreen(id) ?? lessonScreen(id) ?? unitScreen(id, side), tab: '#/' },
   grammar: { view: () => grammarScreen(), tab: '#/' },
+  phonics: { view: () => phonicsScreen(), tab: '#/' },
   road: { view: roadScreen, tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },

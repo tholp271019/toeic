@@ -3,11 +3,12 @@ import { ROAD } from './config.js';
 import { EXAM_PARTS, LISTENING, groupsOf } from './exam.js';
 import { chest, dayKey } from './game.js';
 import { isRanked } from './peaks.js';
+import { isFinished, nextSound } from './phonics.js';
 import { STAGES } from './roadmap.js';
 import { scaled } from './score.js';
 import { isWrong, rowKind } from './study.js';
 
-const SOON = ['phonics', 'dictation', 'shadowing', 'reading'];
+const SOON = ['dictation', 'shadowing', 'reading'];
 const seenLessons = new Set();
 
 /** Một việc của màn: { id, kind, times, ... }. `id` cũng là tên phạm vi học, xem js/scope.js. */
@@ -16,6 +17,7 @@ function taskOf(text, id, weeks, isGate) {
   const [head, tail = ''] = name.split(':');
   const base = { id, times: Number(times) };
   if (SOON.includes(head)) return { ...base, kind: 'soon', name: head };
+  if (head === 'phonics') return { ...base, kind: 'sounds' };
   if (head === 'vocab') {
     const [from, to] = name.split(':')[2]?.split('-').map(Number) ?? [];
     return { ...base, kind: 'words', need: from ? to - from + 1 : ROAD.words * weeks, from, to };
@@ -61,7 +63,7 @@ export const plainWord = ({ word }) => word.trim().toLowerCase();
  * `rows`: [{ unit, questions }] theo thứ tự trong sách, `ok(q)`: máy này ra được câu đó không.
  */
 export function deal(rows, ok = () => true) {
-  const books = rows.filter(({ unit }) => !unit.grammar);
+  const books = rows.filter(({ unit }) => !unit.grammar && !unit.phonics);
   const words = books.flatMap(({ unit }) => unit.vocabulary.map((word) => ({ word, text: plainWord(word), stage: stageOf(unit) })));
   const groups = books.flatMap(({ unit, questions }) => groupsOf(questions.filter((q) => EXAM_PARTS.includes(q.type) && !q.format && ok(q)))
     .map((list) => ({ list, unit, type: list[0].type, stage: stageOf(unit), paper: paperOf(unit) })));
@@ -115,11 +117,11 @@ const rightIn = (questions, answers) => questions.filter((q) => answers.get(q.id
 
 /**
  * Tình trạng một việc: { state, value, target }. `state`: 'done', 'open', 'soon' là app chưa có, 'lack' là máy chưa nạp sách cho việc này.
- * `facts`: { dealt, twins, cards, answers, days, wallet, lessons, arena() }. `twins`: Map từ → các mã thẻ cùng một từ, `arena()`: số boss part đủ câu để đánh.
+ * `facts`: { dealt, twins, cards, answers, days, wallet, lessons, sounds, arena() }. `twins`: Map từ → các mã thẻ cùng một từ, `sounds`: các bài phát âm, `arena()`: số boss part đủ câu để đánh.
  * Việc đếm theo thời gian (sổ lỗi, thi thử, ngữ pháp yếu) chỉ tính từ lúc vào màn, `since`.
  */
 export function statusOf(job, facts, since = 0) {
-  const { dealt, twins, cards, answers, days, wallet, lessons } = facts;
+  const { dealt, twins, cards, answers, days, wallet, lessons, sounds = [] } = facts;
   const row = (value, target) => ({ value: Math.min(value, target), target, state: value >= target ? 'done' : 'open' });
   const lack = { state: 'lack', value: 0, target: 0 };
   switch (job.kind) {
@@ -133,6 +135,7 @@ export function statusOf(job, facts, since = 0) {
       const { questions } = dealt.get(job.id);
       return questions.length ? row(questions.filter((q) => answers.has(q.id)).length, questions.length) : lack;
     }
+    case 'sounds': return sounds.length ? { ...row(sounds.filter((unit) => isFinished(unit, answers)).length, sounds.length), unit: nextSound(sounds, answers) } : lack;
     case 'lesson': {
       const unit = lessons.find(({ grammar }) => grammar.lesson === job.lesson);
       if (!unit) return lack;

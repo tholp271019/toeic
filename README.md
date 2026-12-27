@@ -124,6 +124,18 @@ Nạp một gói bài ngữ pháp (ZIP) ở trang Dữ liệu thì trang Học c
 
 App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở ra bài gần đúng chứ không đúng hẳn. Luật của tháp nằm trong `js/tower.js`.
 
+## Phát âm
+
+Nạp một gói bài phát âm (ZIP) ở trang Dữ liệu thì việc đầu tiên của màn 1, Chặng 1 mở ra, và trang Học có thêm mục **Phát âm** cho tới khi học xong.
+
+- **Mỗi bài** có thẻ từng âm: phiên âm lớn, khẩu hình, điểm khác với tiếng Việt và các từ ví dụ bấm vào là nghe. Dưới đó là cặp từ dễ lẫn (bấm A, bấm B để so), quy tắc, câu ví dụ, mẹo, rồi tới bài tập.
+- **Xong bài này mở bài kế.** Xong là đã trả lời hết các câu. Câu sai vào sổ lỗi sai ở mục Phát âm, và dưới câu sai có nút mở lại bài.
+- **Nghe**: máy đọc bằng giọng Mỹ, tốc độ 0,85. Câu nghe tự đọc khi vừa hiện nếu đang bật tự đọc từ. Câu có đáp án là từ tiếng Anh thì nhấn giữ đáp án để nghe, chạm nhanh là chọn.
+- Máy không có giọng đọc thì các nút nghe ẩn đi, câu nghe hiện phiên âm để vẫn làm được. Có giọng mà đang ở chỗ ồn thì bấm "Không nghe được?".
+- Câu phát âm không tính vào Part 5, đề thi, boss, điểm ước tính hay nhiệm vụ ở TOEIC Town.
+
+Luật nằm trong `js/phonics.js`.
+
 ## Lộ trình 0 → 990
 
 Mở từ thẻ **Màn hôm nay** ở trang Học. Lộ trình có 4 chặng (0–350, 350–550, 550–750, 750–990) và 32 màn, mỗi màn ứng với một hoặc nhiều tuần.
@@ -134,7 +146,7 @@ Mở từ thẻ **Màn hôm nay** ở trang Học. Lộ trình có 4 chặng (0�
 - **Qua màn**: xong hết việc thì màn sau tự mở và có rương 30–60 vàng, 2–5 kim cương, 2 vé. Có thể bỏ qua một màn, khi đó không có rương.
 - **Qua chặng**: đạt đủ số lần thi liên tiếp theo mức ghi ở màn cuối. Đạt sớm thì qua chặng luôn. Rương có 400–600 vàng, 40–60 kim cương, 15 vé.
 - **Màn hôm nay** chia bốn bước theo màn đang chơi: ôn 10 phút, từ mới 15 phút, ngữ pháp 15 phút, luyện part 20 phút. Chủ nhật chỉ ôn 20 phút. Khi theo lộ trình, thẻ này thay cho Kế hoạch 1 giờ.
-- Việc ghi **Sắp có** (bài phát âm 44 âm, chép chính tả, nhại theo, bài đọc thêm) là phần app chưa làm. Việc thiếu sách thì có nút **Nạp sách**. Cả hai không chặn qua màn.
+- Việc ghi **Sắp có** (chép chính tả, nhại theo, bài đọc thêm) là phần app chưa làm. Việc thiếu sách thì có nút **Nạp sách**. Cả hai không chặn qua màn.
 
 Sách ghi `stage` 1 tới 4 trong từng phần thì được chia vào đúng chặng. Số từ, số câu mỗi tuần và phần thưởng nằm ở `ROAD` trong `js/config.js`.
 
@@ -258,6 +270,7 @@ Quy tắc kiểm tra:
 - Mọi trường trong định dạng đều bắt buộc, trừ `ipa` (phiên âm của từ, ví dụ `"/əˈɡriːmənt/"`), `book` (tên sách), `passages`, `passage_index` (bài đọc) và `audio`, `image` (file nghe, hình). `source_pages`, `example_en`, `example_vi` và `explanation_vi` được phép là chuỗi rỗng.
 - `choices` có từ 2 đến 5 đáp án khác nhau, `answer_index` tính từ 0.
 - Bài ngữ pháp là một phần có thêm `grammar`: `lesson` (số thứ tự), `title_vi`, `title_en`, `summary_vi`, `rules` (mỗi mục có `name`, `formula`, `note_vi`; các trường hợp trong một công thức cách nhau bằng ` | `), `examples` (`en`, `vi`) và `tips_vi`. Câu hỏi của bài có thêm `format`: `fill_blank`, `verb_form`, `choose_sentence` hoặc `classify`. App nhận ra chủ đề của bài qua `title_en`.
+- Bài phát âm là một phần có thêm `phonics`: `lesson`, `title_vi`, `title_en`, `summary_vi`, `sounds` (mỗi âm có `ipa`, `name_vi`, `kind` là `vowel`, `diphthong` hoặc `consonant`, `voiced`, `mouth_vi`, `vn_hint_vi`, `examples` gồm `word`, `ipa`, `vi`), `minimal_pairs` (`a`, `a_ipa`, `b`, `b_ipa`, `note_vi`), `rules`, `examples`, `tips_vi`. Chỉ `lesson` và `title_vi` là bắt buộc. Câu hỏi của bài có thể thêm `tts_text` (chữ để máy đọc) và `tts_choices: true` (nhấn giữ đáp án để nghe).
 - `passages` của một phần là danh sách đoạn văn. Câu hỏi dùng đoạn nào thì ghi `passage_index`, tính từ 0. Bài Part 6 ghi chỗ trống là `____ (6)` trong đoạn văn và `Blank (6)` trong câu hỏi.
 - Bài tập để riêng là một phần có `vocabulary` rỗng.
 - `id` không trùng trong một phần và giữa các phần.
@@ -383,6 +396,9 @@ js/view-mock.js         thi thử bấm giờ
 js/view-paper.js        khung làm đề, dùng chung cho hai loại bài trên
 js/view-errors.js       sổ lỗi sai, trang xem từng câu sai
 js/view-grammar.js      danh sách bài ngữ pháp, trang một bài, nút mở bài liên quan
+js/view-phonics.js      danh sách bài phát âm, trang một bài
+js/sound-parts.js       thẻ từng âm, cặp từ dễ lẫn, nút nghe của câu phát âm
+js/phonics.js           luật phần Phát âm: thứ tự và mở khóa bài, phiên âm
 js/view-tower.js        Tháp Ngữ pháp: các tầng và boss
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part
 js/view-shop.js         Cửa hàng

@@ -14,7 +14,8 @@ import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
 import { KIND, chainOf, payChain, planExtra, planQuests, swapChoices } from './quests.js';
 import { enterStage, isStarted, levelNow, payRoad, returnTo, skipLevel } from './road.js';
-import { isRoad, lessons, quality, questionsIn, roadShare, summarize, wordsIn } from './scope.js';
+import { PHONICS } from './phonics.js';
+import { isRoad, lessons, quality, questionsIn, roadShare, soundLessons, summarize, wordsIn } from './scope.js';
 import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
@@ -33,7 +34,7 @@ function inTurn(work) {
   return job;
 }
 
-const allQuestions = () => [...units.values()].flatMap((unit) => unit.questions);
+const allQuestions = () => [...units.values()].filter((unit) => !unit.phonics).flatMap((unit) => unit.questions);
 
 /** Điểm kinh nghiệm hiện có, xem xpOf trong js/feats.js. */
 export const xpNow = () => xpOf(answers.values(), days.values());
@@ -41,7 +42,7 @@ export const xpNow = () => xpOf(answers.values(), days.values());
 export const feats = () => featsOf(allQuestions(), answers, cards, store.wallet);
 
 /** Số liệu để xét các việc của lộ trình, xem statusOf trong js/road.js. */
-export const roadFacts = () => ({ ...(isStarted(store.wallet) ? roadShare() : {}), cards, answers, days, wallet: store.wallet, lessons: lessons(),
+export const roadFacts = () => ({ ...(isStarted(store.wallet) ? roadShare() : {}), cards, answers, days, wallet: store.wallet, lessons: lessons(), sounds: soundLessons(),
   arena: () => stagesOf(questionsIn('*'), quality, store.wallet.bosses).filter(({ enough, state }) => enough || state === 'done').length });
 async function giveAwards() {
   const wallet = award(payRoad(store.wallet, roadFacts()), feats(), levelOf(xpNow()), dayKey());
@@ -103,7 +104,7 @@ function abilities() {
   const words = wordsIn('*').length;
   const key = [units.size, store.media.size, words, cards.size, canSpeak(), dayKey(), Object.keys(store.wallet.bosses).length].join();
   if (known.key === key) return known.can;
-  const questions = questionsIn('*');
+  const questions = questionsIn('*').filter((q) => q.type !== PHONICS);
   known = { key, can: {
     audio: canSpeak(), fresh: words - cards.size >= 3 * FRESH_QUEST_MAX, kinds: Object.keys(TYPES).filter((type) => canSpeak() || !TYPES[type].audio),
     errand: words >= TOWN.least || questions.length >= TOWN.least, race: questions.filter((q) => q.type === 'part5' && isReal(q)).length >= BLITZ.min,
