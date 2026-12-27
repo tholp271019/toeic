@@ -35,19 +35,19 @@ const HAIR = {
 
 /* ---------- Đồ mặc ---------- */
 
-/** `body`, `sleeve`, `pants`: màu nền. `over`: phần vẽ thêm lên thân, thân nằm ở x 9–22, y 23–31. `town`: màu áo ở bản nhỏ trong thị trấn, khi khác `body`. */
+/** `body`, `sleeve`, `pants`: màu nền. `over`: phần vẽ thêm lên thân, thân nằm ở x 9–22, y 23–31. */
 const OUTFITS = {
   'office-shirt': { body: WHITE, sleeve: WHITE, pants: '#2f3a55', over: (R) => { R(13, 23, 2, 2, '#cfd6e4'); R(17, 23, 2, 2, '#cfd6e4'); R(15, 23, 2, 2, '#a82f2f'); R(15, 25, 2, 6, '#d1453b'); R(19, 26, 2, 1, '#9aa6bd'); } },
   'airport-uniform': { body: '#2c5aa0', sleeve: '#2c5aa0', pants: '#22335c', over: (R) => { R(13, 23, 6, 2, '#ffb23f'); R(14, 25, 2, 3, '#ffb23f'); R(16, 25, 2, 2, '#e08a1e'); for (const y of [27, 29]) R(18, y, 1, 1, GOLD); R(7, 28, 2, 1, GOLD); R(23, 28, 2, 1, GOLD); } },
-  'food-apron': { town: WHITE, pants: '#3b3f52', over: (R) => { R(11, 23, 1, 3, WHITE); R(20, 23, 1, 3, WHITE); R(11, 25, 10, 10, INK); R(11, 25, 10, 9, WHITE); R(13, 28, 6, 3, '#dde2ec'); R(13, 28, 6, 1, '#d1453b'); } },
+  'food-apron': { pants: '#3b3f52', over: (R) => { R(11, 23, 1, 3, WHITE); R(20, 23, 1, 3, WHITE); R(11, 25, 10, 10, INK); R(11, 25, 10, 9, WHITE); R(13, 28, 6, 3, '#dde2ec'); R(13, 28, 6, 1, '#d1453b'); } },
   'hotel-robe': { body: '#f0bfd4', sleeve: '#f0bfd4', pants: '#f0bfd4', over: (R) => { box(R, 9, 30, 14, 6, '#f0bfd4'); R(10, 30, 12, 2, '#f0bfd4'); for (let i = 0; i < 4; i++) { R(12 + i, 23 + i, 2, 2, WHITE); R(18 - i, 23 + i, 2, 2, WHITE); } R(10, 28, 12, 2, '#c4698f'); R(14, 30, 2, 3, '#c4698f'); R(16, 32, 1, 3, 'rgba(120,40,80,.35)'); } },
-  'site-vest': { town: '#ff7a1f', pants: '#3c4a6b', over: (R) => { R(10, 24, 12, 7, '#ff7a1f'); R(10, 23, 3, 1, '#ff7a1f'); R(19, 23, 3, 1, '#ff7a1f'); R(12, 23, 2, 8, '#fff07a'); R(18, 23, 2, 8, '#fff07a'); R(10, 28, 12, 1, '#fff07a'); R(16, 24, 1, 7, INK); } },
+  'site-vest': { pants: '#3c4a6b', over: (R) => { R(10, 24, 12, 7, '#ff7a1f'); R(10, 23, 3, 1, '#ff7a1f'); R(19, 23, 3, 1, '#ff7a1f'); R(12, 23, 2, 8, '#fff07a'); R(18, 23, 2, 8, '#fff07a'); R(10, 28, 12, 1, '#fff07a'); R(16, 24, 1, 7, INK); } },
   'clinic-coat': { body: WHITE, sleeve: WHITE, pants: '#6f9cc4', over: (R) => { box(R, 9, 30, 14, 6, WHITE); R(10, 30, 12, 2, WHITE); R(13, 23, 6, 2, '#6fc3df'); R(14, 25, 4, 1, '#6fc3df'); R(15, 26, 2, 1, '#6fc3df'); R(16, 27, 1, 8, '#b9c4d6'); R(18, 28, 3, 1, '#b9c4d6'); R(19, 26, 1, 2, '#d1453b'); R(11, 32, 3, 1, '#b9c4d6'); R(18, 32, 3, 1, '#b9c4d6'); } },
   'tet-dress': { body: '#d1303b', sleeve: '#d1303b', pants: '#f7e7b5', over: (R) => { box(R, 10, 30, 12, 7, '#d1303b'); R(11, 29, 10, 2, '#d1303b'); R(13, 23, 6, 1, GOLD); R(17, 24, 1, 1, GOLD); R(19, 25, 1, 1, GOLD); for (const [x, y] of [[12, 26], [18, 29], [12, 33], [17, 34]]) { R(x, y + 1, 3, 1, GOLD); R(x + 1, y, 1, 3, GOLD); R(x + 1, y + 1, 1, 1, WHITE); } } },
   'wear-sweater': { body: '#c2574a', sleeve: '#c2574a', pants: '#3b4668', over: (R) => { R(12, 23, 8, 1, '#8f3a30'); for (let x = 10; x < 22; x++) { R(x, x % 4 < 2 ? 25 : 26, 1, 1, WHITE); R(x, x % 4 < 2 ? 28 : 27, 1, 1, '#ffd9a0'); } R(10, 30, 12, 1, '#8f3a30'); } },
   'wear-raincoat': { body: '#f2c230', sleeve: '#f2c230', pants: '#3f8f6b', over: (R) => { box(R, 9, 30, 14, 5, '#f2c230'); R(10, 30, 12, 2, '#f2c230'); R(11, 23, 10, 2, '#d99a1b'); R(15, 25, 1, 9, '#d99a1b'); for (const y of [26, 29, 32]) R(17, y, 1, 1, INK); R(18, 31, 3, 1, '#d99a1b'); R(11, 31, 3, 1, '#d99a1b'); } },
   'wear-suit': { body: '#33406a', sleeve: '#33406a', pants: '#2a3454', over: (R) => { R(13, 23, 6, 2, WHITE); R(14, 25, 4, 2, WHITE); R(15, 27, 2, 1, WHITE); R(15, 23, 2, 5, '#3fa7d6'); R(12, 23, 1, 3, '#1f2947'); R(19, 23, 1, 3, '#1f2947'); R(13, 25, 1, 2, '#1f2947'); R(18, 25, 1, 2, '#1f2947'); R(16, 29, 1, 1, GOLD); R(19, 27, 2, 1, WHITE); } },
-  'perfect-gown': { body: '#2b3580', sleeve: '#2b3580', pants: '#2b3580', town: '#3a47a8', over: (R) => {
+  'perfect-gown': { body: '#2b3580', sleeve: '#2b3580', pants: '#2b3580', over: (R) => {
     box(R, 8, 30, 16, 7, '#2b3580'); R(9, 29, 14, 2, '#2b3580'); R(9, 34, 14, 2, GOLD); R(9, 34, 14, 1, '#fff0b0');
     R(9, 23, 3, 9, '#fff6df'); R(20, 23, 3, 9, '#fff6df'); R(12, 23, 1, 11, GOLD); R(19, 23, 1, 11, GOLD); R(9, 31, 3, 3, '#fff6df'); R(20, 31, 3, 3, '#fff6df');
     R(13, 23, 6, 1, WHITE); digits(R, '990', 10, 27, INK); digits(R, '990', 10, 26, '#ffe06a');
@@ -212,33 +212,60 @@ const MOODS = {
   sleepy: (R) => { for (const x of [11, 18]) R(x, 18, 3, 1, INK); R(15, 20, 2, 1, '#8a3f35'); },
 };
 
-/** Vẽ cả người lên khuôn 32 × 38. Mũ và hào quang có thể nhô ra ngoài mép khuôn vài điểm ảnh. `now`: giây, cho những phần cử động. */
-function paintAvatar(R, avatar, mood = 'calm', now = STILL) {
+/** Nhìn từ sau lưng. Đồ ở trước ngực vẽ trước thân nên chỉ còn phần ló ra: tà áo, khăn, tai nghe. Đồ đeo lưng thì vẽ sau thân. */
+function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint }) {
+  const [hair, outfit, acc, back, hand] = [HAIR[avatar.hair], OUTFITS[avatar.outfit], ACCS[avatar.acc], BACKS[avatar.back], HANDS[avatar.hand]];
+  hand?.(R, t);
+  acc?.under?.(R);
+  legs();
+  outfit?.over?.(R);
+  for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
+  box(R, 9, 22, 14, 10, body);
+  back?.under(R, t);
+  acc?.over?.(R);
+  box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
+  hair.back?.(R, tint);
+  hair.front(R, tint);
+  box(R, 6, 8, 20, 13, tint); R(7, 7, 18, 4, tint); R(9, 8, 6, 1, 'rgba(255,255,255,.25)'); R(8, 19, 16, 1, SHADE);
+  const hat = HATS[avatar.hat];
+  if (hat) hat(R, t); else hair.top?.(R, tint);
+}
+/**
+ * Vẽ cả người lên khuôn 32 × 38. Mũ và hào quang có thể nhô ra ngoài mép khuôn vài điểm ảnh. `now`: giây, cho những phần cử động.
+ * `dir`: 'down' là nhìn thẳng, 'left' và 'right' thì mặt đưa sang một bên, 'up' là quay lưng. `step`: 0 đứng yên, 1 và 2 là hai nhịp chân.
+ */
+function paintAvatar(R, avatar, mood = 'calm', now = STILL, { dir = 'down', step = 0 } = {}) {
   const t = canMove() ? now : STILL;
   const [skin, tint, shirt] = [SKINS[avatar.skin], TINTS[avatar.tint], SHIRTS[avatar.shirt]];
   const [hair, outfit, acc, hat] = [HAIR[avatar.hair], OUTFITS[avatar.outfit] ?? {}, ACCS[avatar.acc] ?? {}, HATS[avatar.hat]];
   const [back, aura, hand] = [BACKS[avatar.back], AURAS[avatar.aura], HANDS[avatar.hand]];
   const { body = shirt, sleeve = shirt, pants = '#3b4668' } = outfit;
+  const legs = () => [10, 16].forEach((x, i) => { const up = step === i + 1 ? 2 : 0; box(R, x, 30 - up, 6, 7, pants); R(x, 35 - up, 6, 2, INK); R(x + 1, 35 - up, 4, 1, '#5a4334'); });
   if (avatar.fx) halo(R, avatar.fx, now, 15, 17);
   aura?.back?.(R, t);
   R(7, 37, 18, 1, SHADE);
-  back?.under(R, t);
-  hair.back?.(R, tint);
-  for (const x of [10, 16]) { box(R, x, 30, 6, 7, pants); R(x, 35, 6, 2, INK); R(x + 1, 35, 4, 1, '#5a4334'); }
-  for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
-  box(R, 9, 22, 14, 10, body);
-  outfit.over?.(R);
-  back?.over?.(R);
-  acc.under?.(R);
-  R(6, 16, 2, 4, INK); R(24, 16, 2, 4, INK); R(7, 17, 1, 2, skin); R(24, 17, 1, 2, skin);
-  box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
-  R(9, 19, 2, 1, 'rgba(235,80,90,.4)'); R(21, 19, 2, 1, 'rgba(235,80,90,.4)');
-  MOODS[mood](R);
-  hair.front(R, tint);
-  if (!hat) hair.top?.(R, tint);
-  acc.over?.(R);
-  hat?.(R, t);
-  if (hand) { hand(R, t); R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); }
+  if (dir === 'up') paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint });
+  else {
+    const turn = { left: -2, right: 2 }[dir] ?? 0;
+    const face = turn ? (x, ...rest) => R(x + turn, ...rest) : R;
+    back?.under(R, t);
+    hair.back?.(R, tint);
+    legs();
+    for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
+    box(R, 9, 22, 14, 10, body);
+    outfit.over?.(R);
+    back?.over?.(R);
+    acc.under?.(R);
+    R(6, 16, 2, 4, INK); R(24, 16, 2, 4, INK); R(7, 17, 1, 2, skin); R(24, 17, 1, 2, skin);
+    box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
+    face(9, 19, 2, 1, 'rgba(235,80,90,.4)'); face(21, 19, 2, 1, 'rgba(235,80,90,.4)');
+    MOODS[mood](face);
+    hair.front(R, tint);
+    if (!hat) hair.top?.(R, tint);
+    acc.over?.(face);
+    hat?.(R, t);
+    if (hand) { hand(R, t); R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); }
+  }
   aura?.front?.(R, t);
   if (avatar.fx) motes(R, avatar.fx, now, -6, -6, 44, 44, 11, { edge: true });
 }
@@ -354,25 +381,41 @@ export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ct
 
 /* ---------- Trong thị trấn và phòng riêng ---------- */
 
-const SMALL_HATS = {
-  'airport-cap': { cap: '#2f4478' }, 'site-helmet': { cap: '#f7c531' }, 'hotel-cap': { cap: '#c2353f', flat: true }, 'food-hat': { cap: WHITE, flat: true, tall: true }, 'clinic-cap': { cap: '#48ad94', flat: true }, 'tet-hat': { cap: '#f3dfa2', wide: true },
-  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true }, 'fairy-wreath': { cap: '#4fae6b', flat: true }, 'perfect-crown': { cap: '#ffe06a', flat: true, tall: true },
-};
-const SMALL_BACKS = { 'wear-backpack': '#e08a1e', 'wear-cape': '#c2353f', 'wear-guitar': '#d98a3a', 'wear-wings': WHITE, 'medal-shield': '#3f8fd6', 'phoenix-wings': '#ff8a2e' };
-const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD, 'ocean-trident': GOLD, 'perfect-diploma': '#fff8e6' };
-const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea', 'galaxy-orbit': '#b48cff', 'perfect-laurel': '#ffd84d' };
-
 // Ghép các món của ngày lễ vào những bảng ở trên.
 const FEST = festiveArt({ box, disc, spark, INK, GOLD, WHITE });
-for (const [table, more] of [[OUTFITS, FEST.outfits], [ACCS, FEST.accs], [HATS, FEST.hats], [HANDS, FEST.hands], [BACKS, FEST.backs], [AURAS, FEST.auras], [MATES, FEST.mates],
-  [SMALL_HATS, FEST.small.hats], [SMALL_BACKS, FEST.small.backs], [SMALL_HANDS, FEST.small.hands], [SMALL_AURAS, FEST.small.auras]]) Object.assign(table, more);
+for (const [table, more] of [[OUTFITS, FEST.outfits], [ACCS, FEST.accs], [HATS, FEST.hats], [HANDS, FEST.hands], [BACKS, FEST.backs], [AURAS, FEST.auras], [MATES, FEST.mates]]) Object.assign(table, more);
 
-/** Bản nhỏ của nhân vật cho bản đồ: xem paintPerson trong js/town-draw.js. `wake`: hiệu ứng của bộ huyền thoại, xem makeWake trong js/effects.js. `trying`: các món mặc thử, { chỗ mặc: id }. */
+const [WIDE, HIGH, LEFT, OVER] = [54, 56, 11, 15]; // khuôn cho cả cánh và vương miện: rộng, cao, lề trái, chừa trên đầu
+/**
+ * Nhân vật khi đi lại: chính hình ở trang Nhân vật, thu còn một nửa cho vừa một ô. Trả về `walk(ctx, x, top, hướng, nhịp chân, giây, tỉ lệ)`, `x` và `top` như paintPerson trong js/town-draw.js.
+ * Hình giữ lại trong một canvas, chỉ vẽ lại khi đổi hướng, đổi nhịp chân hoặc món huyền thoại cử động, vì thị trấn vẽ 60 khung hình mỗi giây.
+ */
+function walker(avatar) {
+  const el = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
+  const own = el.getContext('2d');
+  const R = brush(own);
+  const live = Boolean(alive(avatar));
+  let drawn;
+  return (ctx, x, top, dir, step, time, scale) => {
+    const t = live && canMove() ? Math.floor(time * 12) / 12 : STILL;
+    const key = `${dir} ${step} ${t}`;
+    if (key !== drawn) {
+      drawn = key;
+      own.clearRect(0, 0, WIDE, HIGH);
+      own.save();
+      own.translate(LEFT, OVER);
+      paintAvatar(R, avatar, 'calm', t, { dir, step });
+      own.restore();
+    }
+    const unit = Math.max(1, Math.round(scale / 2)) / scale; // mỗi điểm ảnh của tranh là số nguyên điểm ảnh của máy, để nét không nhòe
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(el, x + 8 - (LEFT + 16) * unit, top + 15 - (OVER + 37) * unit, WIDE * unit, HIGH * unit);
+  };
+}
+/** Nhân vật cho thị trấn và phòng riêng: { walk, mate, lively, wake }. `wake`: hiệu ứng của bộ huyền thoại, xem makeWake trong js/effects.js. `trying`: các món mặc thử, { chỗ mặc: id }. */
 export function townLook(wallet, trying) {
-  const avatar = { ...avatarOf(wallet), ...trying };
-  const { town, body, pants = '#34495e' } = OUTFITS[avatar.outfit] ?? {};
+  const { fx: _, ...avatar } = { ...avatarOf(wallet), ...trying }; // hào quang của bộ đã có trong `wake`
   const fx = fxOf(wallet);
-  return { skin: SKINS[avatar.skin], hair: TINTS[avatar.tint], shirt: town ?? body ?? SHIRTS[avatar.shirt], pants, long: avatar.hair === 'long', ...SMALL_HATS[avatar.hat],
-    back: SMALL_BACKS[avatar.back], hand: SMALL_HANDS[avatar.hand], aura: SMALL_AURAS[avatar.aura], mate: avatar.mate && mateSprite(avatar.mate), lively: LIVELY.has(avatar.mate) && canMove(), wake: fx.set && fx };
+  return { walk: walker(avatar), mate: avatar.mate && mateSprite(avatar.mate), lively: LIVELY.has(avatar.mate) && canMove(), wake: fx.set && fx };
 }
 if (Object.keys(HAIRS).some((key) => !HAIR[key])) throw new Error('Thiếu hình của một kiểu tóc');

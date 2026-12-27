@@ -8,7 +8,7 @@ import { FX_PARTS, PERFECT_SET, avatarOf, fxOf, fxSets, ownsGear, wearsOf } from
 import { animate, isCalm } from './motion.js';
 import { setFx, wearPerfect } from './progress.js';
 import * as store from './store.js';
-import { TILE, brush, paintMate, paintPerson } from './town-draw.js';
+import { TILE, brush, paintMate, paintPlayer } from './town-draw.js';
 import { backLink, band, button, h, heading, linkButton, page, toast } from './ui.js';
 import { pictureOf, showThing } from './view-thing.js';
 
@@ -55,7 +55,7 @@ function walkway(set, parts, trying) {
     if (parts.glow) halo(R, set, t, Math.round(x) + 7, y + 3);
     wake.under(R, t);
     if (look.mate) paintMate(ctx, look.mate, x + (right ? -13 : 17), y + 5 - (block % 2), scale);
-    paintPerson(R, x, y, look, dir, 1 + (Math.floor(far / 8) % 2));
+    paintPlayer(ctx, x, y, look, dir, { step: 1 + (Math.floor(far / 8) % 2), time: t, scale });
     wake.over(R, t);
   }, { always: true, fast: true });
 }

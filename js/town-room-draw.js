@@ -2,7 +2,7 @@
 import { digits, swarm } from './effects.js';
 import { STILL, animate, canMove } from './motion.js';
 import { PEOPLE } from './town-cast.js';
-import { TILE, brush, disc, paintMate, paintPerson } from './town-draw.js';
+import { TILE, brush, disc, paintMate, paintPlayer } from './town-draw.js';
 import { ROOM, decorOf } from './town-room.js';
 
 const [W, H, WALL] = [ROOM.w * TILE, ROOM.h * TILE, ROOM.wall * TILE];
@@ -208,7 +208,7 @@ export function drawRoom(canvas, room, { picked, dark, look, scale = 4, t = STIL
   const list = [...room.put, { id: 'me', x: 4, y: ROOM.h - 1 }].map((p) => ({ ...p, layer: p.id === 'me' ? 2 : LAYERS.indexOf(decorOf(p.id).on), foot: p.y + (decorOf(p.id)?.h ?? 1) }));
   for (const p of list.sort((a, b) => a.layer - b.layer || a.foot - b.foot)) {
     if (p.id === 'me') {
-      paintPerson(R, p.x * TILE, p.y * TILE, look, 'down');
+      paintPlayer(ctx, p.x * TILE, p.y * TILE, look, 'down', { time: t, scale });
       if (look.mate) paintMate(ctx, look.mate, p.x * TILE + 17, p.y * TILE + 5, scale);
     }
     else paintDecor(R, p.id, p.x * TILE, p.y * TILE, canMove() ? t : STILL);

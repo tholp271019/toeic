@@ -477,7 +477,7 @@ js/deals.js             ưu đãi mỗi ngày
 js/festivals.js         các dịp lễ trong năm, mốc và quà
 js/lunar.js             đổi qua lại giữa ngày âm lịch Việt Nam và dương lịch
 js/gacha.js             luật quay thưởng: tỉ lệ, bảo đảm món hiếm, đủ bộ
-js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành
+js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành; thị trấn và phòng riêng dùng chung hình này
 js/festive-draw.js      vẽ quần áo và phụ kiện ngày lễ
 js/effects.js           hạt sáng, dấu chân, linh vật bay theo, không khí ngày lễ
 js/motion.js            nhịp vẽ chung của các hình cử động

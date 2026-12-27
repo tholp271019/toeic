@@ -213,11 +213,8 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
   const dark = 'rgba(0,0,0,.16)';
   R(x + 3, top + 14, 10, 2, 'rgba(0,0,0,.22)');
   R(x + 5, y + 13, 2, step === 1 ? 3 : 4, look.pants); R(x + 9, y + 13, 2, step === 2 ? 3 : 4, look.pants);
-  if (look.back && dir === 'down') R(x + 2, y + 8, 12, 6, look.back);
   R(x + 4, y + 8, 8, 6, look.shirt); R(x + 4, y + 12, 8, 2, dark);
-  if (look.back && dir !== 'down') R(x + { up: 3, left: 10, right: 2 }[dir], y + 8, dir === 'up' ? 10 : 4, 6, look.back);
   R(x + 3, y + 9, 1, 4, look.skin); R(x + 12, y + 9, 1, 4, look.skin);
-  if (look.hand) R(x + { down: 1, left: 1, right: 12, up: 12 }[dir], y + 10, 3, 4, look.hand);
   R(x + 4, y + 1, 8, 8, look.skin); R(x + 4, y + 8, 8, 1, dark);
   R(x + 4, y, 8, 3, look.hair); R(x + 3, y + 1, 1, 3, look.hair); R(x + 12, y + 1, 1, 3, look.hair);
   if (dir === 'up') R(x + 4, y, 8, look.long ? 11 : 8, look.hair);
@@ -235,7 +232,13 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
     R(x + 3, y + 1, 10, 1, dark);
   }
   if (look.fest) HATS[look.fest](R, x, y, look.nth ?? 0);
-  if (look.aura) for (const [i, j, size] of [[1, 0, 2], [14, 3, 1], [0, 7, 1], [14, 9, 2], [2, 13, 1]]) R(x + i, y + j, size, size, look.aura);
+}
+
+/** Người học, vẽ từ chính hình ở trang Nhân vật. `look`: xem townLook trong js/avatar-draw.js. */
+export function paintPlayer(ctx, x, top, look, dir, { step = 0, time = 0, scale }) {
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  ctx.fillRect(x + 3, top + 14, 10, 2);
+  look.walk(ctx, x, top, dir, step, time, scale);
 }
 
 /** Bạn đồng hành, vẽ nhỏ hơn người. Cỡ được làm tròn theo điểm ảnh của máy để nét không nhòe. */
@@ -313,6 +316,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
   wake?.under(R, time);
   for (const p of cast) {
     if (p.mate) paintMate(ctx, p.mate, p.x * TILE + 3, p.y * TILE + 5 - p.hop, scale);
+    else if (p.look.walk) paintPlayer(ctx, p.x * TILE, p.y * TILE, p.look, p.dir, { step: p.step, time, scale });
     else paintPerson(R, p.x * TILE, p.y * TILE, p.look, p.dir, p.step);
   }
 
@@ -340,9 +344,9 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
 }
 
 /** Một góc thị trấn, làm hình cho thẻ mở trò chơi và để xem trước đồ trang trí. `people`: như trong drawTown, `look`: nhân vật của người học, `fest`: như trong paintTown. */
-export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 60 }, player = { x: 6, y: 7, dir: 'left' }, scale = 3, height = 228 } = {}) {
+export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 60 }, player = { x: 6, y: 7, dir: 'left' }, scale = 4, width = 896, height = 304 } = {}) {
   const base = paintTown(fest);
-  const el = canvas(672, height);
+  const el = canvas(width, height);
   el.setAttribute('aria-hidden', 'true');
   const paint = () => drawTown(el.getContext('2d'), { base, scale, cam, people, boards: [], player: { ...player, step: 0, look }, isOpen: () => false, time: 0, dark, still: true, sign });
   paint();

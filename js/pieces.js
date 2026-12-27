@@ -87,7 +87,7 @@ export function storyText({ ready, opened, total, goal }) {
 const townPeople = (fest) => PEOPLE.map((p, i) => ({ ...placeOf(p.id), look: withHat(p.look, fest?.id, i + 1), dir: 'down' }));
 const nightIn = (fest) => Boolean(fest && TOWN_FESTS[fest.id].night);
 /** Hình xem trước thị trấn khi trang trí cho ngày lễ `fest`. */
-export const decorCard = (fest) => postcard(townPeople(fest), nightIn(fest), townLook(wallet), { fest, sign: { text: TOWN_FESTS[fest.id].sign, back: fest.tone }, scale: 2, height: 392, cam: { x: 62, y: 2 }, player: { x: 13, y: 10, dir: 'down' } });
+export const decorCard = (fest) => postcard(townPeople(fest), nightIn(fest), townLook(wallet), { fest, sign: { text: TOWN_FESTS[fest.id].sign, back: fest.tone }, scale: 2, width: 672, height: 392, cam: { x: 62, y: 2 }, player: { x: 13, y: 10, dir: 'down' } });
 /** Ba công tắc của đồ trang trí ngày lễ ở TOEIC Town. `onchange`: gọi sau khi đổi. */
 export function festSwitches(onchange = () => {}) {
   const line = (what, label, on, set) => h('label', { class: 'switch' }, h('span', null, label),

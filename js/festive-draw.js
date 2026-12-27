@@ -17,7 +17,7 @@ export function festiveArt({ box, disc, spark, INK, GOLD, WHITE }) {
       'fest-heart-shirt': { body: '#fff2f6', sleeve: '#f06a94', pants: '#a8395f', over: (R) => { R(12, 23, 8, 1, '#f06a94'); heart(R, 12, 25, '#e2356b', WHITE); R(10, 30, 12, 1, '#f06a94'); } },
       'fest-floral': { body: '#ffe3ec', sleeve: '#ffe3ec', pants: '#ffe3ec', over: (R) => { box(R, 8, 30, 16, 6, '#ffe3ec'); R(10, 29, 12, 2, '#ffe3ec'); R(9, 34, 14, 1, '#f58fb5'); R(13, 23, 6, 1, WHITE); for (const [x, y, c] of [[11, 25, '#e0568a'], [18, 26, '#8a63c9'], [14, 28, '#ff9142'], [10, 32, '#8a63c9'], [15, 32, '#e0568a'], [20, 32, '#ff9142']]) { R(x, y, 2, 2, c); R(x + 1, y, 1, 1, '#fff3b0'); } R(10, 29, 12, 1, '#7ccb6b'); } },
       'fest-ancient': { body: '#9c5426', sleeve: '#9c5426', pants: '#7a3c18', over: (R) => { box(R, 9, 30, 14, 4, '#7a3c18'); R(10, 23, 12, 1, '#ffd866'); for (let x = 10; x < 22; x += 2) R(x, 24, 1, 2, x % 4 ? WHITE : '#d1453b'); R(10, 27, 12, 1, '#ffd866'); for (let x = 10; x < 22; x += 3) { R(x, 28, 2, 1, '#ffd866'); R(x, 29, 1, 1, '#ffd866'); } for (let x = 10; x < 22; x += 2) R(x, 32, 1, 1, '#ffd866'); } },
-      'fest-overalls': { town: '#3a62b5', pants: '#3a62b5', over: (R) => { R(11, 23, 2, 4, '#3a62b5'); R(19, 23, 2, 4, '#3a62b5'); R(11, 26, 10, 5, '#3a62b5'); R(10, 29, 12, 2, '#3a62b5'); R(12, 26, 1, 1, GOLD); R(19, 26, 1, 1, GOLD); R(14, 27, 4, 2, '#2b4c92'); R(14, 27, 4, 1, '#7fa3ea'); R(10, 30, 12, 1, '#2b4c92'); } },
+      'fest-overalls': { pants: '#3a62b5', over: (R) => { R(11, 23, 2, 4, '#3a62b5'); R(19, 23, 2, 4, '#3a62b5'); R(11, 26, 10, 5, '#3a62b5'); R(10, 29, 12, 2, '#3a62b5'); R(12, 26, 1, 1, GOLD); R(19, 26, 1, 1, GOLD); R(14, 27, 4, 2, '#2b4c92'); R(14, 27, 4, 1, '#7fa3ea'); R(10, 30, 12, 1, '#2b4c92'); } },
       'fest-stripes': { body: '#ffc93c', sleeve: '#4aa8ea', pants: '#e8505b', over: (R) => { ['#e8505b', '#ff9a3c', '#ffd84d', '#5cc97a', '#4aa8ea', '#8f6be0', '#ff8fb8', '#ffd84d'].forEach((c, i) => R(10, 23 + i, 12, 1, c)); for (const x of [11, 20]) { R(x, 23, 1, 8, '#e8505b'); R(x, 29, 1, 1, GOLD); } } },
       'fest-star-shirt': { body: '#d3222a', sleeve: '#d3222a', pants: '#33406a', over: (R) => { R(13, 23, 6, 1, '#a3161d'); for (const [x, y, w] of [[15, 24, 2], [12, 26, 8], [13, 27, 6], [14, 28, 4], [13, 29, 2], [17, 29, 2]]) R(x, y, w, 1, '#ffe14d'); R(15, 25, 2, 1, '#ffe14d'); } },
       'fest-folklore': { body: '#8a6236', sleeve: '#8a6236', pants: '#3f3423', over: (R) => { R(13, 23, 6, 1, '#f1c6a0'); R(14, 24, 4, 1, '#f1c6a0'); R(15, 25, 1, 6, '#5f4120'); for (const y of [26, 28]) R(16, y, 1, 1, '#f3dfa2'); R(10, 29, 12, 2, '#c2353f'); R(19, 30, 2, 4, '#c2353f'); R(11, 26, 3, 2, '#a97f4d'); R(11, 26, 1, 1, '#f3dfa2'); } },
@@ -67,12 +67,6 @@ export function festiveArt({ box, disc, spark, INK, GOLD, WHITE }) {
       'fest-teddy': { half: '.kkk..../knnnkkkk/knfnnnnn/.knnnnnn/.knnnnnn/.knnknnn/.knnkfff/.knnfffk/.kknffff/..kkkrrr/.knnkrrw/knnnnkkk/knnnffff/.kknffff/..knnkkk/..kkkkkk' },
       'fest-jade-rabbit': { half: '...kk.../..kwwk../..kwik../..kwik../..kwikkk/.kwwwwww/.kwwwwww/.kwwkwww/.kwwkwwi/.kiwwwwk/..kwwwww/..kyyyyy/.kwkyyll/.kwwklll/.kwwwkww/..kkkkkk', over: (R) => { R(7, 5, 2, 1, GOLD); R(6, 6, 4, 1, GOLD); } },
       'fest-reindeer': { half: 'N.N...../N.N.N.../NNNNN.../...NN.../.kkkkkkk/knnknnnn/.kknnnnn/..knnnnn/..knknnn/..knknnn/..knnffr/..knfffr/...kffff/..kmmmmm/.knnnnfy/..kkkkkk' },
-    },
-    small: {
-      hats: { 'fest-party-hat': { cap: '#8a63c9', flat: true, tall: true }, 'fest-turban': { cap: '#22508c', flat: true }, 'fest-ribbon': { cap: '#f07aa8', flat: true }, 'fest-plume': { cap: '#e8505b', flat: true, tall: true }, 'fest-propeller': { cap: '#4aa8ea', flat: true }, 'fest-headband': { cap: '#d3222a', flat: true }, 'fest-palm-hat': { cap: '#ead09a', wide: true }, 'fest-santa-hat': { cap: '#d1303b', flat: true } },
-      backs: { 'fest-sack': '#d1303b' },
-      hands: { 'fest-sparkler': GOLD, 'fest-peach': '#ff9fbb', 'fest-lotus': '#f58fb5', 'fest-chocolate': '#d1303b', 'fest-tulip': '#f4476b', 'fest-drum': '#b07a2e', 'fest-flag': '#d3222a', 'fest-lollipop': '#ff7fb0', 'fest-balloon': '#e0303a', 'fest-star-lantern': '#ff9142', 'fest-textbook': '#3a62b5' },
-      auras: { 'fest-firework': '#ff8a5c', 'fest-hearts': '#ff6f9a', 'fest-full-moon': '#fff0b0' },
     },
   };
 }
