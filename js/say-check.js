@@ -58,6 +58,7 @@ export function wordGap(word, heard) {
   const bits = a.map((text, i) => [text, met.has(i)]);
   const tail = heard.length > 1 && word.startsWith(heard) ? word.slice(heard.length) : '';
   if (/^(?:e?s|e?d|[^aeiou]{1,3}e?)$/.test(tail)) return { bits: [[heard, true], [tail, false]], end: tail };
+  if (pairs.length < a.length / 2) return { bits: a.map((text) => [text, true]) }; // nghe ra một từ khác hẳn thì không đoán âm nào
   // Chỗ lệch đầu tiên: các chữ nằm giữa hai cặp khớp liền nhau.
   let [i, j] = [0, 0];
   for (const [x, y] of [...pairs, [a.length, b.length]]) {

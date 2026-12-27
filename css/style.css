@@ -1737,6 +1737,8 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .say-model { justify-content: center; }
 .say-mic { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .say-mic p { min-height: 1.5em; font-weight: 600; }
+.say-type { display: grid; gap: 12px; }
+.say-type label { font-weight: 600; text-align: center; }
 .mic { display: grid; place-items: center; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; touch-action: manipulation; }
 .mic .icon { width: 38px; height: 38px; }
 .mic:active { transform: scale(.95); }

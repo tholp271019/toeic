@@ -44,6 +44,7 @@ test('chỉ ra âm cần luyện từ chỗ lệch', () => {
   assert.match(adviceFor(wordGap('think', 'sink')).text, /lưỡi/);
   assert.equal(adviceFor(wordGap('banana', 'office')), null);
   assert.equal(adviceFor(undefined), null);
+  assert.deepEqual([wordGap('allocate', 'banana').ipa, wordGap('allocate', 'banana').bits.every(([, ok]) => ok)], [undefined, true], 'từ khác hẳn thì không khuyên bừa');
 });
 
 test('câu: chấm theo từng từ, lấy khả năng khớp nhất', () => {

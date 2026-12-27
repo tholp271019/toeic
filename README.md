@@ -141,8 +141,10 @@ Luật nằm trong `js/phonics.js`.
 Nút micro ở mỗi thẻ âm, mỗi cặp từ dễ lẫn, câu ví dụ của bài phát âm và mặt sau flashcard. Bấm micro, đọc, app cho biết máy nghe ra gì.
 
 - **Máy chấm**: dùng nhận dạng giọng nói có sẵn của trình duyệt. Kết quả là đúng, gần đúng hoặc chưa đúng; chỗ lệch được tô màu, kèm âm cần luyện khi đoán được. Máy chỉ đoán ra từ, không chấm từng âm. Ở cặp từ dễ lẫn, máy nghe ra từ kia thì là chưa đúng.
-- **Ghi âm rồi tự nghe lại**: dùng khi máy không cho nhận dạng, thường gặp trên iPhone khi mở app từ màn hình chính. App nhớ điều này trên máy và có nút để thử lại.
-- Không có cả hai cách thì nút micro được ẩn.
+- **Micro trên bàn phím iPhone**: trên iPhone, app mở từ màn hình chính không nhận dạng được và không tự mở micro, vì ghi âm từng làm đơ app. Bạn bấm vào ô nhập, chọn bàn phím English, bấm micro trên bàn phím rồi đọc, và app chấm chữ hiện ra. Mở bằng Safari mà máy không chấm được thì cũng chuyển sang cách này.
+- **Ghi âm rồi tự nghe lại**: chỉ có ở máy tính và Android.
+- Mỗi bước mở micro đều có giới hạn giờ. Nếu app bị đơ khi đang mở micro thì lần mở sau, cách đó tự tắt.
+- Không có cách nào thì nút micro được ẩn.
 - Mỗi từ đọc đúng được 1 vàng, tối đa 10 lần một ngày. Không tính vào chuỗi ngày, nhiệm vụ, sổ lỗi sai hay điểm ước tính. Lần đầu đọc đúng một từ có thêm điểm kinh nghiệm.
 - Giọng nói do dịch vụ nhận dạng của trình duyệt xử lý (Apple, Google hoặc Microsoft). App không gửi đi đâu khác và không lưu; đoạn ghi chỉ nằm trong bộ nhớ tạm.
 - Tắt nút trên flashcard ở **Luyện tập > Phát âm**.
