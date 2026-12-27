@@ -30,20 +30,38 @@ test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, v�
 
 test('món nào cũng có hình', () => {
   const [avatar, room, icons, pixels, css] = [read('js/avatar-draw.js'), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
-  for (const { id, slot } of ALL_GEAR) if (slot !== 'decor') assert.ok(avatar.includes(`  '${id}': {`) || avatar.includes(`  '${id}': (R`), id);
+  for (const { id, slot } of ALL_GEAR) if (SLOTS[slot]) assert.ok(avatar.includes(`  '${id}': {`) || avatar.includes(`  '${id}': (R`), id);
   for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R)`, 'm').test(room), id);
   for (const { id } of wares.BADGES) for (const file of [icons, pixels]) assert.match(file, new RegExp(`^  ${id}: '`, 'm'));
-  for (const { id, price } of wares.FRAMES) if (price) assert.ok(css.includes(`[data-frame="${id}"]`), id);
-  for (const { id, price } of wares.PATTERNS) if (price) assert.ok(css.includes(`[data-pattern="${id}"]`), id);
+  for (const { id } of wares.FRAMES.slice(1)) assert.ok(css.includes(`[data-frame="${id}"]`), id);
+  for (const { id } of wares.PATTERNS.slice(1)) assert.ok(css.includes(`[data-pattern="${id}"]`), id);
+  for (const { id } of wares.SEEDS) assert.match(read('js/trees.js'), new RegExp(`^  '?${id}'?: \\{ leaf`, 'm'));
 });
 
 test('đồ mua một lần trong Cửa hàng không trùng tên nhau, vì cùng ghi vào một danh sách', () => {
-  const ids = [wares.SPRINT, wares.CROSS, wares.PARTY, ...wares.SEEDS, ...wares.FRAMES, ...wares.FONTS, ...wares.PATTERNS, ...wares.BADGES].filter((x) => x.price).map((x) => x.id);
+  const ids = [wares.SPRINT, wares.CROSS, wares.PARTY, ...wares.SEEDS, ...wares.FRAMES, ...wares.FONTS, ...wares.PATTERNS, ...wares.BADGES].filter((x) => x.price || x.tier).map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('khung thẻ, nền thẻ và giống cây huyền thoại: có trong Cửa hàng nhưng không bán, quay được thì mở ra', () => {
+  const shelves = { card: wares.FRAMES, paper: wares.PATTERNS, seed: wares.SEEDS };
+  for (const [slot, list] of Object.entries(shelves)) {
+    const things = GEAR.filter((thing) => thing.slot === slot);
+    assert.deepEqual(things.map((thing) => thing.id), list.filter((x) => x.tier).map((x) => x.id));
+    for (const thing of things) {
+      const ware = list.find((x) => x.id === thing.id);
+      assert.ok(!ware.price && ware.tier === 'legend' && ware.detail, thing.id);
+      assert.equal(thing.title, slot === 'seed' ? `Cây ${ware.title[0].toLowerCase()}${ware.title.slice(1)}` : ware.title);
+      assert.ok(!ownsGear(newWallet(), thing), thing.id);
+      const wallet = giveGear(newWallet(), thing);
+      assert.deepEqual([wallet.items, wallet.gear, ownsGear(wallet, thing)], [[thing.id], [], true]);
+      assert.deepEqual(backup(wallet), []);
+    }
+  }
+});
+
 test('quay thưởng không bao giờ ra món bán ở tiệm hay món tặng kèm huy hiệu', () => {
-  let wallet = { ...newWallet(), tickets: 600 };
+  let wallet = { ...newWallet(), tickets: 6000 };
   const seen = new Set();
   while (wallet.tickets >= 10) { const made = pull(wallet, 10); made.got.forEach(({ item }) => item && seen.add(item.id)); wallet = made.wallet; }
   assert.deepEqual([...seen].sort(), GEAR.map((thing) => thing.id).sort());
@@ -95,14 +113,14 @@ test('ngày hội giảm giá ở thị trấn: mọi đồ trong phòng đều 
 });
 
 test('ví của bản trước: đồ đã có, đồ đang mặc và bộ đã đủ vẫn giữ nguyên', () => {
-  const five = GEAR.filter((thing) => !['clinic', 'tet'].includes(thing.set));
+  const five = GEAR.filter((thing) => !['clinic', 'tet'].includes(thing.set) && thing.tier !== 'legend');
   let old = { ...newWallet(), gold: 700, sets: ['office', 'airport', 'food', 'hotel', 'site'] };
   for (const thing of five) old = giveGear(old, thing);
   const wallet = openWallet(JSON.parse(JSON.stringify(old)));
   assert.deepEqual(avatarOf(wallet), avatarOf(old));
   assert.ok(avatarOf(wallet).hat && avatarOf(wallet).mate);
   assert.deepEqual(setsOf(wallet).filter((set) => set.full).map((set) => set.id), old.sets);
-  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), [0, 0]);
+  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), [0, 0, 0, 0, 0, 0, 0]);
   const { full, wallet: next } = pull({ ...wallet, tickets: 1 }, 1);
   assert.deepEqual([full, next.sets], [[], old.sets]); // không trao lại rương của bộ cũ
   assert.deepEqual(backup(wallet), []);

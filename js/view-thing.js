@@ -1,21 +1,41 @@
-// Một món đồ, của nhân vật (js/gear.js) hoặc của phòng riêng (js/town-room.js): hình, từ tiếng Anh, giá hôm nay, và hộp thoại để nghe, mặc thử, mua hoặc dùng.
+// Một món đồ, của nhân vật (js/gear.js), của phòng riêng (js/town-room.js), hoặc của thẻ từ và khu rừng (js/wares.js): hình, từ tiếng Anh, giá hôm nay, và hộp thoại để nghe, mặc thử, mua hoặc dùng.
 import { avatarCard, gearPicture } from './avatar-draw.js';
+import { TREE_LEVELS } from './config.js';
 import { dealsOf, isDeal, priceToday } from './deals.js';
+import { applyWear, frame } from './decor.js';
 import { MEDALS } from './feats.js';
 import { canPay, dayKey } from './game.js';
-import { SLOTS, TIERS, avatarOf, ownsGear } from './gear.js';
-import { buyDecor, buyGear, feats, setAvatar } from './progress.js';
+import { PLACES, SLOTS, TIERS, avatarOf, ownsGear } from './gear.js';
+import { buyDecor, buyGear, feats, planting, setAvatar, setSeeds, setWear } from './progress.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { SALE, decorOf, ownsDecor, roomOf, wordOf } from './town-room.js';
 import { decorPicture } from './town-room-draw.js';
+import { treePicture } from './trees.js';
 import { COINS, amount, button, h, icon, linkButton, meter, toast } from './ui.js';
+import { theme } from './view-look.js';
 
 const inRoom = (thing) => thing.kind === 'decor' || thing.slot === 'decor';
 const owns = (thing) => (inRoom(thing) ? ownsDecor(store.wallet, thing.id) : ownsGear(store.wallet, thing));
-const using = (thing) => !inRoom(thing) && avatarOf(store.wallet)[thing.slot] === thing.id;
+/** Khung và nền thẻ nằm ở mục nào trong `wear` của ví. */
+const WEAR = { card: 'frame', paper: 'pattern' };
+function using({ id, slot }) {
+  if (slot === 'seed') return planting().join() === id;
+  return (WEAR[slot] ? store.wallet.wear[WEAR[slot]] : avatarOf(store.wallet)[slot]) === id;
+}
+/** Dùng một món, hoặc thôi dùng khi `on` là false. */
+function use({ id, slot }, on) {
+  if (slot === 'seed') return setSeeds([id]);
+  if (WEAR[slot]) return setWear({ [WEAR[slot]]: on ? id : 'plain' }).then(applyWear);
+  return setAvatar(slot, on ? id : null);
+}
+
+/** Một thẻ từ nhỏ, có khung hoặc nền của món đó. */
+const cardPicture = ({ id, slot }) => h('span', { class: 'look-card tiny', 'data-theme': theme(), 'data-font': 'plain', 'data-pattern': slot === 'paper' ? id : 'plain' }, slot === 'card' && frame(id), h('b', null, 'Aa'));
 
 export function pictureOf(thing) {
+  if (WEAR[thing.slot]) return cardPicture(thing);
+  if (thing.slot === 'seed') return treePicture(thing.id, TREE_LEVELS);
   if (!inRoom(thing)) return gearPicture(thing, avatarOf(store.wallet));
   const el = decorPicture(decorOf(thing.id));
   el.style.width = ''; // cỡ hình do khung quyết định
@@ -29,7 +49,7 @@ export const priceTag = (thing) => [
   amount(thing.coin, priceToday(thing, dayKey()))];
 const medalOf = (thing) => MEDALS.find((medal) => medal.id === thing.medal);
 
-const kindText = (thing) => (inRoom(thing) ? 'Đồ trang trí phòng' : SLOTS[thing.slot]);
+const kindText = (thing) => (thing.kind === 'decor' ? PLACES.decor : SLOTS[thing.slot] ?? PLACES[thing.slot]);
 /** Dòng nói món này là gì và làm sao để có. */
 function about(thing) {
   const kind = kindText(thing);
@@ -46,6 +66,9 @@ async function buyThing(thing) {
   return !thing.w || roomOf(store.wallet).put.some((p) => p.id === thing.id) ? `Đã mua ${thing.title} và bày vào phòng.` : `Đã mua ${thing.title}. Phòng đang chật, hãy cất bớt đồ rồi đặt vào.`;
 }
 
+/** Món chỉ hiện bóng vì chưa quay được. */
+export const isHidden = (thing) => Boolean(thing.tier && thing.tier !== 'legend' && !owns(thing));
+
 /** Hộp thoại của một món. `redraw`: vẽ lại trang sau khi mua hoặc đổi đồ. `here`: đang ở chính phòng riêng. */
 export function showThing(thing, redraw, { here = false } = {}) {
   const { wallet } = store;
@@ -60,11 +83,12 @@ export function showThing(thing, redraw, { here = false } = {}) {
     toast(message ?? result);
   }, () => toast('Chưa lưu được. Hãy thử lại.'));
   const act = owned ? inRoom(thing) ? !here && linkButton('Mở phòng riêng', '#/room', 'primary')
-    : button(worn ? 'Bỏ ra' : 'Dùng', () => finish(setAvatar(thing.slot, worn ? null : thing.id).then(() => ''), worn ? `Đã bỏ ra: ${thing.title}` : `Đang dùng: ${thing.title}`), 'primary')
+    : thing.slot === 'seed' && worn ? linkButton('Khu rừng', '#/rewards', 'primary')
+    : button(worn ? 'Bỏ ra' : thing.slot === 'seed' ? 'Trồng' : 'Dùng', () => finish(use(thing, !worn).then(() => ''), worn ? `Đã bỏ ra: ${thing.title}` : thing.slot === 'seed' ? `Cây kế tiếp: ${thing.title}` : `Đang dùng: ${thing.title}`), 'primary')
     : price ? h('button', { type: 'button', class: 'btn primary', disabled: !canPay(wallet, { ...thing, price }), 'aria-label': `Mua ${thing.title}, giá ${price} ${COINS[thing.coin]}`, onclick: () => finish(buyThing(thing)) }, 'Mua', amount(thing.coin, price)) : null;
-  // Món chưa có trong lượt quay thì chỉ hiện bóng. Các món khác thì mặc thử luôn lên nhân vật.
-  const hidden = thing.tier && !owned;
-  const picture = inRoom(thing) || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
+  // Món quay chưa có thì chỉ hiện bóng, riêng món huyền thoại thì cho xem trước. Món mặc được thì mặc thử luôn lên nhân vật.
+  const hidden = isHidden(thing);
+  const picture = !SLOTS[thing.slot] || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
   const medal = thing.medal && !owned && medalOf(thing);
   const [have, need] = medal ? medal.at(feats()) : [];
   const dialog = h('dialog', { 'aria-label': thing.title }, h('div', { class: 'stack item-card' },

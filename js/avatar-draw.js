@@ -60,6 +60,12 @@ const HATS = {
   'site-helmet': (R) => { box(R, 6, 1, 20, 10, '#f7c531'); R(8, 3, 5, 2, '#ffe88a'); box(R, 13, -1, 6, 11, '#ffdf5e'); box(R, 4, 9, 24, 4, '#f7c531'); },
   'clinic-cap': (R) => { box(R, 6, 1, 20, 11, '#48ad94'); R(8, 2, 6, 1, '#8fdcc8'); R(7, 9, 18, 2, '#8fdcc8'); R(15, 3, 2, 5, WHITE); R(13, 4, 6, 2, WHITE); },
   'tet-hat': (R) => { for (let i = 0; i < 15; i++) { const half = Math.min(15, 1 + i); R(16 - half - 1, i - 4, half * 2 + 2, 1, INK); R(16 - half, i - 4, half * 2, 1, i % 3 === 2 ? '#d9bd74' : '#f3dfa2'); } R(1, 10, 30, 1, '#b98f45'); R(0, 11, 32, 1, INK); for (const x of [7, 24]) R(x, 12, 1, 9, '#d1303b'); R(12, 1, 1, 4, '#fff6d8'); R(10, 5, 1, 4, '#fff6d8'); },
+  'fairy-wreath': (R) => {
+    for (const [x, side] of [[8, -1], [20, 1]]) for (const [i, y, w, h] of [[side * 4, -3, 4, 5], [side * 2, -6, 4, 7], [0, -1, 4, 9]]) box(R, x + i, y, w, h, '#e9d3a8');
+    box(R, 5, 6, 22, 6, '#4fae6b'); for (let x = 6; x < 26; x += 3) { R(x, 7, 2, 1, '#8fe0a6'); R(x + 1, 9, 2, 1, '#2f8550'); }
+    for (const [x, y, c] of [[5, 6, '#ff9fc0'], [11, 7, WHITE], [17, 6, '#ffc93c'], [22, 7, '#c7adf5']]) { R(x, y + 1, 5, 3, c); R(x + 1, y, 3, 5, c); R(x + 2, y + 2, 1, 1, '#d9771c'); }
+    for (const [x, y] of [[1, 2], [29, -3], [15, 1]]) R(x, y, 2, 2, '#fff7a8');
+  },
   'wear-beanie': (R) => { box(R, 13, -5, 6, 6, WHITE); box(R, 7, -1, 18, 11, '#3f8fd6'); R(8, 3, 16, 2, WHITE); R(10, 0, 5, 1, '#8cc4f2'); box(R, 5, 7, 22, 6, '#2b6cb0'); for (let x = 8; x < 26; x += 3) R(x, 8, 1, 4, '#5d9be0'); },
   'wear-beret': (R) => { R(17, -1, 3, 3, INK); R(18, -1, 1, 3, '#b8364e'); box(R, 4, 1, 25, 8, '#b8364e'); box(R, 6, 7, 20, 4, '#8c2338'); R(6, 8, 21, 1, '#b8364e'); R(8, 2, 9, 1, '#e07a8e'); },
   'wear-straw': (R) => { box(R, 8, -2, 16, 12, '#f0cf7a'); for (const y of [0, 2]) R(9, y, 14, 1, '#d9b357'); R(9, 4, 14, 3, '#d1453b'); box(R, 1, 7, 30, 5, '#f0cf7a'); for (let x = 3; x < 30; x += 4) R(x, 9, 2, 1, '#d9b357'); },
@@ -71,6 +77,11 @@ const HATS = {
 const HANDS = {
   'clinic-note': (R) => { box(R, 0, 19, 10, 13, '#a9713d'); R(2, 21, 6, 9, WHITE); R(3, 18, 4, 3, INK); R(4, 19, 2, 1, '#cfd6e0'); R(3, 22, 1, 3, '#d1453b'); R(2, 23, 3, 1, '#d1453b'); for (const y of [23, 26, 28]) R(y === 23 ? 6 : 3, y, y === 23 ? 1 : 4, 1, '#9aa6bd'); },
   'tet-envelope': (R) => { box(R, 0, 18, 10, 14, '#d1303b'); R(1, 19, 8, 3, '#a81f2b'); R(2, 22, 6, 1, '#a81f2b'); R(4, 23, 2, 6, GOLD); R(3, 24, 4, 4, GOLD); R(4, 25, 2, 2, '#a81f2b'); },
+  'ocean-trident': (R) => {
+    box(R, 4, 8, 4, 30, '#2f9a9a'); R(5, 9, 1, 27, '#8fe3dc');
+    for (const [x, y] of [[-2, 0], [10, 0], [4, -4]]) { box(R, x, y, 4, x === 4 ? 14 : 9, GOLD); R(x + 1, y + 1, 1, 6, '#fff0b0'); R(x + 1, y - 1, 2, 1, INK); }
+    box(R, -2, 7, 16, 4, GOLD); R(-1, 9, 14, 1, '#d9951c'); disc(R, 6, 11, 3, INK); disc(R, 6, 11, 2, '#bfeaf7'); R(5, 10, 1, 1, WHITE);
+  },
   'wear-pen': (R) => { box(R, 3, 11, 5, 10, '#2b6cb0'); R(4, 12, 1, 7, '#7fb8f0'); R(7, 13, 1, 6, GOLD); box(R, 3, 19, 5, 12, '#23407a'); R(4, 20, 3, 1, GOLD); R(4, 31, 3, 2, GOLD); R(4, 33, 1, 1, INK); R(6, 33, 1, 1, INK); R(5, 31, 1, 4, INK); },
   'wear-drink': (R) => { R(1, 22, 9, 10, INK); R(2, 22, 7, 9, WHITE); R(2, 25, 7, 4, '#c08a50'); R(4, 26, 3, 2, '#e9c79a'); box(R, 0, 19, 11, 4, '#6b4423'); R(2, 20, 5, 1, '#a9713d'); R(3, 15, 1, 2, WHITE); R(4, 13, 1, 2, WHITE); R(7, 16, 1, 2, WHITE); },
   'wear-case': (R) => { R(3, 27, 6, 1, INK); R(3, 28, 1, 2, INK); R(8, 28, 1, 2, INK); box(R, -1, 29, 13, 9, '#a9713d'); R(0, 30, 11, 1, '#d09a5e'); R(0, 33, 11, 1, '#7a4f26'); R(4, 32, 3, 3, GOLD); },
@@ -82,6 +93,20 @@ const HANDS = {
 };
 /** Đeo sau lưng. `under`: vẽ trước cả người, `over`: dây đeo vẽ lên thân. */
 const BACKS = {
+  'phoenix-wings': { under: (R) => {
+    // Từng cột từ đầu cánh vào vai: mép trên, rồi mép dưới lượn theo bốn chiếc lông.
+    const top = [1, 0, 0, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 18, 19];
+    const tip = [12, 15, 16, 13, 18, 22, 23, 19, 23, 28, 29, 25, 28, 33, 33, 30];
+    const column = (i, y, h, color, grow = 0) => { for (const x of [i - 7, 38 - i]) R(x - grow, y - grow, 1 + grow * 2, h + grow * 2, color); };
+    top.forEach((y, i) => column(i, y, tip[i] - y, INK, 1));
+    top.forEach((y, i) => {
+      const h = tip[i] - y;
+      ['#d63a1f', '#ff7a2e', '#ffb03a', '#ffe88a'].forEach((color, band) => column(i, y + Math.round(h * band * 0.27), h - Math.round(h * band * 0.27), color));
+      if (i % 4 === 3) column(i, y + 5, h - 5, '#b32c1a');
+      if (i % 4 === 1) column(i, y + 2, 4, '#ff9a6a');
+    });
+    for (const [x, y] of [[-8, -3], [-5, 18], [0, 1]]) for (const at of [x, 31 - x]) R(at, y, 1, 2, '#ffd84d');
+  } },
   'wear-backpack': { under: (R) => { box(R, 2, 19, 28, 15, '#e08a1e'); R(3, 20, 26, 2, '#ffb95c'); for (const x of [3, 25]) { box(R, x - 2, 26, 6, 8, '#c46f12'); } }, over: (R) => { for (const x of [11, 19]) R(x, 23, 2, 7, '#8a4d0c'); R(13, 27, 6, 1, '#8a4d0c'); } },
   'wear-cape': { under: (R) => { for (let i = 0; i < 16; i++) { const half = Math.min(15, 9 + Math.floor(i / 2)); R(16 - half - 1, 21 + i, half * 2 + 2, 1, INK); R(16 - half, 21 + i, half * 2, 1, '#c2353f'); R(16 - half + 1, 21 + i, 1, 1, '#e8747c'); R(16 + half - 4, 21 + i, 1, 1, '#8f2430'); R(16 - half + 4, 21 + i, 1, 1, '#8f2430'); } }, over: (R) => { R(10, 22, 12, 2, '#c2353f'); R(9, 22, 2, 4, '#c2353f'); R(21, 22, 2, 4, '#c2353f'); R(15, 23, 2, 2, GOLD); } },
   'wear-guitar': { under: (R) => { for (let i = 0; i < 13; i++) { R(21 + Math.floor(i * 0.7), 21 - i, 5, 1, INK); R(22 + Math.floor(i * 0.7), 21 - i, 3, 1, '#7a4a24'); } box(R, 28, 4, 5, 6, '#5b3a1e'); disc(R, 5, 30, 7, INK); disc(R, 5, 30, 6, '#d98a3a'); disc(R, 5, 30, 2, INK); R(1, 26, 3, 1, '#f3b873'); }, over: (R) => { for (let i = 0; i < 9; i++) R(11 + i, 23 + i, 2, 1, '#5b3a1e'); } },
@@ -89,12 +114,29 @@ const BACKS = {
   'medal-shield': { under: (R) => { for (const [r, c] of [[15, INK], [14, GOLD], [12, INK], [11, '#3f8fd6'], [5, GOLD]]) disc(R, 16, 23, r, c); R(4, 18, 1, 6, '#8cc4f2'); }, over: (R) => { for (let i = 0; i < 9; i++) R(20 - i, 23 + i, 2, 1, '#7a4f26'); } },
 };
 const spark = (R, x, y, c, core = WHITE) => { R(x, y - 2, 1, 5, c); R(x - 2, y, 5, 1, c); R(x, y, 1, 1, core); R(x - 1, y - 1, 3, 3, c); R(x, y, 1, 1, core); };
+/** Nửa vòng quỹ đạo quanh người. `side`: -1 là nửa ở sau lưng, 1 là nửa ở trước mặt. */
+const orbit = (R, side) => {
+  const drop = (x) => Math.round(6 * Math.sqrt(Math.max(0, 1 - (x / 20) ** 2)));
+  for (const line of [true, false]) {
+    for (let x = -20; x <= 20; x++) {
+      const near = drop(x);
+      const high = Math.max(1, near - drop(Math.abs(x) + 1)); // hai đầu vòng dốc nên phải nối dọc cho liền
+      const y = 25 + (side < 0 ? -near : near - high + 1);
+      if (line) R(15 + x, y - 1, 1, high + 2, INK);
+      else R(15 + x, y, 1, high, x % 5 ? '#b48cff' : '#ffe88a');
+    }
+  }
+};
 /** Hào quang quanh người. `back`: vẽ trước mọi thứ, `front`: vẽ sau cùng. */
 const AURAS = {
   'wear-sparkle': { front: (R) => { for (const [x, y] of [[2, 4], [29, 1], [30, 21]]) spark(R, x, y, GOLD); for (const [x, y] of [[4, 13], [27, 10], [1, 34], [16, -4], [29, 33]]) { R(x, y, 2, 2, '#ffe88a'); R(x, y, 1, 1, WHITE); } } },
   'wear-petals': { front: (R) => { for (const [x, y, c] of [[2, 1, 0], [27, -2, 1], [30, 9, 0], [0, 13, 1], [28, 19, 0], [3, 23, 0], [26, 30, 1], [1, 33, 0], [14, -4, 0]]) { R(x, y, 3, 2, c ? '#ffb8cf' : '#f4849f'); R(x + 1, y + 2, 2, 1, c ? '#ffb8cf' : '#f4849f'); R(x, y, 1, 1, '#ffe3ec'); } } },
   'wear-snow': { front: (R) => { for (const [x, y] of [[2, 2], [29, 5], [1, 22], [29, 26]]) { R(x - 1, y - 1, 1, 1, WHITE); R(x + 1, y - 1, 1, 1, WHITE); R(x - 1, y + 1, 1, 1, WHITE); R(x + 1, y + 1, 1, 1, WHITE); R(x, y - 2, 1, 5, WHITE); R(x - 2, y, 5, 1, WHITE); R(x, y, 1, 1, '#6fb4ea'); } for (const [x, y] of [[12, -4], [25, -3], [4, 11], [30, 15], [3, 34], [27, 35]]) { R(x, y, 2, 2, WHITE); R(x + 1, y + 1, 1, 1, '#b8dcf5'); } } },
   'wear-melody': { front: (R) => { for (const [x, y, c] of [[2, 1, '#7a4fd0'], [29, -1, '#e0457a'], [30, 16, '#1f7fc4'], [1, 17, '#1f8a5c']]) { R(x, y, 1, 7, c); R(x - 2, y + 5, 3, 3, c); R(x + 1, y, 2, 2, c); R(x + 2, y + 2, 1, 1, c); } } },
+  'galaxy-orbit': {
+    back: (R) => { orbit(R, -1); disc(R, 31, 20, 2, INK); disc(R, 31, 20, 1, '#8fe0f7'); },
+    front: (R) => { orbit(R, 1); disc(R, 2, 29, 4, INK); disc(R, 2, 29, 3, '#ff8a5c'); R(0, 28, 5, 1, '#ffc09a'); spark(R, 2, 3, '#b48cff'); spark(R, 30, 1, GOLD); for (const [x, y] of [[-2, 14], [33, 11], [15, -5], [25, -3]]) R(x, y, 1, 1, WHITE); },
+  },
   'medal-flame': { back: (R) => { const high = [12, 18, 15, 24, 30, 26, 34, 38, 33, 40, 36, 41, 38, 42, 39, 43]; for (let x = 0; x < 32; x++) { const n = high[x < 16 ? x : 31 - x]; R(x, 37 - n, 1, n, '#e8501f'); R(x, 41 - n, 1, n - 4, '#ff9a2e'); if (n > 14) R(x, 47 - n, 1, n - 10, '#ffd84d'); } }, front: (R) => { for (const [x, y] of [[2, 12], [28, 9], [5, 3], [25, 0]]) { R(x, y, 2, 2, '#ff9a2e'); R(x, y, 1, 1, '#fff0b0'); } } },
   'medal-rainbow': { back: (R) => { ['#e8505b', '#ff9a3c', '#ffd84d', '#5cc97a', '#4aa8ea', '#8f6be0'].forEach((c, i) => { const r = 20 - i * 1.5; for (let y = -Math.floor(r); y <= 10; y++) { const half = Math.round(Math.sqrt(r * r - y * y)); R(16 - half, 17 + y, half * 2, 1, c); } }); for (const x of [-3, 25]) { R(x + 1, 27, 8, 4, WHITE); R(x + 3, 25, 4, 2, WHITE); R(x, 29, 10, 3, WHITE); R(x + 1, 31, 8, 1, '#cfe0f5'); } } },
 };
@@ -168,6 +210,7 @@ const MATES = {
   'site-beaver': { half: '...kkkkk/..kyyyyl/..kyyyyl/.kyyyyyy/.kkkkkkk/.knnnnnn/kNknnnnn/kknwknnn/.knkkfff/.knnnffk/.knnnfkw/..knnnkw/..kvlvvv/.knvlvvv/.knvllll/..kkkkkk', over: (R) => { R(1, 13, 1, 2, '#70451f'); } },
   'clinic-rabbit': { half: '...kk.../..kwwk../..kwik../..kwik../..kwwkkk/.kwwwwww/.kwwwwww/.kwwkwww/.kwwkwwi/.kwiwwwk/..kwwwww/...kkkkk/..kwwkbb/.kwkwkbb/.kwkwwkk/..kkkkkk', over: (R) => { R(5, 4, 6, 1, '#3579bd'); R(7, 3, 2, 2, '#dfe5ef'); } },
   'tet-goat': { half: '....kk../...kYYk./...kYYk./....kYkk/..kkkwww/kkfwwwww/kffwkwww/.kkwkwww/..kwwwww/...kwwfk/...kwwff/....kkww/..krrkww/.kwkrrkk/.kwkwwyy/..kkkkkk', over: (R) => { R(7, 4, 2, 2, '#ecc391'); } },
+  'dragon-mate': { half: '..k...../..kk.k../..kYkkkk/...kYyyy/..kyyyyy/.kyyyyyy/.kykwyyy/.kykkyyy/.kyyyyll/..kyylkl/k..kylll/kk.kkkkk/krkkyyll/krrkyyll/.kkyyyll/..kkkkkk', over: (R) => { R(7, 1, 2, 2, '#d1453b'); R(6, 3, 4, 1, '#ff7a1f'); } },
   'wear-turtle': { half: '......../....kkkk/...keeee/..keeeee/..keekee/..keekee/..keeeee/...keeek/.kkkkeee/kEEEkkkk/kEeEflff/kEEEffff/kEeEflff/kkEEffff/keekkkkk/kkkk....' },
   'wear-puppy': { half: '......../...kkkkk/.kkwwwww/kNNkwwww/kNNkwwww/kNNkkwww/kNNkkwww/kNNwwwwk/.kkwwwkk/..kwwwww/..kkwwwi/..krrrrr/.kwwwwwy/.kwkwwww/.kwkwwww/..kkkkkk', over: (R) => { R(8, 3, 4, 5, '#a8713f'); R(10, 5, 1, 2, INK); } },
   'medal-ladybug': { half: '..kk..../....k.../....kkkk/...kkkkk/..kkwwkk/..kkwkkk/..kkkkkk/.krrrrrk/krrkkrrk/krrkkrrk/krrrrrrk/krkkrrrk/krkkrrrk/.krrrrrk/..kkrrrk/...kkkkk' },
@@ -215,15 +258,17 @@ export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R,
   ctx.translate(1, 6);
   paintAvatar(R, avatar, mood);
 });
-/** Riêng người, không khung không nền, để đứng trên sân đấu boss. Chừa 6 điểm ảnh phía trên cho mũ. */
-export const avatarBody = (avatar, mood) => picture(32, 44, 'body-only', (R, ctx) => { ctx.translate(0, 6); paintAvatar(R, avatar, mood); });
+/** Riêng người, không khung không nền, để đứng trên sân đấu boss. Chừa 6 điểm ảnh phía trên cho mũ, 8 điểm ảnh mỗi bên cho cánh và hào quang. */
+export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood); });
 export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx) => ctx.drawImage(mateSprite(id), 0, 0));
+/** Món to hơn các món cùng chỗ thì lấy khung hình rộng hơn: [trái, trên, cạnh]. */
+const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34] };
 /** Hình của một món, mặc thử lên chính nhân vật `avatar` để thấy hợp hay không. Đồ trang trí phòng thì xem decorPicture trong js/town-room-draw.js. */
 export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx) => ctx.drawImage(mateSprite(id), 2, 2));
   if (slot === 'frame') return picture(CARD, CARD, 'gear-face', (R) => FRAMES[id](R, CARD, CARD));
   const { skin, hair, tint, shirt } = avatar;
-  const [left, top, size] = { hat: [0, -7, 32], acc: [2, 6, 28], outfit: [5, 19, 22], hand: [-5, 5, 34], back: [-2, 2, 36], aura: [-4, -5, 44] }[slot];
+  const [left, top, size] = CROPS[id] ?? { hat: [0, -7, 32], acc: [2, 6, 28], outfit: [5, 19, 22], hand: [-5, 5, 34], back: [-2, 2, 36], aura: [-4, -5, 44] }[slot];
   return picture(size, size, 'gear-face', (R, ctx) => { ctx.translate(-left, -top); paintAvatar(R, { skin, hair, tint, shirt, [slot]: id }); });
 }
 export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ctx) => { ctx.translate(-2, 1); paintAvatar(R, { ...avatar, hair, hat: undefined, acc: undefined, hand: undefined, back: undefined, aura: undefined }); });
@@ -232,11 +277,11 @@ export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ct
 
 const SMALL_HATS = {
   'airport-cap': { cap: '#2f4478' }, 'site-helmet': { cap: '#f7c531' }, 'hotel-cap': { cap: '#c2353f', flat: true }, 'food-hat': { cap: WHITE, flat: true, tall: true }, 'clinic-cap': { cap: '#48ad94', flat: true }, 'tet-hat': { cap: '#f3dfa2', wide: true },
-  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true },
+  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true }, 'fairy-wreath': { cap: '#4fae6b', flat: true },
 };
-const SMALL_BACKS = { 'wear-backpack': '#e08a1e', 'wear-cape': '#c2353f', 'wear-guitar': '#d98a3a', 'wear-wings': WHITE, 'medal-shield': '#3f8fd6' };
-const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD };
-const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea' };
+const SMALL_BACKS = { 'wear-backpack': '#e08a1e', 'wear-cape': '#c2353f', 'wear-guitar': '#d98a3a', 'wear-wings': WHITE, 'medal-shield': '#3f8fd6', 'phoenix-wings': '#ff8a2e' };
+const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD, 'ocean-trident': GOLD };
+const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea', 'galaxy-orbit': '#b48cff' };
 /** Bản nhỏ của nhân vật cho bản đồ: xem paintPerson trong js/town-draw.js. */
 export function townLook(wallet) {
   const avatar = avatarOf(wallet);

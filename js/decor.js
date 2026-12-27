@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { h, icon, svg } from './ui.js';
 import { BADGES, FRAMES, PARTY } from './wares.js';
 
-export const has = (item) => !item.price || store.wallet.items.includes(item.id);
+export const has = (item) => (!item.price && !item.tier) || store.wallet.items.includes(item.id);
 
 /** Kiểu chữ và nền thẻ đang dùng, cho mọi thẻ trong app. Hình của từng mẫu nằm trong css/style.css. */
 export function applyWear() {
@@ -28,6 +28,8 @@ const flower = (x, y, size, [petal, edge, core] = ['#f6a9c6', '#df7ea4', '#c94f7
 const line = (d, stroke, width) => svg('path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
 const spark = (x, y, r, fill) => svg('path', { d: `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`, fill });
 const NIGHT = '#3f3a97';
+const dot = (cx, cy, r, fill) => svg('circle', { cx, cy, r, fill });
+const bubble = (cx, cy, r) => svg('circle', { cx, cy, r, fill: '#dff8ff', stroke: '#4fb4d6', 'stroke-width': 1.4 });
 
 const CORNERS = {
   vine: () => [
@@ -48,6 +50,27 @@ const CORNERS = {
   night: (place) => (place === 'tr'
     ? [svg('path', { d: 'M0 0H46Q46 46 0 46z', fill: NIGHT }), svg('path', { d: 'M27 9A12 12 0 1 0 30 29A10 10 0 0 1 27 9z', fill: '#ffe08a' }), spark(34, 14, 4, '#fff')]
     : [svg('path', { d: 'M0 0H34Q34 34 0 34z', fill: NIGHT }), spark(16, 16, 9, '#ffe08a')]),
+  // Khung của các bộ huyền thoại: viền do css/style.css vẽ, ở đây là hình ở góc.
+  'dragon-card': (place) => [
+    line('M14 74V34Q14 14 34 14H74', '#c98a12', 2.6), line('M22 60V40Q22 22 40 22H60', '#e0b04c', 1.6),
+    line('M31 47A9 9 0 1 1 45 38A5.500 5.500 0 1 1 36 36', '#c98a12', 2.6), line('M22 66q9 -2 8 -10M66 22q-2 9 -10 8', '#e0b04c', 2),
+    place === 'tr' || place === 'bl' ? [dot(19, 19, 9, '#a8641a'), dot(18.4, 18.4, 7.4, '#ffe06a'), svg('path', { d: 'M15.500 15.500h6v6h-6z', fill: '#8a4f10' })] : [dot(19, 19, 7, '#d1303b'), dot(17, 17, 2.4, '#ffb3b8')]],
+  'phoenix-card': () => [
+    [[4, 34, '#d6321f'], [86, 34, '#d6321f'], [17, 48, '#ff7a2e'], [73, 48, '#ff7a2e'], [31, 58, '#ffab35'], [59, 58, '#ffab35'], [45, 66, '#ffd84d']].map(([turn, size, fill]) => leaf(4, 4, turn, size, fill)),
+    [31, 45, 59].map((turn) => { const a = (turn * Math.PI) / 180; return [line(`M10 10L${4 + 44 * Math.cos(a)} ${4 + 44 * Math.sin(a)}`, '#fff3c4', 1.2), dot(4 + 47 * Math.cos(a), 4 + 47 * Math.sin(a), 3, '#d6321f')]; }), dot(8, 8, 7, '#fff0a0'), dot(8, 8, 4, '#d6321f')],
+  'galaxy-card': (place) => (place === 'tr' || place === 'bl'
+    ? [svg('path', { d: 'M0 0H50Q50 50 0 50z', fill: '#3a2a86' }), dot(22, 22, 11, '#ffb25c'), dot(19, 19, 4, '#ffd9a0'), svg('ellipse', { cx: 22, cy: 22, rx: 19, ry: 5, transform: 'rotate(-24 22 22)', fill: 'none', stroke: '#c9b8ff', 'stroke-width': 2.4 }), spark(43, 9, 5, '#fff'), spark(9, 42, 4, '#ffe08a'), spark(64, 20, 4, '#8f6be0')]
+    : [svg('path', { d: 'M0 0H42Q42 42 0 42z', fill: '#3a2a86' }), line('M10 34L20 18L36 12L58 20L72 13M20 18L26 34L22 56', '#a78bf0', 1.6),
+      [[10, 34], [36, 12], [26, 34]].map(([x, y]) => spark(x, y, 5, '#ffe08a')), [[20, 18], [58, 20], [72, 13], [22, 56]].map(([x, y]) => spark(x, y, 5.5, x > 40 || y > 40 ? '#8257d6' : '#fff'))]),
+  'ocean-card': (place) => {
+    const [main, soft] = place === 'tr' || place === 'bl' ? ['#ff7f7a', '#ffb0a4'] : ['#f0a13c', '#ffcf85'];
+    return [line('M2 2Q14 22 12 44M8 18Q20 20 26 34M10 30Q18 36 17 52M2 2Q22 14 44 12M18 8Q20 20 34 26M30 10Q36 18 52 17', main, 6), line('M4 6Q14 24 12 42M6 4Q24 14 42 12', soft, 1.8),
+      [[12, 47], [27, 37], [18, 55], [47, 12], [36, 28], [55, 18]].map(([x, y]) => dot(x, y, 4, main)), bubble(40, 42, 6), bubble(52, 33, 3.4), bubble(30, 54, 3), bubble(66, 14, 3.4), bubble(13, 68, 3)];
+  },
+  'fairy-card': (place) => [
+    line('M7 78Q12 44 22 28Q34 13 78 7', '#3f9d6b', 2.4), [[9, 62, -30], [12, 48, 200], [16, 38, -20], [38, 16, 250], [50, 12, 60], [63, 9, 230]].map(([x, y, turn], i) => leaf(x, y, turn, 14, i % 2 ? '#8fdcae' : '#55b97f')),
+    place === 'tr' || place === 'bl' ? [flower(25, 25, 13, ['#fff', '#b9a3e8', '#ffc93c']), flower(43, 28, 7, ['#ffd1e2', '#e58fb0', '#ffc93c'])] : flower(23, 25, 9, ['#ffd1e2', '#e58fb0', '#ffc93c']),
+    [[30, 50], [54, 27], [15, 14]].map(([x, y]) => [svg('circle', { cx: x, cy: y, r: 6, fill: '#ffe45c', 'fill-opacity': 0.35 }), dot(x, y, 2.6, '#f5c518')])],
   gold: () => [
     line('M7 78V7H78', '#c2923a', 3), line('M13 78V32H20V20H32V13H78', '#c2923a', 1.4),
     [18, 32, 45, 58, 72].map((deg) => { const a = (deg * Math.PI) / 180; return line(`M${10 + 3 * Math.cos(a)} ${10 + 3 * Math.sin(a)}L${10 + 15 * Math.cos(a)} ${10 + 15 * Math.sin(a)}`, '#dcb25c', 1.4); }),
@@ -56,7 +79,7 @@ const CORNERS = {
 
 /** Khung của thẻ từ: một lớp nằm dưới chữ. Không truyền `id` thì là khung đang dùng; không có khung thì trả về null. */
 export function frame(id = store.wallet.wear.frame) {
-  if (!FRAMES.some((item) => item.id === id && item.price)) return null;
+  if (!FRAMES.slice(1).some((item) => item.id === id)) return null; // mẫu đầu tiên là không khung
   return h('span', { class: 'frame', 'data-frame': id, 'aria-hidden': 'true' },
     CORNERS[id] && ['tl', 'tr', 'br', 'bl'].map((place) => svg('svg', { class: `corner ${place}`, viewBox: '0 0 80 80' }, CORNERS[id](place))));
 }

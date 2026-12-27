@@ -1,10 +1,10 @@
 // Quay thưởng: tỉ lệ, lần quay chắc chắn có món hiếm, không trùng món, đủ bộ, và vé trong rương.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BOSS, CHAIN_CHEST, DAY_CHEST, FIRST_TICKETS, ODDS, PITY, SPARE } from '../js/config.js';
-import { bestTier, pityLeft, pull } from '../js/gacha.js';
+import { BOSS, CHAIN_CHEST, DAY_CHEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SPARE } from '../js/config.js';
+import { bestTier, legendLeft, pityLeft, pull } from '../js/gacha.js';
 import { chest, newWallet, openChest, openWallet } from '../js/game.js';
-import { GEAR, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
+import { GEAR, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
 import { DECOR, decorOf } from '../js/town-room.js';
 import { validateBackup } from '../js/validate.js';
 import { KIT } from '../js/wares.js';
@@ -15,17 +15,20 @@ function seeded(seed) {
   return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
 }
 const rich = (tickets, more = {}) => ({ ...newWallet(), tickets, ...more });
-const RARE = ['rare', 'epic'];
+const RARE = ['rare', 'epic', 'legend'];
 
-test('danh sách món quay được: bảy bộ, mỗi bộ sáu món, món nào cũng có từ tiếng Anh và phiên âm', () => {
+test('danh sách món quay được: bảy bộ thường sáu món, năm bộ huyền thoại năm món, món nào cũng có từ tiếng Anh và phiên âm', () => {
   assert.equal(new Set(GEAR.map((g) => g.id)).size, GEAR.length);
   for (const set of SETS) {
     const items = GEAR.filter((g) => g.set === set.id);
-    assert.deepEqual(['common', 'rare', 'epic'].map((tier) => items.filter((g) => g.tier === tier).length), [3, 2, 1], set.id);
+    assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.legend ? [0, 0, 0, 5] : [3, 2, 1, 0], set.id);
+    // Bộ huyền thoại nào cũng đủ phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.
+    if (set.legend) assert.deepEqual(items.map((g) => (SLOTS[g.slot] ? 'worn' : g.slot)), ['worn', 'decor', 'card', 'paper', 'seed'], set.id);
   }
+  assert.equal(SETS.filter((set) => set.legend).length, 5);
   for (const g of GEAR) {
     assert.ok(g.en && /^\/.+\/$/.test(g.ipa) && g.title && TIERS[g.tier], g.id);
-    assert.ok(g.slot === 'decor' ? decorOf(g.id) : SLOTS[g.slot], g.id);
+    assert.ok(g.slot === 'decor' ? decorOf(g.id) : SLOTS[g.slot] ?? PLACES[g.slot], g.id);
   }
   assert.equal(new Set(DECOR.map((d) => d.id)).size, DECOR.length);
 });
@@ -41,10 +44,39 @@ test('quay: trừ đúng số vé, thiếu vé thì không quay', () => {
 test('tỉ lệ thật khớp với tỉ lệ hiện trên màn hình', () => {
   assert.equal(Object.values(ODDS).reduce((a, b) => a + b, 0), 100);
   const random = seeded(7);
-  const count = { common: 0, helper: 0, rare: 0, epic: 0 };
+  const count = { common: 0, helper: 0, rare: 0, epic: 0, legend: 0 };
   const n = 40_000;
   for (let i = 0; i < n; i++) count[pull(rich(1), 1, random).got[0].tier] += 1; // ví mới nên lần nào cũng theo tỉ lệ gốc
-  for (const [tier, percent] of Object.entries(ODDS)) assert.ok(Math.abs((count[tier] / n) * 100 - percent) < 1, `${tier}: ${count[tier] / n}`);
+  for (const [tier, percent] of Object.entries(ODDS)) assert.ok(Math.abs((count[tier] / n) * 100 - percent) < (tier === 'legend' ? 0.2 : 1), `${tier}: ${count[tier] / n}`);
+});
+
+test('huyền thoại: đúng 1% ở mọi lần quay, kể cả lần chắc chắn có món hiếm', () => {
+  assert.equal(ODDS.legend, 1);
+  const random = seeded(11);
+  let hits = 0;
+  const n = 60_000;
+  for (let i = 0; i < n; i++) if (pull(rich(1, { pity: PITY - 1 }), 1, random).got[0].tier === 'legend') hits++;
+  assert.ok(Math.abs((hits / n) * 100 - 1) < 0.2, String(hits / n));
+});
+
+test('huyền thoại: quay 100 lần thì chắc chắn có ít nhất một món, kể cả khi quay lẻ', () => {
+  assert.equal(LEGEND_PITY, 100);
+  for (let seed = 1; seed <= 40; seed++) {
+    const random = seeded(seed);
+    let wallet = rich(300);
+    let dry = 0;
+    for (let i = 0; i < 300; i++) {
+      assert.equal(legendLeft(wallet), 100 - dry);
+      const made = pull(wallet, 1, random);
+      dry = made.got[0].tier === 'legend' ? 0 : dry + 1;
+      assert.ok(dry < 100, `seed ${seed}`);
+      wallet = made.wallet;
+    }
+  }
+  let wallet = rich(100); // xui nhất: luôn rơi vào bậc đầu tiên
+  const tiers = [];
+  for (let i = 0; i < 10; i++) { const made = pull(wallet, 10, () => 0.01); wallet = made.wallet; tiers.push(...made.got.map((g) => g.tier)); }
+  assert.deepEqual([tiers.indexOf('legend'), tiers.filter((tier) => tier === 'legend').length, wallet.luck], [99, 1, 0]);
 });
 
 test('cứ mười lần quay liền nhau thì có ít nhất một món hiếm trở lên, kể cả khi quay lẻ', () => {
@@ -66,7 +98,7 @@ test('cứ mười lần quay liền nhau thì có ít nhất một món hiếm 
 
 test('không bao giờ trùng món, hết món thì nhận vàng hoặc kim cương, đủ cả thì đủ mọi bộ', () => {
   const random = seeded(3);
-  let wallet = rich(1000);
+  let wallet = rich(6000);
   const seen = [];
   const full = [];
   let spare = 0;
@@ -85,6 +117,7 @@ test('không bao giờ trùng món, hết món thì nhận vàng hoặc kim cư�
   assert.deepEqual([...full].sort(), SETS.map((set) => set.id).sort()); // mỗi bộ chỉ được thưởng một lần
   assert.deepEqual(wallet.chests.map((box) => box.id).sort(), SETS.map((set) => `set:${set.id}`).sort());
   for (const kit of KIT) assert.ok(wallet.kit[kit.id] <= kit.max);
+  assert.deepEqual(wallet.chests.filter((box) => box.tickets === LEGEND_CHEST.tickets).length, 5); // bộ huyền thoại được rương lớn hơn
 });
 
 test('món mới: mặc luôn khi chỗ đó còn trống, đồ trang trí thì vào phòng riêng', () => {
@@ -108,6 +141,7 @@ test('nhân vật: giá trị lạ hoặc món chưa có thì bỏ qua', () => {
 test('bậc cao nhất trong một lượt quay', () => {
   assert.equal(bestTier([{ tier: 'helper' }, { tier: 'common' }]), 'common');
   assert.equal(bestTier([{ tier: 'rare' }, { tier: 'epic' }, { tier: 'common' }]), 'epic');
+  assert.equal(bestTier([{ tier: 'legend' }, { tier: 'epic' }]), 'legend');
 });
 
 test('vé: nằm trong rương của nhiệm vụ ngày, boss và chuỗi tuần; người dùng cũ được tặng để quay thử', () => {
@@ -116,6 +150,8 @@ test('vé: nằm trong rương của nhiệm vụ ngày, boss và chuỗi tuần
   const { got, wallet: after } = openChest(wallet, wallet.chests[0].id);
   assert.deepEqual([got.tickets, after.tickets], [DAY_CHEST.tickets, 1 + DAY_CHEST.tickets]);
   const { tickets, pity, gear, avatar, sets, ...old } = newWallet();
+  const { luck, ...before } = newWallet();
+  assert.equal(openWallet(before).luck, 0); // ví của bản trước chưa có bộ đếm
   assert.deepEqual([openWallet(old).tickets, openWallet({ ...old, tickets: 0 }).tickets], [FIRST_TICKETS, 0]);
 });
 
@@ -126,7 +162,7 @@ test('bản sao lưu: nhận ví có đồ quay được và ví cũ, chặn s�
   assert.equal(errors(JSON.parse(JSON.stringify(wallet))), 0);
   const { tickets, pity, gear, avatar, sets, ...old } = newWallet();
   assert.equal(errors(old), 0);
-  for (const bad of [{ tickets: -1 }, { tickets: 'x' }, { pity: 1.5 }, { gear: 'x' }, { gear: [1] }, { sets: {} }, { avatar: [] }, { avatar: 'x' }, { chests: [{ id: 'a', title: 'b', gems: [1, 2], tickets: -3 }] }]) {
+  for (const bad of [{ tickets: -1 }, { tickets: 'x' }, { pity: 1.5 }, { luck: -1 }, { luck: 'x' }, { gear: 'x' }, { gear: [1] }, { sets: {} }, { avatar: [] }, { avatar: 'x' }, { chests: [{ id: 'a', title: 'b', gems: [1, 2], tickets: -3 }] }]) {
     assert.equal(errors({ ...wallet, ...bad }), 1, JSON.stringify(bad));
   }
 });

@@ -11,16 +11,21 @@ const FIRST = { skin: 1, hair: 'short', tint: 0, shirt: 0 };
 
 /* ---------- Quay được ---------- */
 
-export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi' };
-/** Chỗ mặc trên nhân vật. Món loại 'decor' thì vào phòng riêng ở TOEIC Town. */
+export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại' };
+/** Chỗ mặc trên nhân vật. */
 export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành' };
+/** Món không mặc lên người: 'decor' vào phòng riêng ở TOEIC Town, ba loại kia có cùng `id` trong js/wares.js và nằm trong `items` của ví. */
+export const PLACES = { decor: 'Đồ trang trí phòng', card: 'Khung thẻ từ', paper: 'Nền thẻ từ', seed: 'Giống cây' };
+const inWares = ({ slot }) => Object.hasOwn(PLACES, slot) && slot !== 'decor';
 export const SETS = [
   { id: 'office', title: 'Văn phòng', en: 'Office' }, { id: 'airport', title: 'Sân bay', en: 'Airport' }, { id: 'food', title: 'Nhà hàng', en: 'Restaurant' },
   { id: 'hotel', title: 'Khách sạn', en: 'Hotel' }, { id: 'site', title: 'Công trường', en: 'Construction site' }, { id: 'clinic', title: 'Phòng khám', en: 'Clinic' }, { id: 'tet', title: 'Tết', en: 'Lunar New Year' },
+  { id: 'dragon', title: 'Rồng vàng', en: 'Golden Dragon', legend: true }, { id: 'phoenix', title: 'Phượng hoàng', en: 'Phoenix', legend: true }, { id: 'galaxy', title: 'Dải ngân hà', en: 'Galaxy', legend: true },
+  { id: 'ocean', title: 'Đáy đại dương', en: 'Deep Ocean', legend: true }, { id: 'fairy', title: 'Rừng thần tiên', en: 'Enchanted Forest', legend: true },
 ];
-const [C, R, E] = ['common', 'rare', 'epic'];
+const [C, R, E, L] = ['common', 'rare', 'epic', 'legend'];
 const item = (id, slot, tier, title, en, ipa) => ({ id, set: id.split('-')[0], slot, tier, title, en, ipa });
-/** Mỗi món là một từ hay gặp trong đề TOEIC: `en` và `ipa`. Món 'decor' có cùng `id` trong js/town-room.js. */
+/** Mỗi món là một từ tiếng Anh: `en` và `ipa`. Món 'decor' có cùng `id` trong js/town-room.js. */
 export const GEAR = [
   item('office-shirt', 'outfit', C, 'Sơ mi thắt cà vạt', 'dress shirt', '/ˈdres ʃɜːrt/'), item('office-glasses', 'acc', C, 'Kính gọng đen', 'glasses', '/ˈɡlæsɪz/'),
   item('office-board', 'frame', C, 'Khung bảng thông báo', 'bulletin board', '/ˈbʊlətɪn bɔːrd/'), item('office-headset', 'acc', R, 'Tai nghe tổng đài', 'headset', '/ˈhedset/'),
@@ -49,6 +54,22 @@ export const GEAR = [
   item('tet-dress', 'outfit', C, 'Áo dài đỏ', 'traditional costume', '/trəˈdɪʃənl ˈkɑːstuːm/'), item('tet-envelope', 'hand', C, 'Bao lì xì', 'envelope', '/ˈenvəloʊp/'),
   item('tet-blossom', 'frame', C, 'Khung hoa đào', 'blossom', '/ˈblɑːsəm/'), item('tet-hat', 'hat', R, 'Nón lá', 'conical hat', '/ˈkɑːnɪkl hæt/'),
   item('tet-kumquat', 'decor', R, 'Chậu quất', 'potted plant', '/ˌpɑːtɪd ˈplænt/'), item('tet-goat', 'mate', E, 'Dê xông đất', 'guest of honor', '/ˌɡest əv ˈɑːnər/'),
+
+  // Năm bộ huyền thoại: một phụ kiện, một món cho phòng riêng, khung thẻ, nền thẻ và một giống cây.
+  item('dragon-mate', 'mate', L, 'Rồng con', 'dragon', '/ˈdræɡən/'), item('dragon-statue', 'decor', L, 'Tượng rồng vàng', 'statue', '/ˈstætʃuː/'), item('dragon-card', 'card', L, 'Khung vảy rồng', 'scale', '/skeɪl/'),
+  item('dragon-paper', 'paper', L, 'Nền đồng tiền cổ', 'currency', '/ˈkɜːrənsi/'), item('dragon-tree', 'seed', L, 'Cây kim tiền', 'wealth', '/welθ/'),
+
+  item('phoenix-wings', 'back', L, 'Cánh phượng hoàng', 'feather', '/ˈfeðər/'), item('phoenix-torch', 'decor', L, 'Lư lửa phượng hoàng', 'torch', '/tɔːrtʃ/'), item('phoenix-card', 'card', L, 'Khung than hồng', 'ember', '/ˈembər/'),
+  item('phoenix-paper', 'paper', L, 'Nền tia lửa', 'spark', '/spɑːrk/'), item('phoenix-tree', 'seed', L, 'Cây tái sinh', 'renewal', '/rɪˈnuːəl/'),
+
+  item('galaxy-orbit', 'aura', L, 'Vành đai hành tinh', 'orbit', '/ˈɔːrbɪt/'), item('galaxy-orrery', 'decor', L, 'Mô hình hệ Mặt Trời', 'solar system', '/ˈsoʊlər sɪstəm/'), item('galaxy-card', 'card', L, 'Khung chòm sao', 'constellation', '/ˌkɑːnstəˈleɪʃn/'),
+  item('galaxy-paper', 'paper', L, 'Nền ngân hà', 'galaxy', '/ˈɡæləksi/'), item('galaxy-tree', 'seed', L, 'Cây sao băng', 'meteor', '/ˈmiːtiər/'),
+
+  item('ocean-trident', 'hand', L, 'Đinh ba biển cả', 'trident', '/ˈtraɪdnt/'), item('ocean-pearl', 'decor', L, 'Trai ngọc khổng lồ', 'pearl', '/pɜːrl/'), item('ocean-card', 'card', L, 'Khung san hô', 'coral', '/ˈkɔːrəl/'),
+  item('ocean-paper', 'paper', L, 'Nền bong bóng', 'bubble', '/ˈbʌbl/'), item('ocean-tree', 'seed', L, 'Cây rong biển', 'seaweed', '/ˈsiːwiːd/'),
+
+  item('fairy-wreath', 'hat', L, 'Vòng hoa tiên', 'wreath', '/riːθ/'), item('fairy-fountain', 'decor', L, 'Đài phun nước tiên', 'fountain', '/ˈfaʊntn/'), item('fairy-card', 'card', L, 'Khung đom đóm', 'firefly', '/ˈfaɪərflaɪ/'),
+  item('fairy-paper', 'paper', L, 'Nền tán lá', 'foliage', '/ˈfoʊliɪdʒ/'), item('fairy-tree', 'seed', L, 'Cây thần tiên', 'miracle', '/ˈmɪrəkl/'),
 ];
 
 /* ---------- Bán ở tiệm phụ kiện, không nằm trong lượt quay ---------- */
@@ -87,7 +108,7 @@ export const ALL_GEAR = [...GEAR, ...WARDROBE, ...HONORS];
 const byId = new Map(ALL_GEAR.map((thing) => [thing.id, thing]));
 export const gearOf = (id) => byId.get(id);
 
-export const ownsGear = (wallet, { id, slot, medal }) => (medal ? Boolean(wallet.medals?.[medal]) : slot === 'decor' ? ownsDecor(wallet, id) : wallet.gear.includes(id));
+export const ownsGear = (wallet, { id, slot, medal }) => (medal ? Boolean(wallet.medals?.[medal]) : slot === 'decor' ? ownsDecor(wallet, id) : (inWares({ slot }) ? wallet.items : wallet.gear).includes(id));
 /** Nhân vật trong ví: { skin, hair, tint, shirt } và mỗi chỗ mặc một id, trống thì không có. Giá trị lạ thì về mặc định. */
 export function avatarOf(wallet) {
   const { skin, hair, tint, shirt, ...worn } = { ...FIRST, ...wallet.avatar };
@@ -102,11 +123,12 @@ export const dress = (wallet, key, value) => ({ ...wallet, avatar: { ...wallet.a
 /** Thêm một món vừa quay được hoặc vừa mua. Chỗ mặc còn trống thì mặc luôn, để thấy ngay. */
 export function giveGear(wallet, { id, slot }) {
   if (slot === 'decor') return giveDecor(wallet, id);
+  if (inWares({ slot })) return { ...wallet, items: [...wallet.items, id] };
   const next = { ...wallet, gear: [...wallet.gear, id] };
   return avatarOf(wallet)[slot] ? next : dress(next, slot, id);
 }
 
-/** Các bộ sưu tập: [{ id, title, en, items, have, full }]. */
+/** Các bộ sưu tập: [{ id, title, en, legend, items, have, full }]. */
 export const setsOf = (wallet) => SETS.map((set) => {
   const items = GEAR.filter((thing) => thing.set === set.id);
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;

@@ -739,6 +739,7 @@ a.purse:active > .amount { background: var(--veil-on); }
 .ware > :nth-child(3):last-child { margin-right: 8px; }
 .btn.price { justify-self: end; padding: 6px 12px; }
 .look .btn { margin-top: 8px; justify-self: start; }
+.pull-only { display: grid; justify-items: start; align-content: center; gap: 2px; min-height: 44px; margin-top: 8px; color: inherit; font-size: 14px; }
 .ideas { display: grid; gap: 8px; }
 .idea { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: var(--r-sm); background: var(--tint); box-shadow: var(--key); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .idea:active { filter: brightness(.95); }
@@ -856,7 +857,7 @@ canvas.tree { image-rendering: pixelated; }
 [data-frame="stitch"]::before { content: ""; inset: calc(6px * var(--k)); border-radius: calc(17px * var(--k)); background: var(--tint); }
 [data-frame="stitch"]::after { content: ""; inset: calc(11px * var(--k)); border: calc(2.5px * var(--k)) dashed var(--accent); border-radius: calc(13px * var(--k)); background: var(--surface) var(--pattern, none); background-size: var(--pattern-size, auto); }
 /* Viền rỗng ruột: tô cả ô rồi khoét phần giữa, để nền thẻ vẫn hiện ra. */
-:is([data-frame="mail"], [data-frame="night"])::before { content: ""; inset: 0; padding: calc(12px * var(--k)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:is([data-frame="mail"], [data-frame="night"], [data-frame$="-card"])::before { content: ""; inset: 0; padding: calc(12px * var(--k)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 [data-frame="mail"]::before { --s: calc(13px * var(--k)); background: repeating-linear-gradient(-45deg, #d9485f 0 var(--s), transparent 0 calc(var(--s) * 1.7), #3c6fd4 0 calc(var(--s) * 2.7), transparent 0 calc(var(--s) * 3.4)); }
 [data-frame="night"]::before { --w: calc(12px * var(--k)); --l: calc(26px * var(--k)); --star: radial-gradient(circle, #ffe08a calc(1.7px * var(--k)), transparent calc(2.4px * var(--k)));
   background: var(--star) 50% 0 / var(--l) var(--w) repeat-x, var(--star) 50% 100% / var(--l) var(--w) repeat-x, var(--star) 0 50% / var(--w) var(--l) repeat-y, var(--star) 100% 50% / var(--w) var(--l) repeat-y, #3f3a97; }
@@ -872,12 +873,29 @@ canvas.tree { image-rendering: pixelated; }
 [data-frame="stub"]::after { inset: auto calc(20px * var(--k)) calc(7px * var(--k)); height: calc(11px * var(--k)); --b: calc(1px * var(--k)); background: repeating-linear-gradient(90deg, var(--ink) 0 calc(var(--b) * 2), transparent 0 calc(var(--b) * 4), var(--ink) 0 calc(var(--b) * 5), transparent 0 calc(var(--b) * 8), var(--ink) 0 calc(var(--b) * 11), transparent 0 calc(var(--b) * 13)); opacity: .75; }
 [data-frame="tet"]::before { content: ""; inset: 0; border: calc(8px * var(--k)) solid #c2353f; }
 [data-frame="tet"]::after { content: ""; inset: calc(11px * var(--k)); border: calc(1.5px * var(--k)) solid #d99a1b; border-radius: calc(9px * var(--k)); }
+/* Khung của các bộ huyền thoại */
+[data-frame="dragon-card"]::before { --u: calc(12px * var(--k)); --scale: radial-gradient(circle at 50% 0, #ffe27a 0 36%, #d9951c 40% 50%, transparent 53%); background: var(--scale) 0 0 / var(--u) var(--u), var(--scale) calc(var(--u) / 2) calc(var(--u) / 2) / var(--u) var(--u), #9a5f0c; }
+[data-frame="phoenix-card"]::before { background: linear-gradient(#d6321f, #ff7a2e 45%, #ffd84d); }
+[data-frame="galaxy-card"]::before { --l: calc(24px * var(--k)); background: radial-gradient(circle, #ffe9a8 calc(1.500px * var(--k)), transparent calc(2.200px * var(--k))) 0 0 / var(--l) var(--l), linear-gradient(135deg, #2b1f6b, #6a3fb5 50%, #25408f); }
+[data-frame="ocean-card"]::before { background: linear-gradient(#8fe3ef, #2f9cc2 55%, #1c5f94); }
+[data-frame="fairy-card"]::before { padding: calc(7px * var(--k)); background: linear-gradient(135deg, #a8ecc4, #4fb87f 50%, #2f8f63); }
+[data-frame$="-card"]::after { content: ""; inset: calc(15px * var(--k)); border: calc(1.500px * var(--k)) solid var(--rim); border-radius: calc(7px * var(--k)); }
+[data-frame="dragon-card"] { --rim: #d9951c; }
+[data-frame="phoenix-card"] { --rim: #ff8a2e; }
+[data-frame="galaxy-card"] { --rim: #a78bf0; }
+[data-frame="ocean-card"] { --rim: #6cc6e0; }
+[data-frame="fairy-card"] { --rim: transparent; }
 [data-pattern] { --thread: color-mix(in srgb, var(--accent) 13%, transparent); --pattern: none; --pattern-size: auto; }
 [data-pattern="grid"] { --pattern: linear-gradient(var(--thread) 1px, transparent 1px), linear-gradient(90deg, var(--thread) 1px, transparent 1px); --pattern-size: 22px 22px; }
 [data-pattern="dots"] { --pattern: radial-gradient(var(--thread) 2.4px, transparent 3px); --pattern-size: 20px 20px; }
 [data-pattern="wave"] { --pattern: radial-gradient(circle at 50% 100%, transparent 10px, var(--thread) 10.6px 12px, transparent 12.600px); --pattern-size: 26px 13px; }
 [data-pattern="stripe"] { --pattern: repeating-linear-gradient(-45deg, var(--thread) 0 3px, transparent 3px 14px); }
 [data-pattern="plaid"] { --pattern: linear-gradient(var(--thread) 50%, transparent 0), linear-gradient(90deg, var(--thread) 50%, transparent 0); --pattern-size: 26px 26px; }
+[data-pattern="dragon-paper"] { --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none' stroke='%23d99a1b' stroke-opacity='.36' stroke-width='2'%3E%3Ccircle cx='15' cy='15' r='11'/%3E%3Cpath d='M11.5 11.5h7v7h-7z'/%3E%3Cpath d='M7.5 15h1M21.5 15h1M15 7.5v1M15 21.5v1'/%3E%3Ccircle cx='45' cy='45' r='11'/%3E%3Cpath d='M41.5 41.5h7v7h-7z'/%3E%3Cpath d='M37.5 45h1M51.5 45h1M45 37.5v1M45 51.5v1'/%3E%3C/g%3E%3C/svg%3E"); --pattern-size: 60px 60px; }
+[data-pattern="phoenix-paper"] { --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%23ff7a2e' fill-opacity='.3'%3E%3Cpath d='M16 30Q7 22 15 8Q17 14 21 17Q25 24 16 30z'/%3E%3Cpath d='M48 60Q41 54 47 43Q49 48 52 50Q55 56 48 60z'/%3E%3C/g%3E%3Cg fill='%23f0b400' fill-opacity='.42'%3E%3Cpath d='M45 12Q45 18 51 18Q45 18 45 24Q45 18 39 18Q45 18 45 12z'/%3E%3Cpath d='M15 45Q15 50 20 50Q15 50 15 55Q15 50 10 50Q15 50 15 45z'/%3E%3Ccircle cx='32' cy='36' r='1.6'/%3E%3Ccircle cx='58' cy='32' r='1.6'/%3E%3Ccircle cx='30' cy='60' r='1.4'/%3E%3Ccircle cx='4' cy='38' r='1.4'/%3E%3C/g%3E%3C/svg%3E"); --pattern-size: 64px 64px; }
+[data-pattern="galaxy-paper"] { --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Cg fill='%238257d6' fill-opacity='.3'%3E%3Ccircle cx='20' cy='22' r='8'/%3E%3Cpath d='M56 8Q56 14 62 14Q56 14 56 20Q56 14 50 14Q56 14 56 8z'/%3E%3Cpath d='M14 53Q14 58 19 58Q14 58 14 63Q14 58 9 58Q14 58 14 53z'/%3E%3Ccircle cx='40' cy='40' r='1.6'/%3E%3Ccircle cx='70' cy='34' r='1.6'/%3E%3Ccircle cx='34' cy='68' r='1.6'/%3E%3Ccircle cx='42' cy='6' r='1.4'/%3E%3C/g%3E%3Cellipse cx='20' cy='22' rx='14' ry='4' transform='rotate(-22 20 22)' fill='none' stroke='%238257d6' stroke-opacity='.38' stroke-width='1.8'/%3E%3Cpath d='M62 50A9 9 0 1 0 66 65A7.5 7.5 0 0 1 62 50z' fill='%23d99a1b' fill-opacity='.36'/%3E%3C/svg%3E"); --pattern-size: 76px 76px; }
+[data-pattern="ocean-paper"] { --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%232f9cc2' stroke-opacity='.4' stroke-width='1.8'%3E%3Ccircle cx='16' cy='18' r='8'/%3E%3Ccircle cx='32' cy='8' r='3.5'/%3E%3Ccircle cx='56' cy='58' r='9'/%3E%3Ccircle cx='40' cy='66' r='3.5'/%3E%3Ccircle cx='66' cy='38' r='4'/%3E%3Cpath d='M12 15a5 5 0 0 1 4-3M52 54a6 6 0 0 1 4-3'/%3E%3C/g%3E%3Cg fill='%232f9cc2' fill-opacity='.26'%3E%3Cpath d='M44 26Q52 18 62 26Q52 34 44 26zM45 26l-7-5v10z'/%3E%3Cpath d='M26 48Q19 41 10 48Q19 55 26 48zM25 48l6-4.500v9z'/%3E%3C/g%3E%3C/svg%3E"); --pattern-size: 72px 72px; }
+[data-pattern="fairy-paper"] { --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%232f9a5c' fill-opacity='.24'%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(8 12) rotate(20)'/%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(8 12) rotate(110)'/%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(36 12) rotate(-50)'/%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(36 40) rotate(20)'/%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(36 40) rotate(110)'/%3E%3Cpath d='M0 0Q8-9 17 0Q8 9 0 0z' transform='translate(8 40) rotate(-50)'/%3E%3C/g%3E%3Cg fill='%23e0b400' fill-opacity='.45'%3E%3Ccircle cx='26' cy='28' r='1.8'/%3E%3Ccircle cx='54' cy='26' r='1.8'/%3E%3C/g%3E%3C/svg%3E"); --pattern-size: 56px 56px; }
 :is(.face, .deck .card, .look-card[data-pattern]) { background-image: var(--pattern, none); background-size: var(--pattern-size, auto); }
 
 /* ---------- Trò chơi ---------- */
@@ -1395,7 +1413,7 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .pull-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
 .pull-row .btn { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; line-height: 1.3; }
 .odds { display: grid; gap: 10px; }
-.odds li { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 12px; line-height: 1.35; font-size: 15px; }
+.odds li { display: grid; grid-template-columns: 94px minmax(0, 1fr) auto; align-items: center; gap: 12px; line-height: 1.35; font-size: 15px; }
 .odds.ways li { grid-template-columns: minmax(0, 1fr) auto; }
 .odds .count { font-size: 18px; }
 /* Màu của từng bậc. Bậc luôn được viết bằng chữ, màu chỉ để nhận ra nhanh. */
@@ -1403,6 +1421,8 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 [data-tier="helper"] { --rank: #6fdc8c; }
 [data-tier="rare"] { --rank: #6ebeff; }
 [data-tier="epic"] { --rank: #d092ff; }
+[data-tier="legend"] { --rank: #ffc02e; }
+.tier[data-tier="legend"] { background: linear-gradient(90deg, #ffd84d, #ffab5c 45%, #ff9fc0 75%, #c7adf5); }
 .tier { justify-self: start; padding: 2px 8px; border-radius: var(--r-xs); background: var(--rank); color: #10142b; font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 .got-face { display: grid; place-items: center; background: var(--tint); border-radius: var(--r-sm); overflow: hidden; }
 .got-face > * { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
@@ -1430,6 +1450,10 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .many .chest-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .many:is([data-step="open"], [data-step="done"]) .chest-stage > .chest { opacity: 0; }
 .many .prize.got .ipa { display: none; }
+.prize.got[data-tier="legend"] { background: linear-gradient(150deg, #5a3a12, var(--surface) 65%); box-shadow: 0 0 0 var(--bw) #ffd84d, 0 0 20px #ffab35; }
+.chest-scene.lucky h2 { color: #ffd84d; }
+.many .prize.got .tier { padding: 2px 6px; font-size: 12px; }
+@media (max-width: 350px) { .many .prize.got { grid-template-columns: 40px minmax(0, 1fr); gap: 7px; } .many .prize.got .got-face { width: 40px; height: 40px; } .many .prize.got .tier[data-tier="legend"] { padding-inline: 4px; font-size: 11px; } }
 @media (max-height: 700px) {
   .prize.alone { grid-template-columns: auto minmax(0, 1fr); width: min(330px, 88vw); padding: 12px; text-align: left; }
   .prize.alone > span:last-child, .prize.alone .say-line > span { justify-items: start; }
@@ -1451,6 +1475,21 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .unseen { box-shadow: 0 0 0 var(--bw) var(--line); }
 .album .unseen { box-shadow: 0 0 0 var(--bw) var(--line); }
 .album .unseen small { color: var(--muted); }
+/* Hình nhỏ của khung thẻ, nền thẻ và giống cây */
+.got-face > .tiny { display: grid; width: 66%; height: 88%; min-height: 0; border-radius: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.got-face > .tiny[data-pattern] { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.tiny .frame { --k: .32; }
+.got-face .tiny b { min-width: 0; margin: 0; font: 700 14px/1 var(--ui); color: var(--ink); }
+:is(.item-card, .prize.alone) .tiny .frame { --k: .5; }
+:is(.item-card, .prize.alone) .got-face .tiny b { font-size: 26px; }
+.got-face > .tree { padding: 4px 4px 0; background: linear-gradient(#cfeaf7 78%, #8cc379 0); }
+/* Bộ đếm tới món huyền thoại, và năm bộ trong trang Quay */
+.luck { display: grid; gap: 8px; width: 100%; padding-top: 14px; border-top: var(--bw) solid var(--line); text-align: left; }
+.luck .item-head { align-items: center; }
+.legends { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.legends a { display: grid; justify-items: center; gap: 4px; color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; }
+.legends .got-face { width: 100%; aspect-ratio: 1; box-shadow: 0 0 0 var(--bw) var(--rank); }
+.sets-title { margin-top: 6px; }
 .unseen :is(canvas, .avatar) { filter: brightness(0) opacity(.42); }
 .set-prize { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .item-card { justify-items: center; text-align: center; }
@@ -1602,6 +1641,7 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .torso > .boss-sign { position: absolute; left: 50%; bottom: -3%; padding: 3px 8px; border: 2px solid var(--line); border-radius: var(--r-xs); background: #fff6d8; color: #2a1b3d; font: 700 15px/1.2 var(--head, inherit); white-space: nowrap; transform: translateX(-50%); }
 .fighter:is([data-act="beaten"], [data-act="fall"]) .rig { transform: rotate(-9deg) translateY(5%); filter: grayscale(.7) brightness(.72); }
 .hero { width: calc(var(--foe) * .47); aspect-ratio: 32 / 44; }
+.hero .rig canvas { width: 150%; max-width: none; margin-left: -25%; } /* người ở giữa, hai bên chừa chỗ cho cánh */
 .hero .mate { position: absolute; right: -44%; bottom: 0; width: 46%; }
 .hero[data-act="lost"] .rig { transform: translate(6%, 12%) rotate(-90deg); filter: grayscale(.6) brightness(.8); transform-origin: 50% 74%; }
 .shout { position: absolute; left: 50%; top: 0; z-index: 3; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }

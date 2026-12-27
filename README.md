@@ -71,6 +71,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
   - *Phụ kiện cho nhân vật*: lối vào tiệm phụ kiện ở trang Nhân vật.
   - *Đồ cho phòng riêng*: lối vào phòng ở TOEIC Town, nơi mua và bày đồ. Món nào cũng kèm từ tiếng Anh và phiên âm, chạm vào hình để nghe.
   - *Giống cây*: 10 giống cho khu rừng, ngoài bốn giống có sẵn (sồi, thông, anh đào, phong).
+  - Khung thẻ, nền thẻ và giống cây bậc Huyền thoại hiện ở quầy để xem trước, nhưng chỉ có khi quay.
   - *Trang trí*: khung, kiểu chữ và nền cho thẻ từ, hình đeo cạnh chuỗi ngày, pháo giấy khi xong nhiệm vụ, ba giao diện màu.
 
 Kiểu chữ dùng phông có sẵn trong máy, nên trông hơi khác nhau giữa iPhone và máy tính.
@@ -83,8 +84,9 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 
 - **Nhân vật** của bạn có màu da, sáu kiểu tóc, màu tóc và màu áo chọn sẵn. Nhân vật hiện ở trang Học, trang Thưởng, và đi lại trong TOEIC Town. Mở từ thẻ **Nhân vật của bạn** ở trang Thưởng.
 - **Vé quay** nằm trong rương thưởng: xong ba nhiệm vụ trong ngày và hạ boss được 1 vé; boss khó, boss tuần, chuỗi nhiệm vụ tuần, học đủ 5 ngày trong tuần, mỗi cột mốc chuỗi ngày và đủ một bộ sưu tập được 2 vé. Vé không mua được. Ai cũng được tặng 3 vé để quay thử.
-- **Tỉ lệ** hiện ngay trên trang: thường 55%, vật phẩm đánh boss 17%, hiếm 22%, sử thi 6%. Cứ 10 lần quay liền nhau thì chắc chắn có ít nhất một món hiếm hoặc sử thi. Không bao giờ ra món đã có; bậc nào hết món mới thì nhận vàng hoặc kim cương.
+- **Tỉ lệ** hiện ngay trên trang: thường 54%, vật phẩm đánh boss 17%, hiếm 22%, sử thi 6%, huyền thoại 1%. Cứ 10 lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên. Cứ 100 lần thì chắc chắn có một món huyền thoại, bộ đếm hiện ngay dưới nút quay. Không bao giờ ra món đã có; bậc nào hết món mới thì nhận vàng hoặc kim cương.
 - **Bộ sưu tập**: 42 món chia thành bảy bộ (văn phòng, sân bay, nhà hàng, khách sạn, công trường, phòng khám, Tết). Mỗi món là một từ tiếng Anh có phiên âm và nút nghe. Đủ bộ thì được thêm một rương. Bạn đồng hành đi theo nhân vật trong thị trấn, đồ trang trí thì đặt trong phòng riêng.
+- **Huyền thoại**: 25 món chia thành năm bộ (Rồng vàng, Phượng hoàng, Dải ngân hà, Đáy đại dương, Rừng thần tiên). Mỗi bộ có một phụ kiện, một món cho phòng riêng, một khung thẻ, một nền thẻ và một giống cây. Đủ bộ thì được rương lớn 500–800 vàng, 50–80 kim cương và 5 vé.
 - **Tiệm phụ kiện**: 26 món mua bằng vàng hoặc kim cương, không nằm trong lượt quay. Có thêm ba chỗ mang: cầm tay, sau lưng và hào quang. Chạm vào một món để mặc thử, nghe từ tiếng Anh rồi mua; mua xong thì mặc luôn.
 - **Phụ kiện thành tích**: 8 món không bán và không quay được, tặng kèm huy hiệu (hạ boss đầu tiên, qua cả 7 màn, thắng chế độ khó, bốn boss tuần, 30 ngày liên tục, 500 từ thuộc, diệt 100 lỗi, thi thử đạt mốc). Huy hiệu đạt từ trước cũng có món.
 - **Nhắc học**: nhân vật nói một việc nên làm nhất, chọn từ số liệu của bạn: chuỗi sắp đứt vào buổi tối, từ đến hạn, dạng ngữ pháp sai nhiều, câu trong sổ lỗi sai, từ mới, part yếu, nhiệm vụ. Bấm nút là tới đúng phần đó. Lời nhắc hiện ở trang Học và cuối lượt học (tối đa bốn lần một ngày). Tắt hai lời nhắc thì hôm đó thôi nhắc; tắt hẳn ở trang Nhân vật. App không gửi được thông báo khi đang đóng vì không có máy chủ.

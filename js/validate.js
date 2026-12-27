@@ -196,7 +196,7 @@ export function validateBackup(data) {
       && (w.passes === undefined || (Array.isArray(w.passes) && w.passes.every(isFilled)))
       && [w.marked, w.fast].every((n) => n === undefined || isCount(n)) && (w.medals === undefined || (isObject(w.medals) && Object.values(w.medals).every(isFilled)))
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))
-      && [w.tickets, w.pity].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar))
+      && [w.tickets, w.pity, w.luck].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar))
       && (w.exams === undefined || (isObject(w.exams) && Object.values(w.exams).every((x) => isObject(x) && isCount(x.right) && isCount(x.total))));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });

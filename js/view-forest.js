@@ -2,7 +2,7 @@
 import { GROW_DAYS, TREE_LEVELS, TREE_WORDS } from './config.js';
 import { has } from './decor.js';
 import { PLOT, plotPicture } from './forest.js';
-import { forest, setSeeds } from './progress.js';
+import { forest, planting, setSeeds } from './progress.js';
 import { summarize } from './scope.js';
 import * as store from './store.js';
 import { LEVEL_NAMES, seedName, treePicture } from './trees.js';
@@ -58,9 +58,8 @@ export function forestSection() {
 const MIX = 'mix';
 /** Chọn giống cho cây kế tiếp trở đi. Chỉ gồm các giống đang có; giống khác thì mở trong Cửa hàng. */
 export function seedsSection(redraw) {
-  const { trees } = forest();
   const owned = SEEDS.filter(has).map((seed) => seed.id);
-  const now = store.wallet.seeds.findLast((choice) => choice.from <= trees.length + 1)?.kinds ?? [];
+  const now = planting();
   const chosen = now.length === 1 ? now[0] : MIX;
   const choose = async (id) => {
     try {
@@ -79,7 +78,7 @@ export function seedsSection(redraw) {
         tile(MIX, 'Xen kẽ', ['pine', 'cherry', 'oak'].map((id) => treePicture(id, TREE_LEVELS))),
         SEEDS.filter(has).map(({ id, title }) => tile(id, title, treePicture(id, TREE_LEVELS)))),
       h('p', { class: 'muted small' }, chosen === MIX ? 'Các giống bạn đang có được trồng lần lượt.' : 'Áp dụng từ cây kế tiếp. Các cây đã trồng giữ nguyên giống.')),
-    owned.length < SEEDS.length && linkButton('Thêm giống trong Cửa hàng', '#/rewards/shop/seeds'));
+    SEEDS.some((seed) => seed.price && !has(seed)) && linkButton('Thêm giống trong Cửa hàng', '#/rewards/shop/seeds'));
 }
 
 /** Bảy mức của cây, để biết cây của mình sẽ lớn thành gì. */

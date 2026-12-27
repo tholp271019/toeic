@@ -45,6 +45,8 @@ export const giftChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 0 
 const GRID = 60; // tia sáng vẽ trên lưới 60 × 60 rồi phóng to
 const RAYS = 12;
 const SUN = [255, 214, 110];
+/** Mỗi tia một màu, chỉ dùng khi quay được món huyền thoại. */
+export const RAINBOW = [[255, 107, 125], [255, 171, 92], [255, 216, 77], [111, 220, 140], [110, 190, 255], [208, 146, 255]];
 /** Chùm tia sáng quay chậm sau rương, và sau người thắng trận boss. `moving` là false thì vẽ một lần rồi đứng yên. Trả về hàm đổi màu ánh sáng. */
 export function shine(canvas, moving) {
   let color = SUN;
@@ -56,9 +58,10 @@ export function shine(canvas, moving) {
     for (let i = 0; i < GRID * GRID; i++) {
       const [x, y] = [(i % GRID) - GRID / 2 + 0.5, Math.floor(i / GRID) - GRID / 2 + 0.5];
       const far = Math.hypot(x, y) / (GRID / 2);
-      const lit = Math.floor((Math.atan2(y, x) / Math.PI + at) * RAYS) % 2;
+      const ray = Math.floor((Math.atan2(y, x) / Math.PI + at) * RAYS);
+      const lit = ray % 2;
       const alpha = far > 1 ? 0 : (lit ? 0.62 : 0.2) * (far < 0.5 ? 1 : far < 0.75 ? 0.6 : 0.28);
-      picture.data.set([...color, alpha * 255], i * 4);
+      picture.data.set([...(color === RAINBOW ? RAINBOW[Math.floor(ray / 2) % 6] : color), alpha * 255], i * 4);
     }
     pen.putImageData(picture, 0, 0);
   };
@@ -97,7 +100,7 @@ const countUp = (el, n, hurry) => new Promise((resolve) => {
 /**
  * Diễn lần lượt các rương trong `entries` trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
  * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), và `open()` để mở rồi lưu.
- * `open()` trả về { cards: [{ el, count }], say, light }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ), câu đọc cho trình đọc màn hình, màu ánh sáng. Trả về null là hỏng.
+ * `open()` trả về { cards: [{ el, count, cheer }], say, light, title }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ, `cheer`: ra kèm tiếng nhạc mừng), câu đọc cho trình đọc màn hình, màu ánh sáng, tên mới của màn khi có món đặc biệt. Trả về null là hỏng.
  */
 export function playChests(entries, { ready = false, label = 'Mở rương' } = {}) {
   let press = () => {}; // lần chạm kế tiếp làm gì
@@ -122,7 +125,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
   async function play(entry, i) {
     const last = i === entries.length - 1;
     const glow = h('canvas', { class: 'glow', 'aria-hidden': 'true' });
-    dialog.classList.remove('still');
+    dialog.classList.remove('still', 'lucky');
     dialog.classList.toggle('many', Boolean(entry.many));
     caption.textContent = entry.caption;
     title.textContent = entry.title;
@@ -154,6 +157,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     if (over) return;
 
     const { cards, say } = made;
+    if (made.title) { title.textContent = made.title; dialog.classList.add('lucky'); }
     prizes.replaceChildren(...cards.map(({ el }) => el));
     if (!hurried) stage.append(sparks());
     enter('open');
@@ -161,10 +165,10 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     sound('open');
     party({ host: dialog });
     await rest(LID);
-    for (const { el, count } of cards) {
+    for (const { el, count, cheer } of cards) {
       el.classList.add('on');
       if (count) await countUp(el.querySelector('b'), count, () => hurried || over);
-      if (!hurried && !over) sound('coin');
+      if (!hurried && !over) sound(cheer ? 'medal' : 'coin');
       await rest(entry.many ? 120 : 180);
     }
     if (over) return;

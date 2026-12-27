@@ -3,12 +3,12 @@ import { openChests } from './chest-scene.js';
 import { FREEZE, TREE_LEVELS } from './config.js';
 import { applyWear, frame, has, party } from './decor.js';
 import { addDays, brokenStreak, canPay, dayKey, isDouble, leaveFrom, newDay } from './game.js';
-import { doubleGold, forest, purchase, repairStreak, seedsFrom, setSeeds, setWear, setWishes, takeLeave } from './progress.js';
+import { doubleGold, planting, purchase, repairStreak, seedsFrom, setSeeds, setWear, setWishes, takeLeave } from './progress.js';
 import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
 import { seedName, treePicture } from './trees.js';
 import { COINS, amount, ask, askChoices, button, h, icon, linkButton, longList, toast } from './ui.js';
-import { dealShelf } from './view-thing.js';
+import { dealShelf, tierTag } from './view-thing.js';
 import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, KIT, LEAVE, PARTY, PATTERNS, REPAIR, SEEDS, SPRINT, SWAP } from './wares.js';
 
 const IDEAS = [['Xem một tập phim', 300, 'gold'], ['Một ly trà sữa', 500, 'gold'], ['Đi ăn món mình thích', 1200, 'gold'], ['Mua một món đồ nhỏ', 30, 'gem']];
@@ -98,6 +98,8 @@ export function shopSide(redraw) {
   const ware = (name, title, detail, end) => h('li', { class: 'ware' }, h('span', { class: 'action-icon' }, icon(name)),
     h('span', null, h('b', null, title), h('small', null, detail)), end);
   const done = (text) => h('span', { class: 'muted small' }, text);
+  /** Món huyền thoại không bán: dẫn sang trang Quay. */
+  const pullOnly = () => h('a', { class: 'pull-only', href: '#/me/pull' }, tierTag('legend'), h('span', null, 'Chỉ có khi quay'));
 
   /* Phần thưởng tự đặt */
   const wishRow = (wish) => h('li', { class: 'ware' },
@@ -143,14 +145,13 @@ export function shopSide(redraw) {
     (wallet.kit[item.id] ?? 0) >= item.max ? done('Đã đủ') : priceButton(item, () => settle(item, () => purchase(item))))));
 
   /* Giống cây: mua xong là trồng từ cây kế tiếp */
-  const { trees } = forest();
-  const planting = wallet.seeds.findLast((choice) => choice.from <= trees.length + 1)?.kinds ?? [];
+  const growing = planting();
   const plant = (item) => setSeeds([item.id]).then(() => { redraw(); toast(`Cây kế tiếp: ${seedName(item.id)}.`); }, () => toast('Chưa lưu được. Hãy thử lại.'));
-  const seeds = h('div', { class: 'looks' }, SEEDS.filter((item) => item.price).map((item) => h('div', { class: 'look' },
+  const seeds = h('div', { class: 'looks' }, SEEDS.filter((item) => item.price || item.tier).map((item) => h('div', { class: 'look' },
     h('span', { class: 'seed-bed wide', 'aria-hidden': 'true' }, treePicture(item.id, 3), treePicture(item.id, TREE_LEVELS)), h('b', null, item.title), h('span', { class: 'muted small' }, item.detail),
-    planting.length === 1 && planting[0] === item.id ? h('b', { class: 'state-done small' }, 'Đang trồng')
+    growing.length === 1 && growing[0] === item.id ? h('b', { class: 'state-done small' }, 'Đang trồng')
       : has(item) ? button('Trồng', () => plant(item), 'compact')
-        : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở giống này, trồng bao nhiêu cây cũng được. Cây kế tiếp trong rừng sẽ là giống này.`, { extra: seedsFrom([item.id]) })))));
+        : item.tier ? pullOnly() : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở giống này, trồng bao nhiêu cây cũng được. Cây kế tiếp trong rừng sẽ là giống này.`, { extra: seedsFrom([item.id]) })))));
 
   /* Đồ trang trí: mua xong là dùng luôn */
   const choices = (kind, list, sample) => h('div', { class: 'looks' }, list.map((item) => {
@@ -158,7 +159,7 @@ export function shopSide(redraw) {
     return h('div', { class: 'look' }, sample(item), h('b', null, item.title), h('span', { class: 'muted small' }, item.detail),
       using ? h('b', { class: 'state-done small' }, 'Đang dùng')
         : has(item) ? button('Dùng mẫu này', () => wear({ [kind]: item.id }), 'compact')
-          : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
+          : item.tier ? pullOnly() : priceButton(item, () => take(item, `Dùng ${cost(item)} để mở mẫu này.`, { extra: { wear: { ...wallet.wear, [kind]: item.id } }, after: () => applyWear() })));
   }));
   const card = (attrs, around) => h('span', { class: 'look-desk', 'data-theme': theme(), 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
   const frames = choices('frame', FRAMES, (item) => card({ 'data-font': 'plain' }, frame(item.id)));

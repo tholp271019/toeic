@@ -1,10 +1,11 @@
-// Luật quay thưởng: tỉ lệ từng bậc, lần quay chắc chắn có món hiếm, và thưởng khi đủ bộ. Không đụng tới DOM hay bộ nhớ.
-import { ODDS, PITY, SET_CHEST, SPARE } from './config.js';
+// Luật quay thưởng: tỉ lệ từng bậc, lần quay chắc chắn có món hiếm hoặc món huyền thoại, và thưởng khi đủ bộ. Không đụng tới DOM hay bộ nhớ.
+import { LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SET_CHEST, SPARE } from './config.js';
 import { chest } from './game.js';
 import { GEAR, giveGear, ownsGear, setsOf } from './gear.js';
 import { KIT } from './wares.js';
 
 const RARE = ['rare', 'epic'];
+const TOP = [...RARE, 'legend'];
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 /** Chọn một khóa của `odds` theo tỉ lệ. */
 function draw(odds, random) {
@@ -15,12 +16,20 @@ function draw(odds, random) {
 
 /** Còn mấy lần quay nữa thì chắc chắn có món hiếm trở lên, tính cả lần đó. */
 export const pityLeft = (wallet) => PITY - wallet.pity;
+/** Còn mấy lần quay nữa thì chắc chắn có món huyền thoại, tính cả lần đó. */
+export const legendLeft = (wallet) => LEGEND_PITY - wallet.luck;
+
+/** Bậc của lần quay này. Lần chắc chắn có món hiếm vẫn giữ đúng tỉ lệ gốc của bậc huyền thoại. */
+function tierOf(wallet, random) {
+  if (legendLeft(wallet) <= 1) return 'legend';
+  const tier = draw(ODDS, random);
+  return pityLeft(wallet) > 1 || TOP.includes(tier) ? tier : draw(Object.fromEntries(RARE.map((key) => [key, ODDS[key]])), random);
+}
 
 /** Một lần quay: { wallet, got }. `got`: { tier, item } món mới, { tier, kit } đồ hỗ trợ, hoặc { tier, gold | gems } khi bậc đó đã đủ món. */
 function turn(wallet, random) {
-  const sure = pityLeft(wallet) <= 1;
-  const tier = draw(sure ? Object.fromEntries(RARE.map((key) => [key, ODDS[key]])) : ODDS, random);
-  const next = { ...wallet, pity: RARE.includes(tier) ? 0 : wallet.pity + 1 };
+  const tier = tierOf(wallet, random);
+  const next = { ...wallet, pity: TOP.includes(tier) ? 0 : wallet.pity + 1, luck: tier === 'legend' ? 0 : wallet.luck + 1 };
   if (tier === 'helper') {
     const open = KIT.filter((thing) => (wallet.kit[thing.id] ?? 0) < thing.max);
     const kit = open.length && pick(open, random);
@@ -46,11 +55,11 @@ export function pull(wallet, n, random = Math.random) {
   }
   const full = setsOf(next).filter((set) => set.full && !next.sets.includes(set.id));
   if (full.length) {
-    next = { ...next, sets: [...next.sets, ...full.map((set) => set.id)], chests: [...next.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, SET_CHEST))] };
+    next = { ...next, sets: [...next.sets, ...full.map((set) => set.id)], chests: [...next.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] };
   }
   return { wallet: next, got, full };
 }
 
-const ORDER = ['helper', 'common', 'rare', 'epic'];
+const ORDER = ['helper', 'common', ...TOP];
 /** Bậc cao nhất trong một lượt quay, để chọn màu ánh sáng. */
 export const bestTier = (got) => ORDER[Math.max(...got.map(({ tier }) => ORDER.indexOf(tier)))];

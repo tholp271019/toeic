@@ -23,6 +23,7 @@ const path = (d, fill) => svg('path', { d, fill });
 const stroke = (d, color, width) => svg('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
 const ball = (cx, cy, r, fill) => svg('circle', { cx, cy, r, fill });
 const dots = (places, r, fill) => places.map(([x, y]) => ball(x, y, r, fill));
+const spark = (x, y, r, fill = '#ffffff') => path(`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`, fill);
 const trunk = (tall, wide, fill = BARK) => path(`M${-wide} 0Q${-wide * 0.45} ${-tall * 0.4} ${-wide * 0.4} ${-tall}h${wide * 0.8}Q${wide * 0.45} ${-tall * 0.4} ${wide} 0z`, fill);
 const blade = (x, y, side, size, fill) => path(`M${x} ${y}q${side * size * 0.3} ${-size * 0.75} ${side * size} ${-size * 0.62}q${-side * size * 0.1} ${size * 0.72} ${-side * size} ${size * 0.62}z`, fill);
 
@@ -180,10 +181,49 @@ function crystal(level, [face, shade, light], { grown }) {
     const mid = x + lean * h * 0.7;
     return [path(`M${x} 1L${a} -2L${mid - w} ${neck}L${top} ${-h}L${mid + w * 0.15} ${neck * 0.94}z`, face), path(`M${x} 1L${mid + w * 0.15} ${neck * 0.94}L${top} ${-h}L${mid + w} ${neck}L${b} -2z`, shade), path(`M${mid - w} ${neck}L${top} ${-h}L${mid + w * 0.15} ${neck * 0.94}z`, light)];
   };
-  const spark = (x, y, r) => path(`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`, '#ffffff');
   const w = 3.4 + level * 0.95;
   return [level > 1 && shard(-w * 1.5, tall * 0.66, w * 0.72, -0.26), level > 2 && shard(w * 1.5, tall * 0.56, w * 0.7, 0.3), shard(0, tall, w, 0.02),
     level > 3 && shard(-w * 1.1, tall * 0.36, w * 0.6, -0.42), level > 4 && shard(w * 0.95, tall * 0.32, w * 0.56, 0.36), grown && [spark(-20, -70, 6), spark(22, -58, 5), spark(9, -88, 3.5)]];
+}
+
+/* Năm giống huyền thoại */
+
+/** Những thứ treo dưới tán. `places`: [lệch ngang, chỗ buộc dây, chỗ treo], tính theo chiều cao cây. */
+const hung = (tall, places, color, thing) => places.map(([x, from, to]) => [stroke(`M${x * tall} ${-from * tall}V${-to * tall}`, color, 1.1), thing(x * tall, -to * tall)]);
+const cash = (x, y, r = 5) => [ball(x, y, r, '#a8641a'), ball(x - 0.4, y - 0.4, r * 0.8, '#ffe06a'), path(`M${x - r * 0.32} ${y - r * 0.32}h${r * 0.64}v${r * 0.64}h${-r * 0.64}z`, '#8a4f10')];
+const lamp = (x, y) => [svg('circle', { cx: x, cy: y, r: 7, fill: '#fff3a8', 'fill-opacity': 0.4 }), ball(x, y, 4, '#ffb93c'), ball(x - 0.6, y - 0.6, 2.2, '#fff6cf')];
+const LOW = [[-0.34, 0.6, 0.47], [-0.16, 0.6, 0.39], [0.08, 0.58, 0.45], [0.24, 0.62, 0.38], [0.38, 0.6, 0.5]];
+
+function blaze(level, [leaf, shade, light], { grown }) {
+  const tall = HEIGHTS[level];
+  const foot = tall * 0.18; // phần thân trơ ra dưới tán lửa
+  const h = tall - foot;
+  const tongue = (x, high, wide, lean, fill) => path(`M${x} ${-foot}C${x - wide} ${-foot - high * 0.06} ${x - wide * 1.2} ${-foot - high * 0.42} ${x - wide * 0.4 + lean * 0.4} ${-foot - high * 0.66}Q${x + lean * 0.6} ${-foot - high * 0.8} ${x + lean} ${-foot - high}Q${x + wide * 0.4 + lean} ${-foot - high * 0.72} ${x + wide * 0.85} ${-foot - high * 0.46}Q${x + wide * 1.15} ${-foot - high * 0.1} ${x} ${-foot}z`, fill);
+  const bark = '#5c2c2a';
+  return [tongue(-h * 0.2, h * 0.68, h * 0.22, -h * 0.12, shade), tongue(h * 0.22, h * 0.74, h * 0.22, h * 0.12, shade), tongue(0, h, h * 0.38, h * 0.04, shade),
+    tongue(-h * 0.14, h * 0.52, h * 0.16, -h * 0.08, leaf), tongue(h * 0.17, h * 0.56, h * 0.16, h * 0.08, leaf), tongue(0, h * 0.8, h * 0.28, h * 0.02, leaf), tongue(0, h * 0.54, h * 0.18, 0, light),
+    trunk(foot + h * 0.3, 1.8 + level * 0.75, bark), stroke(`M0 ${-foot - h * 0.1}L${-h * 0.16} ${-foot - h * 0.32}M0 ${-foot - h * 0.16}L${h * 0.17} ${-foot - h * 0.38}`, bark, Math.max(1.4, level * 0.55)),
+    grown && [spark(-26, -72, 5, '#ffd84d'), spark(27, -64, 4.5, '#ffd84d'), spark(-31, -44, 3.5, '#ff8a2e'), spark(32, -38, 3.5, '#ff8a2e'), spark(16, -87, 3.5, '#ffd84d')]];
+}
+
+/** Tán trời đêm: trăng khuyết, các vì sao và một ngôi sao băng. */
+const heavens = (tall) => [spots(tall, 8).map(([x, y], i) => spark(x, y, i % 3 ? 3.4 : 5, i % 2 ? '#ffffff' : '#ffe88a')), ball(-tall * 0.08, -tall * 0.72, 6, '#ffe08a'), ball(-tall * 0.05, -tall * 0.745, 5, '#4a3dae'),
+  stroke(`M${tall * 0.44} ${-tall * 0.98}L${tall * 0.3} ${-tall * 0.84}`, '#c9b8ff', 2.4), spark(tall * 0.28, -tall * 0.82, 6, '#ffe88a')];
+
+const KELP = [[0, 1, 1], [-0.17, 0.78, -1], [0.18, 0.86, -1], [-0.31, 0.54, 1], [0.32, 0.6, 1]]; // [lệch ngang, cao, uốn về phía nào]
+function kelp(level, [leaf, shade, light], { grown, thirsty }) {
+  const tall = HEIGHTS[level];
+  const wide = 1.8 + level * 0.45;
+  const size = 6 + level * 1.3;
+  const fish = (x, y, side, fill) => [path(`M${x - side * 4} ${y}l${-side * 5} -4v8z`, fill), svg('ellipse', { cx: x, cy: y, rx: 6, ry: 4, fill }), ball(x + side * 3, y - 1, 1.1, '#14172b')];
+  return [KELP.slice(0, Math.min(5, level)).reverse().map(([at, k, side]) => {
+    const [x, h] = [at * tall, tall * k];
+    const point = (t) => [x + side * h * (0.6 * (1 - t) ** 2 * t - 0.6 * (1 - t) * t * t + 0.08 * t ** 3), -h * (0.9 * (1 - t) ** 2 * t + 1.86 * (1 - t) * t * t + t ** 3)];
+    const count = Math.max(3, Math.floor(h / 9));
+    const steps = Array.from({ length: count }, (_, i) => (i + 1) / count);
+    return [stroke(`M${x} 0C${x + side * h * 0.2} ${-h * 0.3} ${x - side * h * 0.2} ${-h * 0.62} ${x + side * h * 0.08} ${-h}`, shade, wide), steps.map((t, i) => { const [px, py] = point(t); return blade(px, py + 2, i % 2 ? 1 : -1, size * (1.1 - t * 0.35), i % 3 ? leaf : light); })];
+  }), level > 3 && !thirsty && [[-24, 0.8], [26, 0.92], [12, 1.04], [-12, 0.98]].map(([x, y], i) => svg('circle', { cx: x, cy: -y * tall, r: 2 + (i % 2), fill: '#dff8ff', stroke: '#6cc6e0', 'stroke-width': 1 })),
+    grown && [fish(-27, -52, 1, '#ff8a5c'), fish(28, -34, -1, '#ffc93c')]];
 }
 
 /** Mỗi giống: màu lá, màu khi trưởng thành nếu có, và cách vẽ. `own`: có hình riêng từ mức 0, không dùng mầm chung. */
@@ -202,6 +242,11 @@ const SPECIES = {
   mushroom: { leaf: ['#e5503f', '#b53428', '#f58d78'], draw: mushroom, own: true },
   noel: { leaf: ['#2f9159', '#1f6e41', '#57b67d'], draw: noel },
   crystal: { leaf: ['#7cc8f3', '#4a92d6', '#c9eeff'], ripe: ['#b497f7', '#8662da', '#e6daff'], draw: crystal, own: true },
+  'dragon-tree': { leaf: ['#a9b84a', '#84922f', '#cfdc7c'], ripe: ['#ffcb3d', '#d9951c', '#ffee9e'], draw: leafy(FLAT, { stem: forked(0.42, 1.38), extra: (tall) => hung(tall, LOW, '#c2353f', cash) }) },
+  'phoenix-tree': { leaf: ['#ff9a4a', '#e0602c', '#ffd27a'], ripe: ['#ff7a2e', '#d6321f', '#ffd84d'], draw: blaze },
+  'galaxy-tree': { leaf: ['#7f72dc', '#5a4bb4', '#aea3f5'], ripe: ['#4a3dae', '#2d2478', '#7462dc'], draw: leafy(ROUND, { bark: '#3d3470', extra: heavens }) },
+  'ocean-tree': { leaf: ['#2fae9a', '#1d7d74', '#7be0c6'], draw: kelp },
+  'fairy-tree': { leaf: ['#62c795', '#3f9d74', '#a2ecc4'], ripe: ['#7fe8b8', '#46b98a', '#d6ffe8'], draw: leafy(WIDE, { bark: '#a88f78', extra: (tall) => [hung(tall, LOW, '#8a6f55', lamp), spark(-tall * 0.42, -tall * 0.82, 4, '#fff7a8'), spark(tall * 0.42, -tall * 0.86, 4.5, '#fff7a8'), spark(tall * 0.05, -tall * 1, 4, '#fff7a8')] }) },
 };
 
 const shadow = (level) => svg('ellipse', { cx: 3, cy: 1, rx: 6 + level * 3.4, ry: 2.6 + level * 1.3, fill: '#143214', 'fill-opacity': 0.2 });

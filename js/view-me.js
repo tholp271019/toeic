@@ -1,21 +1,21 @@
 // Trang Nhân vật: tủ đồ, tiệm phụ kiện (js/view-wardrobe.js), quay thưởng và bộ sưu tập. Luật quay ở js/gacha.js, danh sách món ở js/gear.js, hình ở js/avatar-draw.js.
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
-import { giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, DAY_CHEST, ODDS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, WEEK_DAYS, WEEK_TICKETS } from './config.js';
-import { bestTier, pityLeft } from './gacha.js';
+import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
+import { BOSS, CHAIN_CHEST, DAY_CHEST, LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, WEEK_DAYS, WEEK_TICKETS } from './config.js';
+import { bestTier, legendLeft, pityLeft } from './gacha.js';
 import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
-import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
+import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { remindersOn, setReminders } from './view-coach.js';
-import { english, pictureOf, showThing, tierTag } from './view-thing.js';
+import { english, isHidden, pictureOf, showThing, tierTag } from './view-thing.js';
 import { wardrobeSide } from './view-wardrobe.js';
 import { kitOf } from './wares.js';
 
 const SIDES = [['', 'Tủ đồ'], ['shop', 'Tiệm'], ['pull', 'Quay'], ['sets', 'Sưu tập']];
-const LIGHTS = { rare: [110, 190, 255], epic: [208, 146, 255] }; // màu ánh sáng khi lượt quay có món hiếm, sử thi
+const LIGHTS = { rare: [110, 190, 255], epic: [208, 146, 255], legend: RAINBOW }; // màu ánh sáng khi lượt quay có món hiếm, sử thi, huyền thoại
 const MANY = 10;
 
 /** Thẻ dẫn tới trang Nhân vật, đặt ở trang Thưởng. */
@@ -90,7 +90,8 @@ async function pullScene(n) {
       made = await spin(n);
       if (!made) return null;
       const { got } = made;
-      return { cards: got.map((one) => ({ el: gotCard(one, n === 1) })), say: `Bạn được: ${got.map(gotText).join('; ')}.`, light: LIGHTS[bestTier(got)] };
+      const lucky = got.some(({ tier }) => tier === 'legend');
+      return { cards: got.map((one) => ({ el: gotCard(one, n === 1), cheer: one.tier === 'legend' })), title: lucky && 'Huyền thoại!', say: `Bạn được: ${got.map(gotText).join('; ')}.`, light: LIGHTS[bestTier(got)] };
     },
   }], { ready: true, label: 'Quay thưởng' });
   if (!made?.full.length) return;
@@ -103,8 +104,22 @@ async function pullScene(n) {
 function oddsTable() {
   const note = {
     common: 'Trang phục, phụ kiện, đồ cầm tay, khung', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, tai nghe, đồ đặt trong phòng', epic: 'Bạn đồng hành đi theo bạn',
+    legend: 'Món của năm bộ Huyền thoại',
   };
   return h('ul', { class: 'odds' }, Object.entries(ODDS).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]), h('b', { class: 'count' }, `${percent}%`))));
+}
+
+/** Bộ đếm tới món huyền thoại chắc chắn có, và năm bộ đã góp được bao nhiêu. */
+function luckBox() {
+  const { wallet } = store;
+  const sets = setsOf(wallet).filter((set) => set.legend);
+  const left = legendLeft(wallet);
+  const done = sets.every((set) => set.full);
+  return h('div', { class: 'luck' },
+    h('div', { class: 'item-head' }, tierTag('legend'), h('b', { class: 'count' }, `${LEGEND_PITY - left}/${LEGEND_PITY}`)),
+    meter(LEGEND_PITY - left, LEGEND_PITY),
+    h('p', { class: 'small' }, done ? 'Bạn đã có đủ cả năm bộ Huyền thoại.' : left <= 1 ? 'Lần quay tới chắc chắn ra một món Huyền thoại.' : `Chậm nhất ${left} lần quay nữa chắc chắn ra một món Huyền thoại.`),
+    h('div', { class: 'legends' }, sets.map((set) => h('a', { href: '#/me/sets', 'aria-label': `Bộ ${set.title}, có ${set.have} trên ${set.items.length} món`, 'data-tier': 'legend' }, h('span', { class: 'got-face' }, pictureOf(set.items[0])), `${set.have}/${set.items.length}`))));
 }
 
 function pullSide(redraw) {
@@ -124,9 +139,10 @@ function pullSide(redraw) {
         h('button', { type: 'button', class: 'btn primary', disabled: tickets < 1, onclick: () => go(1) }, 'Quay 1 lần', amount('ticket', 1)),
         h('button', { type: 'button', class: 'btn marker', disabled: tickets < MANY, onclick: () => go(MANY) }, `Quay ${MANY} lần`, amount('ticket', MANY))),
       h('p', { class: 'muted small' }, full ? 'Bạn đã có đủ mọi món. Quay tiếp thì nhận vàng, kim cương hoặc vật phẩm.'
-        : left <= 1 ? 'Lần quay tới chắc chắn ra món hiếm hoặc sử thi.' : `Chậm nhất ${left} lần quay nữa sẽ có món hiếm hoặc sử thi.`)),
+        : left <= 1 ? 'Lần quay tới chắc chắn ra món hiếm trở lên.' : `Chậm nhất ${left} lần quay nữa sẽ có món hiếm trở lên.`),
+      luckBox()),
     h('section', { class: 'panel' }, h('h2', null, 'Tỉ lệ mỗi lần quay'), oddsTable(),
-      h('p', { class: 'muted small' }, `Không bao giờ ra món bạn đã có. Bậc nào hết món mới thì được ${SPARE.common.gold} vàng (thường), ${SPARE.rare.gems} kim cương (hiếm) hoặc ${SPARE.epic.gems} kim cương (sử thi). Cứ ${PITY} lần quay liền nhau thì chắc chắn có ít nhất một món hiếm hoặc sử thi.`)),
+      h('p', { class: 'muted small' }, `Không bao giờ ra món bạn đã có. Bậc nào hết món mới thì được ${SPARE.common.gold} vàng (thường), ${SPARE.rare.gems} kim cương (hiếm), ${SPARE.epic.gems} kim cương (sử thi) hoặc ${SPARE.legend.gems} kim cương (huyền thoại). Cứ ${PITY} lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên, cứ ${LEGEND_PITY} lần thì chắc chắn có một món huyền thoại.`)),
     h('section', { class: 'panel' }, h('h2', null, 'Cách có vé'),
       h('ul', { class: 'odds ways' }, ways.map(([text, n]) => h('li', null, h('span', null, text), amount('ticket', n, '+')))),
       h('p', { class: 'muted small' }, 'Vé nằm trong rương thưởng. Vé chỉ có nhờ học, không mua được bằng vàng, kim cương hay tiền thật.'))];
@@ -134,16 +150,24 @@ function pullSide(redraw) {
 
 /* ---------- Bộ sưu tập ---------- */
 
-const setsSide = (redraw) => [
-  ...setsOf(store.wallet).map((set) => h('section', { class: 'panel' },
-    h('div', { class: 'item-head' }, h('h2', null, set.title, h('small', { class: 'latin set-en', lang: 'en' }, set.en)), h('b', { class: 'count' }, `${set.have}/${set.items.length}`)),
-    h('ul', { class: 'album' }, set.items.map((item) => {
-      const owned = ownsGear(store.wallet, item);
-      return h('li', null, h('button', { type: 'button', 'data-tier': item.tier, class: owned ? '' : 'unseen', 'aria-label': `${item.title}, ${TIERS[item.tier].toLowerCase()}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(item, redraw) },
-        h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title)));
-    })),
-    store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(SET_CHEST)))),
-  h('p', { class: 'muted small' }, 'Mỗi món là một từ hay gặp trong đề TOEIC. Chạm vào để nghe và xem phiên âm.')];
+const setPanel = (redraw) => (set) => h('section', { class: 'panel' },
+  h('div', { class: 'item-head' }, h('h2', null, set.title, h('small', { class: 'latin set-en', lang: 'en' }, set.en)), h('b', { class: 'count' }, `${set.have}/${set.items.length}`)),
+  h('ul', { class: 'album' }, set.items.map((item) => {
+    const owned = ownsGear(store.wallet, item);
+    return h('li', null, h('button', { type: 'button', 'data-tier': item.tier, class: isHidden(item) ? 'unseen' : '', 'aria-label': `${item.title}, ${TIERS[item.tier].toLowerCase()}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(item, redraw) },
+      h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), set.legend && owned && h('b', { class: 'state-done small' }, 'Đã có')));
+  })),
+  store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(set.legend ? LEGEND_CHEST : SET_CHEST)));
+
+function setsSide(redraw) {
+  const sets = setsOf(store.wallet);
+  return [
+    h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Chạm vào để nghe và xem phiên âm.'),
+    sets.filter((set) => !set.legend).map(setPanel(redraw)),
+    h('h2', { class: 'sets-title' }, 'Năm bộ Huyền thoại'),
+    h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.`),
+    sets.filter((set) => set.legend).map(setPanel(redraw))];
+}
 
 export function meScreen(side = '') {
   const root = h('div');

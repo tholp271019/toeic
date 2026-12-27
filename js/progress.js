@@ -325,6 +325,8 @@ export const setWear = (change) => inTurn(() => store.saveProgress({ wallet: { .
 
 /** Phần của ví sau khi chọn giống cho cây kế tiếp trở đi. */
 export const seedsFrom = (kinds) => ({ seeds: chooseSeeds(store.wallet.seeds, forest().trees.length + 1, kinds) });
+/** Các giống đang chọn cho cây kế tiếp. Trống là chưa chọn lần nào. */
+export const planting = () => store.wallet.seeds.findLast((choice) => choice.from <= forest().trees.length + 1)?.kinds ?? [];
 export const setSeeds = (kinds) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, ...seedsFrom(kinds) } }));
 
 // Các món ghi thẳng vào nhật ký ngày. `rows` trả về các dòng cần ghi, hoặc null khi không dùng được.
