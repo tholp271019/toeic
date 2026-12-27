@@ -5,7 +5,7 @@ import { killedIn } from './feats.js';
 import { formName } from './forms.js';
 import { formKey, notebook, partKey, partName, redoGoal } from './notebook.js';
 import { today } from './progress.js';
-import { formScope, questionsIn } from './scope.js';
+import { formScope, questionsIn, usable } from './scope.js';
 import * as store from './store.js';
 import { isWrong, leftOf } from './study.js';
 import { backLink, band, h, heading, icon, linkButton, longList, meter, page } from './ui.js';
@@ -18,14 +18,15 @@ const wrongLink = (part, form) => `#/quiz/${enc(formScope(part, form))}/wrong`;
 
 /** Việc làm lại hôm nay, một câu ngắn để ghi ở các trang khác. */
 export function redoText() {
-  const { done, target } = redoGoal(questionsIn('*'), store.answers, today());
+  const { done, target } = redoGoal(questionsIn('*').filter(usable), store.answers, today());
   if (target > done) return `Săn ${target - done} câu hôm nay`;
   return done ? 'Hôm nay đã săn xong' : 'Gom theo part và dạng câu';
 }
 
 function dailyCard(questions, wrong) {
-  const { done, target } = redoGoal(questions, store.answers, today());
+  const { done, target } = redoGoal(questions.filter(usable), store.answers, today());
   const left = target - done;
+  const kept = questions.filter((q) => isWrong(store.answers.get(q.id)) && !usable(q)).length; // chờ nạp file nghe
   const near = questions.filter((q) => leftOf(store.answers.get(q.id)) === 1).length;
   return h('div', { class: 'card hunt-card' }, h('div', { class: 'stack' },
     h('div', { class: 'hunt-head' }, bossPicture('bug', wrong ? '' : 'down'),
@@ -34,6 +35,7 @@ function dailyCard(questions, wrong) {
     h('p', { class: 'muted' }, left ? `Đúng ${HITS} lần liên tiếp thì diệt được một câu. Sai lại thì phải đếm từ đầu.`
       : wrong ? `Câu vừa làm hôm nay để tới mai mới hỏi lại, mỗi ngày ${REDO_DAILY} câu.` : 'Câu nào làm sai sẽ tự vào đây.'),
     near > 0 && h('p', null, h('b', null, `${near} câu`), ' chỉ cần đúng thêm một lần.'),
+    kept > 0 && h('p', { class: 'muted small' }, `${kept} câu nghe trong sổ chưa có file nghe trên máy này, nạp gói ZIP ở trang Dữ liệu rồi săn tiếp.`),
     left > 0 && linkButton('Bắt đầu', '#/quiz/*/daily', 'primary')));
 }
 

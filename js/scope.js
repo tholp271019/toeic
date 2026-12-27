@@ -1,6 +1,7 @@
 // Dữ liệu của một phạm vi học: một phần (unit_id), một bộ sách ("b:Tên bộ"),
 // các bài tập cùng part của một bộ ("p:part5:Tên bộ"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
-import { groupBooks, partOf } from './books.js';
+import { groupBooks, mediaCheck, partOf } from './books.js';
+import { QUESTIONS_PER_SESSION } from './config.js';
 import { LISTENING } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
@@ -52,6 +53,22 @@ export function quality(q) {
   if (q.type === 'part1' && !store.media.has(q.image)) return 0;
   if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
   return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
+}
+/** Các bộ sách và những file còn thiếu trên máy này, xem mediaCheck. */
+export const mediaByBook = () => mediaCheck(books(), (name) => store.media.has(name));
+
+const lacksFile = (q) => [q.audio, q.image].some((name) => name && !store.media.has(name));
+/**
+ * Câu nào app được tự đưa ra. Câu có file nghe mà máy chưa nạp thì để dành tới khi nạp gói ZIP;
+ * máy chưa nạp gói nào thì vẫn ra, và máy đọc thay.
+ */
+export const usable = (q) => quality(q) > 0 && !(store.media.size && lacksFile(q));
+/** Các câu cho một lượt trộn trong `questions`. Không đủ một lượt thì lấy cả câu do máy đọc thay file nghe. */
+export function mixable(questions) {
+  const ready = questions.filter(usable);
+  if (ready.length >= Math.min(QUESTIONS_PER_SESSION, questions.length)) return ready;
+  const heard = questions.filter((q) => quality(q) > 0);
+  return heard.length ? heard : questions;
 }
 
 export const scopeTitle = (scope) => units.get(scope)?.title ?? bookName(scope) ?? '';

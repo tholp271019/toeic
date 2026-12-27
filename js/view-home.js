@@ -4,7 +4,7 @@ import { newLeft, streak } from './progress.js';
 import { bookScope, books, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
 import { TYPES } from './practice.js';
-import { chainRow, deck, progressPanel, questSection, studyTiles, sundaySection, townCard } from './pieces.js';
+import { chainRow, deck, gapNote, progressPanel, questSection, studyTiles, sundaySection, townCard } from './pieces.js';
 import { bookShelf } from './view-book.js';
 import { coachHead } from './view-coach.js';
 import { examNote } from './view-exam.js';
@@ -51,6 +51,7 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
+      gapNote(linkButton('Mở trang Dữ liệu', '#/data', 'compact'), true),
       examNote(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),
       sundaySection(),

@@ -1,6 +1,8 @@
 // Trang Dữ liệu: nạp, xóa, chuyển sang máy khác, sao lưu.
+import { gapText } from './books.js';
 import { DEFAULT_INDEX_URL } from './config.js';
-import { books } from './scope.js';
+import { gapNote } from './pieces.js';
+import { books, mediaByBook } from './scope.js';
 import * as store from './store.js';
 import { removeBook } from './view-book.js';
 import { action, actionDetails, ask, band, button, filePicker, h, heading, icon, page, saveFile, toast } from './ui.js';
@@ -45,19 +47,28 @@ const save = (name, data) => saveFile(`${name}-${today()}.json`, JSON.stringify(
 export function dataScreen() {
   const report = h('div', { class: 'stack', role: 'status' });
   const count = h('p');
+  const gaps = h('div', { class: 'stack' });
   const unitList = h('section');
   const url = h('input', {
     type: 'text', id: 'index-url', inputmode: 'url', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
     value: localStorage.getItem(KEY_URL) ?? DEFAULT_INDEX_URL,
   });
 
+  const ZIPS = { multiple: true, accept: '.zip,application/zip', onfiles: (files) => run(() => store.importFiles(files)) };
+  /** Bộ sách này có mấy phần, và đủ file nghe chưa. */
+  const partsText = (parts, media) => [`${parts.length} phần`, media.lacks ? `thiếu ${gapText(media)}` : media.files > 0 && 'đủ file nghe và hình'].filter(Boolean).join(', ');
+
   function drawUnits() {
     const all = [...units.values()];
     const have = books();
+    const media = new Map(mediaByBook().map((row) => [row.name, row]));
+    const note = gapNote(h('div', null, filePicker('Chọn gói ZIP', { ...ZIPS, primary: true })));
+    gaps.replaceChildren(...(note ? [note] : []));
     count.textContent = `${have.size} bộ sách, ${all.reduce((n, u) => n + u.vocabulary.length, 0)} từ, ${all.reduce((n, u) => n + u.questions.length, 0)} câu hỏi`;
     unitList.hidden = !units.size;
     unitList.replaceChildren(h('h2', null, 'Đang có trên máy này'),
-      h('ul', { class: 'list' }, [...have].map(([name, parts]) => h('li', null, actionDetails('book', name, `${parts.length} phần`,
+      h('ul', { class: 'list' }, [...have].map(([name, parts]) => h('li', null, actionDetails('book', name, partsText(parts, media.get(name)),
+        media.get(name).spoken > 0 && h('p', { class: 'muted small spoken' }, `${media.get(name).spoken} câu nghe không có file trong sách, luôn do máy đọc.`),
         h('ul', { class: 'parts' }, parts.map((u) => h('li', { class: 'unit-tools' },
         h('div', null, h('h3', { class: 'clamp' }, u.title),
           h('p', { class: 'muted small' }, u.source_pages && `Trang ${u.source_pages}, `, [u.vocabulary.length && `${u.vocabulary.length} từ`, u.questions.length && `${u.questions.length} câu hỏi`].filter(Boolean).join(', '))),
@@ -135,6 +146,7 @@ export function dataScreen() {
     band('', heading('Dữ liệu'), count),
     page(
       report,
+      gaps,
       h('section', null, h('h2', null, 'Nạp thêm'),
         rows(
           filePicker((open) => action('file', 'Chọn file JSON hoặc ZIP', 'Nạp một hoặc nhiều phần, giữ nguyên tiến độ', open),

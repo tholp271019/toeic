@@ -123,7 +123,7 @@ export function listening(q, { once = false, rate } = {}) {
     ? [q.type === 'part2' && q.question, ...q.choices.map((text, i) => `${'ABCD'[i]}. ${text}`)].filter(Boolean).join('\n')
     : q.passage;
   if (!lines || !canSpeak()) return null;
-  const note = q.audio ? 'Máy này chưa có file nghe của câu này. Nạp gói ZIP của sách để nghe bản gốc.' : 'Câu này không kèm file nghe.';
+  const note = q.audio ? 'Máy này chưa nạp file nghe của sách nên máy đọc thay. Vào Dữ liệu để nạp gói ZIP.' : 'Sách không có file nghe cho câu này nên máy đọc thay.';
   return { prompt, player: keep(`${once}:${rate}:${lines}`, () => voicePlayer(lines, note, once, rate)) };
 }
 

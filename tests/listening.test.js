@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { isZip, listZip } from '../js/zip.js';
-import { partOf, partsIn } from '../js/books.js';
+import { gapText, groupBooks, mediaCheck, partOf, partsIn } from '../js/books.js';
 import { sentences } from '../js/speech.js';
 import { validateUnit } from '../js/validate.js';
 
@@ -72,4 +72,19 @@ test('chia lời thoại thành câu, không ngắt sau "Mr."', () => {
     ['Hello, Mr. Kim. This is Jane from the marketing department.', 'Could you call me back today?']);
   assert.deepEqual(sentences('No full stop'), ['No full stop']);
   assert.deepEqual(sentences(''), []);
+});
+
+test('đối chiếu file nghe và hình của từng bộ sách với máy này', () => {
+  const unit = (book, questions) => ({ unit_id: `${book}-${questions.length}`, book, vocabulary: [], questions });
+  const groups = groupBooks([
+    unit('Sách 1', [{ type: 'part1', audio: 's1/a.mp3', image: 's1/a.jpg' }, { type: 'part3', audio: 's1/b.mp3' }, { type: 'part3', audio: 's1/b.mp3' }, { type: 'part3' }, { type: 'part5' }]),
+    unit('Sách 2', [{ type: 'part2', audio: 'nghe/a.mp3' }, { type: 'part1', audio: 'nghe/b.mp3', image: 'hinh/b.jpg' }]),
+    unit('Sách 3', [{ type: 'part5' }]),
+  ]);
+  const have = new Set(['nghe/a.mp3', 'nghe/b.mp3']);
+  const [one, two, three] = mediaCheck(groups, (name) => have.has(name));
+  assert.deepEqual(one, { name: 'Sách 1', sounds: 2, pictures: 1, lacks: true, files: 3, spoken: 1, pack: 's1' });
+  assert.deepEqual([two.sounds, two.pictures, two.lacks, two.pack], [0, 1, true, '']); // file nằm ở nhiều thư mục thì không đoán tên gói
+  assert.deepEqual([three.lacks, three.files, three.spoken], [false, 0, 0]);
+  assert.deepEqual([gapText(one), gapText(two)], ['2 file nghe và 1 hình', '1 hình']);
 });

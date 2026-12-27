@@ -88,6 +88,17 @@ test('boss tuần: mỗi tuần một con, đề lấy từ câu từng sai', ()
   assert.equal(weekList(bank, answers, (q) => (q.type === 'part5' ? 1 : 0), BOSS.size), null);
 });
 
+test('boss tuần chỉ ra câu do máy đọc khi không đủ câu có file nghe thật', () => {
+  const bank = [...many('part5', 20), ...many('part3', 20)];
+  const wrong = (list) => new Map(list.map((q, i) => [q.id, { ...recordAnswer(undefined, q.id, false), last_at: i + 1 }]));
+  const quality = (q) => (q.type === 'part3' ? 1 : 2); // máy chưa nạp file nghe của Part 3
+  const parts = (answers) => new Set(weekList(bank, answers, quality, BOSS.size).map((q) => q.type));
+  assert.deepEqual([...parts(wrong(bank))], ['part5']);
+  assert.deepEqual([...parts(wrong(many('part3', 20)))], ['part5']); // mọi câu từng sai đều thiếu file: boss vẫn mở, lấy câu khác thay
+  const few = weekList([...many('part5', 5), ...many('part3', 20)], wrong(many('part3', 20)), quality, BOSS.size);
+  assert.deepEqual([few.length, few.filter((q) => q.type === 'part5').length], [BOSS.size, 5]); // không đủ thì máy đọc
+});
+
 test('mỗi boss có một chiêu, vật phẩm mua được tới mức tối đa', () => {
   assert.ok(EXAM_PARTS.every((part) => BOSSES[part].trick.title && BOSSES[part].trick.detail));
   const [shield] = KIT;

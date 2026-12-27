@@ -6,7 +6,8 @@ import { frame, party } from './decor.js';
 import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
 import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
-import { wordsIn } from './scope.js';
+import { gapText } from './books.js';
+import { mediaByBook, wordsIn } from './scope.js';
 import { startMusic, stopMusic } from './music.js';
 import { musicOn, play, ringing, setMusic, setSound, soundOn } from './sfx.js';
 import { sayButton } from './speech.js';
@@ -26,6 +27,16 @@ import { medalPicture } from './view-medals.js';
 import { amount, band, bigWord, h, heading, icon, ipa, linkButton, meter, page, posName } from './ui.js';
 
 const enc = encodeURIComponent;
+
+/** Các bộ sách còn thiếu file nghe hoặc hình trên máy này, và cách nạp. `action`: nút để nạp, `brief`: bỏ phần giải thích. Đủ cả thì là false. */
+export function gapNote(action, brief = false) {
+  const gaps = mediaByBook().filter(({ lacks }) => lacks);
+  return gaps.length > 0 && h('div', { class: 'note bad gap-note' },
+    h('p', null, h('b', null, 'Máy này thiếu file nghe và hình của sách. ')),
+    h('ul', null, gaps.map((gap) => h('li', null, h('b', null, gap.name), `: thiếu ${gapText(gap)}`, gap.pack && `, cần gói ZIP tên có chữ "${gap.pack}"`))),
+    !brief && h('p', null, 'File JSON và bản sao lưu chỉ có chữ. Nạp lại gói ZIP là đủ, tiến độ học vẫn giữ nguyên. Trong lúc chờ, các câu này do máy đọc.'),
+    action);
+}
 
 export function todayText(s) {
   if (!s.words) return 'Chưa có từ vựng.';

@@ -5,7 +5,7 @@ import { dayKey } from './game.js';
 import { stopListening } from './listening.js';
 import { earnings, storyText } from './pieces.js';
 import { earnedSince, finishChapter, finishChat, finishEvent, makeFriend, mark, story, streak, takePasses, takeThing, xpNow } from './progress.js';
-import { questionsIn, unitsIn } from './scope.js';
+import { questionsIn, unitsIn, usable } from './scope.js';
 import { play } from './sfx.js';
 import * as store from './store.js';
 import { studying } from './clock.js';
@@ -19,7 +19,7 @@ import { isLessonOnly } from './grammar.js';
 import { DOORS, SIZE, START, STEP, around, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
 import { hush, newVoice } from './speech.js';
-import { runErrand, sayLine, sizeText, spokenLine, usable } from './view-errand.js';
+import { runErrand, sayLine, sizeText, spokenLine } from './view-errand.js';
 import { notice } from './view-session.js';
 import { giftNews, heartRow, runTalk } from './view-talk.js';
 

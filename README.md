@@ -248,7 +248,13 @@ Câu hỏi ghi đường dẫn trong gói: `"audio": "nghe/t-1-1.mp3"`, `"image"
 | `part3`, `part4` | hiện câu hỏi và đáp án; lời thoại (đoạn trong `passages`) xem được sau khi trả lời |
 | `part5`, `part6`, `part7` | hiện hết |
 
-Bài nghe không có `audio` thì máy đọc lời thoại thay. Dòng bắt đầu bằng `M:` đọc giọng trầm, `W:` giọng cao.
+Bài nghe không có `audio` thì máy đọc lời thoại thay, và dưới nút phát có ghi rõ là sách không có file. Câu có ghi `audio` mà máy chưa nạp file (nạp bằng JSON, hoặc vừa khôi phục bản sao lưu) thì:
+
+- trang Học và trang Dữ liệu báo bộ sách nào thiếu bao nhiêu file, kèm nút nạp gói ZIP;
+- lượt trộn, câu làm lại mỗi ngày và nhiệm vụ ở TOEIC Town để dành câu đó tới khi nạp file; boss và đề thi chỉ dùng tới khi không đủ câu có file nghe thật;
+- mở đúng bài đó để làm thì máy vẫn đọc thay.
+
+Dòng bắt đầu bằng `M:` đọc giọng trầm, `W:` giọng cao.
 
 File nghe và hình lưu trong máy nên nghe được khi không có mạng. Chúng không có trong bản sao lưu và trong các file JSON app xuất ra; chuyển máy thì nạp lại gói ZIP. Xóa một bộ sách thì file của bộ đó cũng bị xóa.
 

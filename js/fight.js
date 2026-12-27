@@ -61,16 +61,19 @@ export const weekTurn = (week, count) => ((Math.round(daysTo(FIRST_WEEK, week) /
 
 /**
  * Đề của boss tuần: câu trong sổ lỗi sai trước (để lâu nhất), rồi câu từng sai, rồi câu bất kỳ cho đủ `size`.
+ * Câu do máy đọc thay file nghe chỉ được lấy khi các câu khác không đủ `size`.
  * Trả về null khi chưa có tới BOSS.week.least câu từng sai, hoặc máy không đủ câu.
  */
 export function weekList(questions, answers, quality, size) {
   const usable = questions.filter((q) => isReal(q) && quality(q) > 0);
   const row = (q) => answers.get(q.id);
-  const hurt = usable.filter((q) => row(q) && row(q).correct < row(q).attempts);
-  if (hurt.length < BOSS.week.least || usable.length < size) return null;
+  const isHurt = (q) => row(q) && row(q).correct < row(q).attempts;
+  if (usable.filter(isHurt).length < BOSS.week.least || usable.length < size) return null;
   const lastAt = (q) => row(q).last_at;
-  const known = shuffle(hurt).sort((a, b) => isWrong(row(b)) - isWrong(row(a)) || lastAt(a) - lastAt(b)).slice(0, size);
-  const list = [...known, ...shuffle(usable.filter((q) => !hurt.includes(q))).slice(0, size - known.length)];
+  const inTurn = (list) => [
+    ...shuffle(list.filter(isHurt)).sort((a, b) => isWrong(row(b)) - isWrong(row(a)) || lastAt(a) - lastAt(b)),
+    ...shuffle(list.filter((q) => !isHurt(q)))];
+  const list = [...inTurn(usable.filter((q) => quality(q) > 1)), ...inTurn(usable.filter((q) => quality(q) === 1))].slice(0, size);
   // Xếp theo part và theo đoạn văn, để câu chung một đoạn đứng cạnh nhau.
   const place = (q) => `${q.type}\n${q.passage ?? q.audio ?? ''}`;
   return list.sort((a, b) => (place(a) < place(b) ? -1 : place(a) > place(b) ? 1 : 0));

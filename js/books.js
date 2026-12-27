@@ -33,6 +33,29 @@ export function bookFromFile(name) {
   return /\p{L}{2}/u.test(text) ? text.slice(0, 80) : '';
 }
 
+const SOUND = /\.(mp3|m4a|aac|wav)$/i;
+/**
+ * Đối chiếu file nghe và hình của từng bộ sách với những gì máy đang có: [{ name, sounds, pictures, lacks, spoken, pack }].
+ * `sounds`, `pictures`: số file còn thiếu, `lacks`: có thiếu file nào không, `has`: có file `name` không.
+ * `spoken`: số câu nghe mà sách không kèm file, nên luôn do máy đọc. `pack`: thư mục chung của mọi file trong gói, thường cũng là phần đầu của tên gói ZIP.
+ */
+export function mediaCheck(groups, has) {
+  return [...groups].map(([name, units]) => {
+    const questions = units.flatMap((u) => u.questions);
+    const files = [...new Set(questions.flatMap((q) => [q.audio, q.image]).filter(Boolean))];
+    const missing = files.filter((file) => !has(file));
+    const folders = new Set(files.map((file) => file.split('/').slice(0, -1).join('/')));
+    const sounds = missing.filter((file) => SOUND.test(file)).length;
+    return {
+      name, sounds, pictures: missing.length - sounds, lacks: missing.length > 0, files: files.length,
+      spoken: questions.filter((q) => /^part[1-4]$/.test(q.type) && !q.audio).length,
+      pack: folders.size === 1 ? [...folders][0] : '',
+    };
+  });
+}
+/** "121 file nghe và 26 hình" */
+export const gapText = ({ sounds, pictures }) => [sounds && `${sounds} file nghe`, pictures && `${pictures} hình`].filter(Boolean).join(' và ');
+
 /* ---------- Bài tập theo part của đề TOEIC ---------- */
 
 export const PARTS = {

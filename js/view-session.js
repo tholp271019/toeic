@@ -5,7 +5,7 @@ import { frame } from './decor.js';
 import { canPay, dayKey } from './game.js';
 import { focusOn, redoToday } from './notebook.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord, xpNow } from './progress.js';
-import { homeOf, questionsIn, wordsIn } from './scope.js';
+import { homeOf, mixable, questionsIn, usable, wordsIn } from './scope.js';
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import { play as sound } from './sfx.js';
 import * as store from './store.js';
@@ -338,9 +338,9 @@ const MAX_DOTS = 20; // nhiều câu hơn thì thay dãy chấm bằng thanh ti�
 
 /** Câu hỏi của một lượt: 'daily' là các câu trong sổ lỗi sai của hôm nay, 'focus' là luyện một part, còn lại xem pickQuestions. */
 function listFor(mode, pool) {
-  if (mode === 'daily') return redoToday(pool, answers, today());
-  if (mode === 'focus') return focusOn(pool, answers, QUESTIONS_PER_SESSION, dayKey());
-  return pickQuestions(pool, answers, mode);
+  if (mode === 'daily') return redoToday(pool.filter(usable), answers, today());
+  if (mode === 'focus') return focusOn(mixable(pool), answers, QUESTIONS_PER_SESSION, dayKey());
+  return pickQuestions(mode ? pool : mixable(pool), answers, mode);
 }
 
 /** Câu trong sổ lỗi sai vừa trúng đòn, vừa bị diệt, hay hồi lại. `before`, `now`: số lần đúng còn thiếu, trước và sau khi trả lời. */

@@ -10,7 +10,7 @@ import { dayKey } from './game.js';
 import { OTHER, notebook, redoGoal } from './notebook.js';
 import { questLink } from './pieces.js';
 import { partResults, streak, today } from './progress.js';
-import { formScope, homeOf, questionsIn, summarize } from './scope.js';
+import { formScope, homeOf, questionsIn, summarize, usable } from './scope.js';
 import { isKnown } from './score.js';
 import * as store from './store.js';
 import { isWrong } from './study.js';
@@ -59,7 +59,7 @@ function advice() {
   const parts = partResults();
   const { weak } = day.plan ?? {};
   const [n, right] = parts[weak] ?? [0, 0];
-  const { done, target } = redoGoal(questions, store.answers, day);
+  const { done, target } = redoGoal(questions.filter(usable), store.answers, day);
   const open = day.quests.filter((q) => !q.paid);
   const { hidden } = seen();
   return adviceOf({
