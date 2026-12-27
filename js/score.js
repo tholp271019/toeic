@@ -60,6 +60,9 @@ export const tally = (parts, part, isRight) => ({ ...parts, [part]: [(parts[part
 /** Câu này có tính vào điểm ước tính không: đủ đáp án như đề thật, và chưa làm hoặc đã lâu không gặp. */
 export const isCounted = (q, before, now) => isReal(q) && (!before || daysTo(dayKey(before.last_at), dayKey(now)) >= FRESH_DAYS);
 
+/** Số câu trong `list` còn mới, tức là chưa làm hoặc đã lâu không gặp. */
+export const freshIn = (list, answers, now = Date.now()) => list.filter((q) => isCounted(q, answers.get(q.id), now)).length;
+
 /** Số liệu theo ngày của các câu làm trước khi app ghi theo part: chỉ lấy câu mới làm một lần. */
 export function oldTallies(questions, answers) {
   const found = new Map();

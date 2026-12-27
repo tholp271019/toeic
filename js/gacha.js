@@ -53,11 +53,22 @@ export function pull(wallet, n, random = Math.random) {
     next = made.wallet;
     got.push(made.got);
   }
-  const full = setsOf(next).filter((set) => set.full && !next.sets.includes(set.id));
-  if (full.length) {
-    next = { ...next, sets: [...next.sets, ...full.map((set) => set.id)], chests: [...next.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] };
-  }
-  return { wallet: next, got, full };
+  return { got, ...payFull(next) };
+}
+
+/** Trao rương cho các bộ vừa đủ: { wallet, full: [bộ vừa đủ] }. */
+function payFull(wallet) {
+  const full = setsOf(wallet).filter((set) => set.full && !wallet.sets.includes(set.id));
+  if (!full.length) return { wallet, full };
+  return { full, wallet: { ...wallet, sets: [...wallet.sets, ...full.map((set) => set.id)], chests: [...wallet.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] } };
+}
+
+/** Tặng một món huyền thoại chưa có: { wallet, item }. Đã đủ cả thì đổi thành kim cương: { wallet, gems }. Không đụng tới bộ đếm của lượt quay. */
+export function giveLegend(wallet, random = Math.random) {
+  const fresh = GEAR.filter((thing) => thing.tier === 'legend' && !ownsGear(wallet, thing));
+  if (!fresh.length) return { wallet: { ...wallet, gems: wallet.gems + SPARE.legend.gems }, gems: SPARE.legend.gems };
+  const item = pick(fresh, random);
+  return { wallet: payFull(giveGear(wallet, item)).wallet, item };
 }
 
 const ORDER = ['helper', 'common', ...TOP];

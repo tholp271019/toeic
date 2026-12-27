@@ -30,7 +30,7 @@ export function examDay(key) {
 /**
  * `looks`: các giao diện màu đã mua. `items`: các món mua một lần khác. `wear`: khung, kiểu chữ, nền thẻ, huy hiệu đang dùng.
  * `seeds`: các lần chọn giống cây, xem seedOf. `chests`: rương chưa mở. `exams`: kết quả kiểm tra theo tháng, xem gradeExam.
- * `mocks`: kết quả các lần thi thử bấm giờ, xem finishMock trong js/progress.js.
+ * `mocks`: kết quả các lần thi thử bấm giờ, xem finishMock trong js/progress.js. `peaks`: { mốc điểm: ngày đạt }, xem js/peaks.js.
  * `medals`: huy hiệu đã đạt và ngày đạt. `marked`: mốc cấp cao nhất đã trao rương. `bosses`: kết quả từng màn.
  * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
  * `town`: truyện, tình bạn và chuyện hôm nay ở TOEIC Town, xem js/town-life.js. `room`: phòng riêng, xem js/town-room.js.
@@ -40,7 +40,7 @@ export function examDay(key) {
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
-  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
+  looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], peaks: {}, medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
   tickets: FIRST_TICKETS, pity: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {},
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
@@ -116,7 +116,7 @@ export const nextMilestone = (streak) => MILESTONES.find(([n]) => n > streak);
 
 /* ---------- Rương ---------- */
 
-/** Một rương chưa mở. `prize`: { gold, gems, tickets }. Vàng và kim cương là [ít nhất, nhiều nhất], vé thì là số có sẵn. */
+/** Một rương chưa mở. `prize`: { gold, gems, tickets, legend }. Vàng và kim cương là [ít nhất, nhiều nhất], vé thì là số có sẵn. `legend`: có kèm một món Huyền thoại, xem openBox trong js/progress.js. */
 export const chest = (kind, day, title, prize) => ({ id: `${kind}:${day}`, title, ...prize });
 const streakChest = (n, gems, day) => chest(`streak${n}`, day, `Chuỗi ${n} ngày`, { gems, tickets: STREAK_TICKETS });
 

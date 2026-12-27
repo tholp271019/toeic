@@ -2,15 +2,14 @@
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { bestTier, legendLeft, pityLeft } from './gacha.js';
 import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
-import { sayButton } from './speech.js';
 import * as store from './store.js';
 import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { remindersOn, setReminders } from './view-coach.js';
-import { english, isHidden, pictureOf, showThing, tierTag } from './view-thing.js';
+import { gotCard, isHidden, pictureOf, showThing, tierTag } from './view-thing.js';
 import { wardrobeSide } from './view-wardrobe.js';
 import { kitOf } from './wares.js';
 
@@ -72,13 +71,6 @@ function closetSide() {
 
 /* ---------- Quay thưởng ---------- */
 
-/** Hình, bậc, tên và từ tiếng Anh của một thứ vừa quay được. */
-function gotCard({ tier, item, kit, gold, gems }, alone) {
-  const [picture, name, detail] = item ? [pictureOf(item), item.title, [h('span', { class: 'say-line' }, alone && sayButton(item.en), h('span', null, english(item)))]]
-    : kit ? [icon(kit), kitOf(kit).title, h('small', null, kitOf(kit).detail)]
-    : [icon(gold ? 'gold' : 'gem'), gold ? `${gold} ${COINS.gold}` : `${gems} ${COINS.gem}`, h('small', null, 'Bậc này bạn đã đủ món')];
-  return h('div', { class: `prize got ${alone ? 'alone' : ''}`, 'data-tier': tier }, h('span', { class: 'got-face' }, picture), h('span', null, tierTag(tier), h('strong', null, name), detail));
-}
 const gotText = ({ item, kit, gold, gems }) => (item ? `${item.title}, bậc ${TIERS[item.tier].toLowerCase()}, tiếng Anh là ${item.en}` : kit ? kitOf(kit).title : `${gold ?? gems} ${gold ? COINS.gold : COINS.gem}`);
 
 /** Quay `n` lần trong màn mở rương. Vừa đủ bộ nào thì mở luôn rương của bộ đó. */
@@ -131,7 +123,7 @@ function pullSide(redraw) {
   const ways = [
     ['Mỗi ngày', [['Xong cả ba nhiệm vụ', DAY_CHEST], ['Giúp một người ở TOEIC Town', EVENT_CHEST], ['Học trong những ngày có sự kiện', FEST.day]]],
     ['Mỗi tuần', [[`Học đủ ${WEEK_DAYS} ngày`, WEEK_CHEST], ['Xong chuỗi nhiệm vụ tuần', CHAIN_CHEST], ['Nhiệm vụ Chủ nhật', SUNDAY_CHEST], ['Hạ boss tuần', BOSS.week], ['Đọc một chương truyện ở TOEIC Town', CHAPTER_CHEST]]],
-    ['Các mốc', [['Hạ một boss, mỗi màn một lần', BOSS], ['Hạ boss ở mức khó', BOSS.hard], ['Hạ một boss ngữ pháp', LESSON_BOSS], ['Đạt bài kiểm tra cuối tháng', EXAM], ['Tới mốc chuỗi ngày', { tickets: STREAK_TICKETS }],
+    ['Các mốc', [['Hạ một boss, mỗi màn một lần', BOSS], ['Hạ boss ở mức khó', BOSS.hard], ['Hạ một boss ngữ pháp', LESSON_BOSS], ['Đạt bài kiểm tra cuối tháng', EXAM], [`Thi cả đề 120 phút đạt ${PEAKS[0][0]} điểm`, PEAKS[0][1]], [`Thi cả đề đạt ${PEAKS.at(-1)[0]} điểm`, PEAKS.at(-1)[1]], ['Tới mốc chuỗi ngày', { tickets: STREAK_TICKETS }],
       ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ sưu tập', SET_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
   ];
   return [

@@ -5,6 +5,7 @@ import { pixelIcon } from './pixels.js';
 import { openBox } from './progress.js';
 import { play as sound, silence } from './sfx.js';
 import { COINS, button, h, svg, toast } from './ui.js';
+import { gotCard } from './view-thing.js';
 
 const SHAKE = 1000; // mili giây, khớp với css/style.css
 const LID = 380; // nắp bật lên bao lâu thì phần thưởng đầu tiên bay ra
@@ -99,7 +100,7 @@ const countUp = (el, n, hurry) => new Promise((resolve) => {
 
 /**
  * Diễn lần lượt các rương trong `entries` trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
- * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), và `open()` để mở rồi lưu.
+ * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), `grand` (có kèm một món Huyền thoại, nằm ở hàng riêng), và `open()` để mở rồi lưu.
  * `open()` trả về { cards: [{ el, count, cheer }], say, light, title }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ, `cheer`: ra kèm tiếng nhạc mừng), câu đọc cho trình đọc màn hình, màu ánh sáng, tên mới của màn khi có món đặc biệt. Trả về null là hỏng.
  */
 export function playChests(entries, { ready = false, label = 'Mở rương' } = {}) {
@@ -127,6 +128,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     const glow = h('canvas', { class: 'glow', 'aria-hidden': 'true' });
     dialog.classList.remove('still', 'lucky');
     dialog.classList.toggle('many', Boolean(entry.many));
+    dialog.classList.toggle('grand', Boolean(entry.grand));
     caption.textContent = entry.caption;
     title.textContent = entry.title;
     news.textContent = '';
@@ -200,15 +202,17 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
 
 /** Mở các rương thưởng. `onopen(box, got)`: gọi khi một rương đã mở và đã lưu. */
 export const openChests = (boxes, { ready, onopen } = {}) => playChests(boxes.map((box, i) => ({
-  caption: boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng', title: box.title,
+  caption: boxes.length > 1 ? `Rương ${i + 1} trên ${boxes.length}` : 'Rương thưởng', title: box.title, grand: box.legend > 0,
   async open() {
     const got = await openBox(box.id);
     if (!got) return null;
     onopen?.(box, got);
     const won = [['gold', got.gold], ['gem', got.gems], ['ticket', got.tickets]].filter(([, n]) => n > 0);
+    const { item } = got;
     return {
-      cards: won.map(([kind, n]) => ({ count: n, el: h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])) })),
-      say: `Bạn được ${won.map(([kind, n]) => `${n} ${COINS[kind]}`).join(', ')}.`,
+      cards: [...won.map(([kind, n]) => ({ count: n, el: h('div', { class: 'prize' }, pixelIcon(kind), h('b', { style: `--len: ${String(n).length + 1}` }, `+${n}`), h('small', null, COINS[kind])) })), ...(item ? [{ el: gotCard({ tier: item.tier, item }), cheer: true }] : [])],
+      say: `Bạn được ${[...won.map(([kind, n]) => `${n} ${COINS[kind]}`), ...(item ? [`món Huyền thoại ${item.title}`] : [])].join(', ')}.`,
+      ...(item && { title: 'Huyền thoại!' }),
     };
   },
 })), { ready });

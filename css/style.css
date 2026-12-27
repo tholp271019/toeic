@@ -980,7 +980,16 @@ canvas.tree { image-rendering: pixelated; }
 /* ---------- Thi thử bấm giờ ---------- */
 
 .mock-card { gap: 16px; box-shadow: var(--shadow); }
-.rules { list-style: disc; padding-left: 36px; gap: 8px; }
+.panel.rules { padding: 18px 18px 18px 36px; list-style: disc; gap: 8px; }
+.exam-score .pace { grid-column: 1 / -1; color: var(--muted); }
+.exam-score .pace.slow { color: var(--bad); }
+.peak { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 16px; }
+.peak > span { display: grid; gap: 3px; }
+.peak-no { display: grid; place-items: center; min-height: 40px; border: 2px solid var(--line); border-radius: var(--r-sm); font-size: 20px; font-variant-numeric: tabular-nums; }
+.peak.next .peak-no { border-color: var(--accent); color: var(--accent); }
+.peak.done .peak-no { border-color: var(--marker); background: var(--marker); color: var(--on-marker); }
+.peak > .icon { color: var(--good); }
+.peak-won { display: flex; align-items: center; gap: 8px; font-size: 20px; }
 .clock-left { font-variant-numeric: tabular-nums; }
 .clock-left.short { padding: 2px 9px; margin-right: -9px; border-radius: var(--r-pill); background: var(--marker); color: var(--on-marker); }
 .exam-foot .btn { padding-inline: 10px; }
@@ -1450,6 +1459,12 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .many .chest-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .many:is([data-step="open"], [data-step="done"]) .chest-stage > .chest { opacity: 0; }
 .many .prize.got .ipa { display: none; }
+.grand .prizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; width: min(400px, 100%); }
+.grand .prize { min-width: 0; margin: 0; padding-inline: 4px; }
+.grand .prize:not(.got) b { min-width: 0; font-size: clamp(20px, 6.4vw, 28px); }
+.grand .prize.got { grid-column: 1 / -1; grid-template-columns: 72px minmax(0, 1fr); justify-self: center; gap: 14px; padding: 10px 18px 10px 10px; }
+.grand .prize.got .got-face { width: 72px; height: 72px; }
+.grand .prize.got strong { font-size: 18px; }
 .prize.got[data-tier="legend"] { background: linear-gradient(150deg, #5a3a12, var(--surface) 65%); box-shadow: 0 0 0 var(--bw) #ffd84d, 0 0 20px #ffab35; }
 .chest-scene.lucky h2 { color: #ffd84d; }
 .many .prize.got .tier { padding: 2px 6px; font-size: 12px; }

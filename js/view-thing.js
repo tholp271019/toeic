@@ -15,6 +15,7 @@ import { decorPicture } from './town-room-draw.js';
 import { treePicture } from './trees.js';
 import { COINS, amount, button, h, icon, linkButton, meter, toast } from './ui.js';
 import { theme } from './view-look.js';
+import { kitOf } from './wares.js';
 
 const inRoom = (thing) => thing.kind === 'decor' || thing.slot === 'decor';
 const owns = (thing) => (inRoom(thing) ? ownsDecor(store.wallet, thing.id) : ownsGear(store.wallet, thing));
@@ -48,6 +49,13 @@ export const english = ({ en, ipa }) => [h('b', { class: 'en', lang: 'en' }, en)
 export const priceTag = (thing) => [
   isDeal(thing, dayKey()) && h('s', { class: 'was' }, h('span', { class: 'sr-only' }, 'Giá gốc '), thing.price.toLocaleString('vi-VN')),
   amount(thing.coin, priceToday(thing, dayKey()))];
+/** Hình, bậc, tên và từ tiếng Anh của một thứ vừa quay được, hoặc món Huyền thoại trong rương. */
+export function gotCard({ tier, item, kit, gold, gems }, alone) {
+  const [picture, name, detail] = item ? [pictureOf(item), item.title, [h('span', { class: 'say-line' }, alone && sayButton(item.en), h('span', null, english(item)))]]
+    : kit ? [icon(kit), kitOf(kit).title, h('small', null, kitOf(kit).detail)]
+    : [icon(gold ? 'gold' : 'gem'), gold ? `${gold} ${COINS.gold}` : `${gems} ${COINS.gem}`, h('small', null, 'Bậc này bạn đã đủ món')];
+  return h('div', { class: `prize got ${alone ? 'alone' : ''}`, 'data-tier': tier }, h('span', { class: 'got-face' }, picture), h('span', null, tierTag(tier), h('strong', null, name), detail));
+}
 const medalOf = (thing) => MEDALS.find((medal) => medal.id === thing.medal);
 
 const kindText = (thing) => (thing.kind === 'decor' ? PLACES.decor : SLOTS[thing.slot] ?? PLACES[thing.slot]);

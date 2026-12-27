@@ -91,7 +91,7 @@ export function practiceScreen(scope = '*') {
       scope !== '*' && s.wrong > 0 && h('li', null, action('restore', 'Làm lại câu sai', `${s.wrong} câu`, `#/quiz/${enc(scope)}/wrong`)),
       scope === '*' && [
         h('li', null, action('restore', 'Sổ lỗi sai', redoText(), '#/errors')),
-        h('li', null, action('sprint', 'Thi thử bấm giờ', 'Part 5 trong 10 phút, hoặc cả đề 120 phút', '#/mocks'))]));
+        h('li', null, action('sprint', 'Thi thử bấm giờ', 'Đủ 7 Part trong 20 phút, hoặc cả đề 120 phút', '#/mocks'))]));
   if (!ready) {
     return [band('', top(h('p', null, 'Cần ít nhất 4 từ vựng để dựng bài tập.'))),
       page(scope === '*' && s.questions > 0 && [townCard(), gameSection(false, true)], quizzes, linkButton('Mở trang Dữ liệu', '#/data', quizzes ? '' : 'primary'))];

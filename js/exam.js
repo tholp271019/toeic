@@ -1,5 +1,5 @@
 // Ra đề kiểm tra và đề thi thử. Không đụng tới DOM hay bộ nhớ.
-import { EXAM } from './config.js';
+import { EXAM, SHORT_REST } from './config.js';
 import { shuffle } from './study.js';
 
 export const EXAM_PARTS = ['part1', 'part2', 'part3', 'part4', 'part5', 'part6', 'part7'];
@@ -48,6 +48,30 @@ export function buildExam(questions, answers, quality = () => 1, sizes = MONTHLY
     return list;
   });
   return { questions: picked, missing };
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+/**
+ * Đề ngắn đủ các part, xem MOCKS.short trong js/config.js: { questions, missing }. Không cắt dở đoạn nghe hay đoạn văn nào.
+ * Ưu tiên câu có file nghe thật, chưa làm trong SHORT_REST ngày qua, thuộc nội dung đã học (`learned(q)` lớn hơn 0), rồi tới câu chưa làm hoặc làm lâu nhất.
+ */
+export function buildShort(questions, answers, { parts, filler, total }, { quality = () => 1, learned = () => 0, now = Date.now() } = {}) {
+  const pick = (part, size) => {
+    const rows = groupsOf(questions.filter((q) => q.type === part && isReal(q) && quality(q) > 0)).map((group) => {
+      const last = Math.max(...group.map((q) => answers.get(q.id)?.last_at ?? 0));
+      const signs = Math.max(...group.map(learned));
+      return { group, last, signs, rank: [-Math.min(...group.map(quality)), last > now - SHORT_REST * DAY ? 1 : 0, signs ? 0 : 1, last, -signs] };
+    });
+    const out = [];
+    const order = (a, b) => { const i = a.rank.findIndex((x, n) => x !== b.rank[n]); return i < 0 ? 0 : a.rank[i] - b.rank[i]; };
+    for (const { group } of shuffle(rows).sort(order)) if (out.length + group.length <= size) out.push(...group);
+    return out;
+  };
+  const found = Object.fromEntries(Object.entries(parts).map(([part, size]) => [part, pick(part, size)]));
+  const left = total - Object.values(found).flat().length;
+  found[filler] = pick(filler, left);
+  const missing = EXAM_PARTS.filter((part) => (part === filler ? found[part].length < left : part in found && !found[part].length));
+  return { questions: EXAM_PARTS.flatMap((part) => found[part] ?? []), missing };
 }
 
 /** Các trang của đề: Part 3 và 4 hiện cả nhóm câu của một đoạn nghe, vì đoạn đó chỉ phát một lần. Các part khác mỗi trang một câu. */

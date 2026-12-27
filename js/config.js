@@ -32,10 +32,26 @@ export const EXAM = { each: 5, pass: 0.7, gold: [50, 100], gems: [5, 10], ticket
 // Đề TOEIC Listening & Reading hiện nay: số câu mỗi part, và số phút của từng phần. https://www.iibc-global.org/english/toeic/test/lr/about/format.html
 export const TOEIC = { part1: 6, part2: 25, part3: 39, part4: 30, part5: 30, part6: 16, part7: 54 };
 export const MOCKS = {
-  part5: { title: 'Part 5 bấm giờ', parts: { part5: 30 }, minutes: { reading: 10 } }, // 20 giây một câu
+  // Bài ngắn có `total` câu: mỗi part nhiều nhất chừng này câu và giữ trọn đoạn nghe, đoạn văn; part `filler` góp cho đủ. Nghe và đọc chung một đồng hồ.
+  // 20 phút là đúng nhịp của đề thật: nghe 27 giây một câu, đọc 45 giây một câu.
+  short: { title: 'Thi ngắn 7 Part', total: 30, parts: { part1: 3, part2: 5, part3: 3, part4: 3, part6: 4, part7: 6 }, filler: 'part5', minutes: { all: 20 } },
   full: { title: 'Cả đề 120 phút', parts: TOEIC, minutes: { listening: 45, reading: 75 } },
+  part5: { title: 'Part 5 bấm giờ', parts: { part5: 30 }, minutes: { reading: 10 } }, // đã thay bằng bài ngắn; giữ lại để xem kết quả cũ và làm nốt bài dở
 };
-export const MOCKS_KEPT = 40;              // số lần thi thử được giữ lại để xem
+export const MOCKS_KEPT = 40;              // mỗi loại đề giữ lại chừng này lần thi để xem
+export const SHORT_REST = 7;               // bài ngắn tránh các câu vừa làm trong chừng này ngày, khi còn câu khác
+export const PACE = { part5: 25, part6: 35, part7: 60 }; // số giây nên dành cho một câu, để kịp giờ khi thi thật
+// Thưởng theo mốc điểm của cả đề 120 phút, mỗi mốc một lần. `legend`: kèm một món Huyền thoại. PEAK_AGAIN: đạt lại mốc cũ.
+export const PEAKS = [
+  [450, { gold: [100, 200], gems: [10, 20], tickets: 5 }],
+  [550, { gold: [150, 300], gems: [15, 25], tickets: 8 }],
+  [650, { gold: [200, 400], gems: [20, 35], tickets: 12 }],
+  [750, { gold: [300, 500], gems: [30, 50], tickets: 18 }],
+  [850, { gold: [500, 800], gems: [50, 80], tickets: 25 }],
+  [990, { gold: [1000, 1500], gems: [100, 150], tickets: 50, legend: 1 }],
+];
+export const PEAK_AGAIN = { gold: [50, 100], gems: [5, 10], tickets: 5 };
+export const MOCK_FRESH = 140;             // đề phải có chừng này câu mới (chưa làm trong FRESH_DAYS ngày) thì điểm mới tính vào mốc
 export const TARGET = 700;                // điểm muốn đạt
 export const SCORE_MIN = 20;              // mỗi phần nghe, đọc cần chừng này câu trong tuần thì mới ước tính điểm
 export const FRESH_DAYS = 30;             // câu làm lại sớm hơn mức này không tính vào điểm ước tính, vì còn nhớ đáp án

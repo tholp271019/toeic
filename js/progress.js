@@ -1,14 +1,15 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
-import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOCKS_KEPT, MOVE_GOLD, TOWN } from './config.js';
+import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOVE_GOLD, TOWN } from './config.js';
 import { EXAM_PARTS, isReal } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
-import { pull } from './gacha.js';
+import { giveLegend, pull } from './gacha.js';
 import { priceToday } from './deals.js';
 import { FESTIVE, dress, gearOf, giveGear, ownsGear } from './gear.js';
 import { payFests } from './festivals.js';
 import { memoryOf } from './memory.js';
+import { enterMock, payPeaks } from './peaks.js';
 import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
 import { KIND, chainOf, payChain, planExtra, planQuests, swapChoices } from './quests.js';
@@ -43,13 +44,13 @@ async function giveAwards() {
   if (wallet !== store.wallet) await store.saveProgress({ wallet });
 }
 const xpInWeek = (rows, day) => weekOf(day).reduce((sum, key) => sum + (rows.get(key)?.xp ?? 0), 0);
-/** Ghi một lượt học kèm điểm kinh nghiệm của ngày, chuỗi nhiệm vụ tuần, chương truyện vừa đủ điểm và quà của ngày lễ, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
+/** Ghi một lượt học kèm điểm kinh nghiệm của ngày, chuỗi nhiệm vụ tuần, chương truyện vừa đủ điểm, quà của ngày lễ và mốc điểm thi thật, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
 async function saveStudy(change) {
   const gained = xpGain(change, answers, days);
   const rows = (change.days ?? (gained > 0 ? [today()] : [])).map((day) => ({ ...day, xp: (day.xp ?? 0) + gained }));
   const all = new Map([...days, ...rows.map((day) => [day.day, day])]);
   const paid = payChain(change.wallet ?? store.wallet, all, dayKey(), abilities());
-  const wallet = payFests(openChapters(paid, dayKey(), xpInWeek(all, dayKey())), all, dayKey());
+  const wallet = payPeaks(payFests(openChapters(paid, dayKey(), xpInWeek(all, dayKey())), all, dayKey()), dayKey());
   await store.saveProgress({ ...change, ...(rows.length && { days: rows }), ...(wallet !== store.wallet && { wallet }) });
   await giveAwards().catch(() => {});
 }
@@ -198,8 +199,11 @@ const handIn = (results, settle, add = {}) => inTurn(async () => {
 });
 /** Nộp bài kiểm tra của tháng có ngày `examKey`. */
 export const finishExam = (examKey, results) => handIn(results, (wallet) => gradeExam(wallet, examKey, results.filter((r) => r.right).length, results.length));
-/** Nộp bài thi thử. `summary`: { at, kind, right, total, score }, được giữ trong ví để xem lại. */
-export const finishMock = (summary, results) => handIn(results, (wallet) => ({ ...wallet, mocks: [...wallet.mocks, summary].slice(-MOCKS_KEPT) }));
+/**
+ * Nộp bài thi thử. `summary`: { at, kind, right, total, parts, score, fresh, known }, được giữ trong ví để xem lại. `parts`: { part: [số câu, số câu đúng] },
+ * `fresh`: số câu mới trong đề, `known`: [số câu thuộc bài đã học, số câu đúng].
+ */
+export const finishMock = (summary, results) => handIn(results, (wallet) => enterMock(wallet, summary, dayKey(summary.at)));
 
 const withRecord = (wallet, game, score) => ({ ...wallet, records: { ...wallet.records, [game]: Math.max(wallet.records[game] ?? 0, score) } });
 /** Xong một lượt Đấu nhanh Part 5. */
@@ -374,11 +378,14 @@ export const setAvatar = (key, value) => changeWallet((wallet) => dress(wallet, 
 /** Đổi hiệu ứng của bộ huyền thoại: { set, glow, steps, trail, move }, xem fxOf trong js/gear.js. */
 export const setFx = (change) => changeWallet((wallet) => ({ ...wallet, fx: { ...wallet.fx, ...change } }));
 
-/** Mở một rương. Trả về { gold, gems, tickets } vừa được, hoặc null khi không còn rương đó. */
+/** Mở một rương. Trả về { gold, gems, tickets, item } vừa được, hoặc null khi không còn rương đó. `item`: món Huyền thoại trong rương của mốc điểm cao nhất. */
 export const openBox = (id) => inTurn(async () => {
+  const box = store.wallet.chests.find((one) => one.id === id);
   const made = openChest(store.wallet, id);
-  if (made) await store.saveProgress({ wallet: made.wallet });
-  return made?.got ?? null;
+  if (!made) return null;
+  const { wallet, item, gems = 0 } = box.legend ? giveLegend(made.wallet) : made;
+  await store.saveProgress({ wallet });
+  return { ...made.got, gems: made.got.gems + gems, item };
 });
 
 /** Số dư lúc bắt đầu một lượt học, để cuối lượt biết đã được gì. */
