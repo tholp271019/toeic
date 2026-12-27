@@ -116,6 +116,7 @@ App nhận dạng câu bằng quy tắc trong `js/forms.js`, nên có câu bị 
 - **Điểm kinh nghiệm**: câu đúng được 10 điểm, bài luyện từ đúng được 5, mỗi phút học được 5. Điểm tính lại từ kết quả đã lưu nên những gì học trước khi có mục này cũng được tính. Các cấp 5, 10, 15, 20 là mốc 400, 500, 600, 700, tới mốc được một rương 10–30 kim cương. Cấp nói lên công sức học, không phải điểm thi.
 - **Huy hiệu** (21 cái, trang Thưởng, mục Thành tích) tự trao khi đủ điều kiện và không bị lấy lại: sạch lỗi từng part, số từ đã thuộc, chuỗi ngày, đúng 10 câu nghe liên tiếp ở tốc độ từ 1,25×, các mốc về boss, đấu nhanh, thi thử và số câu đã diệt.
 - **Đánh boss** (trang Luyện tập): bảy màn ứng với bảy part, hạ boss màn trước mới mở màn sau. Boss có 120 máu, câu đúng gây 10 sát thương và tăng dần tới 20 khi đúng liên tiếp. Bạn có 3 tim, sai một câu mất một tim. Boss còn nửa máu thì dùng chiêu riêng của part đó, ví dụ hình chỉ hiện 8 giây, câu hỏi chỉ phát một lần, mỗi câu chỉ có 20 giây. Mỗi trận tối đa 12 câu, không có gợi ý. Hạ mỗi boss lần đầu được một rương 20–50 vàng và 1–5 kim cương. Part nào máy chưa đủ câu thì được bỏ qua.
+  - *Trên sân*: boss và nhân vật của bạn đứng đối diện nhau. Đúng thì nhân vật lao tới chém, boss giật lùi và số sát thương bật lên. Sai thì boss tung đòn của nó (tia mắt, mưa lông vũ, lửa, sóng âm, cú đớp…). Còn nửa máu thì boss đổi sang màu đỏ, bốc lửa và báo chiêu bằng một dải cắt ngang màn hình, chạm để bỏ qua. Hết trận hiện **VICTORY** hoặc **GAME OVER**; thua thì có nút đánh lại và nút ôn các câu vừa sai. Kết quả được lưu ngay khi phân thắng bại, không cần đợi diễn xong.
   - *Vật phẩm*: khiên đỡ một câu sai, kính lúp bớt đáp án sai ở một câu, kẹo ngủ làm boss không dùng chiêu trong 3 câu.
   - *Chế độ khó* mở sau khi hạ boss: 150 máu, boss dùng chiêu ngay từ đầu, rương lần đầu 40–100 vàng và 5–12 kim cương.
   - *Boss tuần*: sáu con thay phiên, đề là các câu từng làm sai, câu để lâu nhất đứng trước. Cần ít nhất 6 câu trong sổ lỗi sai. Mỗi tuần một rương 30–60 vàng và 3–8 kim cương.
@@ -150,7 +151,7 @@ App có hai kiểu, đổi theo trang:
 - **Phần học** (Học, Luyện tập, Thống kê, Dữ liệu, flashcard, quiz): nền kem, bo tròn, nút dày. Nút **Giao diện** ở trang Học có 5 bảng màu: Pastel (mặc định), Coban, Giấy ấm, Lá trà và Đêm dịu. Ba bảng nữa (Biển sớm, Gạch nung, Mận chín) mở trong Cửa hàng. Các bảng tự chuyển sáng hoặc tối theo máy, trừ Đêm dịu luôn tối.
 - **Phần trò chơi** (TOEIC Town, phòng riêng, đánh boss, đấu nhanh, 60 giây, ô chữ, trang Thưởng): luôn là kiểu pixel nền tối, không đổi theo bảng màu. Trang nào thuộc phần này thì có `skin: 'game'` trong `js/app.js`.
 
-Vào hoặc ra khỏi phần trò chơi thì có màn chuyển cảnh khoảng một giây. Trả lời sai thì đáp án rung, đúng thì số điểm bật lên, hạ boss thì có mảnh vuông rơi. Máy bật **Giảm chuyển động** thì các hiệu ứng này tắt, chuyển trang chỉ hiện dần.
+Vào hoặc ra khỏi phần trò chơi thì có màn chuyển cảnh khoảng một giây. Trả lời sai thì đáp án rung, đúng thì số điểm bật lên, hạ boss thì có mảnh vuông rơi. Máy bật **Giảm chuyển động** thì các hiệu ứng này tắt, chuyển trang chỉ hiện dần; trong trận đánh boss thì boss vẫn đổi nét mặt và đổi màu nhưng đứng yên.
 
 Màu nằm ở đầu `css/style.css`; thêm bảng mới thì thêm một dòng trong `js/view-look.js`. Biểu tượng điểm ảnh vẽ bằng chữ trong `js/pixels.js`; boss, cây và khu rừng được đổi sang điểm ảnh ngay trên máy từ hình vẽ gốc. Phông `fonts/toeic-pixel.ttf` do `node fonts/make-pixel.mjs` tạo ra, chỉ có chữ tiếng Anh, số và dấu câu, nên chữ tiếng Việt dùng phông của máy.
 
@@ -339,7 +340,9 @@ js/feats.js             luật tính điểm kinh nghiệm, cấp, huy hiệu
 js/grammar.js           chủ đề của từng bài ngữ pháp, dò câu Part 5 và 6 sang bài liên quan
 js/tower.js             luật Tháp Ngữ pháp: khi nào mở cửa, ra đề
 js/fight.js             luật đánh boss: máu, đòn liên tiếp, vật phẩm, chế độ khó, boss tuần
-js/bosses.js            tên và hình vẽ của boss
+js/bosses.js            tên, đòn đánh, hình vẽ và nét mặt của boss
+js/boss-arena.js        sân đấu, dải giới thiệu, màn VICTORY và GAME OVER
+js/boss-fx.js           hiệu ứng bay trên màn hình: đòn chém, chiêu của boss, vụ nổ
 js/swipe.js             thao tác kéo thẻ
 js/books.js             gom các phần theo tên sách
 js/scope.js             số liệu của một phần, một bộ hoặc tất cả

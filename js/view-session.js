@@ -348,7 +348,8 @@ function huntLine(before, now, right) {
  * `top(results, index)`: phần giữa và phần phải của đầu trang; `results` là đúng hay sai của các câu đã làm.
  * `over(results)`: đã phân thắng bại thì dừng sớm. `comment(results, late)`: lời thêm dưới lời chữa. `finish(results)`: gọi khi hết câu.
  * `play(q, results)`: cách phát của câu nghe, xem listening. `dress(view, results)`: thêm thắt cho màn hình của một câu, xem js/view-boss.js;
- * `view`: { q, index, answered, dim, expire, again }, `dim()` bớt đáp án sai, `expire()` là hết giờ mà chưa chọn, `again()` hỏi lại câu này từ đầu.
+ * `view`: { q, index, answered, dim, expire, again, end }, `dim()` bớt đáp án sai, `expire()` là hết giờ mà chưa chọn, `again()` hỏi lại câu này từ đầu, `end()` sang phần kết quả.
+ * Không có `top` thì phần đầu trang do nơi gọi tự lo.
  */
 export function askAll(root, { scope, title, list, exit, top, over = () => false, comment, hints = true, play = () => undefined, dress, finish }) {
   const picks = []; // chỉ số đáp án đã chọn, theo thứ tự câu
@@ -414,7 +415,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     }, icon('hint'), `Bớt ${extra} đáp án sai`, amount(HINT.coin, HINT.price));
 
     root.replaceChildren(
-      band('slim', sessionHead(scope, title, ...top(results, index), exit)),
+      ...(top ? [band('slim', sessionHead(scope, title, ...top(results, index), exit))] : []),
       h('div', { class: 'wrap fill quiz' },
         q.image && picture(q.image),
         hear ? hear.player : q.passage && passageBox(q, answered),
@@ -430,7 +431,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
 
     if (samePassage) root.querySelector('.passage').scrollTop = readTo;
     if (!answered && dimmed.has(q)) dim(); // vẽ lại câu thì các đáp án đã bớt vẫn mờ
-    dress?.({ q, index, answered, dim, expire: () => pick(-1), again: () => show(index) }, results);
+    dress?.({ q, index, answered, dim, expire: () => pick(-1), again: () => show(index), end }, results);
     if (answered) root.querySelector('.note').focus();
     else {
       root.querySelector('.question').focus({ preventScroll: true });
@@ -438,7 +439,10 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     }
   }
 
+  let ended = false;
   function end() {
+    if (ended || !root.isConnected) return;
+    ended = true;
     stopListening();
     studying(null);
     finish(results);

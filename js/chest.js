@@ -36,10 +36,10 @@ const PAUSE = 1100; // xem kết quả một lát rồi màn mở rương mới 
 const busy = () => document.querySelector('dialog[open], .scene');
 
 /**
- * Các rương vừa nhận, hiện ở màn kết quả: mỗi rương một dòng, rồi màn mở rương tự hiện. Bấm Để sau thì vẫn mở được ở đây hoặc ở trang Thưởng.
+ * Các rương vừa nhận, hiện ở màn kết quả: mỗi rương một dòng, rồi màn mở rương tự hiện. Bấm Để sau thì vẫn mở được ở đây hoặc ở trang Thưởng. `pause`: chờ bao lâu.
  * Mở xong thì nút được thay bằng số đã được.
  */
-export function wonChests(boxes) {
+export function wonChests(boxes, pause = PAUSE) {
   if (!boxes.length) return null;
   const ends = new Map();
   const open = (list, options) => openChests(list, { ...options, onopen: (box, got) => { markChests(); ends.get(box.id).replaceWith(loot(got)); } });
@@ -51,7 +51,7 @@ export function wonChests(boxes) {
   setTimeout(() => {
     const left = boxes.filter((box) => store.wallet.chests.some((c) => c.id === box.id));
     if (left.length && rows[0].isConnected && !busy()) open(left);
-  }, PAUSE);
+  }, pause);
   return rows;
 }
 

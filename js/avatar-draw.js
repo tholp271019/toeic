@@ -150,6 +150,9 @@ export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R,
   ctx.translate(1, 6);
   paintAvatar(R, avatar, mood);
 });
+/** Riêng người, không khung không nền, để đứng trên sân đấu boss. Chừa 6 điểm ảnh phía trên cho mũ. */
+export const avatarBody = (avatar, mood) => picture(32, 44, 'body-only', (R, ctx) => { ctx.translate(0, 6); paintAvatar(R, avatar, mood); });
+export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx) => ctx.drawImage(mateSprite(id), 0, 0));
 /** Hình của một món, mặc thử lên chính nhân vật `avatar` để thấy hợp hay không. Đồ trang trí phòng thì xem decorPicture trong js/town-room-draw.js. */
 export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx) => ctx.drawImage(mateSprite(id), 2, 2));

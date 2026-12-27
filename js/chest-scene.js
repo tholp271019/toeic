@@ -44,8 +44,8 @@ export const giftChest = () => svg('svg', { class: 'chest pixel', viewBox: '0 0 
 const GRID = 60; // tia sáng vẽ trên lưới 60 × 60 rồi phóng to
 const RAYS = 12;
 const SUN = [255, 214, 110];
-/** Chùm tia sáng quay chậm sau rương. `moving` là false thì vẽ một lần rồi đứng yên. Trả về hàm đổi màu ánh sáng. */
-function shine(canvas, moving) {
+/** Chùm tia sáng quay chậm sau rương, và sau người thắng trận boss. `moving` là false thì vẽ một lần rồi đứng yên. Trả về hàm đổi màu ánh sáng. */
+export function shine(canvas, moving) {
   let color = SUN;
   let at = 2; // cộng 2 vòng để số luôn dương
   Object.assign(canvas, { width: GRID, height: GRID });

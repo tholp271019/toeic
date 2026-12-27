@@ -215,8 +215,8 @@ export function chainSection() {
         h('span', null, h('b', null, paid === steps.length ? 'Đã nhận rương lớn' : 'Rương lớn')), chestReward(CHAIN_CHEST)))));
 }
 
-/** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. */
-export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, streak, planted, grown, timed }) {
+/** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. `pause`: chờ bao nhiêu mili giây rồi màn mở rương mới hiện. */
+export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, streak, planted, grown, timed }, { pause } = {}) {
   markChests();
   if (!gold && !gems && !xp && !medals.length && !chests.length && !streak && !planted.length && !timed.length) return null;
   if (quests.length || level || medals.length) party();
@@ -228,7 +228,7 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
     timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
-    wonChests(chests), forestNews({ planted, grown }));
+    wonChests(chests, pause), forestNews({ planted, grown }));
 }
 
 /* ---------- Từ vựng ---------- */
