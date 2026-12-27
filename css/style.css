@@ -1066,36 +1066,86 @@ canvas.tree { image-rendering: pixelated; }
 .stations .dot .icon { width: 22px; height: 22px; stroke-width: 3; }
 .stations b { font-size: clamp(12.5px, 3.7vw, 15px); font-weight: 700; white-space: nowrap; }
 .stations small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.stations .now .dot { border-color: var(--accent); color: var(--accent); }
-.stations .done .dot { border-color: var(--seq-2); background: var(--seq-2); color: var(--surface); }
+.stations .now .dot, .stations .done .dot { border-color: var(--hue); background: var(--hue); color: #fff; }
 .stations [aria-current] { background: var(--tint); }
 .road-head { gap: 20px; }
 .road-start { margin-top: 20px; }
 .road-tasks { display: grid; gap: 4px; }
 .road-tasks li { font-weight: 650; }
-.road { gap: 0; padding: 8px 14px; }
-.road li { position: relative; }
-/* Đường nối: nửa trên của mỗi màn theo màn trước, nửa dưới theo chính nó. */
-.road li:not(:first-child)::before, .road li:not(:last-child)::after { content: ""; position: absolute; left: 24px; width: 4px; height: 50%; background: var(--sunken); }
-.road li::before { top: 0; }
-.road li::after { bottom: 0; }
-.road li:is(.done, .passed)::after, .road li:is(.done, .passed) + li::before { background: var(--seq-2); }
 .stop { position: relative; z-index: 1; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 84px; padding: 10px 0; color: inherit; text-decoration: none; }
 .stop > span:nth-child(2) { display: grid; gap: 2px; }
 .stop b { font-weight: 700; line-height: 1.35; }
 .stop small { font-size: 14px; line-height: 1.4; color: var(--muted); }
 .stop > .icon { width: 20px; color: var(--muted); }
 .stop-no { display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid var(--sunken); border-radius: var(--r-round); background: var(--surface); color: var(--muted); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.road .done .stop-no { border-color: var(--seq-2); background: var(--seq-2); color: var(--surface); }
-.road .done .stop-no .icon { stroke-width: 3; }
-.road .passed .stop-no { border-style: dashed; }
-.road .now .stop-no, .road-now .stop-no { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.road .now .stop-state { color: var(--accent); font-weight: 700; }
-.road .locked .stop b { color: var(--muted); font-weight: 600; }
+.road-now .stop-no { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .road-now { padding: 12px 12px 12px 14px; }
 .stop:active { opacity: .7; }
 .action.idle { cursor: default; }
 .action.idle:active { background: none; }
+/* Màu riêng của bốn chặng. Đủ đậm để chữ trắng đọc rõ, nên dùng chung cho mọi giao diện sáng và tối. */
+[data-stage="1"] { --hue: #1d7a62; } [data-stage="2"] { --hue: #2f67b8; } [data-stage="3"] { --hue: #8150ab; } [data-stage="4"] { --hue: #b84d22; }
+[data-stage] { --hue-deep: color-mix(in srgb, var(--hue) 68%, #000); --hue-soft: color-mix(in srgb, var(--hue) 16%, var(--surface)); }
+.road-stage { gap: 0; scroll-margin-top: calc(env(safe-area-inset-top) + 4px); }
+.stage-band { position: sticky; top: calc(env(safe-area-inset-top) + 8px); z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 66px; padding: 10px 12px 10px 18px; border: 0; border-radius: var(--r-sm); background: var(--hue); box-shadow: 0 4px 0 var(--hue-deep), 0 -12px 0 2px var(--bg); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.stage-band:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--hue-deep); }
+.stage-band > span:first-child { display: grid; }
+.stage-band small { font-size: 14px; font-weight: 700; line-height: 1.4; }
+.stage-band b { font-size: 19px; font-weight: 800; line-height: 1.3; }
+.stage-band > .icon { width: 20px; }
+.stage-count { display: grid; place-items: center; min-width: 48px; min-height: 30px; padding: 0 10px; border-radius: var(--r-pill); background: rgb(0 0 0 / .24); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stage-count .icon { width: 18px; height: 18px; stroke-width: 3.500; }
+.road-trail { position: relative; width: 100%; max-width: 420px; margin: 22px auto 0; }
+.road-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 34%, var(--bg)); }
+.road-dot.past { background: var(--hue); }
+/* Mỗi ô là một hàng bấm được hết bề ngang: hình tròn ở `--x`, chữ nằm bên rộng hơn. */
+.node { position: absolute; left: 0; right: 0; height: 0; }
+.node > button { position: absolute; inset: -44px 0 auto; height: 88px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.disc { position: absolute; left: var(--x); top: 50%; display: grid; place-items: center; width: 68px; height: 68px; margin: -34px; border-radius: 50%; background: var(--hue); box-shadow: 0 6px 0 var(--hue-deep); color: #fff; }
+.disc .icon { width: 30px; height: 30px; stroke-width: 2.200; }
+.node > button:active .disc { transform: translateY(4px); box-shadow: 0 2px 0 var(--hue-deep); }
+.node.done .disc .icon { stroke-width: 3.500; }
+.node.locked .disc { background: var(--sunken); box-shadow: 0 6px 0 var(--line); color: var(--muted); }
+.node.free .disc, .node.passed .disc { background: var(--hue-soft); box-shadow: inset 0 0 0 3px var(--hue), 0 6px 0 var(--hue); color: var(--ink); }
+.node.passed .disc { background: var(--surface); box-shadow: none; border: 3px dashed var(--hue); }
+.node-text { position: absolute; top: 50%; display: grid; gap: 1px; transform: translateY(-50%); line-height: 1.3; }
+.node-text.right { left: calc(var(--x) + 50px); right: 0; text-align: left; }
+.node-text.left { right: calc(100% - var(--x) + 50px); left: 0; text-align: right; }
+.node-text b { font-size: 15px; font-weight: 700; text-wrap: balance; }
+.node-text small { font-size: 13.5px; color: var(--muted); }
+.node.locked b { color: var(--muted); font-weight: 600; }
+.node.now { z-index: 2; }
+.node.now .disc { width: 80px; height: 80px; margin: -40px; }
+.node.now .disc .icon { width: 36px; height: 36px; }
+/* Vòng quanh ô đang học: phần đậm là số việc đã xong. */
+.node.now .disc::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; background: conic-gradient(var(--marker) calc(var(--part) * 360deg), color-mix(in srgb, var(--hue) 28%, var(--bg)) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+.node.now .disc::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 4px solid var(--hue); opacity: 0; }
+.node.now .node-text.right { left: calc(var(--x) + 62px); }
+.node.now .node-text.left { right: calc(100% - var(--x) + 62px); }
+.node.now .node-text b { font-size: 16px; font-weight: 800; }
+.node.now .node-state { color: var(--ink); font-weight: 700; }
+.road-me { position: absolute; left: var(--x); top: -113px; width: 84px; margin-left: -42px; pointer-events: none; }
+.road-me i { position: absolute; right: -8px; bottom: 0; width: 28px; }
+.road-end { display: grid; justify-items: center; align-content: start; height: auto; margin-top: -40px; gap: 4px; text-align: center; }
+.prize-box { position: relative; width: 92px; }
+.prize-box .chest { display: block; width: 100%; height: auto; }
+.prize-box i { position: absolute; right: -4px; bottom: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--hue); color: #fff; }
+.prize-box i .icon { width: 18px; height: 18px; stroke-width: 3.500; }
+.road-end .chest-reward { justify-content: center; }
+.road-sheet { height: auto; max-height: 88dvh; }
+.road-sheet .lesson-top { background: var(--hue); color: #fff; }
+.road-sheet .close { color: #fff; }
+.road-sheet .lesson-body { gap: 24px; }
+.road-sheet .lesson-foot { display: grid; gap: 4px; justify-items: center; }
+.road-sheet .lesson-foot .link { display: grid; align-items: center; min-height: 44px; }
+.road-prize { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+@media (min-width: 700px) { .road-sheet { height: auto; } }
+@media (prefers-reduced-motion: no-preference) {
+  .node.now .disc::after { animation: road-pulse 1.8s ease-out infinite; }
+  .road-me canvas { transform-origin: 50% 100%; animation: road-bob 1.8s ease-in-out infinite; }
+}
+@keyframes road-pulse { 0% { opacity: .75; transform: none; } 75%, 100% { opacity: 0; transform: scale(1.32); } }
+@keyframes road-bob { 50% { transform: scale(1.02, .96); } }
 .soon { padding: 3px 10px; border-radius: var(--r-pill); background: var(--sunken); color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
 
 /* ---------- Săn lỗi sai và đánh boss ---------- */

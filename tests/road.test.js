@@ -5,6 +5,7 @@ import { ROAD } from '../js/config.js';
 import { groupsOf } from '../js/exam.js';
 import { newDay, newWallet, openWallet } from '../js/game.js';
 import { LEVELS, checksOf, deal, enterStage, gateOf, levelNow, levelOf, levelsIn, payRoad, placeFor, placement, plainWord, returnTo, roadOf, skipLevel, stageOf, stateOf, statesOf } from '../js/road.js';
+import { RADIUS, pathOf } from '../js/road-path.js';
 import { STAGES } from '../js/roadmap.js';
 import { validateBackup } from '../js/validate.js';
 
@@ -144,4 +145,24 @@ test('xếp chặng theo lần thi gần nhất, và bản sao lưu giữ đư�
   for (const road of [{ stage: -1, since: 1 }, { stage: 1 }, { cleared: [] }, { skips: [3] }, 7]) assert.equal(backup(road).length, 1);
   const { road, ...old } = newWallet();
   assert.deepEqual([road, roadOf(openWallet(old)).skips], [{}, []]);
+});
+
+test('đường đi: ô không chồng nhau, chữ đủ chỗ, chấm nằm giữa hai ô', () => {
+  for (const [count, hero, flip] of [[7, -1, false], [9, 0, true], [10, 4, false], [6, 5, true]]) {
+    const { nodes, height } = pathOf(count, hero, flip);
+    assert.equal(nodes.length, count + 1); // thêm một nút rương
+    assert.equal(nodes.at(-1).x, 50);
+    assert.equal(nodes.at(-1).dots.length, 0);
+    assert.ok(height > nodes.at(-1).y + RADIUS);
+    for (const [i, node] of nodes.entries()) {
+      const next = nodes[i + 1];
+      if (i < count) assert.ok(Math.max(node.x, 100 - node.x) >= 60 && node.side === (node.x < 50 ? 'right' : 'left')); // chữ luôn ở bên rộng hơn
+      assert.ok(node.x > 20 && node.x < 80);
+      if (!next) continue;
+      assert.ok(next.y - node.y >= RADIUS * 3);
+      assert.ok(node.dots.length >= 2, `ô ${i + 1}`);
+      assert.ok(node.dots.every(({ x, y }) => y >= node.y + RADIUS && y <= next.y - RADIUS && x >= Math.min(node.x, next.x) && x <= Math.max(node.x, next.x)));
+    }
+    if (hero > 0) assert.ok(nodes[hero].y - nodes[hero - 1].y > nodes[hero + 1].y - nodes[hero].y); // chừa chỗ cho nhân vật
+  }
 });

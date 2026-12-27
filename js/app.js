@@ -110,6 +110,8 @@ function render() {
   shown = location.hash;
   const back = { home: ['book', 'grammar'], book: ['unit'], grammar: ['unit'], errors: ['quiz'], tower: ['boss'] }[name]?.includes(from);
   scrollTo(0, back ? scrolled.get(shown) ?? 0 : 0);
+  const here = screen.querySelector('[data-here]'); // trang Lộ trình mở ngay tại màn đang học
+  here?.scrollIntoView({ block: here.dataset.here });
 }
 
 function open() {
@@ -128,7 +130,13 @@ addEventListener('hashchange', () => {
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
-  else if (DAILY.includes(document.body.dataset.screen)) rescueStreak().then(render);
+  else if (DAILY.includes(document.body.dataset.screen)) {
+    rescueStreak().then(() => {
+      const y = scrollY;
+      render();
+      if (screen.querySelector('[data-here]')) scrollTo(0, y); // đang xem dở chỗ khác thì đứng yên
+    });
+  }
 });
 
 // Lỡ ngày nào mà có thẻ giữ chuỗi thì dùng ngay khi mở app, để số hiện ra luôn đúng.

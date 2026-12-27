@@ -1,13 +1,17 @@
 // Lộ trình 0 → 990: bản đồ các chặng, trang một màn, và thẻ Màn hôm nay ở trang Học. Luật nằm ở js/road.js.
+import { avatarBody, matePicture } from './avatar-draw.js';
 import { bookOf, shortPart } from './books.js';
-import { chestReward } from './chest.js';
+import { chestPicture, chestReward } from './chest.js';
 import { MOCKS, MOCK_FRESH, ROAD, TARGET } from './config.js';
 import { EXAM_PARTS, LISTENING } from './exam.js';
 import { dayKey, isSunday } from './game.js';
+import { avatarOf } from './gear.js';
+import { isCalm } from './motion.js';
 import { redoGoal } from './notebook.js';
 import { goalRow } from './pieces.js';
 import { comeBack, newLeft, passOver, roadFacts, startStage, today } from './progress.js';
 import { LEVELS, gateOf, isStarted, levelNow, levelOf, levelsIn, placement, roadOf, stateOf, statesOf } from './road.js';
+import { pathOf } from './road-path.js';
 import { DAILY, LIGHT, STAGES } from './roadmap.js';
 import { homeOf, lessons, questionsIn, summarize, usable } from './scope.js';
 import * as store from './store.js';
@@ -72,9 +76,11 @@ function jobRow(row, facts, open) {
 
 /* ---------- Bản đồ ---------- */
 
+let visited = null; // màn vừa xem ở trang riêng, để lúc quay ra thì đứng đúng chỗ đó
 async function move(change, text) {
   try {
     const level = await change();
+    visited = null;
     if (text) toast(text);
     go(level ? `#/road/${level.stage + 1}` : '#/road');
   } catch {
@@ -97,24 +103,141 @@ function startCard() {
   ];
 }
 
-/** Bốn trạm trên một đường, trạm đang xem thì sáng. */
-function stations(shown) {
+/** Bốn trạm trên một đường: bấm thì cuộn tới chặng đó. */
+function stations() {
   const road = roadOf(store.wallet);
+  const jump = (event, i) => { event.preventDefault(); document.getElementById(`stage-${i + 1}`)?.scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth' }); };
   return h('nav', { class: 'stations', 'aria-label': 'Các chặng' }, STAGES.map((stage, i) => {
     const done = road.stages[i + 1];
-    return h('a', { href: `#/road/${i + 1}`, 'aria-current': i === shown && 'page', class: done ? 'done' : i === road.stage ? 'now' : '' },
+    return h('a', { href: `#/road/${i + 1}`, 'data-stage': i + 1, 'aria-current': i === road.stage && 'step', class: done ? 'done' : i === road.stage ? 'now' : '', onclick: (event) => jump(event, i) },
       h('span', { class: 'dot' }, done ? icon('check') : String(i + 1)), h('b', null, `Chặng ${i + 1}`), h('small', null, range(stage)));
   }));
 }
 
 const STATE = { done: 'Đã qua', skip: 'Đã bỏ qua', now: 'Đang học', free: 'Ôn thêm lúc nào cũng được', locked: 'Chưa mở' };
-function levelRow(level, facts) {
-  const state = stateOf(store.wallet, level);
+/** Hình trên ô, theo việc chính của màn. */
+function faceOf({ last, jobs }) {
+  const has = (...kinds) => jobs.some(({ kind }) => kinds.includes(kind));
+  if (last) return 'cup';
+  if (has('boss')) return 'sword';
+  if (has('lesson', 'weak')) return 'grammar';
+  if (has('test')) return 'sprint';
+  if (has('paper')) return 'file';
+  return jobs.some(({ parts }) => LISTENING.includes(parts?.[0])) ? 'listen' : 'book';
+}
+
+/** Nhân vật đứng trên ô đang học, kèm bạn đồng hành nếu có. */
+function hero() {
+  const avatar = avatarOf(store.wallet);
+  return h('span', { class: 'road-me', 'aria-hidden': 'true' }, avatarBody(avatar, 'happy'), avatar.mate && h('i', null, matePicture(avatar.mate)));
+}
+
+const at = ({ x, y }) => `left: ${x}%; top: ${y}px`;
+/** Một ô tròn trên đường. Chưa bắt đầu lộ trình thì mọi ô đều hiện hình của mình, để xem trước. */
+function levelNode(level, node, facts) {
+  const started = isStarted(store.wallet);
+  const state = started ? stateOf(store.wallet, level) : 'free';
   const rows = state === 'now' ? rowsOf(level, facts).filter(isReal) : [];
-  const text = state === 'now' && rows.length ? `Xong ${rows.filter((row) => row.state === 'done').length}/${rows.length} việc` : STATE[state];
-  return h('li', { class: state === 'skip' ? 'passed' : state }, h('a', { class: 'stop', href: levelLink(level), 'aria-current': state === 'now' && 'step' },
-    h('span', { class: 'stop-no' }, state === 'done' ? icon('check') : level.last ? icon('cup') : state === 'locked' ? icon('lock') : String(level.number)),
-    h('span', null, h('small', null, `Màn ${level.number} · ${weeksText(level)}`), h('b', null, level.focus), h('small', { class: 'stop-state' }, text)), icon('next')));
+  const done = rows.filter((row) => row.state === 'done').length;
+  const text = state === 'now' && rows.length ? `Xong ${done}/${rows.length} việc` : started && state !== 'locked' && state !== 'free' ? STATE[state] : '';
+  return h('li', { class: `node ${state === 'skip' ? 'passed' : state}`, 'data-level': level.id, style: `--x: ${node.x}%; top: ${node.y}px` },
+    h('button', { type: 'button', 'aria-current': state === 'now' && 'step', onclick: () => openLevel(level) },
+      h('span', { class: 'disc', style: `--part: ${rows.length ? done / rows.length : 0}` }, icon(state === 'done' ? 'check' : state === 'locked' ? 'lock' : faceOf(level))),
+      h('span', { class: `node-text ${node.side}` }, h('small', null, `Màn ${level.number}`), h('b', null, level.focus), text ? h('small', { class: 'node-state' }, text) : h('span', { class: 'sr-only' }, started ? STATE[state] : ''))),
+    state === 'now' && hero());
+}
+
+/** Một chặng: dải tên dính ở đầu màn hình khi cuộn, đường đi các màn và rương lớn ở cuối. */
+function stageSection(index, facts) {
+  const { wallet } = store;
+  const road = roadOf(wallet);
+  const stage = STAGES[index];
+  const levels = levelsIn(index);
+  const passed = levels.filter(({ id }) => road.cleared[id]).length;
+  const finished = road.stages[index + 1];
+  const { nodes, height } = pathOf(levels.length, levels.indexOf(levelNow(wallet)), index % 2 === 1);
+  const isPast = ({ id }) => road.cleared[id] || road.skips.includes(id);
+  return h('section', { class: 'road-stage', id: `stage-${index + 1}`, 'data-stage': index + 1, 'aria-label': `Chặng ${index + 1}` },
+    h('button', { type: 'button', class: 'stage-band', onclick: () => openStage(index) },
+      h('span', null, h('small', null, `Chặng ${index + 1} · ${range(stage)} điểm`), h('b', null, stage.title)), h('span', { class: 'stage-count' }, finished ? icon('check') : `${passed}/${levels.length}`), icon('next')),
+    h('div', { class: 'road-trail', style: `height: ${height}px` },
+      h('div', { 'aria-hidden': 'true' }, nodes.flatMap(({ dots }, i) => dots.map((dot) => h('i', { class: levels[i] && isPast(levels[i]) ? 'road-dot past' : 'road-dot', style: at(dot) })))),
+      h('ol', null, levels.map((level, i) => levelNode(level, nodes[i], facts)),
+        h('li', { class: `node road-end ${finished ? 'done' : ''}`, style: `--x: 50%; top: ${nodes.at(-1).y}px` },
+          h('span', { class: 'prize-box' }, chestPicture(), finished && h('i', null, icon('check'))), h('b', null, finished ? 'Đã qua chặng' : 'Rương lớn khi qua chặng'), !finished && chestReward(ROAD.stageChest)))));
+}
+
+/* ---------- Bảng thông tin mở từ một ô ---------- */
+
+/** Bảng trượt lên từ dưới. Bấm ra ngoài, bấm Đóng hoặc sang trang khác thì đóng lại. */
+function sheet(label, title, stage, body, foot) {
+  const close = () => dialog.close();
+  const dialog = h('dialog', { class: 'lesson-dialog road-sheet', 'aria-label': title, 'data-stage': stage + 1, onclick: (event) => { if (event.target === dialog) close(); } },
+    h('div', { class: 'lesson-top' }, h('div', null, h('p', { class: 'small' }, label), h('h2', { tabindex: '-1' }, title)),
+      h('button', { type: 'button', class: 'close', 'aria-label': 'Đóng', onclick: close }, icon('close'))),
+    h('div', { class: 'lesson-body page' }, body), h('div', { class: 'lesson-foot' }, foot(close)));
+  dialog.addEventListener('close', () => { removeEventListener('hashchange', close); dialog.remove(); });
+  addEventListener('hashchange', close);
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.querySelector('h2').focus();
+}
+
+function openLevel(level) {
+  const facts = roadFacts();
+  const started = isStarted(store.wallet);
+  const state = stateOf(store.wallet, level);
+  const open = started && state !== 'locked';
+  const rows = started ? rowsOf(level, facts) : [];
+  const real = rows.filter(isReal);
+  const next = real.find((row) => row.state === 'open' && jobInfo(row, facts).href);
+  const href = level.last ? '#/mocks' : next && jobInfo(next, facts).href;
+  sheet(`Màn ${level.number} · ${weeksText(level)} · ${started ? STATE[state] : 'Xem trước'}`, level.focus, level.stage, [
+    h('section', null, h('h3', null, 'Trọng tâm'), h('ul', { class: 'road-tasks' }, level.tasks.map((text) => h('li', null, text))),
+      !open && h('p', { class: 'muted small' }, started ? 'Màn này mở khi bạn qua các màn trước.' : 'Chọn chặng bắt đầu ở đầu trang thì màn mới mở.')),
+    level.last ? gateSection(level.stage) : rows.length > 0 && h('section', null, h('div', { class: 'item-head' }, h('h3', null, 'Việc cần làm'), real.length > 0 && h('b', { class: 'count-text' }, `${real.filter((row) => row.state === 'done').length}/${real.length}`)),
+      h('ul', { class: 'list' }, rows.map((row) => jobRow(row, facts, open)))),
+    !level.last && h('p', { class: 'road-prize' }, h('b', null, state === 'done' ? 'Đã nhận rương' : 'Qua màn được'), chestReward(ROAD.levelChest)),
+  ], (close) => [
+    open && href ? linkButton(level.last ? 'Vào thi' : state !== 'now' ? 'Học tiếp phần còn lại' : real.some((row) => row.value > 0) ? 'Học tiếp' : 'Bắt đầu', href, 'primary') : button('Đóng', close, 'primary'),
+    started && !level.last && h('a', { class: 'link small', href: levelLink(level) }, 'Mở trang của màn'),
+  ]);
+}
+
+function openStage(index) {
+  const { wallet } = store;
+  const stage = STAGES[index];
+  const road = roadOf(wallet);
+  const canMove = levelNow(wallet) && index !== road.stage && !road.stages[index + 1];
+  const change = async (close) => {
+    close();
+    if (await ask({ title: `Chuyển sang Chặng ${index + 1}?`, body: 'Các màn đã qua vẫn được giữ. Bạn đổi lại lúc nào cũng được.', action: 'Chuyển' })) start(index);
+  };
+  sheet(`Chặng ${index + 1} · ${range(stage)} điểm · ${stage.weeks} tuần`, stage.title, index, [
+    h('section', null, h('h3', null, 'Mục tiêu'), h('p', null, stage.goal), stage.note && h('p', { class: 'muted small' }, stage.note)),
+    gateSection(index),
+    h('p', { class: 'road-prize' }, h('b', null, road.stages[index + 1] ? 'Đã nhận rương' : 'Qua chặng được'), chestReward(ROAD.stageChest)),
+  ], (close) => (canMove ? button('Chuyển sang chặng này', () => change(close), 'primary') : button('Đóng', close, 'primary')));
+}
+
+/* ---------- Nhân vật nhảy sang ô mới ---------- */
+
+const KEY_AT = 'toeic.roadAt'; // ô nhân vật đứng ở lần xem trước, chỉ để biết có cần nhảy hay không
+/** Qua màn rồi mở lại trang: ô cũ sáng lên, nhân vật nhảy sang ô mới, ô mới bật ra. */
+function hop(from, to) {
+  const node = (id) => document.querySelector(`.node[data-level="${id}"]`);
+  const [old, next] = [node(from), node(to)];
+  const me = next?.querySelector('.road-me');
+  if (!old || !me || isCalm()) return;
+  const [a, b] = [old, next].map((el) => el.querySelector('.disc').getBoundingClientRect());
+  const [dx, dy] = [a.x + a.width / 2 - b.x - b.width / 2, a.y - b.y];
+  if (Math.abs(dy) > innerHeight * 1.5) return; // xa quá thì nhảy cũng không thấy
+  old.querySelector('.disc').animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'none', filter: 'none' }], { duration: 600, delay: 250, easing: 'ease-out' });
+  me.animate([
+    { translate: `${dx}px ${dy}px`, easing: 'ease-out' },
+    { translate: `${dx * 0.45}px ${Math.min(dy, 0) - 56}px`, offset: 0.5, easing: 'ease-in' },
+    { translate: '0 0' }], { duration: 760, delay: 700, fill: 'backwards' });
+  next.querySelector('.disc').animate([{ transform: 'scale(.72)', filter: 'grayscale(1)' }, { transform: 'scale(1.16)', filter: 'none', offset: 0.6 }, { transform: 'none', filter: 'none' }], { duration: 480, delay: 1380, fill: 'backwards', easing: 'ease-out' });
 }
 
 function mapScreen(shown) {
@@ -122,27 +245,29 @@ function mapScreen(shown) {
   const road = roadOf(wallet);
   const now = levelNow(wallet);
   const started = isStarted(wallet);
-  const at = shown ?? Math.min(road.stage ?? placement(wallet)?.stage ?? 0, STAGES.length - 1);
-  const stage = STAGES[at];
-  const levels = levelsIn(at);
-  const passed = levels.filter(({ id }) => road.cleared[id]).length;
   const all = Object.keys(road.cleared).length;
   const facts = roadFacts();
-  const change = async () => {
-    if (await ask({ title: `Chuyển sang Chặng ${at + 1}?`, body: 'Các màn đã qua vẫn được giữ. Bạn đổi lại lúc nào cũng được.', action: 'Chuyển' })) start(at);
-  };
+  const stages = STAGES.map((_, i) => stageSection(i, facts));
+
+  // Chỗ trang cuộn tới khi mở, xem render() trong js/app.js.
+  const back = shown === undefined || visited?.stage !== shown ? undefined : visited;
+  const target = back ?? (shown === undefined || shown === road.stage ? now : undefined);
+  visited = null;
+  if (target) stages[target.stage].querySelector(`[data-level="${target.id}"]`).dataset.here = 'center';
+  else if (shown !== undefined) stages[shown].dataset.here = 'start';
+
+  if (now) {
+    const before = localStorage.getItem(KEY_AT);
+    localStorage.setItem(KEY_AT, now.id);
+    if (before && before !== now.id && levelOf(before) && ['done', 'skip'].includes(stateOf(wallet, levelOf(before)))) requestAnimationFrame(() => hop(before, now.id));
+  }
   return [
     band('under', backLink('Học', '#/'), heading('Lộ trình 0 → 990'),
       h('p', null, now ? `Bạn đang ở Chặng ${now.stage + 1}, màn ${now.number}. Đã qua ${all}/${LEVELS.length} màn.` : started ? 'Bạn đã đi hết lộ trình.' : `${STAGES.length} chặng, ${LEVELS.length} màn, mỗi ngày 60 phút.`)),
     page(
-      !started && shown === undefined && startCard(),
-      h('div', { class: 'card road-head' }, stations(at),
-        h('div', { class: 'stack' }, h('h2', null, `Chặng ${at + 1}: ${stage.title}`), h('p', null, stage.goal), stage.note && h('p', { class: 'muted small' }, stage.note),
-          meter(passed, levels.length), h('p', { class: 'muted small' }, `Đã qua ${passed}/${levels.length} màn. Khoảng ${stage.weeks} tuần, mỗi tuần 6 ngày.`)),
-        started && now && at !== road.stage && !road.stages[at + 1] && button('Chuyển sang chặng này', change)),
-      h('section', null, h('h2', null, 'Các màn'), h('ol', { class: 'panel road' }, levels.map((level) => levelRow(level, facts)),
-        h('li', { class: road.stages[at + 1] ? 'done' : 'locked' }, h('div', { class: 'stop' }, h('span', { class: 'stop-no' }, icon(road.stages[at + 1] ? 'check' : 'gift')),
-          h('span', null, h('b', null, road.stages[at + 1] ? 'Đã qua chặng' : 'Rương lớn khi qua chặng'), chestReward(ROAD.stageChest)))))),
+      !started && startCard(),
+      h('div', { class: 'card road-head' }, stations(), h('div', { class: 'stack' }, meter(all, LEVELS.length), h('p', { class: 'muted small' }, 'Bấm vào một ô để xem việc cần làm. Bấm vào tên chặng để xem mục tiêu và điều kiện qua chặng.'))),
+      stages,
       h('p', { class: 'muted small' }, 'Xong hết việc của một màn thì màn sau tự mở. Từ và câu bạn đã làm trước đây được tính luôn. Điểm trong lộ trình là điểm ước tính.')),
   ];
 }
@@ -165,6 +290,7 @@ function gateSection(stage) {
 }
 
 function levelScreen(level) {
+  visited = level;
   const { wallet } = store;
   const state = stateOf(wallet, level);
   const facts = roadFacts();

@@ -125,6 +125,7 @@ App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở r
 
 Mở từ thẻ **Màn hôm nay** ở trang Học. Lộ trình có 4 chặng (0–350, 350–550, 550–750, 750–990) và 32 màn, mỗi màn ứng với một hoặc nhiều tuần.
 
+- **Đường đi** là các ô tròn nối nhau, mỗi ô một màn, cuối mỗi chặng là rương lớn. Trang mở ngay tại ô đang học, có nhân vật đứng trên; vòng quanh ô là số việc đã xong. Bấm một ô để xem việc cần làm và nút Bắt đầu, bấm dải tên chặng để xem mục tiêu, điều kiện qua chặng và nút đổi chặng. Qua màn rồi mở lại trang thì nhân vật nhảy sang ô mới, trừ khi máy bật giảm chuyển động.
 - **Bắt đầu**: làm bài thi ngắn 20 phút để app xếp chặng, hoặc tự chọn. Đổi chặng lúc nào cũng được, các màn đã qua vẫn giữ.
 - **Một màn** gồm các việc như học từ, bài ngữ pháp, luyện part, làm đề, đánh boss, mỗi việc có nút mở thẳng bài. Từ và câu của các màn không trùng nhau. Từ, câu và bài ngữ pháp đã làm trước đây được tính luôn; sổ lỗi, câu ngữ pháp yếu và lần thi thử tính từ lúc vào màn. Bài ngữ pháp gặp lại ở chặng sau phải đúng 80%.
 - **Qua màn**: xong hết việc thì màn sau tự mở và có rương 30–60 vàng, 2–5 kim cương, 2 vé. Có thể bỏ qua một màn, khi đó không có rương.
@@ -371,6 +372,7 @@ js/view-review.js       trang Ôn tập, danh sách từ sắp quên
 js/view-rewards.js      trang Thưởng
 js/roadmap.js           dữ liệu lộ trình: 4 chặng, 32 màn
 js/road.js              luật lộ trình: chia nội dung, qua màn, qua chặng, xếp chặng
+js/road-path.js         chỗ đặt các ô và chấm nối của đường đi
 js/view-road.js         trang Lộ trình và thẻ Màn hôm nay
 js/view-forest.js       khu rừng
 js/view-exam.js         bài kiểm tra cuối tháng
