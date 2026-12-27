@@ -7,6 +7,7 @@ import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
 import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
 import { gapText } from './books.js';
+import { isStarted } from './road.js';
 import { mediaByBook, wordsIn } from './scope.js';
 import { startMusic, stopMusic } from './music.js';
 import { musicOn, play, ringing, setMusic, setSound, soundOn } from './sfx.js';
@@ -235,7 +236,7 @@ export function chainSection() {
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. `pause`: chờ bao nhiêu mili giây rồi màn mở rương mới hiện. */
 export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, gifts, streak, planted, grown, timed }, { pause } = {}) {
   markChests();
-  if (!gold && !gems && !xp && !medals.length && !chests.length && !gifts.length && !streak && !planted.length && !timed.length) return null;
+  if (!gold && !gems && !xp && !medals.length && !chests.length && !gifts.length && !streak && !planted.length && (isStarted(wallet) || !timed.length)) return null;
   const el = h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), xp > 0 && amount('xp', xp, '+')),
     level > 0 && h('p', null, icon('xp'), `Lên cấp ${level}`),
@@ -244,7 +245,7 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
-    timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
+    !isStarted(wallet) && timed.map((block) => h('p', null, icon(block.done ? 'check' : 'sprint'), `${blockName(block)}: ${block.minutes}/${block.target} phút trong kế hoạch hôm nay`)),
     wonChests(chests, pause), forestNews({ planted, grown }));
   if (quests.length || level || medals.length) {
     party();

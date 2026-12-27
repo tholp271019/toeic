@@ -121,6 +121,19 @@ Nạp một gói bài ngữ pháp (ZIP) ở trang Dữ liệu thì trang Học c
 
 App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở ra bài gần đúng chứ không đúng hẳn. Luật của tháp nằm trong `js/tower.js`.
 
+## Lộ trình 0 → 990
+
+Mở từ thẻ **Màn hôm nay** ở trang Học. Lộ trình có 4 chặng (0–350, 350–550, 550–750, 750–990) và 32 màn, mỗi màn ứng với một hoặc nhiều tuần.
+
+- **Bắt đầu**: làm bài thi ngắn 20 phút để app xếp chặng, hoặc tự chọn. Đổi chặng lúc nào cũng được, các màn đã qua vẫn giữ.
+- **Một màn** gồm các việc như học từ, bài ngữ pháp, luyện part, làm đề, đánh boss, mỗi việc có nút mở thẳng bài. Từ và câu của các màn không trùng nhau. Từ, câu và bài ngữ pháp đã làm trước đây được tính luôn; sổ lỗi, câu ngữ pháp yếu và lần thi thử tính từ lúc vào màn. Bài ngữ pháp gặp lại ở chặng sau phải đúng 80%.
+- **Qua màn**: xong hết việc thì màn sau tự mở và có rương 30–60 vàng, 2–5 kim cương, 2 vé. Có thể bỏ qua một màn, khi đó không có rương.
+- **Qua chặng**: đạt đủ số lần thi liên tiếp theo mức ghi ở màn cuối. Đạt sớm thì qua chặng luôn. Rương có 400–600 vàng, 40–60 kim cương, 15 vé.
+- **Màn hôm nay** chia bốn bước theo màn đang chơi: ôn 10 phút, từ mới 15 phút, ngữ pháp 15 phút, luyện part 20 phút. Chủ nhật chỉ ôn 20 phút. Khi theo lộ trình, thẻ này thay cho Kế hoạch 1 giờ.
+- Việc ghi **Sắp có** (bài phát âm 44 âm, chép chính tả, nhại theo, bài đọc thêm) là phần app chưa làm. Việc thiếu sách thì có nút **Nạp sách**. Cả hai không chặn qua màn.
+
+Sách ghi `stage` 1 tới 4 trong từng phần thì được chia vào đúng chặng. Số từ, số câu mỗi tuần và phần thưởng nằm ở `ROAD` trong `js/config.js`.
+
 ## Mục tiêu 700 điểm
 
 - **Kế hoạch 1 giờ** ở trang Học chia ba phần 20 phút: từ vựng, part đang yếu, và nghe. Part yếu là part có tỉ lệ đúng thấp nhất trong bốn tuần gần đây, chốt một lần mỗi ngày; part làm còn ít câu được thử sớm. Mỗi lượt luyện part gồm một phần tư là câu từng làm sai, còn lại là câu mới, nghiêng về các dạng đang sai nhiều. Thời gian tự cộng dù bắt đầu học từ trang nào; để máy yên quá 3 phút hoặc chuyển sang app khác thì ngừng tính.
@@ -356,6 +369,9 @@ js/view-data.js         trang Dữ liệu
 js/view-look.js         trang Giao diện
 js/view-review.js       trang Ôn tập, danh sách từ sắp quên
 js/view-rewards.js      trang Thưởng
+js/roadmap.js           dữ liệu lộ trình: 4 chặng, 32 màn
+js/road.js              luật lộ trình: chia nội dung, qua màn, qua chặng, xếp chặng
+js/view-road.js         trang Lộ trình và thẻ Màn hôm nay
 js/view-forest.js       khu rừng
 js/view-exam.js         bài kiểm tra cuối tháng
 js/view-mock.js         thi thử bấm giờ

@@ -1057,6 +1057,47 @@ canvas.tree { image-rendering: pixelated; }
 .chain .done .icon { stroke-width: 3; }
 .chain .chest-reward { justify-content: end; }
 
+/* ---------- Lộ trình 0 → 990 ---------- */
+
+.stations { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -10px; }
+.stations::before { content: ""; position: absolute; top: 24px; left: 12.5%; right: 12.5%; height: 4px; background: var(--sunken); }
+.stations a { position: relative; display: grid; justify-items: center; gap: 1px; padding: 4px 0 6px; border-radius: var(--r-sm); color: inherit; line-height: 1.35; text-align: center; text-decoration: none; }
+.stations .dot { width: 44px; height: 44px; margin-bottom: 4px; font-size: 17px; }
+.stations .dot .icon { width: 22px; height: 22px; stroke-width: 3; }
+.stations b { font-size: clamp(12.5px, 3.7vw, 15px); font-weight: 700; white-space: nowrap; }
+.stations small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stations .now .dot { border-color: var(--accent); color: var(--accent); }
+.stations .done .dot { border-color: var(--seq-2); background: var(--seq-2); color: var(--surface); }
+.stations [aria-current] { background: var(--tint); }
+.road-head { gap: 20px; }
+.road-start { margin-top: 20px; }
+.road-tasks { display: grid; gap: 4px; }
+.road-tasks li { font-weight: 650; }
+.road { gap: 0; padding: 8px 14px; }
+.road li { position: relative; }
+/* Đường nối: nửa trên của mỗi màn theo màn trước, nửa dưới theo chính nó. */
+.road li:not(:first-child)::before, .road li:not(:last-child)::after { content: ""; position: absolute; left: 24px; width: 4px; height: 50%; background: var(--sunken); }
+.road li::before { top: 0; }
+.road li::after { bottom: 0; }
+.road li:is(.done, .passed)::after, .road li:is(.done, .passed) + li::before { background: var(--seq-2); }
+.stop { position: relative; z-index: 1; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 84px; padding: 10px 0; color: inherit; text-decoration: none; }
+.stop > span:nth-child(2) { display: grid; gap: 2px; }
+.stop b { font-weight: 700; line-height: 1.35; }
+.stop small { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.stop > .icon { width: 20px; color: var(--muted); }
+.stop-no { display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid var(--sunken); border-radius: var(--r-round); background: var(--surface); color: var(--muted); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.road .done .stop-no { border-color: var(--seq-2); background: var(--seq-2); color: var(--surface); }
+.road .done .stop-no .icon { stroke-width: 3; }
+.road .passed .stop-no { border-style: dashed; }
+.road .now .stop-no, .road-now .stop-no { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.road .now .stop-state { color: var(--accent); font-weight: 700; }
+.road .locked .stop b { color: var(--muted); font-weight: 600; }
+.road-now { padding: 12px 12px 12px 14px; }
+.stop:active { opacity: .7; }
+.action.idle { cursor: default; }
+.action.idle:active { background: none; }
+.soon { padding: 3px 10px; border-radius: var(--r-pill); background: var(--sunken); color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
+
 /* ---------- Săn lỗi sai và đánh boss ---------- */
 
 .boss { display: block; width: 100%; height: auto; overflow: visible; }

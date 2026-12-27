@@ -1,10 +1,11 @@
 // Dữ liệu của một phạm vi học: một phần (unit_id), một bộ sách ("b:Tên bộ"),
-// các bài tập cùng part của một bộ ("p:part5:Tên bộ"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
+// các bài tập cùng part của một bộ ("p:part5:Tên bộ"), một việc của lộ trình ("r:s3-1:0"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
 import { groupBooks, mediaCheck, partOf } from './books.js';
 import { QUESTIONS_PER_SESSION } from './config.js';
 import { LISTENING } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
+import { deal, levelOf, plainWord } from './road.js';
 import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { isDue, isMastered, isWrong } from './study.js';
@@ -15,6 +16,8 @@ const BOOK = 'b:';
 
 const PART = /^p:(\w+):(.*)$/s;
 const FORM = /^f:(\w+):(.*)$/s;
+const ROAD = /^r:([^:]+):\d+$/;
+export const isRoad = (scope) => ROAD.test(scope);
 
 export const bookScope = (name) => BOOK + name;
 export const partScope = (part, name) => `p:${part}:${name}`;
@@ -30,7 +33,7 @@ export function unitsIn(scope) {
   const part = PART.exec(scope)?.[1];
   return part ? list.filter((u) => u.questions.length && partOf(u) === part) : list;
 }
-export const wordsIn = (scope) => unitsIn(scope).flatMap((u) => u.vocabulary);
+export const wordsIn = (scope) => (isRoad(scope) ? roadShare().dealt.get(scope)?.words ?? [] : unitsIn(scope).flatMap((u) => u.vocabulary));
 /** Các bài ngữ pháp, theo thứ tự bài. */
 export const lessons = () => inOrder([...units.values()]);
 /** Sách ngữ pháp hay in chỗ trống dính vào chữ, như "We enjoy____.", nên tách ra cho dễ đọc. */
@@ -42,6 +45,7 @@ function questionsOf({ unit_id: lesson, grammar, passages, questions }) {
 }
 /** Câu hỏi trong một phạm vi. Câu chỉ hợp với bài của nó thì chỉ có khi học đúng bài đó. */
 export function questionsIn(scope) {
+  if (isRoad(scope)) return roadShare().dealt.get(scope)?.questions ?? [];
   const [, part, form] = FORM.exec(scope) ?? [];
   if (part) return questionsIn('*').filter((q) => partKey(q) === part && (!form || formKey(q) === form));
   const list = unitsIn(scope).flatMap(questionsOf);
@@ -54,6 +58,18 @@ export function quality(q) {
   if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
   return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
 }
+let share = { list: [], key: '' };
+/** Từ và câu chia cho các màn của lộ trình: { dealt, twins }, xem deal và statusOf trong js/road.js. Chỉ chia lại khi dữ liệu trên máy đổi. */
+export function roadShare() {
+  const list = [...units.values()];
+  const key = `${store.media.size} ${canSpeak()}`;
+  if (share.key === key && share.list.length === list.length && list.every((unit, i) => unit === share.list[i])) return share;
+  const twins = new Map();
+  for (const word of list.flatMap((unit) => unit.vocabulary)) twins.set(plainWord(word), [...(twins.get(plainWord(word)) ?? []), word.id]);
+  share = { list, key, twins, dealt: deal(store.sortedUnits().map((unit) => ({ unit, questions: questionsOf(unit) })), (q) => quality(q) > 0) };
+  return share;
+}
+
 /** Các bộ sách và những file còn thiếu trên máy này, xem mediaCheck. */
 export const mediaByBook = () => mediaCheck(books(), (name) => store.media.has(name));
 
@@ -71,11 +87,12 @@ export function mixable(questions) {
   return heard.length ? heard : questions;
 }
 
-export const scopeTitle = (scope) => units.get(scope)?.title ?? bookName(scope) ?? '';
+export const scopeTitle = (scope) => levelOf(ROAD.exec(scope)?.[1])?.focus ?? units.get(scope)?.title ?? bookName(scope) ?? '';
 export const bookLink = (name, side) => `#/book/${enc(name)}${side ? `/${side}` : ''}`;
 export function homeOf(scope, side) {
   if (scope === '*') return '#/';
   if (FORM.test(scope)) return '#/errors';
+  if (isRoad(scope)) return `#/road/${ROAD.exec(scope)[1]}`;
   return units.has(scope) ? `#/unit/${enc(scope)}${side ? `/${side}` : ''}` : bookLink(scopeTitle(scope), PART.exec(scope)?.[1] ?? side);
 }
 

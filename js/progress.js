@@ -13,7 +13,8 @@ import { enterMock, payPeaks } from './peaks.js';
 import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
 import { KIND, chainOf, payChain, planExtra, planQuests, swapChoices } from './quests.js';
-import { quality, questionsIn, summarize, wordsIn } from './scope.js';
+import { enterStage, isStarted, levelNow, payRoad, returnTo, skipLevel } from './road.js';
+import { isRoad, lessons, quality, questionsIn, roadShare, summarize, wordsIn } from './scope.js';
 import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
@@ -39,8 +40,11 @@ export const xpNow = () => xpOf(answers.values(), days.values());
 /** Số liệu để xét huy hiệu. */
 export const feats = () => featsOf(allQuestions(), answers, cards, store.wallet);
 
+/** Số liệu để xét các việc của lộ trình, xem statusOf trong js/road.js. */
+export const roadFacts = () => ({ ...(isStarted(store.wallet) ? roadShare() : {}), cards, answers, days, wallet: store.wallet, lessons: lessons(),
+  arena: () => stagesOf(questionsIn('*'), quality, store.wallet.bosses).filter(({ enough, state }) => enough || state === 'done').length });
 async function giveAwards() {
-  const wallet = award(store.wallet, feats(), levelOf(xpNow()), dayKey());
+  const wallet = award(payRoad(store.wallet, roadFacts()), feats(), levelOf(xpNow()), dayKey());
   if (wallet !== store.wallet) await store.saveProgress({ wallet });
 }
 const xpInWeek = (rows, day) => weekOf(day).reduce((sum, key) => sum + (rows.get(key)?.xp ?? 0), 0);
@@ -54,6 +58,16 @@ async function saveStudy(change) {
   await store.saveProgress({ ...change, ...(rows.length && { days: rows }), ...(wallet !== store.wallet && { wallet }) });
   await giveAwards().catch(() => {});
 }
+/** Đổi chỗ trên lộ trình rồi xét ngay, vì có khi việc của màn mới đã làm từ trước. */
+const moveRoad = (change) => inTurn(async () => {
+  const wallet = change(store.wallet);
+  if (wallet !== store.wallet) await store.saveProgress({ wallet });
+  await giveAwards();
+  return levelNow(store.wallet);
+});
+export const startStage = (stage) => moveRoad((wallet) => enterStage(wallet, stage));
+export const passOver = (id) => moveRoad((wallet) => skipLevel(wallet, id));
+export const comeBack = (id) => moveRoad((wallet) => returnTo(wallet, id));
 /** Trao những gì đã đủ điều kiện từ trước, gọi khi mở app. Trả về số huy hiệu vừa có. */
 export const catchUpAwards = () => inTurn(async () => {
   const before = Object.keys(store.wallet.medals).length;
@@ -130,9 +144,9 @@ export const forest = () => forestOf(days, cards.size, dayKey(), store.wallet.se
 /** Số từ mới còn lại trong mục tiêu hôm nay. */
 export const newLeft = () => Math.max(0, store.wallet.goal - today().fresh);
 
-/** Thẻ của một lượt. Lượt chung ở trang Học theo mục tiêu từ mới mỗi ngày; lượt trong một bộ sách thì không giới hạn. */
+/** Thẻ của một lượt. Lượt chung ở trang Học và lượt của lộ trình theo mục tiêu từ mới mỗi ngày; lượt trong một bộ sách thì không giới hạn. */
 export function deckOf(scope, only) {
-  const limited = scope === '*' && (only === 'new' ? newLeft() || store.wallet.goal : newLeft());
+  const limited = (scope === '*' || isRoad(scope)) && (only === 'new' ? newLeft() || store.wallet.goal : newLeft());
   return buildDeck(wordsIn(scope), cards, { only, ...(limited !== false && { newLimit: limited }) });
 }
 

@@ -2,10 +2,11 @@
 import { studying } from './clock.js';
 import { HITS, QUESTIONS_PER_SESSION } from './config.js';
 import { frame } from './decor.js';
+import { groupsOf } from './exam.js';
 import { canPay, dayKey } from './game.js';
 import { focusOn, redoToday } from './notebook.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord, xpNow } from './progress.js';
-import { homeOf, mixable, questionsIn, usable, wordsIn } from './scope.js';
+import { homeOf, isRoad, mixable, questionsIn, usable, wordsIn } from './scope.js';
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import { play as sound } from './sfx.js';
 import * as store from './store.js';
@@ -208,7 +209,7 @@ export function cardsScreen(scope, only) {
     studying(null);
     sound('finish');
     // Đủ mục tiêu từ mới trong ngày thì không mời học thêm.
-    const enough = only === 'ahead' || (only === 'new' && scope === '*' && !newLeft());
+    const enough = only === 'ahead' || (only === 'new' && (scope === '*' || isRoad(scope)) && !newLeft());
     const more = enough ? 0 : deckOf(scope, only).length;
     root.classList.remove('still');
     root.replaceChildren(...notice(scope, `Xong ${total} từ`,
@@ -328,18 +329,26 @@ export function wrongItem(q) {
     h('details', { class: 'script' }, h('summary', null, 'Xem đáp án và lời giải'), h('div', { class: 'solved' }, solvedLines(q))));
 }
 
-const QUIZ = { all: 'Bài tập', rest: 'Bài tập', wrong: 'Săn lỗi sai', daily: 'Săn lỗi sai hôm nay', focus: 'Luyện theo part' };
+const QUIZ = { all: 'Bài tập', rest: 'Bài tập', next: 'Lộ trình', wrong: 'Săn lỗi sai', daily: 'Săn lỗi sai hôm nay', focus: 'Luyện theo part' };
 const EXITS = { daily: '#/errors', focus: '#/' };
 const EMPTY = {
+  next: ['Việc này đã xong', 'Bạn đã làm hết các câu của việc này. Xem lộ trình để biết việc tiếp theo.'],
   rest: ['Đã làm hết', 'Bài này không còn câu nào chưa làm.'],
   daily: ['Hôm nay đã săn xong', 'Những câu còn lại trong sổ để dành cho ngày mai.'],
 };
 const MAX_DOTS = 20; // nhiều câu hơn thì thay dãy chấm bằng thanh tiến độ
 
-/** Câu hỏi của một lượt: 'daily' là các câu trong sổ lỗi sai của hôm nay, 'focus' là luyện một part, còn lại xem pickQuestions. */
+/** Các câu đầu danh sách, chừng `size` câu, không cắt dở đoạn nghe hay đoạn văn. */
+function nextGroups(questions, size) {
+  const out = [];
+  for (const group of groupsOf(questions)) if (out.length < size) out.push(...group); else break;
+  return out;
+}
+/** Câu hỏi của một lượt: 'daily' là các câu trong sổ lỗi sai của hôm nay, 'focus' là luyện một part, 'next' là các câu chưa làm kế tiếp, còn lại xem pickQuestions. */
 function listFor(mode, pool) {
   if (mode === 'daily') return redoToday(pool.filter(usable), answers, today());
   if (mode === 'focus') return focusOn(mixable(pool), answers, QUESTIONS_PER_SESSION, dayKey());
+  if (mode === 'next') return nextGroups(pool.filter((q) => !answers.has(q.id)), QUESTIONS_PER_SESSION);
   return pickQuestions(mode ? pool : mixable(pool), answers, mode);
 }
 
@@ -460,19 +469,19 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
   show(0);
 }
 
-/** `mode`: 'all', 'rest', 'wrong', 'daily' hoặc 'focus'. Không có thì là một lượt trộn. */
+/** `mode`: 'all', 'rest', 'next', 'wrong', 'daily' hoặc 'focus'. Không có thì là một lượt trộn. */
 export function quizScreen(scope, mode) {
   const pool = questionsIn(scope);
   if (!pool.length) return missingScreen();
   const title = QUIZ[mode] ?? 'Quiz';
   const inOrder = mode === 'all' || mode === 'rest';
   const exit = EXITS[mode] ?? homeOf(scope, inOrder && 'exercises');
-  const again = `#/quiz/${enc(scope)}${inOrder ? '/all' : mode === 'focus' ? '/focus' : ''}`;
+  const again = `#/quiz/${enc(scope)}${inOrder ? '/all' : ['focus', 'next'].includes(mode) ? `/${mode}` : ''}`;
   const list = listFor(mode, pool);
   if (!list.length) {
     const [headline, text] = EMPTY[mode] ?? ['Hết câu sai', 'Không còn câu sai nào cần làm lại.'];
     return [notice(scope, headline, text,
-      h('div', { class: 'stack' }, linkButton(inOrder ? 'Làm lại từ đầu' : 'Làm quiz', again, 'marker'), linkButton('Xong', exit)))];
+      h('div', { class: 'stack' }, mode !== 'next' && linkButton(inOrder ? 'Làm lại từ đầu' : 'Làm quiz', again, 'marker'), linkButton(mode === 'next' ? 'Xem màn này' : 'Xong', exit, mode === 'next' ? 'marker' : '')))];
   }
 
   const root = h('div', { class: 'session' });
@@ -497,8 +506,8 @@ export function quizScreen(scope, mode) {
           mode === 'daily' ? linkButton('Về sổ lỗi sai', exit, 'primary') : [
             left > 0 ? button('Săn tiếp', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary')
               : missed.length > 0 && button('Làm lại câu sai', () => go(`#/quiz/${enc(scope)}/wrong`), 'primary'),
-            button(inOrder ? 'Làm lại từ đầu' : mode === 'focus' ? 'Luyện tiếp' : 'Làm lượt mới', () => go(again), missed.length || left ? '' : 'primary'),
-            linkButton('Xong', exit)]),
+            button(inOrder ? 'Làm lại từ đầu' : mode === 'next' ? 'Làm tiếp' : mode === 'focus' ? 'Luyện tiếp' : 'Làm lượt mới', () => go(again), missed.length || left ? '' : 'primary'),
+            linkButton(mode === 'next' ? 'Xem màn này' : 'Xong', exit)]),
         coachNext(...(mode === 'daily' ? ['redo'] : mode === 'wrong' ? ['redo', 'grammar'] : ['weak'])),
         missedSection(missed)));
     scrollTo(0, 0);

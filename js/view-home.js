@@ -12,6 +12,8 @@ import { forestCard } from './view-forest.js';
 import { grammarSection } from './view-grammar.js';
 import { goalSections, planSection } from './view-goal.js';
 import { mockResults } from './view-mock.js';
+import { isStarted } from './road.js';
+import { roadCard } from './view-road.js';
 import { festCard } from './view-festival.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
@@ -55,9 +57,10 @@ export function homeScreen() {
       festCard(7),
       gapNote(linkButton('Mở trang Dữ liệu', '#/data', 'compact'), true),
       examNote(),
+      roadCard(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),
       sundaySection(),
-      planSection(),
+      !isStarted(store.wallet) && planSection(), // theo lộ trình thì đã có Màn hôm nay
       grammarSection(),
       townCard(),
       all.words > 0 && forestCard(),

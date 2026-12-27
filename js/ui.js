@@ -15,6 +15,7 @@ export function h(tag, props, ...children) {
 }
 
 const ICONS = {
+  road: '<path d="M6 21V4M6 4.500h12l-3 3.800 3 3.700H6M3.500 21h5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',

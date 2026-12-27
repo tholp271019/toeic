@@ -100,6 +100,12 @@ export const SET_CHEST = { gold: [100, 200], gems: [10, 20], tickets: 5 };
 export const LEGEND_CHEST = { gold: [500, 800], gems: [50, 80], tickets: 10 };
 // Sự kiện ngày lễ, xem js/festivals.js. `day`: rương mỗi ngày học đủ DAY_MOVES lượt, `chest`: rương khi qua đủ các mốc, `again`: vàng nhận thay cho món đã có từ năm trước.
 export const FEST = { day: { gold: [10, 30], tickets: 2 }, chest: { gold: [100, 200], gems: [10, 20], tickets: 8 }, again: 100 };
+// Lộ trình 0 → 990, xem js/road.js. Số từ và số câu của mỗi tuần trong một màn; `single`: đoạn văn có nhiều câu hơn mức này là bài nhiều đoạn.
+export const ROAD = {
+  words: 60, parts: { part1: 10, part2: 20, part3: 18, part4: 18, part5: 40, part6: 16, part7: 20 }, listening: 40, single: 4, fix: 10, weak: 20,
+  today: { lesson: 10, practice: 20 }, // số câu mỗi ngày của phần ngữ pháp và phần luyện Part
+  levelChest: { gold: [30, 60], gems: [2, 5], tickets: 2 }, stageChest: { gold: [400, 600], gems: [40, 60], tickets: 15 },
+};
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

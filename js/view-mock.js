@@ -10,6 +10,7 @@ import { stopListening, unlockAudio } from './listening.js';
 import { bestScore, nextPeak } from './peaks.js';
 import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishMock, mark } from './progress.js';
+import { isStarted } from './road.js';
 import { quality, questionsIn } from './scope.js';
 import { freshIn, scoreOf, tally } from './score.js';
 import { play } from './sfx.js';
@@ -234,7 +235,7 @@ export function mockScreen(kind) {
         blank > 0 && h('p', null, `Bỏ trống ${blank} câu.`),
         earnings(earnedSince(start))),
       h('div', { class: 'wrap page' },
-        h('div', { class: 'stack' }, linkButton('Xem sổ lỗi sai', '#/errors', 'primary'), button('Làm đề khác', () => { unlockAudio(); go(`#/mock/${kind}`); }), linkButton('Xong', EXIT)),
+        h('div', { class: 'stack' }, linkButton(isStarted(store.wallet) ? 'Xem lộ trình' : 'Xem bạn hợp với chặng nào', '#/road', 'primary'), linkButton('Xem sổ lỗi sai', '#/errors'), button('Làm đề khác', () => { unlockAudio(); go(`#/mock/${kind}`); }), linkButton('Xong', EXIT)),
         kind !== 'part5' && h('section', null, h('h2', null, 'Kết quả từng part'),
           h('ul', { class: 'list' }, EXAM_PARTS.filter((one) => byPart[one]).map((one) => {
             const [n, good] = byPart[one];

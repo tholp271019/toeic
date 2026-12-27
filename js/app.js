@@ -26,6 +26,7 @@ import { roomScreen } from './view-room.js';
 import { meScreen } from './view-me.js';
 import { showScreen } from './view-show.js';
 import { eventsScreen } from './view-festival.js';
+import { roadScreen } from './view-road.js';
 import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
 import { cross } from './scene.js';
@@ -47,6 +48,7 @@ const ROUTES = {
   book: { view: (name, side) => (books().get(name)?.every((unit) => unit.grammar) ? grammarScreen(name) : bookScreen(name, side)), tab: '#/' },
   unit: { view: (id, side) => lessonScreen(id) ?? unitScreen(id, side), tab: '#/' },
   grammar: { view: () => grammarScreen(), tab: '#/' },
+  road: { view: roadScreen, tab: '#/' },
   practice: { view: practiceScreen, tab: '#/practice' },
   look: { view: lookScreen, tab: '#/' },
   review: { view: reviewScreen, tab: '#/practice' },
@@ -84,7 +86,7 @@ function parseRoute() {
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
 const LISTS = ['home', 'book', 'errors', 'grammar', 'tower'];
-const DAILY = ['home', 'review', 'rewards', 'events']; // các trang có số liệu của hôm nay
+const DAILY = ['home', 'road', 'review', 'rewards', 'events']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';
 

@@ -139,6 +139,9 @@ const isRoom = ({ own, put, paper, ground } = {}) => (own === undefined || (Arra
   && (put === undefined || (Array.isArray(put) && put.every((p) => isObject(p) && Boolean(decorOf(p.id)?.w) && isCount(p.x) && isCount(p.y))))
   && [paper, ground].every((id) => id === undefined || Boolean(decorOf(id)));
 
+const isRoad = ({ stage, since, cleared = {}, skips = [], stages = {} }) => (stage === undefined || (isCount(stage) && Number.isFinite(since)))
+  && [cleared, stages].every((list) => isObject(list) && Object.values(list).every(isFilled)) && Array.isArray(skips) && skips.every(isFilled);
+
 export function validateBackup(data) {
   if (!isObject(data) || data.app !== 'toeic-pwa') return ['Đây không phải bản sao lưu của app này'];
   if (data.version !== 1) return [`Không hỗ trợ bản sao lưu phiên bản ${JSON.stringify(data.version)}`];
@@ -199,6 +202,7 @@ export function validateBackup(data) {
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))
       && [w.tickets, w.pity, w.luck].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar)) && (w.fx === undefined || isObject(w.fx))
       && (w.fests === undefined || (isObject(w.fests) && Object.values(w.fests).every((f) => isObject(f) && Array.isArray(f.steps) && f.steps.every(isCount) && Array.isArray(f.days) && f.days.every(isFilled))))
+      && (w.road === undefined || (isObject(w.road) && isRoad(w.road)))
       && (w.exams === undefined || (isObject(w.exams) && Object.values(w.exams).every((x) => isObject(x) && isCount(x.right) && isCount(x.total))));
     if (!ok) errors.push('Ví thưởng không hợp lệ');
   });
