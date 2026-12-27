@@ -1,6 +1,6 @@
 // Vẽ nhân vật của người học, các món mặc lên người và bạn đồng hành, bằng các hình chữ nhật như js/town-draw.js. Danh sách món nằm trong js/gear.js.
 import { HAIRS, SHIRTS, SKINS, TINTS, avatarOf } from './gear.js';
-import { brush } from './town-draw.js';
+import { brush, disc } from './town-draw.js';
 
 const [INK, GOLD, WHITE, SHADE] = ['#14172b', '#ffc93c', '#f7f8fc', 'rgba(10,12,30,.2)'];
 /** Một khối có viền đậm, bốn góc khuyết. */
@@ -27,13 +27,18 @@ const HAIR = {
 
 /* ---------- Đồ mặc ---------- */
 
-/** `body`, `sleeve`, `pants`: màu nền. `over`: phần vẽ thêm lên thân, thân nằm ở x 9–22, y 23–31. */
+/** `body`, `sleeve`, `pants`: màu nền. `over`: phần vẽ thêm lên thân, thân nằm ở x 9–22, y 23–31. `town`: màu áo ở bản nhỏ trong thị trấn, khi khác `body`. */
 const OUTFITS = {
   'office-shirt': { body: WHITE, sleeve: WHITE, pants: '#2f3a55', over: (R) => { R(13, 23, 2, 2, '#cfd6e4'); R(17, 23, 2, 2, '#cfd6e4'); R(15, 23, 2, 2, '#a82f2f'); R(15, 25, 2, 6, '#d1453b'); R(19, 26, 2, 1, '#9aa6bd'); } },
   'airport-uniform': { body: '#2c5aa0', sleeve: '#2c5aa0', pants: '#22335c', over: (R) => { R(13, 23, 6, 2, '#ffb23f'); R(14, 25, 2, 3, '#ffb23f'); R(16, 25, 2, 2, '#e08a1e'); for (const y of [27, 29]) R(18, y, 1, 1, GOLD); R(7, 28, 2, 1, GOLD); R(23, 28, 2, 1, GOLD); } },
-  'food-apron': { pants: '#3b3f52', over: (R) => { R(11, 23, 1, 3, WHITE); R(20, 23, 1, 3, WHITE); R(11, 25, 10, 10, INK); R(11, 25, 10, 9, WHITE); R(13, 28, 6, 3, '#dde2ec'); R(13, 28, 6, 1, '#d1453b'); } },
+  'food-apron': { town: WHITE, pants: '#3b3f52', over: (R) => { R(11, 23, 1, 3, WHITE); R(20, 23, 1, 3, WHITE); R(11, 25, 10, 10, INK); R(11, 25, 10, 9, WHITE); R(13, 28, 6, 3, '#dde2ec'); R(13, 28, 6, 1, '#d1453b'); } },
   'hotel-robe': { body: '#f0bfd4', sleeve: '#f0bfd4', pants: '#f0bfd4', over: (R) => { box(R, 9, 30, 14, 6, '#f0bfd4'); R(10, 30, 12, 2, '#f0bfd4'); for (let i = 0; i < 4; i++) { R(12 + i, 23 + i, 2, 2, WHITE); R(18 - i, 23 + i, 2, 2, WHITE); } R(10, 28, 12, 2, '#c4698f'); R(14, 30, 2, 3, '#c4698f'); R(16, 32, 1, 3, 'rgba(120,40,80,.35)'); } },
-  'site-vest': { pants: '#3c4a6b', over: (R) => { R(10, 24, 12, 7, '#ff7a1f'); R(10, 23, 3, 1, '#ff7a1f'); R(19, 23, 3, 1, '#ff7a1f'); R(12, 23, 2, 8, '#fff07a'); R(18, 23, 2, 8, '#fff07a'); R(10, 28, 12, 1, '#fff07a'); R(16, 24, 1, 7, INK); } },
+  'site-vest': { town: '#ff7a1f', pants: '#3c4a6b', over: (R) => { R(10, 24, 12, 7, '#ff7a1f'); R(10, 23, 3, 1, '#ff7a1f'); R(19, 23, 3, 1, '#ff7a1f'); R(12, 23, 2, 8, '#fff07a'); R(18, 23, 2, 8, '#fff07a'); R(10, 28, 12, 1, '#fff07a'); R(16, 24, 1, 7, INK); } },
+  'clinic-coat': { body: WHITE, sleeve: WHITE, pants: '#6f9cc4', over: (R) => { box(R, 9, 30, 14, 6, WHITE); R(10, 30, 12, 2, WHITE); R(13, 23, 6, 2, '#6fc3df'); R(14, 25, 4, 1, '#6fc3df'); R(15, 26, 2, 1, '#6fc3df'); R(16, 27, 1, 8, '#b9c4d6'); R(18, 28, 3, 1, '#b9c4d6'); R(19, 26, 1, 2, '#d1453b'); R(11, 32, 3, 1, '#b9c4d6'); R(18, 32, 3, 1, '#b9c4d6'); } },
+  'tet-dress': { body: '#d1303b', sleeve: '#d1303b', pants: '#f7e7b5', over: (R) => { box(R, 10, 30, 12, 7, '#d1303b'); R(11, 29, 10, 2, '#d1303b'); R(13, 23, 6, 1, GOLD); R(17, 24, 1, 1, GOLD); R(19, 25, 1, 1, GOLD); for (const [x, y] of [[12, 26], [18, 29], [12, 33], [17, 34]]) { R(x, y + 1, 3, 1, GOLD); R(x + 1, y, 1, 3, GOLD); R(x + 1, y + 1, 1, 1, WHITE); } } },
+  'wear-sweater': { body: '#c2574a', sleeve: '#c2574a', pants: '#3b4668', over: (R) => { R(12, 23, 8, 1, '#8f3a30'); for (let x = 10; x < 22; x++) { R(x, x % 4 < 2 ? 25 : 26, 1, 1, WHITE); R(x, x % 4 < 2 ? 28 : 27, 1, 1, '#ffd9a0'); } R(10, 30, 12, 1, '#8f3a30'); } },
+  'wear-raincoat': { body: '#f2c230', sleeve: '#f2c230', pants: '#3f8f6b', over: (R) => { box(R, 9, 30, 14, 5, '#f2c230'); R(10, 30, 12, 2, '#f2c230'); R(11, 23, 10, 2, '#d99a1b'); R(15, 25, 1, 9, '#d99a1b'); for (const y of [26, 29, 32]) R(17, y, 1, 1, INK); R(18, 31, 3, 1, '#d99a1b'); R(11, 31, 3, 1, '#d99a1b'); } },
+  'wear-suit': { body: '#33406a', sleeve: '#33406a', pants: '#2a3454', over: (R) => { R(13, 23, 6, 2, WHITE); R(14, 25, 4, 2, WHITE); R(15, 27, 2, 1, WHITE); R(15, 23, 2, 5, '#3fa7d6'); R(12, 23, 1, 3, '#1f2947'); R(19, 23, 1, 3, '#1f2947'); R(13, 25, 1, 2, '#1f2947'); R(18, 25, 1, 2, '#1f2947'); R(16, 29, 1, 1, GOLD); R(19, 27, 2, 1, WHITE); } },
 };
 /** `under`: vẽ trước đầu, `over`: vẽ sau tóc. */
 const ACCS = {
@@ -43,12 +48,55 @@ const ACCS = {
   'food-bow': { under: (R) => { box(R, 10, 23, 6, 5, '#d1453b'); box(R, 16, 23, 6, 5, '#d1453b'); R(15, 24, 2, 3, '#8f2525'); } },
   'hotel-mask': { over: (R) => { R(6, 11, 20, 2, '#4b3f9a'); box(R, 8, 9, 16, 6, '#7a67d8'); R(11, 12, 3, 1, WHITE); R(18, 12, 3, 1, WHITE); R(11, 11, 1, 1, WHITE); R(20, 11, 1, 1, WHITE); } },
   'site-goggles': { over: (R) => { R(6, 16, 20, 2, '#23263a'); box(R, 9, 14, 14, 7, '#ff9142'); R(11, 16, 4, 3, '#d8f3ff'); R(17, 16, 4, 3, '#d8f3ff'); for (const x of [12, 18]) R(x, 16, 2, 3, INK); } },
+  'clinic-scope': { under: (R) => { for (const x of [11, 20]) { R(x - 1, 23, 3, 4, WHITE); R(x, 23, 1, 4, INK); } R(11, 26, 10, 3, WHITE); R(12, 27, 8, 1, INK); R(15, 28, 2, 1, INK); box(R, 13, 28, 6, 4, '#aeb9cc'); R(15, 29, 2, 1, WHITE); } },
+  'wear-badge': { under: (R) => { for (const [x, y] of [[11, 23], [12, 24], [13, 25]]) { R(x, y, 1, 1, '#3f8fd6'); R(31 - x, y, 1, 1, '#3f8fd6'); } box(R, 12, 25, 8, 6, WHITE); R(13, 26, 2, 3, '#f1c6a0'); R(13, 26, 2, 1, '#5a3a22'); R(16, 27, 2, 1, '#3f8fd6'); R(16, 29, 2, 1, '#9aa6bd'); } },
+  'wear-scarf': { under: (R) => { box(R, 7, 21, 18, 6, '#3f9f6b'); box(R, 17, 25, 6, 9, '#3f9f6b'); R(18, 25, 4, 1, '#3f9f6b'); R(8, 24, 16, 1, '#c9f0d8'); R(18, 28, 4, 1, '#c9f0d8'); R(18, 31, 4, 1, '#c9f0d8'); } },
+  'wear-shades': { over: (R) => { R(7, 15, 18, 1, INK); for (const x of [9, 17]) { R(x, 15, 6, 4, INK); R(x + 1, 19, 4, 1, INK); R(x + 1, 16, 2, 1, '#7f8ec4'); R(x + 1, 17, 1, 1, '#7f8ec4'); } } },
 };
 const HATS = {
   'airport-cap': (R) => { box(R, 5, 2, 22, 8, '#2f4478'); R(6, 7, 20, 2, '#1b2950'); R(14, 3, 4, 4, GOLD); R(12, 4, 8, 1, GOLD); box(R, 7, 9, 18, 4, '#0f1220'); R(9, 10, 8, 1, '#4a5170'); },
   'food-hat': (R) => { box(R, 4, -2, 10, 10, WHITE); box(R, 18, -2, 10, 10, WHITE); box(R, 9, -5, 14, 13, WHITE); R(6, 4, 20, 4, WHITE); box(R, 7, 6, 18, 6, WHITE); R(8, 10, 16, 1, '#cfd6e4'); for (const x of [11, 15, 19]) R(x, 7, 1, 3, '#dde2ec'); },
   'hotel-cap': (R) => { box(R, 8, 0, 16, 11, '#c2353f'); R(9, 1, 4, 5, '#d95560'); R(9, 7, 14, 2, GOLD); R(14, -1, 4, 2, GOLD); },
   'site-helmet': (R) => { box(R, 6, 1, 20, 10, '#f7c531'); R(8, 3, 5, 2, '#ffe88a'); box(R, 13, -1, 6, 11, '#ffdf5e'); box(R, 4, 9, 24, 4, '#f7c531'); },
+  'clinic-cap': (R) => { box(R, 6, 1, 20, 11, '#48ad94'); R(8, 2, 6, 1, '#8fdcc8'); R(7, 9, 18, 2, '#8fdcc8'); R(15, 3, 2, 5, WHITE); R(13, 4, 6, 2, WHITE); },
+  'tet-hat': (R) => { for (let i = 0; i < 15; i++) { const half = Math.min(15, 1 + i); R(16 - half - 1, i - 4, half * 2 + 2, 1, INK); R(16 - half, i - 4, half * 2, 1, i % 3 === 2 ? '#d9bd74' : '#f3dfa2'); } R(1, 10, 30, 1, '#b98f45'); R(0, 11, 32, 1, INK); for (const x of [7, 24]) R(x, 12, 1, 9, '#d1303b'); R(12, 1, 1, 4, '#fff6d8'); R(10, 5, 1, 4, '#fff6d8'); },
+  'wear-beanie': (R) => { box(R, 13, -5, 6, 6, WHITE); box(R, 7, -1, 18, 11, '#3f8fd6'); R(8, 3, 16, 2, WHITE); R(10, 0, 5, 1, '#8cc4f2'); box(R, 5, 7, 22, 6, '#2b6cb0'); for (let x = 8; x < 26; x += 3) R(x, 8, 1, 4, '#5d9be0'); },
+  'wear-beret': (R) => { R(17, -1, 3, 3, INK); R(18, -1, 1, 3, '#b8364e'); box(R, 4, 1, 25, 8, '#b8364e'); box(R, 6, 7, 20, 4, '#8c2338'); R(6, 8, 21, 1, '#b8364e'); R(8, 2, 9, 1, '#e07a8e'); },
+  'wear-straw': (R) => { box(R, 8, -2, 16, 12, '#f0cf7a'); for (const y of [0, 2]) R(9, y, 14, 1, '#d9b357'); R(9, 4, 14, 3, '#d1453b'); box(R, 1, 7, 30, 5, '#f0cf7a'); for (let x = 3; x < 30; x += 4) R(x, 9, 2, 1, '#d9b357'); },
+  'wear-tophat': (R) => { box(R, 8, -6, 16, 15, '#2f3452'); R(10, -4, 2, 8, '#5b6491'); R(9, 4, 14, 3, '#8a63c9'); box(R, 4, 7, 24, 4, '#2f3452'); R(6, 8, 8, 1, '#5b6491'); },
+  'medal-crown': (R) => { for (const x of [6, 13, 20]) box(R, x, x === 13 ? -4 : -2, 6, 9, GOLD); box(R, 6, 3, 20, 8, GOLD); R(7, 3, 18, 3, GOLD); R(8, 0, 1, 5, '#fff0b0'); R(7, 8, 18, 1, '#d9951c'); R(15, 5, 2, 3, '#d1453b'); R(9, 6, 2, 2, '#5fb0ea'); R(21, 6, 2, 2, '#5fb0ea'); R(15, -2, 2, 1, WHITE); },
+  'medal-cap': (R) => { box(R, 8, 3, 16, 9, '#23263a'); box(R, 12, -4, 8, 4, '#33406a'); box(R, 7, -2, 18, 4, '#33406a'); box(R, 2, 0, 28, 5, '#33406a'); R(5, 1, 10, 1, '#5b6aa3'); R(15, 0, 2, 1, GOLD); R(16, 2, 11, 1, GOLD); R(27, 2, 1, 9, GOLD); R(26, 10, 3, 4, GOLD); R(26, 12, 3, 1, '#d9951c'); },
+};
+/** Cầm ở bàn tay bên trái hình, tay nằm ở x 7–8, y 28–29. Bên phải là chỗ của bạn đồng hành. */
+const HANDS = {
+  'clinic-note': (R) => { box(R, 0, 19, 10, 13, '#a9713d'); R(2, 21, 6, 9, WHITE); R(3, 18, 4, 3, INK); R(4, 19, 2, 1, '#cfd6e0'); R(3, 22, 1, 3, '#d1453b'); R(2, 23, 3, 1, '#d1453b'); for (const y of [23, 26, 28]) R(y === 23 ? 6 : 3, y, y === 23 ? 1 : 4, 1, '#9aa6bd'); },
+  'tet-envelope': (R) => { box(R, 0, 18, 10, 14, '#d1303b'); R(1, 19, 8, 3, '#a81f2b'); R(2, 22, 6, 1, '#a81f2b'); R(4, 23, 2, 6, GOLD); R(3, 24, 4, 4, GOLD); R(4, 25, 2, 2, '#a81f2b'); },
+  'wear-pen': (R) => { box(R, 3, 11, 5, 10, '#2b6cb0'); R(4, 12, 1, 7, '#7fb8f0'); R(7, 13, 1, 6, GOLD); box(R, 3, 19, 5, 12, '#23407a'); R(4, 20, 3, 1, GOLD); R(4, 31, 3, 2, GOLD); R(4, 33, 1, 1, INK); R(6, 33, 1, 1, INK); R(5, 31, 1, 4, INK); },
+  'wear-drink': (R) => { R(1, 22, 9, 10, INK); R(2, 22, 7, 9, WHITE); R(2, 25, 7, 4, '#c08a50'); R(4, 26, 3, 2, '#e9c79a'); box(R, 0, 19, 11, 4, '#6b4423'); R(2, 20, 5, 1, '#a9713d'); R(3, 15, 1, 2, WHITE); R(4, 13, 1, 2, WHITE); R(7, 16, 1, 2, WHITE); },
+  'wear-case': (R) => { R(3, 27, 6, 1, INK); R(3, 28, 1, 2, INK); R(8, 28, 1, 2, INK); box(R, -1, 29, 13, 9, '#a9713d'); R(0, 30, 11, 1, '#d09a5e'); R(0, 33, 11, 1, '#7a4f26'); R(4, 32, 3, 3, GOLD); },
+  'wear-umbrella': (R) => { R(2, 17, 4, 1, INK); R(2, 18, 1, 2, INK); R(5, 17, 2, 7, INK); R(5, 18, 1, 5, '#a9713d'); for (let i = 0; i < 12; i++) { const half = i < 2 ? 2 + i : Math.max(1, 4 - Math.floor((i - 1) / 3)); R(6 - half - 1, 23 + i, half * 2 + 1, 1, INK); R(6 - half, 23 + i, half * 2 - 1, 1, i % 4 === 3 ? '#f7f8fc' : '#d1453b'); } R(5, 35, 1, 2, INK); },
+  'wear-mic': (R) => { box(R, 1, 14, 8, 8, '#aeb9cc'); for (const [x, y] of [[3, 16], [5, 16], [4, 18], [6, 18], [3, 20]]) R(x, y, 1, 1, '#5d6b86'); R(2, 15, 2, 1, WHITE); box(R, 2, 21, 6, 3, '#d1453b'); box(R, 3, 23, 4, 11, '#33384f'); R(4, 24, 1, 8, '#5d6b86'); R(5, 27, 1, 1, '#6be38f'); },
+  'wear-flowers': (R) => { for (let i = 0; i < 9; i++) { const half = Math.max(1, 5 - Math.floor(i / 2)); R(5 - half - 1, 24 + i, half * 2 + 2, 1, INK); R(5 - half, 24 + i, half * 2, 1, i === 4 ? '#e8636b' : '#fbe3ea'); } for (const [x, y, c] of [[0, 19, '#f4647d'], [4, 16, '#ffc93c'], [7, 19, '#a06fe0'], [3, 21, '#ff9fc0']]) { box(R, x - 1, y - 1, 6, 6, c); R(x + 1, y + 1, 2, 2, WHITE); } R(9, 24, 1, 1, '#3f9f6b'); R(1, 25, 1, 1, '#3f9f6b'); },
+  'medal-sword': (R) => { box(R, 3, 7, 5, 19, '#d3a064'); R(4, 6, 3, 2, INK); R(5, 6, 1, 2, '#d3a064'); R(4, 9, 1, 14, '#f0cf98'); box(R, -1, 24, 13, 4, '#8a5a2b'); box(R, 3, 27, 5, 6, '#6b4423'); R(4, 29, 3, 1, '#a9713d'); },
+  'medal-trophy': (R) => { box(R, -1, 16, 12, 6, GOLD); R(1, 18, 8, 2, INK); box(R, 1, 14, 8, 11, GOLD); R(2, 14, 6, 1, '#fff0b0'); R(3, 16, 1, 6, '#fff0b0'); R(4, 25, 2, 3, '#d9951c'); R(3, 25, 1, 3, INK); R(6, 25, 1, 3, INK); box(R, 1, 28, 8, 4, '#8a5a2b'); },
+};
+/** Đeo sau lưng. `under`: vẽ trước cả người, `over`: dây đeo vẽ lên thân. */
+const BACKS = {
+  'wear-backpack': { under: (R) => { box(R, 2, 19, 28, 15, '#e08a1e'); R(3, 20, 26, 2, '#ffb95c'); for (const x of [3, 25]) { box(R, x - 2, 26, 6, 8, '#c46f12'); } }, over: (R) => { for (const x of [11, 19]) R(x, 23, 2, 7, '#8a4d0c'); R(13, 27, 6, 1, '#8a4d0c'); } },
+  'wear-cape': { under: (R) => { for (let i = 0; i < 16; i++) { const half = Math.min(15, 9 + Math.floor(i / 2)); R(16 - half - 1, 21 + i, half * 2 + 2, 1, INK); R(16 - half, 21 + i, half * 2, 1, '#c2353f'); R(16 - half + 1, 21 + i, 1, 1, '#e8747c'); R(16 + half - 4, 21 + i, 1, 1, '#8f2430'); R(16 - half + 4, 21 + i, 1, 1, '#8f2430'); } }, over: (R) => { R(10, 22, 12, 2, '#c2353f'); R(9, 22, 2, 4, '#c2353f'); R(21, 22, 2, 4, '#c2353f'); R(15, 23, 2, 2, GOLD); } },
+  'wear-guitar': { under: (R) => { for (let i = 0; i < 13; i++) { R(21 + Math.floor(i * 0.7), 21 - i, 5, 1, INK); R(22 + Math.floor(i * 0.7), 21 - i, 3, 1, '#7a4a24'); } box(R, 28, 4, 5, 6, '#5b3a1e'); disc(R, 5, 30, 7, INK); disc(R, 5, 30, 6, '#d98a3a'); disc(R, 5, 30, 2, INK); R(1, 26, 3, 1, '#f3b873'); }, over: (R) => { for (let i = 0; i < 9; i++) R(11 + i, 23 + i, 2, 1, '#5b3a1e'); } },
+  'wear-wings': { under: (R) => { for (const [x, y, w, h] of [[0, 12, 9, 6], [-1, 16, 9, 6], [1, 20, 8, 6], [3, 24, 6, 5]]) { box(R, x, y, w, h, WHITE); R(x + 1, y + h - 2, w - 2, 1, '#bcd2ee'); box(R, 32 - x - w, y, w, h, WHITE); R(33 - x - w, y + h - 2, w - 2, 1, '#bcd2ee'); } } },
+  'medal-shield': { under: (R) => { for (const [r, c] of [[15, INK], [14, GOLD], [12, INK], [11, '#3f8fd6'], [5, GOLD]]) disc(R, 16, 23, r, c); R(4, 18, 1, 6, '#8cc4f2'); }, over: (R) => { for (let i = 0; i < 9; i++) R(20 - i, 23 + i, 2, 1, '#7a4f26'); } },
+};
+const spark = (R, x, y, c, core = WHITE) => { R(x, y - 2, 1, 5, c); R(x - 2, y, 5, 1, c); R(x, y, 1, 1, core); R(x - 1, y - 1, 3, 3, c); R(x, y, 1, 1, core); };
+/** Hào quang quanh người. `back`: vẽ trước mọi thứ, `front`: vẽ sau cùng. */
+const AURAS = {
+  'wear-sparkle': { front: (R) => { for (const [x, y] of [[2, 4], [29, 1], [30, 21]]) spark(R, x, y, GOLD); for (const [x, y] of [[4, 13], [27, 10], [1, 34], [16, -4], [29, 33]]) { R(x, y, 2, 2, '#ffe88a'); R(x, y, 1, 1, WHITE); } } },
+  'wear-petals': { front: (R) => { for (const [x, y, c] of [[2, 1, 0], [27, -2, 1], [30, 9, 0], [0, 13, 1], [28, 19, 0], [3, 23, 0], [26, 30, 1], [1, 33, 0], [14, -4, 0]]) { R(x, y, 3, 2, c ? '#ffb8cf' : '#f4849f'); R(x + 1, y + 2, 2, 1, c ? '#ffb8cf' : '#f4849f'); R(x, y, 1, 1, '#ffe3ec'); } } },
+  'wear-snow': { front: (R) => { for (const [x, y] of [[2, 2], [29, 5], [1, 22], [29, 26]]) { R(x - 1, y - 1, 1, 1, WHITE); R(x + 1, y - 1, 1, 1, WHITE); R(x - 1, y + 1, 1, 1, WHITE); R(x + 1, y + 1, 1, 1, WHITE); R(x, y - 2, 1, 5, WHITE); R(x - 2, y, 5, 1, WHITE); R(x, y, 1, 1, '#6fb4ea'); } for (const [x, y] of [[12, -4], [25, -3], [4, 11], [30, 15], [3, 34], [27, 35]]) { R(x, y, 2, 2, WHITE); R(x + 1, y + 1, 1, 1, '#b8dcf5'); } } },
+  'wear-melody': { front: (R) => { for (const [x, y, c] of [[2, 1, '#7a4fd0'], [29, -1, '#e0457a'], [30, 16, '#1f7fc4'], [1, 17, '#1f8a5c']]) { R(x, y, 1, 7, c); R(x - 2, y + 5, 3, 3, c); R(x + 1, y, 2, 2, c); R(x + 2, y + 2, 1, 1, c); } } },
+  'medal-flame': { back: (R) => { const high = [12, 18, 15, 24, 30, 26, 34, 38, 33, 40, 36, 41, 38, 42, 39, 43]; for (let x = 0; x < 32; x++) { const n = high[x < 16 ? x : 31 - x]; R(x, 37 - n, 1, n, '#e8501f'); R(x, 41 - n, 1, n - 4, '#ff9a2e'); if (n > 14) R(x, 47 - n, 1, n - 10, '#ffd84d'); } }, front: (R) => { for (const [x, y] of [[2, 12], [28, 9], [5, 3], [25, 0]]) { R(x, y, 2, 2, '#ff9a2e'); R(x, y, 1, 1, '#fff0b0'); } } },
+  'medal-rainbow': { back: (R) => { ['#e8505b', '#ff9a3c', '#ffd84d', '#5cc97a', '#4aa8ea', '#8f6be0'].forEach((c, i) => { const r = 20 - i * 1.5; for (let y = -Math.floor(r); y <= 10; y++) { const half = Math.round(Math.sqrt(r * r - y * y)); R(16 - half, 17 + y, half * 2, 1, c); } }); for (const x of [-3, 25]) { R(x + 1, 27, 8, 4, WHITE); R(x + 3, 25, 4, 2, WHITE); R(x, 29, 10, 3, WHITE); R(x + 1, 31, 8, 1, '#cfe0f5'); } } },
 };
 
 /* ---------- Mặt ---------- */
@@ -60,17 +108,21 @@ const MOODS = {
   sleepy: (R) => { for (const x of [11, 18]) R(x, 18, 3, 1, INK); R(15, 20, 2, 1, '#8a3f35'); },
 };
 
-/** Vẽ cả người lên khuôn 32 × 38. Mũ có thể nhô lên trên mép khuôn vài điểm ảnh. */
+/** Vẽ cả người lên khuôn 32 × 38. Mũ và hào quang có thể nhô ra ngoài mép khuôn vài điểm ảnh. */
 function paintAvatar(R, avatar, mood = 'calm') {
   const [skin, tint, shirt] = [SKINS[avatar.skin], TINTS[avatar.tint], SHIRTS[avatar.shirt]];
   const [hair, outfit, acc, hat] = [HAIR[avatar.hair], OUTFITS[avatar.outfit] ?? {}, ACCS[avatar.acc] ?? {}, HATS[avatar.hat]];
+  const [back, aura, hand] = [BACKS[avatar.back], AURAS[avatar.aura], HANDS[avatar.hand]];
   const { body = shirt, sleeve = shirt, pants = '#3b4668' } = outfit;
+  aura?.back?.(R);
   R(7, 37, 18, 1, SHADE);
+  back?.under(R);
   hair.back?.(R, tint);
   for (const x of [10, 16]) { box(R, x, 30, 6, 7, pants); R(x, 35, 6, 2, INK); R(x + 1, 35, 4, 1, '#5a4334'); }
   for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
   box(R, 9, 22, 14, 10, body);
   outfit.over?.(R);
+  back?.over?.(R);
   acc.under?.(R);
   R(6, 16, 2, 4, INK); R(24, 16, 2, 4, INK); R(7, 17, 1, 2, skin); R(24, 17, 1, 2, skin);
   box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
@@ -80,6 +132,8 @@ function paintAvatar(R, avatar, mood = 'calm') {
   if (!hat) hair.top?.(R, tint);
   acc.over?.(R);
   hat?.(R);
+  if (hand) { hand(R); R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); }
+  aura?.front?.(R);
 }
 
 /* ---------- Khung: nền sau lưng nhân vật ---------- */
@@ -91,6 +145,12 @@ const FRAMES = {
   'food-menu': (R, w, h) => { R(0, 0, w, h, '#2d3b33'); for (let i = 0; i < 6; i++) { R(6, 7 + i * 6, 6 + ((i * 3) % 4), 1, i % 2 ? '#f2b632' : '#dfe8e2'); R(w - 13, 7 + i * 6, 6, 1, i % 2 ? '#dfe8e2' : '#f2b632'); } rim(R, w, h, '#8a5a2b', '#c08a50'); },
   'hotel-key': (R, w, h) => { R(0, 0, w, h, '#efe3cb'); R(0, h - 14, w, 6, '#3a2f55'); R(5, 6, 8, 7, GOLD); R(5, 9, 8, 1, '#b98018'); R(8, 6, 1, 7, '#b98018'); R(w - 12, 7, 7, 2, '#b39b6d'); R(w - 9, 11, 4, 2, '#b39b6d'); rim(R, w, h, '#b98018', '#ffe08a'); },
   'site-plan': (R, w, h) => { R(0, 0, w, h, '#2a5fa8'); for (let x = 5; x < w; x += 6) R(x, 0, 1, h, '#4779bd'); for (let y = 5; y < h; y += 6) R(0, y, w, 1, '#4779bd'); for (const [x, y, a, b] of [[5, 8, 7, 1], [5, 8, 1, 12], [5, 20, 7, 1], [w - 12, 6, 7, 1], [w - 6, 6, 1, 9], [w - 12, 15, 7, 1]]) R(x, y, a, b, WHITE); rim(R, w, h, '#dfeaf7', WHITE); },
+  'tet-blossom': (R, w, h) => {
+    R(0, 0, w, h, '#fff1d6'); R(0, h - 11, w, 11, '#f7c9a0');
+    for (const [x, y, a, b] of [[3, 14, 7, 2], [8, 12, 5, 2], [12, 9, 2, 4], [6, 8, 2, 6], [w - 9, 7, 6, 2], [w - 13, 5, 5, 2], [w - 7, 9, 2, 9]]) R(x, y, a, b, '#7a4a2e');
+    for (const [x, y] of [[4, 5], [10, 7], [6, 14], [w - 15, 4], [w - 8, 4], [w - 8, 14]]) { R(x, y + 1, 5, 3, '#f4849f'); R(x + 1, y, 3, 5, '#f4849f'); R(x + 2, y + 2, 1, 1, '#fff3b0'); R(x + 1, y + 1, 1, 1, '#ffc4d2'); }
+    rim(R, w, h, '#c2353f', '#ffc93c');
+  },
 };
 const plain = (R, w, h) => { R(0, 0, w, h, '#a9d3e8'); R(0, h - 10, w, 10, '#8cc379'); R(0, h - 10, w, 1, '#a9d98f'); R(5, 7, 8, 3, '#d6ecf6'); R(7, 5, 4, 2, '#d6ecf6'); R(w - 14, 12, 9, 3, '#d6ecf6'); };
 
@@ -98,7 +158,7 @@ const plain = (R, w, h) => { R(0, 0, w, h, '#a9d3e8'); R(0, h - 10, w, 10, '#8cc
 
 const PALETTE = {
   k: INK, w: WHITE, y: GOLD, Y: '#d9951c', r: '#d1453b', o: '#f3a24f', O: '#cf7527', i: '#ffb6c4', b: '#5fb0ea', B: '#3579bd', g: '#dfe5ef', n: '#a8713f', N: '#70451f', f: '#ecc391', t: '#3a62b5',
-  P: '#8f6bd8', p: '#c7adf5', m: '#c2353f', v: '#ff7a1f', l: '#fff07a',
+  P: '#8f6bd8', p: '#c7adf5', m: '#c2353f', v: '#ff7a1f', l: '#fff07a', e: '#7ccb6b', E: '#3f9150',
 };
 const MATES = {
   'office-cat': { half: '......../.kk...../.kokk.../.koiokkk/.koooooo/koooooOo/koooooOo/koowkooo/kookkooo/kiioooik/koooookw/.koooooo/..kkkwwt/..koowwt/..kooowt/..kkkkkk' },
@@ -106,6 +166,11 @@ const MATES = {
   'food-bear': { half: '...kkkkk/..kwwwww/..kwwwww/..kwgwwg/.kkkkkkk/knNknnnn/knnnnnnn/.knnnnnn/.knnwknn/.knnkkff/.knnnffk/.knnnfff/..kknnnn/.kkwwwww/.knkwwwk/..kkkkkk' },
   'hotel-owl': { half: '.kk...../.kPkkkkk/.kPPPPPP/kPPwwwPP/kPwwwwwP/kPwwkkwP/kPwwkkwy/kPPwwwPy/kPPPPPPP/kkmmmmmm/kPkmmymm/kPkmmmmm/kPkmmymm/.kkmmmmm/..kkkkkk/...kYk..' },
   'site-beaver': { half: '...kkkkk/..kyyyyl/..kyyyyl/.kyyyyyy/.kkkkkkk/.knnnnnn/kNknnnnn/kknwknnn/.knkkfff/.knnnffk/.knnnfkw/..knnnkw/..kvlvvv/.knvlvvv/.knvllll/..kkkkkk', over: (R) => { R(1, 13, 1, 2, '#70451f'); } },
+  'clinic-rabbit': { half: '...kk.../..kwwk../..kwik../..kwik../..kwwkkk/.kwwwwww/.kwwwwww/.kwwkwww/.kwwkwwi/.kwiwwwk/..kwwwww/...kkkkk/..kwwkbb/.kwkwkbb/.kwkwwkk/..kkkkkk', over: (R) => { R(5, 4, 6, 1, '#3579bd'); R(7, 3, 2, 2, '#dfe5ef'); } },
+  'tet-goat': { half: '....kk../...kYYk./...kYYk./....kYkk/..kkkwww/kkfwwwww/kffwkwww/.kkwkwww/..kwwwww/...kwwfk/...kwwff/....kkww/..krrkww/.kwkrrkk/.kwkwwyy/..kkkkkk', over: (R) => { R(7, 4, 2, 2, '#ecc391'); } },
+  'wear-turtle': { half: '......../....kkkk/...keeee/..keeeee/..keekee/..keekee/..keeeee/...keeek/.kkkkeee/kEEEkkkk/kEeEflff/kEEEffff/kEeEflff/kkEEffff/keekkkkk/kkkk....' },
+  'wear-puppy': { half: '......../...kkkkk/.kkwwwww/kNNkwwww/kNNkwwww/kNNkkwww/kNNkkwww/kNNwwwwk/.kkwwwkk/..kwwwww/..kkwwwi/..krrrrr/.kwwwwwy/.kwkwwww/.kwkwwww/..kkkkkk', over: (R) => { R(8, 3, 4, 5, '#a8713f'); R(10, 5, 1, 2, INK); } },
+  'medal-ladybug': { half: '..kk..../....k.../....kkkk/...kkkkk/..kkwwkk/..kkwkkk/..kkkkkk/.krrrrrk/krrkkrrk/krrkkrrk/krrrrrrk/krkkrrrk/krkkrrrk/.krrrrrk/..kkrrrk/...kkkkk' },
 };
 const sprites = new Map();
 /** Hình bạn đồng hành, một canvas 16 × 16 vẽ một lần rồi dùng lại. */
@@ -158,19 +223,25 @@ export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx) => ctx.drawImage(mateSprite(id), 2, 2));
   if (slot === 'frame') return picture(CARD, CARD, 'gear-face', (R) => FRAMES[id](R, CARD, CARD));
   const { skin, hair, tint, shirt } = avatar;
-  const [left, top, size] = { hat: [2, -6, 28], acc: [2, 2, 28], outfit: [5, 19, 22] }[slot];
+  const [left, top, size] = { hat: [0, -7, 32], acc: [2, 6, 28], outfit: [5, 19, 22], hand: [-5, 5, 34], back: [-2, 2, 36], aura: [-4, -5, 44] }[slot];
   return picture(size, size, 'gear-face', (R, ctx) => { ctx.translate(-left, -top); paintAvatar(R, { skin, hair, tint, shirt, [slot]: id }); });
 }
-export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ctx) => { ctx.translate(-2, 1); paintAvatar(R, { ...avatar, hair, hat: undefined, acc: undefined }); });
+export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ctx) => { ctx.translate(-2, 1); paintAvatar(R, { ...avatar, hair, hat: undefined, acc: undefined, hand: undefined, back: undefined, aura: undefined }); });
 
 /* ---------- Trong thị trấn và phòng riêng ---------- */
 
-const SMALL_HATS = { 'airport-cap': { cap: '#2f4478' }, 'site-helmet': { cap: '#f7c531' }, 'hotel-cap': { cap: '#c2353f', flat: true }, 'food-hat': { cap: WHITE, flat: true, tall: true } };
+const SMALL_HATS = {
+  'airport-cap': { cap: '#2f4478' }, 'site-helmet': { cap: '#f7c531' }, 'hotel-cap': { cap: '#c2353f', flat: true }, 'food-hat': { cap: WHITE, flat: true, tall: true }, 'clinic-cap': { cap: '#48ad94', flat: true }, 'tet-hat': { cap: '#f3dfa2', wide: true },
+  'wear-beanie': { cap: '#3f8fd6', flat: true }, 'wear-beret': { cap: '#b8364e', flat: true }, 'wear-straw': { cap: '#f0cf7a', wide: true }, 'wear-tophat': { cap: '#2f3452', flat: true, tall: true }, 'medal-crown': { cap: GOLD, flat: true }, 'medal-cap': { cap: '#33406a', wide: true },
+};
+const SMALL_BACKS = { 'wear-backpack': '#e08a1e', 'wear-cape': '#c2353f', 'wear-guitar': '#d98a3a', 'wear-wings': WHITE, 'medal-shield': '#3f8fd6' };
+const SMALL_HANDS = { 'clinic-note': WHITE, 'tet-envelope': '#d1303b', 'wear-pen': '#2b6cb0', 'wear-drink': '#c08a50', 'wear-case': '#a9713d', 'wear-umbrella': '#d1453b', 'wear-mic': '#aeb9cc', 'wear-flowers': '#ff9fc0', 'medal-sword': '#d3a064', 'medal-trophy': GOLD };
+const SMALL_AURAS = { 'wear-sparkle': '#ffe88a', 'wear-petals': '#ff9fbb', 'wear-snow': WHITE, 'wear-melody': '#7a4fd0', 'medal-flame': '#ff9a2e', 'medal-rainbow': '#4aa8ea' };
 /** Bản nhỏ của nhân vật cho bản đồ: xem paintPerson trong js/town-draw.js. */
 export function townLook(wallet) {
   const avatar = avatarOf(wallet);
-  const { body, pants = '#34495e' } = OUTFITS[avatar.outfit] ?? {};
-  const over = { 'food-apron': WHITE, 'site-vest': '#ff7a1f' }[avatar.outfit];
-  return { skin: SKINS[avatar.skin], hair: TINTS[avatar.tint], shirt: over ?? body ?? SHIRTS[avatar.shirt], pants, long: avatar.hair === 'long', ...SMALL_HATS[avatar.hat], mate: avatar.mate && mateSprite(avatar.mate) };
+  const { town, body, pants = '#34495e' } = OUTFITS[avatar.outfit] ?? {};
+  return { skin: SKINS[avatar.skin], hair: TINTS[avatar.tint], shirt: town ?? body ?? SHIRTS[avatar.shirt], pants, long: avatar.hair === 'long', ...SMALL_HATS[avatar.hat],
+    back: SMALL_BACKS[avatar.back], hand: SMALL_HANDS[avatar.hand], aura: SMALL_AURAS[avatar.aura], mate: avatar.mate && mateSprite(avatar.mate) };
 }
 if (Object.keys(HAIRS).some((key) => !HAIR[key])) throw new Error('Thiếu hình của một kiểu tóc');

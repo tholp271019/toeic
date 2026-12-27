@@ -19,22 +19,52 @@ export const DECOR = [
   item('floor', 'coffee', 'Góc cà phê', 1, 1, 150, 'gold', 12), item('floor', 'fridge', 'Tủ lạnh', 1, 1, 180, 'gold', 16), item('floor', 'shelf', 'Kệ sách', 2, 1, 200, 'gold', 20),
   item('floor', 'sofa', 'Ghế sofa', 3, 1, 220, 'gold', 8), item('floor', 'fish', 'Bể cá', 2, 1, 260, 'gold', 10), item('floor', 'tv', 'Tivi', 2, 1, 300, 'gold', 14),
   item('floor', 'piano', 'Đàn piano', 3, 1, 450, 'gold', 12), item('floor', 'cup', 'Tủ cúp', 1, 1, 20, 'gem', 16), item('floor', 'cat', 'Mèo cam', 1, 1, 25, 'gem', 2), item('floor', 'dog', 'Chó trắng', 1, 1, 25, 'gem', 2),
-  item('rug', 'rug-round', 'Thảm tròn', 3, 2, 120), item('rug', 'rug-line', 'Thảm sọc', 3, 2, 160), gift('rug', 'rug-star', 'Thảm của bà Hana', 3, 2, 'Quà của chương 6'),
+  item('floor', 'cooler', 'Cây nước', 1, 1, 130, 'gold', 14), item('floor', 'cabinet', 'Tủ hồ sơ', 1, 1, 140, 'gold', 12), item('floor', 'whiteboard', 'Bảng trắng', 2, 1, 160, 'gold', 18),
+  item('floor', 'easel', 'Giá vẽ', 1, 1, 180, 'gold', 12), item('floor', 'bench', 'Ghế chờ sân bay', 3, 1, 200, 'gold', 6), item('floor', 'treadmill', 'Máy chạy bộ', 2, 1, 240, 'gold', 12),
+  item('floor', 'peach', 'Cây đào ngày Tết', 1, 1, 250, 'gold', 20), item('floor', 'checkin', 'Quầy làm thủ tục', 2, 1, 260, 'gold', 11), item('floor', 'vending', 'Máy bán nước', 1, 1, 280, 'gold', 16),
+  item('floor', 'telescope', 'Kính thiên văn', 1, 1, 300, 'gold', 8), item('floor', 'reception', 'Quầy lễ tân', 3, 1, 320, 'gold', 9), item('floor', 'fireplace', 'Lò sưởi', 2, 1, 380, 'gold', 18), item('floor', 'arcade', 'Máy chơi game', 1, 1, 25, 'gem', 14),
+  item('rug', 'rug-round', 'Thảm tròn', 3, 2, 120), item('rug', 'rug-line', 'Thảm sọc', 3, 2, 160), item('rug', 'rug-lawn', 'Thảm cỏ', 3, 2, 180), item('rug', 'rug-runway', 'Thảm đường băng', 3, 2, 200), gift('rug', 'rug-star', 'Thảm của bà Hana', 3, 2, 'Quà của chương 6'),
   item('wall', 'clock', 'Đồng hồ', 1, 1, 70), item('wall', 'rack', 'Kệ treo', 2, 1, 90), item('wall', 'cork', 'Bảng ghim', 2, 1, 110), item('wall', 'lights', 'Dây đèn', 3, 1, 140),
   item('wall', 'window', 'Cửa sổ', 2, 2, 150), item('wall', 'map', 'Bản đồ thế giới', 3, 2, 220),
+  item('wall', 'calendar', 'Lịch treo tường', 1, 1, 80), item('wall', 'lantern', 'Đèn lồng đỏ', 1, 2, 90), item('wall', 'skyline', 'Tranh thành phố', 2, 2, 180), item('wall', 'departures', 'Bảng giờ bay', 3, 1, 240), item('wall', 'chandelier', 'Đèn chùm', 2, 2, 20, 'gem'),
   gift('wall', 'poster-lighthouse', 'Tranh ngọn hải đăng', 2, 2, 'Quà của chương 4'), gift('wall', 'poster-festival', 'Áp phích lễ hội', 2, 2, 'Quà của chương 8'),
-  drawn('office-copier', 'Máy photocopy', 1, 6), drawn('airport-suitcase', 'Vali du lịch', 1, 4), drawn('food-oven', 'Lò nướng', 1, 6), drawn('hotel-cart', 'Xe đẩy hành lý', 2, 14), drawn('site-toolbox', 'Hộp dụng cụ', 1, 0),
+  drawn('office-copier', 'Máy photocopy', 1, 6), drawn('airport-suitcase', 'Vali du lịch', 1, 4), drawn('food-oven', 'Lò nướng', 1, 6), drawn('hotel-cart', 'Xe đẩy hành lý', 2, 14), drawn('site-toolbox', 'Hộp dụng cụ', 1, 0), drawn('clinic-cabinet', 'Tủ thuốc', 1, 14), drawn('tet-kumquat', 'Chậu quất', 1, 14),
   ...PEOPLE.map((person) => gift('wall', `photo-${person.id}`, `Ảnh của ${person.name}`, 1, 1, `Quà khi thân với ${person.name} tới 3 tim`)),
 ];
 const paint = (on, id, title, price, coin = 'gold') => ({ kind: 'decor', on, id, title, price, coin });
 export const PAINTS = [
   paint('paper', 'paper-cream', 'Tường kem', 0), paint('paper', 'paper-mint', 'Tường bạc hà', 100), paint('paper', 'paper-sky', 'Tường xanh trời', 100),
-  paint('paper', 'paper-line', 'Giấy dán sọc', 200), paint('paper', 'paper-brick', 'Tường gạch', 250), paint('paper', 'paper-night', 'Trời sao', 15, 'gem'),
+  paint('paper', 'paper-line', 'Giấy dán sọc', 200), paint('paper', 'paper-brick', 'Tường gạch', 250), paint('paper', 'paper-wood', 'Vách ốp gỗ', 250), paint('paper', 'paper-night', 'Trời sao', 15, 'gem'), paint('paper', 'paper-city', 'Cửa kính nhìn ra phố', 20, 'gem'),
   paint('ground', 'ground-wood', 'Sàn gỗ sáng', 0), paint('ground', 'ground-dark', 'Sàn gỗ tối', 120), paint('ground', 'ground-tile', 'Gạch ca rô', 120),
-  paint('ground', 'ground-mat', 'Chiếu tatami', 200), paint('ground', 'ground-soft', 'Thảm trải sàn', 200),
+  paint('ground', 'ground-mat', 'Chiếu tatami', 200), paint('ground', 'ground-soft', 'Thảm trải sàn', 200), paint('ground', 'ground-grass', 'Bãi cỏ', 200), paint('ground', 'ground-marble', 'Đá cẩm thạch', 300),
 ];
 const byId = new Map([...DECOR, ...PAINTS].map((x) => [x.id, x]));
 export const decorOf = (id) => byId.get(id);
+
+/** Mỗi món là một từ tiếng Anh: [từ, phiên âm]. Ảnh bạn bè dùng chung một từ. */
+const WORDS = {
+  bed: ['bed', '/bed/'], desk: ['desk', '/desk/'], chair: ['chair', '/tʃer/'], plant: ['houseplant', '/ˈhaʊsplænt/'], table: ['coffee table', '/ˈkɔːfi teɪbl/'], lamp: ['floor lamp', '/ˈflɔːr læmp/'], palm: ['palm tree', '/ˈpɑːm triː/'],
+  globe: ['globe', '/ɡloʊb/'], coffee: ['coffee maker', '/ˈkɔːfi meɪkər/'], fridge: ['refrigerator', '/rɪˈfrɪdʒəreɪtər/'], shelf: ['bookshelf', '/ˈbʊkʃelf/'], sofa: ['couch', '/kaʊtʃ/'], fish: ['aquarium', '/əˈkweriəm/'],
+  tv: ['television', '/ˈtelɪvɪʒn/'], piano: ['piano', '/piˈænoʊ/'], cup: ['display case', '/dɪˈspleɪ keɪs/'], cat: ['cat', '/kæt/'], dog: ['dog', '/dɔːɡ/'],
+  cooler: ['water cooler', '/ˈwɔːtər kuːlər/'], cabinet: ['filing cabinet', '/ˈfaɪlɪŋ kæbɪnət/'], whiteboard: ['whiteboard', '/ˈwaɪtbɔːrd/'], easel: ['easel', '/ˈiːzl/'], bench: ['bench', '/bentʃ/'], treadmill: ['treadmill', '/ˈtredmɪl/'],
+  peach: ['peach tree', '/ˈpiːtʃ triː/'], checkin: ['check-in counter', '/ˈtʃek ɪn kaʊntər/'], vending: ['vending machine', '/ˈvendɪŋ məʃiːn/'], telescope: ['telescope', '/ˈtelɪskoʊp/'], reception: ['front desk', '/ˌfrʌnt ˈdesk/'],
+  fireplace: ['fireplace', '/ˈfaɪərpleɪs/'], arcade: ['arcade game', '/ɑːrˈkeɪd ɡeɪm/'],
+  'rug-round': ['rug', '/rʌɡ/'], 'rug-line': ['carpet', '/ˈkɑːrpɪt/'], 'rug-star': ['souvenir', '/ˌsuːvəˈnɪr/'], 'rug-lawn': ['lawn', '/lɔːn/'], 'rug-runway': ['runway', '/ˈrʌnweɪ/'],
+  clock: ['wall clock', '/ˈwɔːl klɑːk/'], rack: ['shelf', '/ʃelf/'], cork: ['corkboard', '/ˈkɔːrkbɔːrd/'], lights: ['string lights', '/ˈstrɪŋ laɪts/'], window: ['window', '/ˈwɪndoʊ/'], map: ['world map', '/ˌwɜːrld ˈmæp/'],
+  calendar: ['calendar', '/ˈkælɪndər/'], lantern: ['lantern', '/ˈlæntərn/'], skyline: ['skyline', '/ˈskaɪlaɪn/'], departures: ['departure board', '/dɪˈpɑːrtʃər bɔːrd/'], chandelier: ['chandelier', '/ˌʃændəˈlɪr/'],
+  'poster-lighthouse': ['lighthouse', '/ˈlaɪthaʊs/'], 'poster-festival': ['festival', '/ˈfestɪvl/'], photo: ['portrait', '/ˈpɔːrtrət/'],
+  'office-copier': ['photocopier', '/ˈfoʊtoʊkɑːpiər/'], 'airport-suitcase': ['suitcase', '/ˈsuːtkeɪs/'], 'food-oven': ['oven', '/ˈʌvən/'], 'hotel-cart': ['luggage cart', '/ˈlʌɡɪdʒ kɑːrt/'], 'site-toolbox': ['toolbox', '/ˈtuːlbɑːks/'],
+  'clinic-cabinet': ['medicine cabinet', '/ˈmedɪsn kæbɪnət/'], 'tet-kumquat': ['potted plant', '/ˌpɑːtɪd ˈplænt/'],
+  'paper-cream': ['wallpaper', '/ˈwɔːlpeɪpər/'], 'paper-mint': ['mint', '/mɪnt/'], 'paper-sky': ['sky', '/skaɪ/'], 'paper-line': ['stripe', '/straɪp/'], 'paper-brick': ['brick', '/brɪk/'], 'paper-wood': ['wood panel', '/ˈwʊd pænl/'],
+  'paper-night': ['night sky', '/ˌnaɪt ˈskaɪ/'], 'paper-city': ['city view', '/ˌsɪti ˈvjuː/'],
+  'ground-wood': ['wooden floor', '/ˌwʊdn ˈflɔːr/'], 'ground-dark': ['hardwood', '/ˈhɑːrdwʊd/'], 'ground-tile': ['tile', '/taɪl/'], 'ground-mat': ['straw mat', '/ˌstrɔː ˈmæt/'], 'ground-soft': ['carpeting', '/ˈkɑːrpɪtɪŋ/'],
+  'ground-grass': ['grass', '/ɡræs/'], 'ground-marble': ['marble', '/ˈmɑːrbl/'],
+};
+/** Từ tiếng Anh của một món: { en, ipa }. */
+export function wordOf(id) {
+  const [en, ipa] = WORDS[id.startsWith('photo-') ? 'photo' : id];
+  return { en, ipa };
+}
 
 const FREE = [...byId.values()].filter((x) => x.price === 0).map((x) => x.id);
 const FIRST = [{ id: 'bed', x: 0, y: 3 }, { id: 'desk', x: 4, y: 3 }];

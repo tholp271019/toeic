@@ -40,7 +40,8 @@ export const FRAMES = [
   frame('line', 'Viền kép', 'Hai nét mảnh, gọn gàng', 200), frame('stitch', 'Chỉ khâu', 'Như miếng vải may tay', 200),
   frame('mail', 'Thư máy bay', 'Sọc đỏ xanh của phong bì', 400), frame('film', 'Cuộn phim', 'Hai dải lỗ hai bên', 400),
   frame('wood', 'Khung gỗ', 'Như bức tranh treo tường', 400), frame('vine', 'Dây leo', 'Lá xanh quấn bốn góc', 600),
-  frame('bloom', 'Hoa anh đào', 'Hai cành hoa ở góc', 600), frame('night', 'Trời sao', 'Viền đêm, trăng và sao', 15, 'gem'),
+  frame('bloom', 'Hoa anh đào', 'Hai cành hoa ở góc', 600), frame('stub', 'Vé máy bay', 'Dải xanh và mã vạch', 500),
+  frame('tet', 'Thiệp Tết', 'Viền đỏ, hoa mai ở góc', 500), frame('night', 'Trời sao', 'Viền đêm, trăng và sao', 15, 'gem'),
   frame('gold', 'Mạ vàng', 'Góc trang trí cổ điển', 20, 'gem'),
 ];
 const font = (id, title, detail) => ({ kind: 'item', id, title, detail, price: 300, coin: 'gold' });
@@ -52,6 +53,8 @@ const pattern = (id, title, detail) => ({ kind: 'item', id, title, detail, price
 export const PATTERNS = [
   { id: 'plain', title: 'Trơn', detail: 'Mặt thẻ gốc' },
   pattern('grid', 'Ô ly', 'Giấy vở học sinh'), pattern('dots', 'Chấm bi', 'Nhẹ và vui'), pattern('wave', 'Sóng nước', 'Từng lớp xếp chồng'),
+  pattern('stripe', 'Kẻ chéo', 'Nghiêng đều như vải sọc'), pattern('plaid', 'Ca rô', 'Như khăn trải bàn'),
 ];
 const badge = (id, title) => ({ kind: 'item', id, title, price: 10, coin: 'gem' });
-export const BADGES = [badge('star', 'Ngôi sao'), badge('clover', 'Cỏ bốn lá'), badge('owl', 'Cú đêm'), badge('rocket', 'Tên lửa'), badge('cup', 'Cúp vàng'), badge('crown', 'Vương miện')];
+export const BADGES = [badge('star', 'Ngôi sao'), badge('clover', 'Cỏ bốn lá'), badge('owl', 'Cú đêm'), badge('rocket', 'Tên lửa'), badge('cup', 'Cúp vàng'), badge('crown', 'Vương miện'),
+  badge('plane', 'Máy bay'), badge('mug', 'Cốc cà phê'), badge('bulb', 'Bóng đèn'), badge('fire', 'Ngọn lửa')];

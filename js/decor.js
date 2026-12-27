@@ -22,9 +22,9 @@ export function badge() {
 
 // Hình ở góc, vẽ cho góc trên bên trái trong ô 80 × 80; ba góc kia là hình lật lại. Viền giữa các góc nằm trong css/style.css.
 const leaf = (x, y, turn, size, fill) => svg('path', { d: `M0 0Q${size * 0.45} ${-size * 0.48} ${size} 0Q${size * 0.45} ${size * 0.48} 0 0z`, transform: `translate(${x} ${y}) rotate(${turn})`, fill });
-const flower = (x, y, size) => [
-  [0, 72, 144, 216, 288].map((turn) => svg('ellipse', { cx: 0, cy: -size * 0.56, rx: size * 0.37, ry: size * 0.5, transform: `translate(${x} ${y}) rotate(${turn + x})`, fill: '#f6a9c6', stroke: '#df7ea4', 'stroke-width': 0.8 })),
-  svg('circle', { cx: x, cy: y, r: size * 0.22, fill: '#c94f7c' })];
+const flower = (x, y, size, [petal, edge, core] = ['#f6a9c6', '#df7ea4', '#c94f7c']) => [
+  [0, 72, 144, 216, 288].map((turn) => svg('ellipse', { cx: 0, cy: -size * 0.56, rx: size * 0.37, ry: size * 0.5, transform: `translate(${x} ${y}) rotate(${turn + x})`, fill: petal, stroke: edge, 'stroke-width': 0.8 })),
+  svg('circle', { cx: x, cy: y, r: size * 0.22, fill: core })];
 const line = (d, stroke, width) => svg('path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
 const spark = (x, y, r, fill) => svg('path', { d: `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`, fill });
 const NIGHT = '#3f3a97';
@@ -39,6 +39,12 @@ const CORNERS = {
     ? [line('M2 74Q8 44 24 26Q42 12 76 5M24 26Q34 28 41 36M14 47Q22 48 26 55', '#8a5f45', 2.4),
       flower(15, 47, 10), flower(27, 23, 13), flower(52, 12, 10), flower(43, 38, 7), svg('circle', { cx: 73, cy: 6, r: 3.6, fill: '#f6a9c6' }), svg('circle', { cx: 5, cy: 68, r: 3.6, fill: '#f6a9c6' }), svg('circle', { cx: 27, cy: 57, r: 3, fill: '#f6a9c6' })]
     : [leaf(18, 26, 30, 9, '#f6a9c6'), leaf(38, 17, 100, 8, '#f3bccf'), leaf(17, 48, 75, 7, '#f3bccf')]),
+  tet: (place) => {
+    const mai = ['#ffd23f', '#d99a1b', '#c2353f'];
+    return place === 'tr' || place === 'bl'
+      ? [line('M4 66Q10 40 26 26Q44 12 70 6M26 26Q36 30 40 40', '#7a4a2e', 2.4), flower(16, 46, 9, mai), flower(27, 24, 12, mai), flower(50, 13, 9, mai), flower(41, 41, 6, mai), svg('circle', { cx: 68, cy: 7, r: 3.2, fill: '#ffd23f' }), svg('circle', { cx: 5, cy: 62, r: 3.2, fill: '#ffd23f' }), leaf(30, 38, 60, 9, '#6fae5c')]
+      : [line('M14 40V26Q14 14 26 14H40', '#d99a1b', 1.6), flower(20, 20, 7, mai)];
+  },
   night: (place) => (place === 'tr'
     ? [svg('path', { d: 'M0 0H46Q46 46 0 46z', fill: NIGHT }), svg('path', { d: 'M27 9A12 12 0 1 0 30 29A10 10 0 0 1 27 9z', fill: '#ffe08a' }), spark(34, 14, 4, '#fff')]
     : [svg('path', { d: 'M0 0H34Q34 34 0 34z', fill: NIGHT }), spark(16, 16, 9, '#ffe08a')]),

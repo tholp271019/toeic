@@ -5,7 +5,8 @@ import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
 import { pull } from './gacha.js';
-import { dress } from './gear.js';
+import { priceToday } from './deals.js';
+import { dress, gearOf, giveGear, ownsGear } from './gear.js';
 import { memoryOf } from './memory.js';
 import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
@@ -15,8 +16,8 @@ import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.j
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
 import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, wordKey } from './study.js';
-import { befriend, endChapter, endChat, endEvent, giftsOf, isSale, openChapters, pickUp, storyOf } from './town-life.js';
-import { decorOf, giveDecor, ownsDecor, priceOf, putAway, putDecor, usePaint } from './town-room.js';
+import { befriend, endChapter, endChat, endEvent, giftsOf, openChapters, pickUp, storyOf } from './town-life.js';
+import { decorOf, giveDecor, ownsDecor, putAway, putDecor, usePaint } from './town-room.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
 const { cards, answers, days, units } = store;
@@ -278,8 +279,15 @@ export const makeFriend = (id, points) => changeWallet((wallet) => befriend(wall
 /** Mua một món cho phòng riêng rồi đặt luôn nếu còn chỗ. Trả về false khi không đủ tiền hoặc đã có. */
 export const buyDecor = (id) => inTurn(async () => {
   const thing = decorOf(id);
-  const next = !ownsDecor(store.wallet, id) && buy(store.wallet, { ...thing, price: priceOf(thing, isSale(dayKey())) });
+  const next = !ownsDecor(store.wallet, id) && buy(store.wallet, { ...thing, price: priceToday(thing, dayKey()) });
   if (next) await store.saveProgress({ wallet: giveDecor(next, id) });
+  return Boolean(next);
+});
+/** Mua một món ở tiệm phụ kiện rồi mặc luôn. Trả về false khi không đủ tiền, đã có, hoặc món đó không bán. */
+export const buyGear = (id) => inTurn(async () => {
+  const thing = gearOf(id);
+  const next = thing.price && !ownsGear(store.wallet, thing) && buy(store.wallet, { ...thing, price: priceToday(thing, dayKey()) });
+  if (next) await store.saveProgress({ wallet: dress(giveGear(next, thing), thing.slot, id) });
   return Boolean(next);
 });
 export const placeDecor = (id, x, y) => changeWallet((wallet) => putDecor(wallet, id, x, y));

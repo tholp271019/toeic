@@ -204,8 +204,11 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
   const dark = 'rgba(0,0,0,.16)';
   R(x + 3, top + 14, 10, 2, 'rgba(0,0,0,.22)');
   R(x + 5, y + 13, 2, step === 1 ? 3 : 4, look.pants); R(x + 9, y + 13, 2, step === 2 ? 3 : 4, look.pants);
+  if (look.back && dir === 'down') R(x + 2, y + 8, 12, 6, look.back);
   R(x + 4, y + 8, 8, 6, look.shirt); R(x + 4, y + 12, 8, 2, dark);
+  if (look.back && dir !== 'down') R(x + { up: 3, left: 10, right: 2 }[dir], y + 8, dir === 'up' ? 10 : 4, 6, look.back);
   R(x + 3, y + 9, 1, 4, look.skin); R(x + 12, y + 9, 1, 4, look.skin);
+  if (look.hand) R(x + { down: 1, left: 1, right: 12, up: 12 }[dir], y + 10, 3, 4, look.hand);
   R(x + 4, y + 1, 8, 8, look.skin); R(x + 4, y + 8, 8, 1, dark);
   R(x + 4, y, 8, 3, look.hair); R(x + 3, y + 1, 1, 3, look.hair); R(x + 12, y + 1, 1, 3, look.hair);
   if (dir === 'up') R(x + 4, y, 8, look.long ? 11 : 8, look.hair);
@@ -219,8 +222,10 @@ export function paintPerson(R, x, top, look, dir, step = 0) {
     R(x + 3, y - 1, 10, 3, look.cap);
     if (look.tall) { R(x + 2, y - 5, 12, 5, look.cap); R(x + 2, y - 1, 12, 1, dark); }
     if (dir !== 'up' && !look.flat) R(x + { down: 4, left: 1, right: 11 }[dir], y + 2, dir === 'down' ? 8 : 4, 1, look.cap);
+    if (look.wide) R(x + 1, y + 1, 14, 2, look.cap);
     R(x + 3, y + 1, 10, 1, dark);
   }
+  if (look.aura) for (const [i, j, size] of [[1, 0, 2], [14, 3, 1], [0, 7, 1], [14, 9, 2], [2, 13, 1]]) R(x + i, y + j, size, size, look.aura);
 }
 
 /** Bạn đồng hành, vẽ nhỏ hơn người. Cỡ được làm tròn theo điểm ảnh của máy để nét không nhòe. */

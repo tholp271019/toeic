@@ -17,7 +17,7 @@ function seeded(seed) {
 const rich = (tickets, more = {}) => ({ ...newWallet(), tickets, ...more });
 const RARE = ['rare', 'epic'];
 
-test('danh sách món: năm bộ, mỗi bộ sáu món, món nào cũng có từ tiếng Anh và phiên âm', () => {
+test('danh sách món quay được: bảy bộ, mỗi bộ sáu món, món nào cũng có từ tiếng Anh và phiên âm', () => {
   assert.equal(new Set(GEAR.map((g) => g.id)).size, GEAR.length);
   for (const set of SETS) {
     const items = GEAR.filter((g) => g.set === set.id);
@@ -64,7 +64,7 @@ test('cứ mười lần quay liền nhau thì có ít nhất một món hiếm 
   assert.deepEqual(unlucky.got.map((g) => g.tier), [...Array(9).fill('common'), 'rare']);
 });
 
-test('không bao giờ trùng món, hết món thì nhận vàng hoặc kim cương, đủ cả thì đủ năm bộ', () => {
+test('không bao giờ trùng món, hết món thì nhận vàng hoặc kim cương, đủ cả thì đủ mọi bộ', () => {
   const random = seeded(3);
   let wallet = rich(1000);
   const seen = [];

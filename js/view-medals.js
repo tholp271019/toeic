@@ -1,6 +1,7 @@
 // Mục Thành tích ở trang Thưởng: cấp độ và huy hiệu. Luật nằm trong js/feats.js.
 import { LEVEL_MARKS, XP } from './config.js';
 import { MEDALS, levelOf, nextMark, xpFor } from './feats.js';
+import { honorOf } from './gear.js';
 import { feats, xpNow } from './progress.js';
 import * as store from './store.js';
 import { amount, h, icon, longList, meter } from './ui.js';
@@ -35,7 +36,7 @@ export function medalsSide() {
   const row = (medal) => {
     const [n, need] = medal.at(now);
     return h('li', { class: 'action medal-row' }, medalPicture(medal, 'dim'),
-      h('span', { class: 'goal' }, h('b', null, medal.title), h('small', null, medal.detail), meter(n, need), h('small', { class: 'count-text' }, `${count(n)}/${count(need)}`)));
+      h('span', { class: 'goal' }, h('b', null, medal.title), h('small', null, medal.detail, honorOf(medal.id) && `. Tặng kèm: ${honorOf(medal.id).title}`), meter(n, need), h('small', { class: 'count-text' }, `${count(n)}/${count(need)}`)));
   };
   return [
     levelCard(),

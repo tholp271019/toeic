@@ -19,6 +19,7 @@ import { redoText } from './view-errors.js';
 import { forestNews } from './view-forest.js';
 import { bossPicture } from './bosses.js';
 import { MEDALS } from './feats.js';
+import { honorOf } from './gear.js';
 import { PEOPLE } from './town-cast.js';
 import { isDark, postcard } from './town-draw.js';
 import { placeOf } from './town-map.js';
@@ -235,7 +236,7 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
   const el = h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), xp > 0 && amount('xp', xp, '+')),
     level > 0 && h('p', null, icon('xp'), `Lên cấp ${level}`),
-    MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title)))),
+    MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title, honorOf(medal.id) && `. Tặng kèm cho nhân vật: ${honorOf(medal.id).title}`)))),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),
