@@ -14,6 +14,8 @@ export const MASTERED_BOX = 4;            // từ mức này trở lên tính l�
 
 export const DAY_MOVES = 10;              // số lượt học để một ngày được tính vào chuỗi
 export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ các lượt học, chưa tính nhiệm vụ
+// Nói thử, xem js/view-say.js. `gold`: vàng cho mỗi từ hoặc câu đọc đúng, mỗi ngày tính `daily` lần. Còn lại là số mili giây tối đa của một đoạn ghi, theo số chữ.
+export const TALK = { gold: 1, daily: 10, shortest: 3000, perLetter: 120, longest: 12000 };
 export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
 export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 25, drill: 20, fixed: 30, moves: 20, hear: 25, combo: 25, kind: 25, race: 20, errand: 30, fight: 40 };
 // `tickets`: số vé quay thưởng trong rương, xem js/gacha.js. Vé chỉ có được nhờ học, không bán.

@@ -136,6 +136,19 @@ Nạp một gói bài phát âm (ZIP) ở trang Dữ liệu thì việc đầu t
 
 Luật nằm trong `js/phonics.js`.
 
+### Nói thử
+
+Nút micro ở mỗi thẻ âm, mỗi cặp từ dễ lẫn, câu ví dụ của bài phát âm và mặt sau flashcard. Bấm micro, đọc, app cho biết máy nghe ra gì.
+
+- **Máy chấm**: dùng nhận dạng giọng nói có sẵn của trình duyệt. Kết quả là đúng, gần đúng hoặc chưa đúng; chỗ lệch được tô màu, kèm âm cần luyện khi đoán được. Máy chỉ đoán ra từ, không chấm từng âm. Ở cặp từ dễ lẫn, máy nghe ra từ kia thì là chưa đúng.
+- **Ghi âm rồi tự nghe lại**: dùng khi máy không cho nhận dạng, thường gặp trên iPhone khi mở app từ màn hình chính. App nhớ điều này trên máy và có nút để thử lại.
+- Không có cả hai cách thì nút micro được ẩn.
+- Mỗi từ đọc đúng được 1 vàng, tối đa 10 lần một ngày. Không tính vào chuỗi ngày, nhiệm vụ, sổ lỗi sai hay điểm ước tính. Lần đầu đọc đúng một từ có thêm điểm kinh nghiệm.
+- Giọng nói do dịch vụ nhận dạng của trình duyệt xử lý (Apple, Google hoặc Microsoft). App không gửi đi đâu khác và không lưu; đoạn ghi chỉ nằm trong bộ nhớ tạm.
+- Tắt nút trên flashcard ở **Luyện tập > Phát âm**.
+
+Luật chấm ở `js/say-check.js`, micro ở `js/voice-in.js`, bảng ở `js/view-say.js`.
+
 ## Lộ trình 0 → 990
 
 Mở từ thẻ **Màn hôm nay** ở trang Học. Lộ trình có 4 chặng (0–350, 350–550, 550–750, 750–990) và 32 màn, mỗi màn ứng với một hoặc nhiều tuần.
@@ -398,6 +411,9 @@ js/view-errors.js       sổ lỗi sai, trang xem từng câu sai
 js/view-grammar.js      danh sách bài ngữ pháp, trang một bài, nút mở bài liên quan
 js/view-phonics.js      danh sách bài phát âm, trang một bài
 js/sound-parts.js       thẻ từng âm, cặp từ dễ lẫn, nút nghe của câu phát âm
+js/view-say.js          bảng Nói thử và nút micro
+js/say-check.js         luật chấm Nói thử: so chữ, tìm chỗ lệch, âm cần luyện
+js/voice-in.js          nhận dạng giọng nói và ghi âm
 js/phonics.js           luật phần Phát âm: thứ tự và mở khóa bài, phiên âm
 js/view-tower.js        Tháp Ngữ pháp: các tầng và boss
 js/view-goal.js         kế hoạch 1 giờ, điểm ước tính, kết quả từng part

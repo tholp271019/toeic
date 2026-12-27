@@ -1,5 +1,5 @@
 // Ghi mỗi lượt học: thẻ hoặc câu trả lời, cùng với nhật ký ngày, nhiệm vụ và ví.
-import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOVE_GOLD, TOWN } from './config.js';
+import { BLITZ, COMBO, FAST, FRESH_QUEST_MAX, MOVE_GOLD, TALK, TOWN } from './config.js';
 import { EXAM_PARTS, isReal } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
@@ -15,11 +15,12 @@ import { TYPES } from './practice.js';
 import { KIND, chainOf, payChain, planExtra, planQuests, swapChoices } from './quests.js';
 import { enterStage, isStarted, levelNow, payRoad, returnTo, skipLevel } from './road.js';
 import { PHONICS } from './phonics.js';
+import { talkKey } from './say-check.js';
 import { isRoad, lessons, quality, questionsIn, roadShare, soundLessons, summarize, wordsIn } from './scope.js';
 import { isCounted, oldTallies, recentParts, tally, weekScores } from './score.js';
 import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
-import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, wordKey } from './study.js';
+import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, rowKind, wordKey } from './study.js';
 import { befriend, endChapter, endChat, endEvent, giftsOf, openChapters, pickUp, storyOf } from './town-life.js';
 import { decorOf, giveDecor, ownsDecor, putAway, putDecor, usePaint } from './town-room.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
@@ -250,6 +251,25 @@ export const finishDrill = (type, right, missed, { gold = right ? MOVE_GOLD.dril
     wallet: score === undefined ? made.wallet : withRecord(made.wallet, type, score),
   });
 });
+
+/**
+ * Ghi một lần nói thử, trả về số vàng vừa được. Mỗi từ mỗi ngày tính một lần, và mỗi ngày chỉ tính TALK.daily từ.
+ * Không tính vào lượt học của chuỗi ngày, vì máy chỉ đoán chữ chứ không chấm chắc chắn.
+ */
+export const finishTalk = (text, right) => inTurn(async () => {
+  const now = Date.now();
+  const id = talkKey(text);
+  const before = answers.get(id);
+  const day = today(now);
+  const counted = right && !(before?.last_correct && isToday(before.last_at, now));
+  const made = play(days, store.wallet, day, { add: counted ? { talk: 1 } : {}, gold: counted && (day.talk ?? 0) < TALK.daily ? TALK.gold : 0 });
+  // Đã đúng trong hôm nay rồi mà đọc lại chưa đúng thì vẫn giữ là đúng, để không nhận vàng hai lần.
+  const row = recordAnswer(before, id, right || Boolean(before?.last_correct && isToday(before.last_at, now)), now);
+  await saveStudy({ answers: [row], days: [made.day], wallet: made.wallet });
+  return made.undo.gold;
+});
+/** Số từ và câu đã nói đúng: { all, today }. */
+export const talkCount = () => ({ all: [...answers.values()].filter((a) => rowKind(a.id) === 'talk' && a.correct).length, today: today().talk ?? 0 });
 
 /* ---------- TOEIC Town ---------- */
 

@@ -19,6 +19,8 @@ import { tipOf } from './tips.js';
 import { coachNext } from './view-coach.js';
 import { lessonButton } from './view-grammar.js';
 import { nextSoundButton } from './view-phonics.js';
+import { talkButton } from './view-say.js';
+import { talkOnCards } from './voice-in.js';
 import { amount, band, bigWord, button, go, h, heading, icon, ipa, linkButton, meter, posName, toast } from './ui.js';
 import { earnings, missingScreen, moreCards, nextReview } from './pieces.js';
 import { HINT } from './wares.js';
@@ -170,7 +172,8 @@ export function cardsScreen(scope, only) {
         h('div', { class: 'sense' }, h('span', { class: 'pos' }, posName(word.pos)), h('p', { class: 'meaning' }, word.meaning_vi)),
         exampleLines(word)),
       h('div', { class: 'face-audio' }, sayButton(word.word, { label: 'Nghe từ' }),
-        word.example_en && sayButton(word.example_en, { label: 'Nghe câu' })));
+        word.example_en && sayButton(word.example_en, { label: 'Nghe câu' }),
+        talkOnCards() && talkButton([{ text: word.word, ipa: word.ipa, vi: word.meaning_vi }, { text: word.example_en, short: 'Câu ví dụ', vi: word.example_vi }], { label: 'Nói thử' })));
     const flip = h('div', { class: 'flip' }, front, back);
     const swipe = h('div', {
       class: `swipe ${motion}`, tabindex: '-1', role: 'group', 'aria-label': `Thẻ ${index + 1} trên ${list.length}`,
@@ -202,7 +205,7 @@ export function cardsScreen(scope, only) {
   const KEYS = { ArrowLeft: () => grade(-1), ArrowRight: () => grade(1), ' ': turn };
   document.addEventListener('keydown', function onkey(e) {
     if (!root.isConnected) return document.removeEventListener('keydown', onkey);
-    if (!root.querySelector('.swipe') || !KEYS[e.key] || e.repeat || e.target.closest('select')
+    if (!root.querySelector('.swipe') || !KEYS[e.key] || e.repeat || document.querySelector('dialog[open]') || e.target.closest('select')
       || (e.key === ' ' && e.target.closest('button, a'))) return;
     e.preventDefault();
     KEYS[e.key]();

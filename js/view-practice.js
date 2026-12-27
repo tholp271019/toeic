@@ -1,6 +1,7 @@
 // Trang Luyện tập và các dạng bài dựng từ từ vựng.
 import { FLIP, JUDGE } from './config.js';
 import { TYPES, buildPractice, isArranged, isTyped, scoreOf, shortMeaning, timesOf, withoutAudio } from './practice.js';
+import { canTalk, setTalkOnCards, talkOnCards } from './voice-in.js';
 import { earnedSince, finishDrill, finishRound, mark, today } from './progress.js';
 import { homeOf, scopeTitle, summarize, unitsIn, wordsIn } from './scope.js';
 import { play } from './sfx.js';
@@ -69,6 +70,8 @@ function voicePanel() {
         h('input', { type: 'checkbox', role: 'switch', checked: autoSpeak(), onchange: (e) => setAutoSpeak(e.target.checked) })),
       h('label', { class: 'switch' }, h('span', null, 'Nhân vật ở TOEIC Town tự đọc lời thoại'),
         h('input', { type: 'checkbox', role: 'switch', checked: autoTalk(), onchange: (e) => setAutoTalk(e.target.checked) })),
+      canTalk() ? h('label', { class: 'switch' }, h('span', null, 'Nút Nói thử trên flashcard'),
+        h('input', { type: 'checkbox', role: 'switch', checked: talkOnCards(), onchange: (e) => setTalkOnCards(e.target.checked) })) : '',
       soundSwitch(),
       musicSwitch('Nhạc nền khi đánh boss'),
       h('div', { class: 'row' }, sayButton(sample, { label: 'Nghe thử' })),

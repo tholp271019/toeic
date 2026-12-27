@@ -8,6 +8,7 @@ import { floorOf } from './tower.js';
 import { homeOf, lessons, questionsIn, summarize } from './scope.js';
 import * as store from './store.js';
 import { sayButton } from './speech.js';
+import { talkButton } from './view-say.js';
 import { pickQuestions } from './study.js';
 import { answerSheet, bookTools, scoreCard } from './view-book.js';
 import { backLink, band, h, heading, icon, linkButton, meter, page } from './ui.js';
@@ -76,7 +77,7 @@ export function theory(unit) {
     rules.length > 0 && h('section', null, h('h2', null, 'Quy tắc'), h('ol', { class: 'rules' }, rules.map((rule) => h('li', { class: 'panel' },
       h('h3', null, rule.name), rule.formula && formulaBox(rule.formula), rule.note_vi && h('p', null, rule.note_vi))))),
     examples.length > 0 && h('section', null, h('h2', null, 'Ví dụ'), h('ul', { class: 'list' }, examples.map(({ en, vi }) => h('li', { class: 'item sample' },
-      h('div', null, h('p', { class: 'en', lang: 'en' }, en), h('p', { class: 'muted small' }, vi)), sayButton(en, { clear }))))),
+      h('div', null, h('p', { class: 'en', lang: 'en' }, en), h('p', { class: 'muted small' }, vi)), clear ? h('div', { class: 'sample-tools' }, sayButton(en, { clear }), talkButton([{ text: en, vi }])) : sayButton(en))))),
     tips.length > 0 && h('section', null, h('h2', null, clear ? 'Mẹo' : 'Mẹo làm bài'), h('ul', { class: 'panel lesson-tips' }, tips.map((tip) => h('li', null, icon('hint'), h('span', null, tip))))),
   ];
 }

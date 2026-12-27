@@ -1,6 +1,7 @@
 // Các mảnh của bài phát âm: thẻ từng âm, cặp từ dễ lẫn, nút nghe của câu hỏi và nhấn giữ đáp án để nghe.
 import { ipaIn, slashed } from './phonics.js';
 import { canSpeak, sayButton, speak } from './speech.js';
+import { talkButton } from './view-say.js';
 import { h, icon } from './ui.js';
 
 const KINDS = { vowel: 'Nguyên âm', diphthong: 'Nguyên âm đôi', consonant: 'Phụ âm' };
@@ -20,14 +21,16 @@ const soundCard = ({ ipa, name_vi: name, kind, voiced, mouth_vi: mouth, vn_hint_
   h('div', { class: 'sound-head' }, h('b', { class: 'sound-ipa' }, slashed(ipa)),
     h('div', null, h('h3', null, name), h('span', { class: 'muted small' }, [KINDS[kind], kind === 'consonant' && typeof voiced === 'boolean' && (voiced ? 'hữu thanh, cổ họng rung' : 'vô thanh, cổ họng không rung')].filter(Boolean).join(', ')))),
   (mouth || hint) && h('dl', { class: 'sound-how' }, line('Khẩu hình', mouth), line('So với tiếng Việt', hint)),
-  examples.length > 0 && h('div', { class: 'hear-words' }, examples.map(hearWord)));
+  examples.length > 0 && h('div', { class: 'hear-words' }, examples.map(hearWord)),
+  talkButton(examples.map(({ word, ipa: said, vi }) => ({ text: word, ipa: said, vi })), { label: 'Nói thử' }));
 
 /** Phần riêng của bài phát âm: thẻ từng âm và các cặp từ dễ lẫn. */
 export const soundTheory = ({ sounds = [], minimal_pairs: pairs = [] }) => [
   sounds.length > 0 && h('section', null, h('h2', null, `${sounds.length} âm của bài`), h('ul', { class: 'sound-cards' }, sounds.map(soundCard))),
   pairs.length > 0 && h('section', null, h('h2', null, 'Cặp từ dễ lẫn'), canSpeak() && h('p', { class: 'muted small' }, 'Bấm A rồi bấm B, nghe xem khác nhau ở đâu.'),
     h('ul', { class: 'list' }, pairs.map((p) => h('li', { class: 'item sound-pair' },
-      h('div', { class: 'hear-words' }, hearWord({ tag: 'A', word: p.a, ipa: p.a_ipa }), hearWord({ tag: 'B', word: p.b, ipa: p.b_ipa })), p.note_vi && h('p', { class: 'muted small' }, p.note_vi))))),
+      h('div', { class: 'hear-words' }, hearWord({ tag: 'A', word: p.a, ipa: p.a_ipa }), hearWord({ tag: 'B', word: p.b, ipa: p.b_ipa })), p.note_vi && h('p', { class: 'muted small' }, p.note_vi),
+      talkButton([{ text: p.a, ipa: p.a_ipa, rival: p.b }, { text: p.b, ipa: p.b_ipa, rival: p.a }], { label: 'Nói thử cặp này' }))))),
 ];
 
 /* ---------- Câu hỏi của bài phát âm ---------- */

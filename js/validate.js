@@ -201,7 +201,7 @@ export function validateBackup(data) {
   days.forEach((d, i) => {
     const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))
       && Array.isArray(d.quests) && d.quests.every((q) => isObject(q) && isFilled(q.key) && isCount(q.target) && isCount(q.gold))
-      && [d.hear, d.redo, d.xp, d.fight, d.errand, d.race, d.combo].every((n) => n === undefined || isCount(n))
+      && [d.talk, d.hear, d.redo, d.xp, d.fight, d.errand, d.race, d.combo].every((n) => n === undefined || isCount(n))
       && (d.time === undefined || (isObject(d.time) && Object.values(d.time).every((n) => Number.isFinite(n) && n >= 0)))
       && (d.parts === undefined || (isObject(d.parts) && Object.values(d.parts).every((p) => Array.isArray(p) && p.length === 2 && p.every(isCount) && p[1] <= p[0])))
       && (d.plan === undefined || isObject(d.plan))

@@ -8,9 +8,10 @@ import { isMastered, leftOf, rowKind } from './study.js';
 
 /* ---------- Điểm kinh nghiệm và cấp độ ---------- */
 
-/** Điểm của một dòng trong kho answers. Nhiệm vụ ở TOEIC Town chỉ được thưởng ở lần đầu xong. */
+/** Điểm của một dòng trong kho answers. Nhiệm vụ ở TOEIC Town chỉ được thưởng ở lần đầu xong, từ nói thử chỉ ở lần đầu đọc đúng. */
 function pointsOf({ id, correct }) {
   const kind = rowKind(id);
+  if (kind === 'talk') return Math.min(1, correct) * XP.drill;
   return kind === 'quest' ? Math.min(1, correct) * XP.errand : correct * (kind ? XP.drill : XP.right);
 }
 

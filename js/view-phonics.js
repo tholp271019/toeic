@@ -2,6 +2,7 @@
 import { bookOf } from './books.js';
 import { nextSound, soundStates } from './phonics.js';
 import { homeOf, questionsIn, soundLessons, summarize } from './scope.js';
+import { talkCount } from './progress.js';
 import * as store from './store.js';
 import { canSpeak } from './speech.js';
 import { answerSheet, bookTools, scoreCard } from './view-book.js';
@@ -33,8 +34,9 @@ export function phonicsScreen(name) {
   }
   const done = rows.filter(({ state }) => state === 'done').length;
   const next = rows.find(({ state }) => state === 'open');
+  const { all: spoken } = talkCount();
   return [
-    band('under', backLink('Học', '#/'), heading('Phát âm'), h('p', null, `Đã xong ${done}/${rows.length} bài.`)),
+    band('under', backLink('Học', '#/'), heading('Phát âm'), h('p', null, `Đã xong ${done}/${rows.length} bài.`, spoken > 0 && ` Đã nói đúng ${spoken} từ và câu.`)),
     page(
       next && h('div', { class: 'card score-card' },
         h('div', { class: 'stack' }, h('p', { class: 'muted small' }, next.done ? 'Học tiếp' : 'Bài tiếp theo'), h('p', { class: 'meaning' }, `Bài ${next.unit.phonics.lesson}: ${next.unit.phonics.title_vi}`),

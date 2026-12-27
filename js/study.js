@@ -91,10 +91,10 @@ export function pickQuestions(questions, answers, mode) {
 }
 
 /**
- * Ngoài kết quả từng câu hỏi, kho answers còn giữ ba loại dòng khác, phân biệt bằng đầu id:
- * "practice:" một dạng bài luyện, "word:" một từ đã hỏi hoặc làm sai, "quest:" một nhiệm vụ ở TOEIC Town. Dòng của câu hỏi thì trả về undefined.
+ * Ngoài kết quả từng câu hỏi, kho answers còn giữ bốn loại dòng khác, phân biệt bằng đầu id:
+ * "practice:" một dạng bài luyện, "word:" một từ đã hỏi hoặc làm sai, "quest:" một nhiệm vụ ở TOEIC Town, "talk:" một từ hoặc câu đã nói thử. Dòng của câu hỏi thì trả về undefined.
  */
-export const rowKind = (id) => /^(practice|word|quest):/.exec(id)?.[1];
+export const rowKind = (id) => /^(practice|word|quest|talk):/.exec(id)?.[1];
 export const wordKey = (word) => `word:${word.id}`;
 
 /** `hinted`: có dùng gợi ý thì đúng cũng không tính là một lần trúng. */
