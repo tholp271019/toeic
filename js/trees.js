@@ -1,6 +1,9 @@
 // Hình vẽ từng giống cây ở bảy mức. Tên và giá của các giống nằm trong js/wares.js.
 import { TREE_LEVELS } from './config.js';
+import { swarm } from './effects.js';
+import { STILL, canMove } from './motion.js';
 import { pixelated } from './pixels.js';
+import { brush } from './town-draw.js';
 import { inGame, svg } from './ui.js';
 import { SEEDS } from './wares.js';
 
@@ -259,12 +262,38 @@ export function treeParts(species, level, thirsty = false) {
   return [shadow(level), level < 2 && !own ? sprout(level, colors) : draw(level, colors, { grown, thirsty, early })];
 }
 
+/** Cây của bộ huyền thoại nào, hoặc false. Cây đang khát thì đứng im. */
+export const magicOf = (species, thirsty) => !thirsty && species?.endsWith('-tree') && canMove() && species.slice(0, -5);
+/** Tán cây ở mức `level`: [mép trái, đỉnh, rộng, cao], tính từ gốc cây. */
+const crownOf = (level) => { const tall = HEIGHTS[level]; return [-tall * 0.44, -tall * 1.04, tall * 0.88, tall * 0.98]; };
+/** Các hạt của một cây huyền thoại, vẽ lên canvas điểm ảnh. Gốc cây nằm ở `x`, `y`, `k`: số điểm ảnh cho một đơn vị của hình. */
+export function treeMotes(ctx, set, t, level, x, y, k, seed = 0) {
+  const R = brush(ctx);
+  const [left, top, w, h] = crownOf(level).map((n) => Math.round(n * k));
+  swarm((i, j, a, b, c) => R(Math.round(x) + left + i, Math.round(y) + top + j, a, b, c), set, t, w, h, { n: 3 + level, seed });
+}
+/** Bản hình vẽ mịn của cây huyền thoại: cả cây đung đưa và có những đốm sáng bay lên, chuyển động nằm trong css/style.css. */
+const MOTES = { dragon: '#ffc93c', phoenix: '#ff8a2e', galaxy: '#a78bf0', ocean: '#7fd3ea', fairy: '#f5d94e' };
+export function magicTree(set, level, parts) {
+  const [left, top, w, h] = crownOf(level);
+  const spots = [[0.1, 0.5, 0], [0.88, 0.62, 1.1], [0.3, 0.12, 2], [0.7, 0.28, 0.6], [0.5, 0.75, 1.6], [0.98, 0.2, 2.5]].slice(0, 2 + level);
+  return svg('g', { class: 'magic' }, svg('g', { class: 'swaying' }, parts), spots.map(([x, y, late]) => svg('circle', { class: 'mote', cx: left + x * w, cy: top + y * h, r: 1.4 + level * 0.2, fill: MOTES[set], style: `animation-delay:-${late}s` })));
+}
+
 /** Một cây đứng riêng. Mọi mức cùng một tỉ lệ, trừ khi `near`: cây nhỏ được phóng lên cho dễ thấy. */
 export function treePicture(species, level, { thirsty = false, near = false, label } = {}) {
   const attrs = { class: 'tree', ...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }) };
-  const picture = svg('svg', { ...attrs, viewBox: near ? `${-HEIGHTS[level] * 0.4 - 10} ${-HEIGHTS[level] - 4} ${HEIGHTS[level] * 0.8 + 20} ${HEIGHTS[level] + 14}` : '-44 -96 88 108' }, treeParts(species, level, thirsty));
-  if (!inGame()) return picture;
-  const dots = pixelated(`tree-${species}-${level}-${thirsty}-${near}`, picture, { width: 36 });
+  const [magic, parts] = [magicOf(species, thirsty), treeParts(species, level, thirsty)];
+  const box = near ? [-HEIGHTS[level] * 0.4 - 10, -HEIGHTS[level] - 4, HEIGHTS[level] * 0.8 + 20, HEIGHTS[level] + 14] : [-44, -96, 88, 108];
+  const picture = (inside) => svg('svg', { ...attrs, viewBox: box.join(' ') }, inside);
+  if (!inGame()) return picture(magic ? magicTree(magic, level, parts) : parts);
+  const k = 72 / box[2]; // canvas của cây cử động rộng 72 điểm ảnh
+  const live = magic && ((ctx, small, t) => {
+    // Từng hàng điểm ảnh lệch dần về phía ngọn, nên cây đung đưa mà gốc vẫn đứng yên.
+    for (let y = 0; y < small.height; y++) ctx.drawImage(small, 0, y, small.width, 1, Math.round(Math.sin((t - STILL) * 1.7) * 2.6 * (1 - y / small.height) ** 1.3), y * 2, small.width * 2, 2);
+    treeMotes(ctx, magic, t, level, -box[0] * k, -box[1] * k, k);
+  });
+  const dots = pixelated(`tree-${species}-${level}-${thirsty}-${near}`, picture(parts), { width: 36, live });
   for (const [key, value] of Object.entries(attrs)) dots.setAttribute(key, value);
   return dots;
 }

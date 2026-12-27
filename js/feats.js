@@ -88,6 +88,6 @@ export function award(wallet, feats, level, day) {
     ...wallet,
     medals: { ...wallet.medals, ...Object.fromEntries(won.map((medal) => [medal.id, day])) },
     marked: Math.max(wallet.marked, ...marks.map(([n]) => n)),
-    chests: [...wallet.chests, ...marks.map(([n, points]) => chest('level', n, `Lên cấp ${n}, mốc ${points}`, { gems: LEVEL_CHEST }))],
+    chests: [...wallet.chests, ...marks.map(([n, points]) => chest('level', n, `Lên cấp ${n}, mốc ${points}`, LEVEL_CHEST))],
   };
 }

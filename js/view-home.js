@@ -12,6 +12,7 @@ import { forestCard } from './view-forest.js';
 import { grammarSection } from './view-grammar.js';
 import { goalSections, planSection } from './view-goal.js';
 import { mockResults } from './view-mock.js';
+import { festCard } from './view-festival.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
 import { band, button, h, heading, icon, linkButton, meter, page } from './ui.js';
@@ -51,6 +52,7 @@ export function homeScreen() {
     page(
       deck('*'),
       installHint(),
+      festCard(),
       gapNote(linkButton('Mở trang Dữ liệu', '#/data', 'compact'), true),
       examNote(),
       questSection('Nhiệm vụ hôm nay', h('a', { class: 'link small', href: '#/rewards/quests' }, 'Xem thưởng'), chainRow()),

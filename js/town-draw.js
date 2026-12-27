@@ -1,6 +1,7 @@
 // Vẽ TOEIC Town trên canvas bằng các hình chữ nhật, một đơn vị là một điểm ảnh của tranh. Không có file hình, nên chạy được khi mất mạng.
 import { BUILDINGS, GATES, PROPS, SIZE, ground, placeOf, trees } from './town-map.js';
 import { BOARDS } from './town-cast.js';
+import { drawAir } from './effects.js';
 
 export const TILE = 16;
 const [W, H] = [SIZE.w * TILE, SIZE.h * TILE];
@@ -265,10 +266,10 @@ function label(ctx, text, x, y, size, back, color) {
 
 /**
  * Vẽ một khung hình. `scale`: số điểm ảnh của máy cho một điểm ảnh của tranh, `cam`: góc trên bên trái, tính theo điểm ảnh của tranh.
- * `thing`: { x, y, id, bubble } món đồ rơi, `rain`: đang mưa.
+ * `thing`: { x, y, id, bubble } món đồ rơi, `rain`: đang mưa, `air`: thứ bay trong không khí ngày lễ, `wake`: những gì đi theo người chơi, xem js/effects.js.
  * `people`: [{ x, y, look, dir, name, bubble }], `boards`: [{ x, y, bubble }], `player`: { x, y, dir, step, look }, x và y tính theo ô, có thể lẻ. `look.mate`: bạn đồng hành đi ngay sau.
  */
-export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain }) {
+export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen, target, time, dark, still, thing, rain, air, wake }) {
   const { width, height } = ctx.canvas;
   const [vw, vh] = [width / scale, height / scale];
   ctx.setTransform(scale, 0, 0, scale, Math.round(-cam.x * scale), Math.round(-cam.y * scale));
@@ -294,8 +295,9 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
 
   if (thing) paintThing(R, thing.id, thing.x * TILE, thing.y * TILE);
   const [dx, dy] = { up: [0, 0.8], down: [0, -0.7], left: [0.75, 0.05], right: [-0.75, 0.05] }[player.dir];
-  const mate = player.look.mate && { x: player.x + dx, y: player.y + dy, mate: player.look.mate, hop: player.step === 1 ? 1 : 0 };
+  const mate = player.look.mate && { x: player.x + dx, y: player.y + dy, mate: player.look.mate, hop: player.step === 1 || (player.look.lively && !still && Math.floor(time * 3) % 2) ? 1 : 0 };
   const cast = [...people.map((p) => ({ ...p, step: 0 })), player, ...(mate ? [mate] : [])].filter(seen).sort((a, b) => a.y - b.y);
+  wake?.under(R, time);
   for (const p of cast) {
     if (p.mate) paintMate(ctx, p.mate, p.x * TILE + 3, p.y * TILE + 5 - p.hop, scale);
     else paintPerson(R, p.x * TILE, p.y * TILE, p.look, p.dir, p.step);
@@ -306,6 +308,8 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, isOpen
     for (const b of BUILDINGS) for (const [i, j] of windowsOf(b)) R(i, j, 8, 7, '#ffd98a');
     for (const p of PROPS) if (p.kind === 'lamp') { R(p.x * TILE + 5, p.y * TILE - 10, 6, 4, '#fff0b8'); disc(R, p.x * TILE + 8, p.y * TILE - 2, 13, 'rgba(255,221,130,.16)'); }
   }
+  wake?.over(R, time);
+  if (air && !still) drawAir(R, air, time, cam, vw, vh);
   if (rain) {
     R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, 'rgba(40,58,96,.2)');
     const fall = still ? 0 : time * 190;

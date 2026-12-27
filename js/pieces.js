@@ -1,5 +1,5 @@
 // Các mảnh dùng chung ở trang Học, trang bộ sách và trang topic.
-import { townLook } from './avatar-draw.js';
+import { gearPicture, townLook } from './avatar-draw.js';
 import { chestReward, markChests, wonChests } from './chest.js';
 import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
 import { frame, party } from './decor.js';
@@ -19,7 +19,7 @@ import { redoText } from './view-errors.js';
 import { forestNews } from './view-forest.js';
 import { bossPicture } from './bosses.js';
 import { MEDALS } from './feats.js';
-import { honorOf } from './gear.js';
+import { avatarOf, honorOf } from './gear.js';
 import { PEOPLE } from './town-cast.js';
 import { isDark, postcard } from './town-draw.js';
 import { placeOf } from './town-map.js';
@@ -153,6 +153,9 @@ function questInfo(key) {
 const EXTRA = { ...QUESTS, moves: { ...QUESTS.moves, title: (n) => `Học đủ ${n} lượt trong ngày` } };
 export const questLink = (key) => questInfo(key).href;
 export const questTitle = (quest) => questInfo(quest.key).title(quest.target);
+/** Một mốc của sự kiện ngày lễ, xem js/festivals.js. */
+export const stepTitle = ({ key, target }) => (key === 'days' ? `Học ${target} ngày trong dịp lễ` : questTitle({ key, target }));
+export const stepLink = ({ key }) => questLink(key);
 
 /** Một dòng nhiệm vụ hoặc cột mốc: tên, thanh tiến độ và phần thưởng. Có `href` thì bấm vào là làm. `unit`: đơn vị đứng sau con số. */
 export function goalRow({ name, title, value, target, reward, href, paid, unit = '' }) {
@@ -181,7 +184,7 @@ export function sundaySection() {
   return h('section', null, h('h2', null, 'Nhiệm vụ Chủ nhật'),
     h('ul', { class: 'list' },
       day.extra.map((q) => goalRow({ name: EXTRA[q.key].icon, title: EXTRA[q.key].title(q.target), href: EXTRA[q.key].href, value: Math.min(day[q.key] ?? 0, q.target), target: q.target })),
-      goalRow({ name: 'gift', title: `Xong cả ${day.extra.length} để nhận rương`, value: done, target: day.extra.length, paid: Boolean(day.extraDone), reward: chestReward({ gems: SUNDAY_CHEST }) })));
+      goalRow({ name: 'gift', title: `Xong cả ${day.extra.length} để nhận rương`, value: done, target: day.extra.length, paid: Boolean(day.extraDone), reward: chestReward(SUNDAY_CHEST) })));
 }
 
 /** `rows`: các dòng thêm ở cuối danh sách. */
@@ -230,13 +233,14 @@ export function chainSection() {
 }
 
 /** Những gì vừa được sau một lượt học, xem earnedSince trong js/progress.js. Xong nhiệm vụ thì tung pháo giấy, nếu đã mở món đó. `pause`: chờ bao nhiêu mili giây rồi màn mở rương mới hiện. */
-export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, streak, planted, grown, timed }, { pause } = {}) {
+export function earnings({ gold, gems, xp, level, medals, chests, quests, steps, gifts, streak, planted, grown, timed }, { pause } = {}) {
   markChests();
-  if (!gold && !gems && !xp && !medals.length && !chests.length && !streak && !planted.length && !timed.length) return null;
+  if (!gold && !gems && !xp && !medals.length && !chests.length && !gifts.length && !streak && !planted.length && !timed.length) return null;
   const el = h('div', { class: 'earned' },
     h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), xp > 0 && amount('xp', xp, '+')),
     level > 0 && h('p', null, icon('xp'), `Lên cấp ${level}`),
     MEDALS.filter((medal) => medals.includes(medal.id)).map((medal) => h('div', { class: 'won medal-won' }, medalPicture(medal), h('span', null, h('b', null, 'Huy hiệu mới'), h('small', null, medal.title, honorOf(medal.id) && `. Tặng kèm cho nhân vật: ${honorOf(medal.id).title}`)))),
+    gifts.map((thing) => h('div', { class: 'won gift-won' }, h('span', { class: 'got-face' }, gearPicture(thing, avatarOf(wallet))), h('span', null, h('b', null, `Quà ngày lễ: ${thing.title}`), h('small', { lang: 'en' }, `${thing.en} ${thing.ipa}`)))),
     streak > 0 && h('p', null, icon('check'), streak > 1 ? `Chuỗi ${streak} ngày liên tiếp` : 'Hôm nay đã được tính vào chuỗi'),
     quests.map((quest) => h('p', null, icon('check'), `Xong nhiệm vụ: ${questTitle(quest)}`)),
     steps > 0 && h('p', null, icon('link'), `Qua ${steps} bước của chuỗi nhiệm vụ tuần`),

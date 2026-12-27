@@ -1,5 +1,5 @@
 // Luật của chuỗi ngày, vàng, rương và thưởng. Không đụng tới DOM hay bộ nhớ. Việc chọn nhiệm vụ nằm trong js/quests.js.
-import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FIRST_TICKETS, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, STREAK_TICKETS, SUNDAY_CHEST, TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS, WEEK_TICKETS } from './config.js';
+import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FIRST_TICKETS, FREEZE, GROW_DAYS, MILESTONES, NEW_GOAL, STREAK_TICKETS, SUNDAY_CHEST, TREE_LEVELS, TREE_WORDS, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { FIRST_SEEDS, LEAVE, REPAIR, SWAP } from './wares.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -35,12 +35,13 @@ export function examDay(key) {
  * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
  * `town`: truyện, tình bạn và chuyện hôm nay ở TOEIC Town, xem js/town-life.js. `room`: phòng riêng, xem js/town-room.js.
  * `tickets`: vé quay thưởng, `pity` và `luck`: số lần quay liền nhau chưa có món hiếm, chưa có món huyền thoại, `gear`: các món quay được, `avatar`: nhân vật đang mặc gì, `sets`: các bộ đã đủ. Xem js/gear.js và js/gacha.js.
+ * `fests`: quà đã nhận trong từng sự kiện ngày lễ, xem js/festivals.js. `fx`: hiệu ứng của bộ huyền thoại đang dùng và các công tắc, xem fxOf trong js/gear.js.
  * `chain`: chuỗi nhiệm vụ của tuần gần nhất, xem js/quests.js. `kit`: số vật phẩm đánh boss đang có, ai cũng được tặng sẵn mỗi loại một món.
  */
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
   looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
-  tickets: FIRST_TICKETS, pity: 0, luck: 0, gear: [], avatar: {}, sets: [],
+  tickets: FIRST_TICKETS, pity: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {},
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */
@@ -137,7 +138,7 @@ export function gradeExam(wallet, day, right, total) {
   return {
     ...wallet,
     exams: { ...wallet.exams, [month]: { right: Math.max(before.right, right), total, passed: before.passed || passed } },
-    chests: passed && !before.passed ? [...wallet.chests, chest('exam', month, 'Bài kiểm tra cuối tháng', { gold: EXAM.gold, gems: EXAM.gems })] : wallet.chests,
+    chests: passed && !before.passed ? [...wallet.chests, chest('exam', month, 'Bài kiểm tra cuối tháng', { gold: EXAM.gold, gems: EXAM.gems, tickets: EXAM.tickets })] : wallet.chests,
   };
 }
 
@@ -226,7 +227,7 @@ export function play(days, wallet, before, { add, gold }) {
   }
   if (day.extra && !day.extraDone && day.extra.every((q) => (day[q.key] ?? 0) >= q.target)) {
     day.extraDone = true;
-    win(chest('sunday', day.day, 'Nhiệm vụ Chủ nhật', { gems: SUNDAY_CHEST }));
+    win(chest('sunday', day.day, 'Nhiệm vụ Chủ nhật', SUNDAY_CHEST));
   }
   if (!day.done && day.moves >= DAY_MOVES) {
     day.done = true;
@@ -235,7 +236,7 @@ export function play(days, wallet, before, { add, gold }) {
     next.best = Math.max(next.best, streak);
     const reached = MILESTONES.find(([n]) => n === streak);
     if (reached) win(streakChest(...reached, day.day));
-    if (doneInWeek(all, day.day) === WEEK_DAYS) win(chest('week', day.day, `Học đủ ${WEEK_DAYS} ngày trong tuần`, { gems: WEEK_CHEST, tickets: WEEK_TICKETS }));
+    if (doneInWeek(all, day.day) === WEEK_DAYS) win(chest('week', day.day, `Học đủ ${WEEK_DAYS} ngày trong tuần`, WEEK_CHEST));
   }
   return { day, wallet: next, undo: { day: day.day, add, gold: paid } };
 }

@@ -1,7 +1,7 @@
 // Quay thưởng: tỉ lệ, lần quay chắc chắn có món hiếm, không trùng món, đủ bộ, và vé trong rương.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BOSS, CHAIN_CHEST, DAY_CHEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SPARE } from '../js/config.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { bestTier, legendLeft, pityLeft, pull } from '../js/gacha.js';
 import { chest, newWallet, openChest, openWallet } from '../js/game.js';
 import { GEAR, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
@@ -144,8 +144,8 @@ test('bậc cao nhất trong một lượt quay', () => {
   assert.equal(bestTier([{ tier: 'legend' }, { tier: 'epic' }]), 'legend');
 });
 
-test('vé: nằm trong rương của nhiệm vụ ngày, boss và chuỗi tuần; người dùng cũ được tặng để quay thử', () => {
-  for (const prize of [DAY_CHEST, CHAIN_CHEST, BOSS, BOSS.hard, BOSS.week]) assert.ok(prize.tickets >= 1);
+test('vé: rương nào cũng có vé; người dùng cũ được tặng để quay thử', () => {
+  for (const prize of [DAY_CHEST, WEEK_CHEST, SUNDAY_CHEST, CHAIN_CHEST, EXAM, LEVEL_CHEST, BOSS, BOSS.hard, BOSS.week, LESSON_BOSS, CHAPTER_CHEST, EVENT_CHEST, SET_CHEST, LEGEND_CHEST, FEST.day, FEST.chest]) assert.ok(prize.tickets >= 1); // rương nào cũng có vé
   const wallet = { ...newWallet(), tickets: 1, chests: [chest('day', '2026-12-26', 'Xong ba nhiệm vụ', DAY_CHEST)] };
   const { got, wallet: after } = openChest(wallet, wallet.chests[0].id);
   assert.deepEqual([got.tickets, after.tickets], [DAY_CHEST.tickets, 1 + DAY_CHEST.tickets]);

@@ -3,12 +3,13 @@ import { townLook } from './avatar-draw.js';
 import { applyWear } from './decor.js';
 import { isDeal, priceToday } from './deals.js';
 import { canPay, dayKey } from './game.js';
+import { animate } from './motion.js';
 import { buyDecor, paintRoom, placeDecor, storeDecor } from './progress.js';
 import * as store from './store.js';
 import { isDark } from './town-draw.js';
 import { isSale } from './town-life.js';
 import { DECOR, PAINTS, ROOM, SALE, decorOf, firstSpot, ownsDecor, roomOf, spotAt, thingAt, wordOf } from './town-room.js';
-import { decorPicture, drawRoom } from './town-room-draw.js';
+import { decorPicture, drawRoom, isLively } from './town-room-draw.js';
 import { COINS, amount, ask, backLink, band, button, h, heading, page, toast } from './ui.js';
 import { english, showThing } from './view-thing.js';
 
@@ -83,7 +84,9 @@ export function roomScreen() {
   function draw() {
     const { wallet } = store;
     const room = roomOf(wallet);
-    drawRoom(canvas, room, { picked, dark: isDark(), look: townLook(wallet) });
+    const [dark, look] = [isDark(), townLook(wallet)];
+    const glow = Boolean(look.wake?.glow);
+    animate(canvas, (t) => drawRoom(canvas, room, { picked, dark, look, t }), { on: glow || isLively(room), always: glow });
     purse.replaceChildren(amount('gold', wallet.gold), amount('gem', wallet.gems));
     hint.textContent = picked ? `${decorOf(picked).title}: chạm vào chỗ muốn đặt.` : 'Chạm vào một món để dời nó.';
     tools.replaceChildren(...(picked ? [button('Cất đi', () => takeOut(picked), 'compact'), button('Xong', () => { picked = null; draw(); }, 'compact primary')] : []));

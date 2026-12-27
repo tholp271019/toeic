@@ -6,7 +6,7 @@ import { dealsOf, isDeal, priceToday } from '../js/deals.js';
 import { MEDALS } from '../js/feats.js';
 import { pull } from '../js/gacha.js';
 import { addDays, buy, newWallet, openWallet } from '../js/game.js';
-import { ALL_GEAR, GEAR, HONORS, SLOTS, WARDROBE, avatarOf, dress, gearOf, giveGear, honorOf, ownsGear, setsOf } from '../js/gear.js';
+import { ALL_GEAR, FESTIVE, GEAR, HONORS, SLOTS, WARDROBE, avatarOf, dress, gearOf, giveGear, honorOf, ownsGear, setsOf } from '../js/gear.js';
 import { isSale } from '../js/town-life.js';
 import { DECOR, PAINTS, ROOM, SALE, decorOf, wordOf } from '../js/town-room.js';
 import { validateBackup } from '../js/validate.js';
@@ -18,7 +18,7 @@ const DAY = '2026-12-27';
 
 test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, và nằm đúng chỗ', () => {
   assert.equal(new Set(ALL_GEAR.map((thing) => thing.id)).size, ALL_GEAR.length);
-  for (const thing of [...WARDROBE, ...HONORS]) assert.ok(SLOTS[thing.slot] && thing.title && thing.en && /^\/.+\/$/.test(thing.ipa), thing.id);
+  for (const thing of [...WARDROBE, ...HONORS, ...FESTIVE]) assert.ok(SLOTS[thing.slot] && thing.title && thing.en && /^\/.+\/$/.test(thing.ipa), thing.id);
   for (const thing of WARDROBE) assert.ok(thing.price > 0 && ['gold', 'gem'].includes(thing.coin) && !thing.tier && !thing.medal, thing.id);
   for (const thing of [...DECOR, ...PAINTS]) {
     const { en, ipa } = wordOf(thing.id);
@@ -29,7 +29,7 @@ test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, v�
 });
 
 test('món nào cũng có hình', () => {
-  const [avatar, room, icons, pixels, css] = [read('js/avatar-draw.js'), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
+  const [avatar, room, icons, pixels, css] = [read('js/avatar-draw.js') + read('js/festive-draw.js'), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
   for (const { id, slot } of ALL_GEAR) if (SLOTS[slot]) assert.ok(avatar.includes(`  '${id}': {`) || avatar.includes(`  '${id}': (R`), id);
   for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R)`, 'm').test(room), id);
   for (const { id } of wares.BADGES) for (const file of [icons, pixels]) assert.match(file, new RegExp(`^  ${id}: '`, 'm'));
@@ -65,7 +65,7 @@ test('quay thưởng không bao giờ ra món bán ở tiệm hay món tặng k�
   const seen = new Set();
   while (wallet.tickets >= 10) { const made = pull(wallet, 10); made.got.forEach(({ item }) => item && seen.add(item.id)); wallet = made.wallet; }
   assert.deepEqual([...seen].sort(), GEAR.map((thing) => thing.id).sort());
-  for (const thing of [...WARDROBE, ...HONORS]) assert.ok(!ownsGear(wallet, thing), thing.id);
+  for (const thing of [...WARDROBE, ...HONORS, ...FESTIVE]) assert.ok(!ownsGear(wallet, thing), thing.id);
 });
 
 test('món tặng kèm: có huy hiệu là có món, kể cả huy hiệu đạt từ trước, và mặc được', () => {

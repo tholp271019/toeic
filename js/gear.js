@@ -1,4 +1,4 @@
-// Nhân vật của người học: các lựa chọn có sẵn, món quay được, món bán ở tiệm phụ kiện và món tặng kèm huy hiệu. Hình vẽ ở js/avatar-draw.js, luật quay ở js/gacha.js. Không đụng tới DOM hay bộ nhớ.
+// Nhân vật của người học: các lựa chọn có sẵn, món quay được, món bán ở tiệm phụ kiện, món tặng kèm huy hiệu và món của các ngày lễ. Hình vẽ ở js/avatar-draw.js, luật quay ở js/gacha.js. Không đụng tới DOM hay bộ nhớ.
 import { giveDecor, ownsDecor } from './town-room.js';
 
 /* ---------- Có sẵn, đổi lúc nào cũng được ---------- */
@@ -104,18 +104,56 @@ export const HONORS = [
 /** Món tặng kèm một huy hiệu, hoặc undefined. */
 export const honorOf = (medal) => HONORS.find((thing) => thing.medal === medal);
 
-export const ALL_GEAR = [...GEAR, ...WARDROBE, ...HONORS];
+/* ---------- Quà của các ngày lễ ---------- */
+
+/** `fest`: id của sự kiện trong js/festivals.js. Chỉ nhận được trong sự kiện, năm nào cũng có lại. Thứ tự trong mỗi sự kiện là thứ tự các mốc. */
+const gift = (fest, id, slot, title, en, ipa) => ({ id: `fest-${id}`, fest, slot, title, en, ipa });
+export const FESTIVE = [
+  gift('newyear', 'party-hat', 'hat', 'Mũ tiệc', 'celebration', '/ˌselɪˈbreɪʃn/'), gift('newyear', 'sparkler', 'hand', 'Pháo bông que', 'sparkler', '/ˈspɑːrklər/'),
+  gift('newyear', 'sequin', 'outfit', 'Áo kim sa', 'formal attire', '/ˌfɔːrml əˈtaɪər/'), gift('newyear', 'firework', 'aura', 'Pháo hoa', 'fireworks', '/ˈfaɪərwɜːrks/'),
+
+  gift('tet', 'turban', 'hat', 'Khăn đóng', 'headdress', '/ˈheddres/'), gift('tet', 'peach', 'hand', 'Cành đào', 'branch', '/bræntʃ/'),
+  gift('tet', 'brocade', 'outfit', 'Áo dài gấm', 'brocade', '/broʊˈkeɪd/'), gift('tet', 'lion', 'mate', 'Lân con', 'lion dance', '/ˈlaɪən dæns/'),
+
+  gift('lantern', 'beads', 'acc', 'Chuỗi hạt', 'beads', '/biːdz/'), gift('lantern', 'lotus', 'hand', 'Đóa sen', 'lotus', '/ˈloʊtəs/'), gift('lantern', 'robe', 'outfit', 'Áo lam lễ chùa', 'robe', '/roʊb/'),
+
+  gift('valentine', 'chocolate', 'hand', 'Hộp sô-cô-la', 'chocolate', '/ˈtʃɑːklət/'), gift('valentine', 'heart-shirt', 'outfit', 'Áo trái tim', 'sweetheart', '/ˈswiːthɑːrt/'), gift('valentine', 'hearts', 'aura', 'Trái tim bay', 'affection', '/əˈfekʃn/'),
+
+  gift('women', 'ribbon', 'hat', 'Nơ lụa', 'ribbon', '/ˈrɪbən/'), gift('women', 'tulip', 'hand', 'Hoa tulip', 'tulip', '/ˈtuːlɪp/'), gift('women', 'floral', 'outfit', 'Áo hoa nhí', 'floral pattern', '/ˈflɔːrəl ˈpætərn/'),
+
+  gift('kings', 'plume', 'hat', 'Mũ lông chim Lạc', 'plume', '/pluːm/'), gift('kings', 'drum', 'hand', 'Trống đồng', 'bronze drum', '/ˌbrɑːnz ˈdrʌm/'), gift('kings', 'ancient', 'outfit', 'Áo Lạc Việt', 'ancestor', '/ˈænsestər/'),
+
+  gift('reunion', 'flag', 'hand', 'Cờ đỏ sao vàng', 'flag', '/flæɡ/'), gift('reunion', 'overalls', 'outfit', 'Áo yếm thợ', 'overalls', '/ˈoʊvərɔːlz/'), gift('reunion', 'dove', 'mate', 'Bồ câu hòa bình', 'peace', '/piːs/'),
+
+  gift('children', 'propeller', 'hat', 'Mũ chong chóng', 'propeller', '/prəˈpelər/'), gift('children', 'lollipop', 'hand', 'Kẹo mút', 'lollipop', '/ˈlɑːlipɑːp/'),
+  gift('children', 'stripes', 'outfit', 'Áo sọc cầu vồng', 'stripe', '/straɪp/'), gift('children', 'teddy', 'mate', 'Gấu bông', 'teddy bear', '/ˈtedi ber/'),
+
+  gift('national', 'headband', 'hat', 'Băng đô sao vàng', 'headband', '/ˈhedbænd/'), gift('national', 'balloon', 'hand', 'Bóng bay đỏ', 'balloon', '/bəˈluːn/'), gift('national', 'star-shirt', 'outfit', 'Áo cờ đỏ sao vàng', 'patriotic', '/ˌpeɪtriˈɑːtɪk/'),
+
+  gift('moon', 'star-lantern', 'hand', 'Đèn ông sao', 'lantern', '/ˈlæntərn/'), gift('moon', 'folklore', 'outfit', 'Áo chú Cuội', 'folklore', '/ˈfoʊklɔːr/'),
+  gift('moon', 'full-moon', 'aura', 'Trăng rằm', 'full moon', '/ˌfʊl ˈmuːn/'), gift('moon', 'jade-rabbit', 'mate', 'Thỏ ngọc', 'legend', '/ˈledʒənd/'),
+
+  gift('vnwomen', 'earrings', 'acc', 'Khuyên ngọc', 'earrings', '/ˈɪrɪŋz/'), gift('vnwomen', 'palm-hat', 'hat', 'Nón quai thao', 'heritage', '/ˈherɪtɪdʒ/'), gift('vnwomen', 'lotus-dress', 'outfit', 'Áo dài hoa sen', 'elegance', '/ˈelɪɡəns/'),
+
+  gift('teachers', 'round-glasses', 'acc', 'Kính tròn', 'scholar', '/ˈskɑːlər/'), gift('teachers', 'textbook', 'hand', 'Quyển sách', 'textbook', '/ˈtekstbʊk/'), gift('teachers', 'cardigan', 'outfit', 'Áo len thầy cô', 'cardigan', '/ˈkɑːrdɪɡən/'),
+
+  gift('noel', 'santa-hat', 'hat', 'Mũ Noel', 'Santa hat', '/ˈsæntə hæt/'), gift('noel', 'sack', 'back', 'Bao quà', 'sack', '/sæk/'),
+  gift('noel', 'santa-suit', 'outfit', 'Áo ông già Noel', 'costume', '/ˈkɑːstuːm/'), gift('noel', 'reindeer', 'mate', 'Tuần lộc', 'reindeer', '/ˈreɪndɪr/'),
+];
+
+export const ALL_GEAR = [...GEAR, ...WARDROBE, ...HONORS, ...FESTIVE];
 const byId = new Map(ALL_GEAR.map((thing) => [thing.id, thing]));
 export const gearOf = (id) => byId.get(id);
 
 export const ownsGear = (wallet, { id, slot, medal }) => (medal ? Boolean(wallet.medals?.[medal]) : slot === 'decor' ? ownsDecor(wallet, id) : (inWares({ slot }) ? wallet.items : wallet.gear).includes(id));
-/** Nhân vật trong ví: { skin, hair, tint, shirt } và mỗi chỗ mặc một id, trống thì không có. Giá trị lạ thì về mặc định. */
+/** Nhân vật trong ví: { skin, hair, tint, shirt } và mỗi chỗ mặc một id, trống thì không có. `fx`: bộ huyền thoại đang tỏa sáng quanh người. Giá trị lạ thì về mặc định. */
 export function avatarOf(wallet) {
+  const { glow, set } = fxOf(wallet);
   const { skin, hair, tint, shirt, ...worn } = { ...FIRST, ...wallet.avatar };
   const wears = Object.keys(SLOTS).filter((slot) => byId.get(worn[slot])?.slot === slot && ownsGear(wallet, byId.get(worn[slot])));
   return {
     skin: SKINS[skin] ? skin : FIRST.skin, tint: TINTS[tint] ? tint : FIRST.tint, shirt: SHIRTS[shirt] ? shirt : FIRST.shirt, hair: Object.hasOwn(HAIRS, hair) ? hair : FIRST.hair,
-    ...Object.fromEntries(wears.map((slot) => [slot, worn[slot]])),
+    ...Object.fromEntries(wears.map((slot) => [slot, worn[slot]])), ...(glow && { fx: set }),
   };
 }
 /** Đổi một mục của nhân vật. `value` là null thì bỏ món ở chỗ đó ra. */
@@ -134,3 +172,15 @@ export const setsOf = (wallet) => SETS.map((set) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };
 });
+
+/* ---------- Hiệu ứng của bộ huyền thoại ---------- */
+
+/** Các phần bật tắt riêng được: ánh sáng quanh người, dấu chân, vệt bay theo sau, và chuyển động của từng món. */
+export const FX_PARTS = { glow: 'Lấp lánh quanh người', steps: 'Dấu chân khi đi', trail: 'Vệt sáng theo sau', move: 'Đồ Huyền thoại chuyển động' };
+/** Bộ đang dùng hiệu ứng, chỉ chọn được bộ đã đủ. Chưa chọn lần nào thì là bộ đủ gần nhất, chọn '' là không dùng. `glow`, `steps`, `trail` chỉ có khi có bộ. */
+export function fxOf(wallet) {
+  const full = setsOf(wallet).filter((set) => set.legend && set.full).map((set) => set.id);
+  const { set: chosen = wallet.sets?.findLast((id) => full.includes(id)) ?? full[0], ...off } = wallet.fx ?? {};
+  const set = full.includes(chosen) ? chosen : null;
+  return { set, full, ...Object.fromEntries(Object.keys(FX_PARTS).map((part) => [part, off[part] !== false && (part === 'move' || Boolean(set))])) };
+}

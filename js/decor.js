@@ -10,6 +10,7 @@ export function applyWear() {
   const { font = 'plain', pattern = 'plain' } = store.wallet.wear;
   document.body.dataset.font = font;
   document.body.dataset.pattern = pattern;
+  document.body.classList.toggle('calm', store.wallet.fx?.move === false); // khung và nền thẻ huyền thoại đứng yên
 }
 
 /** Hình đang đeo cạnh chuỗi ngày, mua trong Cửa hàng. Huy hiệu tự đạt nằm trong js/feats.js. */
@@ -77,11 +78,14 @@ const CORNERS = {
     svg('path', { d: 'M29 23L35 29L29 35L23 29z', fill: '#dcb25c', stroke: '#a97b26', 'stroke-width': 1 })],
 };
 
+/** Những đốm sáng quanh viền của khung huyền thoại: [trái %, trên %, lệch nhịp]. Chuyển động nằm trong css/style.css. */
+const FLECKS = [[4, 30, 0], [94, 22, 1.3], [5, 68, 2.1], [95, 60, 0.7], [30, 96, 1.7], [66, 95, 2.8], [38, 3, 2.4], [74, 4, 0.4]];
 /** Khung của thẻ từ: một lớp nằm dưới chữ. Không truyền `id` thì là khung đang dùng; không có khung thì trả về null. */
 export function frame(id = store.wallet.wear.frame) {
   if (!FRAMES.slice(1).some((item) => item.id === id)) return null; // mẫu đầu tiên là không khung
   return h('span', { class: 'frame', 'data-frame': id, 'aria-hidden': 'true' },
-    CORNERS[id] && ['tl', 'tr', 'br', 'bl'].map((place) => svg('svg', { class: `corner ${place}`, viewBox: '0 0 80 80' }, CORNERS[id](place))));
+    CORNERS[id] && ['tl', 'tr', 'br', 'bl'].map((place) => svg('svg', { class: `corner ${place}`, viewBox: '0 0 80 80' }, CORNERS[id](place))),
+    id.endsWith('-card') && [h('span', { class: 'glint' }, h('i')), FLECKS.map(([x, y, late], i) => h('i', { class: 'fleck', style: `left:${x}%;top:${y}%;animation-delay:-${late}s`, 'data-odd': i % 2 ? '' : null }))]);
 }
 
 /* ---------- Pháo giấy ---------- */

@@ -2,7 +2,7 @@
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, DAY_CHEST, LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, WEEK_DAYS, WEEK_TICKETS } from './config.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { bestTier, legendLeft, pityLeft } from './gacha.js';
 import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
@@ -44,7 +44,7 @@ function closetSide() {
     const avatar = avatarOf(wallet);
     const held = document.activeElement?.closest?.('.chooser') && document.activeElement;
     const back = held && [held.name, [...root.querySelectorAll(`[name="${held.name}"]`)].indexOf(held)];
-    stage.replaceChildren(avatarCard(avatar, 'happy'));
+    stage.replaceChildren(avatarCard(avatar, 'happy'), h('a', { class: 'btn compact', href: '#/show' }, icon('star'), 'Hiệu ứng'));
     root.replaceChildren(
       h('section', { class: 'panel' }, h('h2', null, 'Dáng vẻ'),
         chooser('Màu da', 'skin', avatar.skin, SKINS.map((color, i) => [i, `Màu da ${i + 1}`, swatch(color)]), wear('skin'), 'color'),
@@ -129,8 +129,10 @@ function pullSide(redraw) {
   const full = GEAR.every((item) => ownsGear(wallet, item));
   const go = (n) => pullScene(n).finally(redraw);
   const ways = [
-    ['Xong cả ba nhiệm vụ trong ngày', DAY_CHEST.tickets], ['Hạ một boss, mỗi màn một lần', BOSS.tickets], ['Hạ boss ở mức khó', BOSS.hard.tickets], ['Hạ boss tuần', BOSS.week.tickets],
-    ['Xong chuỗi nhiệm vụ tuần', CHAIN_CHEST.tickets], [`Học đủ ${WEEK_DAYS} ngày trong tuần`, WEEK_TICKETS], ['Tới mỗi cột mốc chuỗi ngày', STREAK_TICKETS],
+    ['Mỗi ngày', [['Xong cả ba nhiệm vụ', DAY_CHEST], ['Giúp một người ở TOEIC Town', EVENT_CHEST], ['Học trong những ngày có sự kiện', FEST.day]]],
+    ['Mỗi tuần', [[`Học đủ ${WEEK_DAYS} ngày`, WEEK_CHEST], ['Xong chuỗi nhiệm vụ tuần', CHAIN_CHEST], ['Nhiệm vụ Chủ nhật', SUNDAY_CHEST], ['Hạ boss tuần', BOSS.week], ['Đọc một chương truyện ở TOEIC Town', CHAPTER_CHEST]]],
+    ['Các mốc', [['Hạ một boss, mỗi màn một lần', BOSS], ['Hạ boss ở mức khó', BOSS.hard], ['Hạ một boss ngữ pháp', LESSON_BOSS], ['Đạt bài kiểm tra cuối tháng', EXAM], ['Tới mốc chuỗi ngày', { tickets: STREAK_TICKETS }],
+      ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ sưu tập', SET_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
   ];
   return [
     h('section', { class: 'panel pull' }, giftChest(),
@@ -144,7 +146,7 @@ function pullSide(redraw) {
     h('section', { class: 'panel' }, h('h2', null, 'Tỉ lệ mỗi lần quay'), oddsTable(),
       h('p', { class: 'muted small' }, `Không bao giờ ra món bạn đã có. Bậc nào hết món mới thì được ${SPARE.common.gold} vàng (thường), ${SPARE.rare.gems} kim cương (hiếm), ${SPARE.epic.gems} kim cương (sử thi) hoặc ${SPARE.legend.gems} kim cương (huyền thoại). Cứ ${PITY} lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên, cứ ${LEGEND_PITY} lần thì chắc chắn có một món huyền thoại.`)),
     h('section', { class: 'panel' }, h('h2', null, 'Cách có vé'),
-      h('ul', { class: 'odds ways' }, ways.map(([text, n]) => h('li', null, h('span', null, text), amount('ticket', n, '+')))),
+      ways.map(([title, list]) => [h('h3', { class: 'ways-title' }, title), h('ul', { class: 'odds ways' }, list.map(([text, { tickets: n }]) => h('li', null, h('span', null, text), amount('ticket', n, '+'))))]),
       h('p', { class: 'muted small' }, 'Vé nằm trong rương thưởng. Vé chỉ có nhờ học, không mua được bằng vàng, kim cương hay tiền thật.'))];
 }
 
@@ -165,7 +167,8 @@ function setsSide(redraw) {
     h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Chạm vào để nghe và xem phiên âm.'),
     sets.filter((set) => !set.legend).map(setPanel(redraw)),
     h('h2', { class: 'sets-title' }, 'Năm bộ Huyền thoại'),
-    h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.`),
+    h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`),
+    linkButton([icon('star'), 'Xem hiệu ứng của từng bộ'], '#/show', 'primary'),
     sets.filter((set) => set.legend).map(setPanel(redraw))];
 }
 

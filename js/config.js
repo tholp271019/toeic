@@ -17,19 +17,18 @@ export const DAY_GOLD = 100;              // vàng tối đa mỗi ngày từ c�
 export const MOVE_GOLD = { card: 1, quiz: 2, drill: 2 }; // vàng cho mỗi thẻ, mỗi câu quiz đúng, mỗi bài luyện tập đúng
 export const QUEST_GOLD = { review: 30, fresh: 30, quiz: 25, drill: 20, fixed: 30, moves: 20, hear: 25, combo: 25, kind: 25, race: 20, errand: 30, fight: 40 };
 // `tickets`: số vé quay thưởng trong rương, xem js/gacha.js. Vé chỉ có được nhờ học, không bán.
-export const DAY_CHEST = { gold: [15, 40], gems: [1, 3], tickets: 1 }; // xong cả ba nhiệm vụ trong ngày
+export const DAY_CHEST = { gold: [15, 40], gems: [1, 3], tickets: 2 }; // xong cả ba nhiệm vụ trong ngày
 export const STEP_GOLD = 20;              // mỗi bước của chuỗi nhiệm vụ tuần
-export const CHAIN_CHEST = { gold: [80, 160], gems: [8, 20], tickets: 2 }; // xong cả chuỗi
+export const CHAIN_CHEST = { gold: [80, 160], gems: [8, 20], tickets: 5 }; // xong cả chuỗi
 export const WEEK_DAYS = 5;               // học đủ số ngày này trong tuần
 // Số kim cương trong rương: [ít nhất, nhiều nhất]. Mở ra mới biết được bao nhiêu.
-export const WEEK_CHEST = [1, 10];
-export const WEEK_TICKETS = 2;             // học đủ tuần
-export const STREAK_TICKETS = 2;           // mỗi cột mốc chuỗi ngày
-export const SUNDAY_CHEST = [1, 10];
+export const WEEK_CHEST = { gems: [1, 10], tickets: 4 };   // học đủ tuần
+export const SUNDAY_CHEST = { gems: [1, 10], tickets: 3 }; // xong nhiệm vụ Chủ nhật
+export const STREAK_TICKETS = 5;           // mỗi cột mốc chuỗi ngày
 export const MILESTONES = [[3, [1, 10]], [7, [1, 10]], [14, [5, 15]], [30, [10, 30]], [60, [15, 45]], [100, [25, 75]], [200, [40, 120]], [365, [60, 180]]]; // [số ngày, kim cương trong rương]
 export const SUNDAY_QUESTS = { moves: 40, quiz: 20, hear: 10, drill: 20 }; // đích của các nhiệm vụ Chủ nhật
 // Bài kiểm tra ngày cuối tháng: số câu mỗi part, phải đúng nhiều hơn tỉ lệ `pass`, và phần thưởng trong rương.
-export const EXAM = { each: 5, pass: 0.7, gold: [50, 100], gems: [5, 10] };
+export const EXAM = { each: 5, pass: 0.7, gold: [50, 100], gems: [5, 10], tickets: 5 };
 // Đề TOEIC Listening & Reading hiện nay: số câu mỗi part, và số phút của từng phần. https://www.iibc-global.org/english/toeic/test/lr/about/format.html
 export const TOEIC = { part1: 6, part2: 25, part3: 39, part4: 30, part5: 30, part6: 16, part7: 54 };
 export const MOCKS = {
@@ -50,16 +49,16 @@ export const PLAN = { words: 20, weak: 20, listen: 20 }; // số phút mỗi ph�
 export const XP = { right: 10, drill: 5, minute: 5, errand: 30 };
 export const XP_STEP = 250;
 export const LEVEL_MARKS = [[5, 400], [10, 500], [15, 600], [20, 700]]; // [cấp, mốc điểm TOEIC], qua mốc thì được rương
-export const LEVEL_CHEST = [10, 30];
+export const LEVEL_CHEST = { gems: [10, 30], tickets: 5 };
 // Đánh boss, luật ở js/fight.js. `hits`: sát thương của câu đúng thứ 1, 2, 3… liên tiếp, `rage`: máu còn chừng này phần thì boss dùng chiêu,
 // `size`: số câu tối đa, `shieldSize`: có khiên thì thêm chừng này câu. Vàng và kim cương là khoảng trong rương.
 export const BOSS = {
-  size: 12, life: 120, hearts: 3, hits: [10, 12, 14, 16, 18, 20], rage: 0.5, shieldSize: 2, gold: [20, 50], gems: [1, 5], tickets: 1,
-  hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12], tickets: 2 },
-  week: { least: 6, gold: [30, 60], gems: [3, 8], tickets: 2 }, // cần ít nhất `least` câu từng làm sai
+  size: 12, life: 120, hearts: 3, hits: [10, 12, 14, 16, 18, 20], rage: 0.5, shieldSize: 2, gold: [20, 50], gems: [1, 5], tickets: 3,
+  hard: { size: 14, life: 150, gold: [40, 100], gems: [5, 12], tickets: 5 },
+  week: { least: 6, gold: [30, 60], gems: [3, 8], tickets: 4 }, // cần ít nhất `least` câu từng làm sai
 };
 // Boss của từng bài ngữ pháp, ở Tháp Ngữ pháp. `open`: làm chừng này câu của bài thì cửa mở, `seconds`: thời gian cho mỗi câu khi boss dùng chiêu.
-export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3], tickets: 1 };
+export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3], tickets: 2 };
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu
 export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
 export const CLEAN_MIN = 30;              // huy hiệu Sạch lỗi: phải làm ít nhất chừng này câu của part
@@ -69,8 +68,8 @@ export const FAST = { speed: 1.25, run: 10 }; // huy hiệu nghe nhanh: tốc đ
 export const TOWN = { size: 6, least: 3, pass: 2 / 3, gate: 4, sideDays: 3 };
 // Truyện tuần ở TOEIC Town: `xp` điểm kinh nghiệm trong tuần thì mở một chương, gấp đôi thì mở thêm chương còn nợ, tối đa `perWeek` chương một tuần.
 export const STORY = { xp: 600, perWeek: 2 };
-export const CHAPTER_CHEST = { gold: [30, 60], gems: [2, 5] };
-export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2] }; // chuyện bất ngờ trong ngày
+export const CHAPTER_CHEST = { gold: [30, 60], gems: [2, 5], tickets: 2 };
+export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2], tickets: 1 }; // chuyện bất ngờ trong ngày
 // Tình bạn. Điểm cho mỗi lần trò chuyện, đáp đúng, giúp xong một việc, đáp đúng một câu trong truyện, trả đồ thất lạc.
 // `hearts`: số điểm để có 1, 2, 3… tim, `gifts`: vàng tặng ở từng mức, `photo`: mức được tặng ảnh.
 export const FRIEND = { chat: 1, chatRight: 2, errand: 1, reply: 2, found: 3, hearts: [4, 10, 20, 34, 50], gifts: [30, 50, 80, 120, 200], photo: 3 };
@@ -81,8 +80,10 @@ export const ODDS = { common: 54, helper: 17, rare: 22, epic: 6, legend: 1 };
 export const PITY = 10;
 export const LEGEND_PITY = 100;
 export const SPARE = { helper: { gold: 40 }, common: { gold: 40 }, rare: { gems: 4 }, epic: { gems: 12 }, legend: { gems: 60 } };
-export const SET_CHEST = { gold: [100, 200], gems: [10, 20], tickets: 2 };
-export const LEGEND_CHEST = { gold: [500, 800], gems: [50, 80], tickets: 5 };
+export const SET_CHEST = { gold: [100, 200], gems: [10, 20], tickets: 5 };
+export const LEGEND_CHEST = { gold: [500, 800], gems: [50, 80], tickets: 10 };
+// Sự kiện ngày lễ, xem js/festivals.js. `day`: rương mỗi ngày học đủ DAY_MOVES lượt, `chest`: rương khi qua đủ các mốc, `again`: vàng nhận thay cho món đã có từ năm trước.
+export const FEST = { day: { gold: [10, 30], tickets: 2 }, chest: { gold: [100, 200], gems: [10, 20], tickets: 8 }, again: 100 };
 // Khu rừng: cây mọc từ từ mới và lớn theo chuỗi ngày.
 export const TREE_WORDS = 10;             // số từ mới để trồng được một cây
 export const GROW_DAYS = 5;               // số ngày chuỗi để cây lớn thêm một mức

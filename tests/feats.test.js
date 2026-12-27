@@ -39,7 +39,7 @@ test('qua mốc cấp thì được rương, mỗi mốc một lần', () => {
   assert.equal(wallet.marked, 10);
   assert.equal(award(wallet, facts(), 14, TODAY), wallet, 'không có gì mới thì ví giữ nguyên');
   const { got } = openChest(wallet, 'level:5');
-  assert.ok(got.gems >= LEVEL_CHEST[0] && got.gems <= LEVEL_CHEST[1]);
+  assert.ok(got.gems >= LEVEL_CHEST.gems[0] && got.gems <= LEVEL_CHEST.gems[1] && got.tickets === LEVEL_CHEST.tickets);
   assert.deepEqual(award(wallet, facts(), 15, TODAY).chests.map((c) => c.id), ['level:5', 'level:10', 'level:15']);
 });
 

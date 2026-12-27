@@ -14,6 +14,8 @@ import { ALL_DONE, BOARDS, BOARD_TASK, NOTHING, PEOPLE, ZONES } from './town-cas
 import { chatOf, eventOf, friendOf, hasChatted, isEventDone, isHolding } from './town-life.js';
 import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { townLook } from './avatar-draw.js';
+import { makeWake } from './effects.js';
+import { festsOn } from './festivals.js';
 import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
 import { isLessonOnly } from './grammar.js';
 import { DOORS, SIZE, START, STEP, around, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
@@ -90,6 +92,8 @@ export function townScreen() {
 
   const me = { ...savedPlace(open), t: 0, moving: false, steps: 0 };
   const myLook = townLook(store.wallet);
+  const wake = !still && myLook.wake && makeWake(myLook.wake);
+  const [fest] = festsOn(dayKey());
   [me.fromX, me.fromY] = [me.x, me.y];
   const looks = new Map(); // nhân vật đang quay mặt về phía người chơi
   let held = null; // hướng đang giữ
@@ -108,6 +112,7 @@ export function townScreen() {
     me.dir = dir;
     const [x, y] = [me.x + STEP[dir][0], me.y + STEP[dir][1]];
     if (!isFree(x, y, open)) return false;
+    if (wake) wake.step(me.x * TILE, me.y * TILE, dir, performance.now() / 1000);
     Object.assign(me, { fromX: me.x, fromY: me.y, x, y, moving: true, steps: me.steps + 1 });
     return true;
   }
@@ -264,10 +269,11 @@ export function townScreen() {
     const spot = look();
     follow(spot);
     drawnAt = now;
+    if (wake) wake.stand(spot.x * TILE, spot.y * TILE, now / 1000);
     drawTown(ctx, {
       base, scale: view.scale, cam: view.cam, isOpen: open, target, still, time: now / 1000, dark: isDark(),
       people: [...byId.values()].filter((p) => p.look).map((p) => ({ ...placeOf(p.id), look: p.look, name: p.name, dir: looks.get(p.id) ?? 'down', bubble: bubbles.get(p.id) })),
-      thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: event.kind === 'rain',
+      thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: event.kind === 'rain', air: event.kind !== 'rain' && fest?.air, wake: wake || null,
       boards: BOARDS.map((b) => ({ ...placeOf(b.id), bubble: bubbles.get(b.id) })),
       player: { ...spot, dir: me.dir, step: me.moving ? 1 + (me.steps % 2) : 0, look: myLook },
     });

@@ -1,8 +1,9 @@
 // Trang Thưởng: khu rừng (js/view-forest.js), nhiệm vụ, thành tích (js/view-medals.js), và cửa hàng (js/view-shop.js).
 import { chestReward, chestSection } from './chest.js';
-import { DAY_GOLD, DAY_MOVES, EXAM, NEW_GOALS, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS, WEEK_TICKETS } from './config.js';
+import { DAY_GOLD, DAY_MOVES, EXAM, FEST, NEW_GOALS, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { badge } from './decor.js';
 import { levelOf } from './feats.js';
+import { comingFests } from './festivals.js';
 import { brokenStreak, dayKey, daysTo, doneInWeek, isDouble, nextMilestone, nextSaturday, nextSunday, weekOf } from './game.js';
 import { chainSection, goalRow, questSection, questTitle, sundaySection } from './pieces.js';
 import { questChoices, setGoal, streak, swapQuest, today, xpNow } from './progress.js';
@@ -10,6 +11,7 @@ import * as store from './store.js';
 import { examNote, examState } from './view-exam.js';
 import { forestSection, levelsSection, seedsSection } from './view-forest.js';
 import { meCard } from './view-me.js';
+import { festCard } from './view-festival.js';
 import { medalsSide } from './view-medals.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
@@ -84,10 +86,12 @@ function comingSection() {
     return h('li', null, href ? h('a', { class: 'action coming', href }, body, icon('next')) : h('div', { class: 'action coming' }, body));
   };
   const { result } = exam;
+  const [fest] = comingFests(now).filter(({ start }) => start > now);
   return h('section', null, h('h2', null, 'Lịch thưởng'),
     h('ul', { class: 'list' },
       row('double', 'Thứ Bảy nhân đôi vàng', when(nextSaturday(now))),
-      row('gift', 'Nhiệm vụ Chủ nhật', when(nextSunday(now)), chestReward({ gems: SUNDAY_CHEST })),
+      row('party', `Ngày lễ: ${fest.title}`, when(fest.start), chestReward(FEST.chest), '#/events'),
+      row('gift', 'Nhiệm vụ Chủ nhật', when(nextSunday(now)), chestReward(SUNDAY_CHEST)),
       row('file', 'Bài kiểm tra cuối tháng', result ? `${result.passed ? 'Đã đạt' : 'Chưa đạt'}, đúng ${result.right}/${result.total} câu` : when(exam.day), chestReward(EXAM), '#/exam')));
 }
 
@@ -95,13 +99,13 @@ function questsSide(redraw) {
   const count = streak();
   const aim = nextMilestone(count);
   return [
-    chestSection(redraw), meCard(), examNote(),
+    chestSection(redraw), festCard(), meCard(), examNote(),
     h('div', { class: 'stack' }, questSection('Nhiệm vụ hôm nay') ?? h('p', { class: 'note' }, 'Nạp một bộ từ vựng để có nhiệm vụ mỗi ngày.'), swapButton(redraw)),
     chainSection(),
     sundaySection(),
     h('section', null, h('h2', null, 'Đường dài'),
       h('ul', { class: 'list' },
-        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: chestReward({ gems: WEEK_CHEST, tickets: WEEK_TICKETS }) }),
+        goalRow({ name: 'gift', title: `Học đủ ${WEEK_DAYS} ngày trong tuần`, value: Math.min(WEEK_DAYS, doneInWeek(store.days, dayKey())), target: WEEK_DAYS, reward: chestReward(WEEK_CHEST) }),
         aim && goalRow({ name: 'keep', title: `Chuỗi ${aim[0]} ngày`, value: count, target: aim[0], reward: chestReward({ gems: aim[1], tickets: STREAK_TICKETS }) }))),
     comingSection(),
     h('section', null, h('h2', null, 'Mục tiêu mỗi ngày'),

@@ -58,7 +58,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 - **Nhiệm vụ**: mỗi ngày ba việc, chừng 10 phút: một việc nhớ từ, một việc làm câu hoặc học từ mới, một việc chơi (một dạng luyện tập, một việc ở TOEIC Town, đấu nhanh, đánh boss). Mỗi ngày một bộ khác. Ôn từ tối đa 20, từ mới tối đa 10; phần còn lại vẫn có ở trang Học. Mỗi ngày được đổi miễn phí một nhiệm vụ, muốn đổi thêm thì dùng vé. Mục tiêu từ mới (5 đến 30 từ) chọn ở trang **Thưởng**.
 - **Chuỗi nhiệm vụ tuần**: mỗi tuần năm bước làm lần lượt, ví dụ học 2 ngày, đúng 40 câu, đánh 1 trận boss. Mỗi bước được 20 vàng, xong cả năm được rương lớn 80–160 vàng và 8–20 kim cương. Thứ Hai có chuỗi mới.
 - **Vàng**: 1 vàng mỗi thẻ, dù Nhớ hay Quên; 2 vàng mỗi câu quiz hoặc bài luyện tập đúng; tối đa 100 vàng một ngày, chưa tính nhiệm vụ. Thứ Bảy hằng tuần mọi con số này gấp đôi. Một từ hay một câu chỉ tính công một lần mỗi ngày.
-- **Kim cương** nằm trong rương. Xong cả ba nhiệm vụ trong ngày được một rương 15–40 vàng, 1–3 kim cương và 1 vé quay. Vừa được rương thì màn mở rương tự hiện: rương rơi xuống, rung, bật nắp rồi từng phần thưởng bay ra. Chạm để bỏ qua, hoặc để sau.
+- **Kim cương** nằm trong rương. Xong cả ba nhiệm vụ trong ngày được một rương 15–40 vàng, 1–3 kim cương và 2 vé quay. Vừa được rương thì màn mở rương tự hiện: rương rơi xuống, rung, bật nắp rồi từng phần thưởng bay ra. Chạm để bỏ qua, hoặc để sau.
 - **Rương** có số kim cương ngẫu nhiên, mở ra mới biết: học đủ 5 ngày trong tuần, các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày, xong nhiệm vụ Chủ nhật, và đạt bài kiểm tra cuối tháng.
 - **Chủ nhật** có thêm ba nhiệm vụ: học đủ 40 lượt, đúng 20 câu về từ đã học, đúng 10 bài nghe.
 - **Bài kiểm tra** mở vào ngày cuối tháng: 35 câu lấy từ sách đã nạp, mỗi part 5 câu. Đoạn nghe chỉ phát một lần, nộp bài mới biết đúng sai, làm dở thì làm tiếp được. Đúng trên 70% thì được rương 50 đến 100 vàng và 5 đến 10 kim cương, mỗi tháng một lần; chưa đạt thì trong ngày được làm đề khác.
@@ -83,15 +83,31 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 ## Nhân vật, quay thưởng và nhắc học
 
 - **Nhân vật** của bạn có màu da, sáu kiểu tóc, màu tóc và màu áo chọn sẵn. Nhân vật hiện ở trang Học, trang Thưởng, và đi lại trong TOEIC Town. Mở từ thẻ **Nhân vật của bạn** ở trang Thưởng.
-- **Vé quay** nằm trong rương thưởng: xong ba nhiệm vụ trong ngày và hạ boss được 1 vé; boss khó, boss tuần, chuỗi nhiệm vụ tuần, học đủ 5 ngày trong tuần, mỗi cột mốc chuỗi ngày và đủ một bộ sưu tập được 2 vé. Vé không mua được. Ai cũng được tặng 3 vé để quay thử.
+- **Vé quay** có trong mọi loại rương thưởng. Xong ba nhiệm vụ trong ngày: 2 vé. Mỗi tuần: chuỗi nhiệm vụ 5 vé, học đủ 5 ngày 4 vé, boss tuần 4 vé, nhiệm vụ Chủ nhật 3 vé. Boss: 3 vé, boss khó 5, boss ngữ pháp 2. Mốc chuỗi ngày, mốc cấp độ, bài kiểm tra cuối tháng và đủ một bộ sưu tập: 5 vé. Chương truyện ở TOEIC Town 2 vé, chuyện bất ngờ 1 vé. Vé không mua được. Ai cũng được tặng 3 vé để quay thử.
 - **Tỉ lệ** hiện ngay trên trang: thường 54%, vật phẩm đánh boss 17%, hiếm 22%, sử thi 6%, huyền thoại 1%. Cứ 10 lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên. Cứ 100 lần thì chắc chắn có một món huyền thoại, bộ đếm hiện ngay dưới nút quay. Không bao giờ ra món đã có; bậc nào hết món mới thì nhận vàng hoặc kim cương.
 - **Bộ sưu tập**: 42 món chia thành bảy bộ (văn phòng, sân bay, nhà hàng, khách sạn, công trường, phòng khám, Tết). Mỗi món là một từ tiếng Anh có phiên âm và nút nghe. Đủ bộ thì được thêm một rương. Bạn đồng hành đi theo nhân vật trong thị trấn, đồ trang trí thì đặt trong phòng riêng.
-- **Huyền thoại**: 25 món chia thành năm bộ (Rồng vàng, Phượng hoàng, Dải ngân hà, Đáy đại dương, Rừng thần tiên). Mỗi bộ có một phụ kiện, một món cho phòng riêng, một khung thẻ, một nền thẻ và một giống cây. Đủ bộ thì được rương lớn 500–800 vàng, 50–80 kim cương và 5 vé.
+- **Huyền thoại**: 25 món chia thành năm bộ (Rồng vàng, Phượng hoàng, Dải ngân hà, Đáy đại dương, Rừng thần tiên). Mỗi bộ có một phụ kiện, một món cho phòng riêng, một khung thẻ, một nền thẻ và một giống cây. Đủ bộ thì được rương lớn 500–800 vàng, 50–80 kim cương và 10 vé. Đủ bộ còn mở hiệu ứng riêng của bộ, xem mục dưới.
 - **Tiệm phụ kiện**: 26 món mua bằng vàng hoặc kim cương, không nằm trong lượt quay. Có thêm ba chỗ mang: cầm tay, sau lưng và hào quang. Chạm vào một món để mặc thử, nghe từ tiếng Anh rồi mua; mua xong thì mặc luôn.
 - **Phụ kiện thành tích**: 8 món không bán và không quay được, tặng kèm huy hiệu (hạ boss đầu tiên, qua cả 7 màn, thắng chế độ khó, bốn boss tuần, 30 ngày liên tục, 500 từ thuộc, diệt 100 lỗi, thi thử đạt mốc). Huy hiệu đạt từ trước cũng có món.
 - **Nhắc học**: nhân vật nói một việc nên làm nhất, chọn từ số liệu của bạn: chuỗi sắp đứt vào buổi tối, từ đến hạn, dạng ngữ pháp sai nhiều, câu trong sổ lỗi sai, từ mới, part yếu, nhiệm vụ. Bấm nút là tới đúng phần đó. Lời nhắc hiện ở trang Học và cuối lượt học (tối đa bốn lần một ngày). Tắt hai lời nhắc thì hôm đó thôi nhắc; tắt hẳn ở trang Nhân vật. App không gửi được thông báo khi đang đóng vì không có máy chủ.
 
 Danh sách món nằm trong `js/gear.js`, tỉ lệ và số vé trong `js/config.js`, thứ tự lời nhắc trong `js/coach.js`.
+
+### Hiệu ứng của đồ Huyền thoại
+
+- Món Huyền thoại nào cũng cử động: rồng con vẫy đuôi, cánh phượng hoàng vỗ, hành tinh quay quanh người, cây tỏa hạt sáng, khung thẻ có ánh sáng lướt qua, nền thẻ trôi chậm, đồ trong phòng phát sáng.
+- Đủ năm món của một bộ thì nhân vật có ba hiệu ứng: lấp lánh quanh người, dấu chân khi đi và linh vật bay theo sau. Mỗi bộ một kiểu, ví dụ Phượng hoàng để lại dấu chân lửa, Đáy đại dương có ba chú cá bơi theo. Hiệu ứng hiện ở hình nhân vật, trong phòng riêng và ở TOEIC Town.
+- Trang **Trưng bày** (từ Sưu tập, hoặc nút Hiệu ứng ở Tủ đồ) cho xem trước hiệu ứng của cả năm bộ, chọn bộ muốn dùng và bật tắt từng loại.
+- Trên thẻ đang học, khung và nền chỉ cử động vài nhịp lúc thẻ vừa hiện rồi nghỉ. Máy bật giảm chuyển động thì mọi thứ đứng yên.
+
+### Sự kiện ngày lễ
+
+- Mười ba dịp trong năm: Tết Dương lịch, Tết Nguyên Đán, Rằm tháng Giêng, Lễ Tình nhân, 8/3, Giỗ Tổ Hùng Vương, 30/4 và 1/5, Quốc tế Thiếu nhi, Quốc khánh, Trung thu, 20/10, 20/11, Giáng sinh. Ngày âm lịch được tính ngay trong app theo giờ Việt Nam, không cần mạng.
+- Mỗi dịp kéo dài 3 đến 11 ngày. Mỗi ngày học đủ 10 lượt thì được một rương có 2 vé. Bốn mốc học trao quần áo và phụ kiện của dịp đó; qua cả bốn thì được rương lớn 100–200 vàng, 10–20 kim cương và 8 vé.
+- Có 44 món đồ lễ, chỉ nhận được nhờ học trong dịp lễ, không bán và không quay ra. Năm nào cũng có lại. Món đã có thì đổi thành 100 vàng.
+- Suốt dịp lễ, TOEIC Town có không khí riêng: pháo hoa, cánh đào, đèn lồng, bóng bay, tuyết. Trang **Ngày lễ** mở từ trang Học hoặc trang Thưởng, có lịch cả năm.
+
+Danh sách dịp lễ và các mốc nằm trong `js/festivals.js`, số quà ở mục `FEST` trong `js/config.js`.
 
 ## Ngữ pháp
 
@@ -100,7 +116,7 @@ Nạp một gói bài ngữ pháp (ZIP) ở trang Dữ liệu thì trang Học c
 - **Danh sách bài** có vòng tiến độ và bài nên học tiếp. Nắm một bài là làm hết các câu và đúng từ 80%.
 - **Mỗi bài** gồm tóm tắt, quy tắc kèm công thức, câu ví dụ nghe được, mẹo làm bài, rồi tới bài tập của chính bài đó.
 - **Mở bài liên quan khi làm sai**: dưới mỗi câu sai về ngữ pháp có nút mở lý thuyết ngay tại chỗ, không mất lượt đang làm. Nút có ở quiz, trang kết quả, TOEIC Town, và ở trang xem từng câu của sổ lỗi sai. Câu Part 5 và Part 6 của sách khác cũng được dò sang bài cùng chủ đề. Câu hỏi nghĩa của từ thì không có nút.
-- **Tháp Ngữ pháp** ở TOEIC Town: mỗi bài một tầng, một boss. Làm đủ 10 câu của bài thì boss ra mặt, đề lấy từ chính bài đó, câu đang sai đứng trước. Hạ lần đầu được rương 10–30 vàng, 1–3 kim cương và 1 vé quay.
+- **Tháp Ngữ pháp** ở TOEIC Town: mỗi bài một tầng, một boss. Làm đủ 10 câu của bài thì boss ra mặt, đề lấy từ chính bài đó, câu đang sai đứng trước. Hạ lần đầu được rương 10–30 vàng, 1–3 kim cương và 2 vé quay.
 - Câu của bài ngữ pháp có mục riêng trong sổ lỗi sai, và không tính vào điểm ước tính, đề thi hay boss Part 5, vì nhiều câu ngắn và dễ hơn đề thật.
 
 App dò chủ đề bằng quy tắc trong `js/grammar.js`, nên có câu mở ra bài gần đúng chứ không đúng hẳn. Luật của tháp nằm trong `js/tower.js`.
@@ -352,6 +368,8 @@ js/view-town.js         TOEIC Town: đi lại, gặp nhân vật, túi đồ
 js/view-errand.js       một nhiệm vụ ở TOEIC Town: câu hỏi và kết quả
 js/view-talk.js         truyện, trò chuyện và chuyện bất ngờ: lời thoại, chọn câu đáp
 js/view-room.js         phòng riêng: mua, đặt và cất đồ
+js/view-festival.js     trang Ngày lễ
+js/view-show.js         trang Trưng bày hiệu ứng
 js/town.js              sinh nhiệm vụ từ dữ liệu, chia cho nhân vật, thẻ mở khu, nhiệm vụ phụ
 js/town-cast.js         các khu, nhân vật, chủ đề và lời thoại
 js/town-map.js          bản đồ và cách tìm đường
@@ -393,8 +411,13 @@ js/chest.js             hình rương, dòng rương ở màn kết quả
 js/chest-scene.js       màn mở rương, dùng chung cho quay thưởng
 js/gear.js              các món của nhân vật: quay được, bán ở tiệm, tặng kèm huy hiệu
 js/deals.js             ưu đãi mỗi ngày
+js/festivals.js         các dịp lễ trong năm, mốc và quà
+js/lunar.js             đổi ngày âm lịch Việt Nam sang dương lịch
 js/gacha.js             luật quay thưởng: tỉ lệ, bảo đảm món hiếm, đủ bộ
 js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành
+js/festive-draw.js      vẽ quần áo và phụ kiện ngày lễ
+js/effects.js           hạt sáng, dấu chân, linh vật bay theo, không khí ngày lễ
+js/motion.js            nhịp vẽ chung của các hình cử động
 js/view-me.js           trang Nhân vật: tủ đồ, quay thưởng, bộ sưu tập
 js/view-wardrobe.js     tiệm phụ kiện
 js/view-thing.js        hộp thoại và ô hàng của một món đồ

@@ -8,7 +8,7 @@ import {
   newDay, newWallet, nextSaturday, nextSunday, openChest, openWallet, play, questGold, streakOf, unplay, weekOf,
 } from '../js/game.js';
 import { planExtra, planQuests, swapChoices } from '../js/quests.js';
-import { DAY_CHEST, DAY_GOLD, DAY_MOVES, FREEZE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
+import { DAY_CHEST, DAY_GOLD, DAY_MOVES, EXAM, FREEZE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { validateBackup } from '../js/validate.js';
 import { BADGES, CROSS, FIRST_SEEDS, FONTS, FRAMES, HINT, PARTY, PATTERNS, SEEDS, SPRINT, SWAP } from '../js/wares.js';
 
@@ -111,7 +111,7 @@ test('đủ lượt thì tính ngày; cột mốc chuỗi và mốc tuần trao 
   const three = study(DAY_MOVES + 5, { days: done('2026-12-23', '2026-12-24') });
   assert.deepEqual([three.wallet.gems, three.wallet.best, three.wallet.chests.map((c) => [c.title, c.gems])], [0, 3, [['Chuỗi 3 ngày', [1, 10]]]]);
   const week = done('2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24');
-  assert.deepEqual(study(DAY_MOVES, { days: week }).wallet.chests.map((c) => [c.id, c.gems]), [['week:2026-12-25', WEEK_CHEST]]);
+  assert.deepEqual(study(DAY_MOVES, { days: week }).wallet.chests.map((c) => [c.id, c.gems, c.tickets]), [['week:2026-12-25', WEEK_CHEST.gems, WEEK_CHEST.tickets]]);
   assert.equal(doneInWeek(week, '2026-12-25'), 4);
 });
 
@@ -181,7 +181,7 @@ test('Chủ nhật có nhiệm vụ thưởng thêm, xong hết thì được m�
   const move = step({ moves: 2, quiz: 1, hear: 1 }, 2);
   assert.deepEqual(study(19, { days, key: '2026-12-27', move }).wallet.chests, []);
   const { day, wallet } = study(30, { days, key: '2026-12-27', move });
-  assert.deepEqual([day.hear, day.extraDone, wallet.chests.map((c) => [c.id, c.gems])], [30, true, [['sunday:2026-12-27', SUNDAY_CHEST]]]);
+  assert.deepEqual([day.hear, day.extraDone, wallet.chests.map((c) => [c.id, c.gems, c.tickets])], [30, true, [['sunday:2026-12-27', SUNDAY_CHEST.gems, SUNDAY_CHEST.tickets]]]);
 });
 
 test('ngày kiểm tra là ngày cuối tháng, đạt thì được rương một lần mỗi tháng', () => {
@@ -191,7 +191,7 @@ test('ngày kiểm tra là ngày cuối tháng, đạt thì được rương m�
   let wallet = gradeExam(newWallet(), '2026-12-31', 24, 35);
   assert.deepEqual([wallet.chests, wallet.exams['2026-12']], [[], { right: 24, total: 35, passed: false }]);
   wallet = gradeExam(wallet, '2026-12-31', 30, 35);
-  assert.deepEqual(wallet.chests, [{ id: 'exam:2026-12', title: 'Bài kiểm tra cuối tháng', gold: [50, 100], gems: [5, 10] }]);
+  assert.deepEqual(wallet.chests, [{ id: 'exam:2026-12', title: 'Bài kiểm tra cuối tháng', gold: [50, 100], gems: [5, 10], tickets: EXAM.tickets }]);
   wallet = gradeExam(wallet, '2026-12-31', 33, 35);
   assert.deepEqual([wallet.chests.length, wallet.exams['2026-12']], [1, { right: 33, total: 35, passed: true }]);
   assert.equal(gradeExam(wallet, '2027-01-31', 28, 35).chests.length, 2);

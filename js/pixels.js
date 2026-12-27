@@ -1,4 +1,5 @@
 // Hình điểm ảnh cho phần trò chơi: biểu tượng 12 × 12 vẽ bằng chữ, và cách đổi một hình vẽ nét tròn thành hình điểm ảnh.
+import { animate } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = {
@@ -82,14 +83,17 @@ async function shrink(picture, width, height, style) {
 /**
  * Bản điểm ảnh của một hình SVG, là một canvas. `key`: tên để khỏi vẽ lại lần sau. `picture`: hình gốc có viewBox.
  * `width`: số ô theo chiều ngang. `style`: css của hình, vì hình được vẽ riêng nên không thấy css/style.css.
+ * `live(ctx, hình nhỏ, giây)`: tự vẽ từng khung cho hình cử động, trên canvas có lưới dày gấp đôi, xem js/motion.js.
  * Lần đầu cần vài mili giây mới có hình. Máy không vẽ được thì hiện lại hình gốc.
  */
-export function pixelated(key, picture, { width = 48, style } = {}) {
+export function pixelated(key, picture, { width = 48, style, live } = {}) {
   const [, , w, h] = picture.getAttribute('viewBox').split(' ').map(Number);
   const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width, height: Math.round((width * h) / w) });
-  const put = (small) => canvas.getContext('2d').drawImage(small, 0, 0);
-  if (!sprites.has(key)) sprites.set(key, shrink(picture, canvas.width, canvas.height, style).then((small) => { sprites.set(key, small); return small; }));
+  const height = Math.round((width * h) / w);
+  Object.assign(canvas, live ? { width: width * 2, height: height * 2 } : { width, height });
+  const ctx = canvas.getContext('2d');
+  const put = (small) => (live ? animate(canvas, (t) => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; live(ctx, small, t); }) : ctx.drawImage(small, 0, 0));
+  if (!sprites.has(key)) sprites.set(key, shrink(picture, width, height, style).then((small) => { sprites.set(key, small); return small; }));
   const known = sprites.get(key);
   if (known instanceof Promise) known.then(put, () => { sprites.delete(key); canvas.replaceWith(picture); });
   else put(known);

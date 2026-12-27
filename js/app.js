@@ -24,6 +24,8 @@ import { reviewScreen } from './view-review.js';
 import { townScreen } from './view-town.js';
 import { roomScreen } from './view-room.js';
 import { meScreen } from './view-me.js';
+import { showScreen } from './view-show.js';
+import { eventsScreen } from './view-festival.js';
 import { rewardsScreen } from './view-rewards.js';
 import { markChests } from './chest.js';
 import { cross } from './scene.js';
@@ -54,6 +56,8 @@ const ROUTES = {
   tower: { view: towerScreen, tab: '#/practice', skin: 'game', title: 'Grammar Tower' },
   room: { view: roomScreen, tab: '#/practice', skin: 'game', title: 'My Room' },
   me: { view: meScreen, tab: '#/rewards', skin: 'game', title: 'My Avatar' },
+  show: { view: showScreen, tab: '#/rewards', skin: 'game', title: 'Showcase' },
+  events: { view: eventsScreen, tab: '#/rewards', skin: 'game', title: 'Festivals' },
   rewards: { view: rewardsScreen, tab: '#/rewards', skin: 'game' },
   stats: { view: statsScreen, tab: '#/stats' },
   data: { view: dataScreen, tab: '#/data' },
@@ -80,7 +84,7 @@ function parseRoute() {
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
 const LISTS = ['home', 'book', 'errors', 'grammar', 'tower'];
-const DAILY = ['home', 'review', 'rewards']; // các trang có số liệu của hôm nay
+const DAILY = ['home', 'review', 'rewards', 'events']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';
 

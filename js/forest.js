@@ -1,5 +1,6 @@
 // Khoảnh rừng nhìn chéo từ trên xuống. Hình từng cây nằm trong js/trees.js, luật trồng và lớn nằm trong js/game.js.
-import { HEIGHTS, treeParts } from './trees.js';
+import { animate } from './motion.js';
+import { HEIGHTS, magicOf, treeMotes, treeParts } from './trees.js';
 import { pixelated } from './pixels.js';
 import { h, inGame, svg } from './ui.js';
 
@@ -56,9 +57,19 @@ export function plotPicture(trees, { next = false, tall = false, onpick, nameOf 
     }
     picture.append(group);
   }
-  if (!inGame()) return picture;
+  // Các hạt bay quanh cây huyền thoại, trên một lưới rộng 288 điểm ảnh.
+  const magic = placed.map(({ item, cell }, i) => ({ i, level: item.level, at: spot(...cell), set: magicOf(item.species, item.thirsty) })).filter((tree) => tree.set);
+  const k = 288 / (2 * MIDDLE);
+  const sparkle = (ctx, t) => { for (const { i, level, at: [x, y], set } of magic) treeMotes(ctx, set, t, level, x * k, (y + 3 - peak) * k, k, i); };
+  if (!inGame()) {
+    if (!magic.length) return picture;
+    const layer = h('canvas', { width: 288, height: Math.round((bottom + DEEP + 4 - peak) * k), 'aria-hidden': 'true' });
+    const ctx = layer.getContext('2d');
+    return h('div', { class: 'plot-magic' }, picture, animate(layer, (t) => { ctx.clearRect(0, 0, layer.width, layer.height); sparkle(ctx, t); }));
+  }
   // Hình điểm ảnh nằm dưới, còn hình gốc trong suốt nằm trên để vẫn chạm được từng cây.
   const style = landStyle();
   const key = JSON.stringify([trees.map((item) => [item.species, item.level, item.thirsty]), next, peak, style]);
-  return h('div', { class: 'plot-dots' }, pixelated(key, picture.cloneNode(true), { width: 144, style }), picture);
+  const live = magic.length > 0 && ((ctx, small, t) => { ctx.drawImage(small, 0, 0, small.width * 2, small.height * 2); sparkle(ctx, t); });
+  return h('div', { class: 'plot-dots' }, pixelated(key, picture.cloneNode(true), { width: 144, style, live }), picture);
 }

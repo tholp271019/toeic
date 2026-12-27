@@ -4,6 +4,7 @@ import { TREE_LEVELS } from './config.js';
 import { dealsOf, isDeal, priceToday } from './deals.js';
 import { applyWear, frame } from './decor.js';
 import { MEDALS } from './feats.js';
+import { FESTIVALS } from './festivals.js';
 import { canPay, dayKey } from './game.js';
 import { PLACES, SLOTS, TIERS, avatarOf, ownsGear } from './gear.js';
 import { buyDecor, buyGear, feats, planting, setAvatar, setSeeds, setWear } from './progress.js';
@@ -54,6 +55,7 @@ const kindText = (thing) => (thing.kind === 'decor' ? PLACES.decor : SLOTS[thing
 function about(thing) {
   const kind = kindText(thing);
   if (owns(thing)) return kind;
+  if (thing.fest) return `${kind}. Quà của ngày lễ ${FESTIVALS.find((fest) => fest.id === thing.fest).title}, năm nào cũng có lại.`;
   if (thing.medal) return `${kind}. Tặng kèm huy hiệu ${medalOf(thing).title}: ${medalOf(thing).detail.toLowerCase()}.`;
   if (thing.tier) return `${kind}. Bạn chưa có món này.`;
   return isDeal(thing, dayKey()) ? `${kind}. Hôm nay giảm ${Math.round((1 - SALE) * 100)}%.` : kind;
@@ -110,11 +112,11 @@ export function thingTile(thing, redraw) {
   const state = using(thing) ? 'Đang dùng' : 'Đã có';
   const medal = thing.medal && medalOf(thing);
   const price = thing.price && priceToday(thing, dayKey());
-  const label = `${thing.title}, ${owned ? state.toLowerCase() : medal ? `tặng kèm huy hiệu ${medal.title}` : `giá ${price} ${COINS[thing.coin]}${price < thing.price ? ', đang giảm giá' : ''}`}`;
+  const label = `${thing.title}, ${owned ? state.toLowerCase() : medal ? `tặng kèm huy hiệu ${medal.title}` : thing.fest ? 'quà ngày lễ' : `giá ${price} ${COINS[thing.coin]}${price < thing.price ? ', đang giảm giá' : ''}`}`;
   return h('li', null, h('button', { type: 'button', class: `thing ${owned ? 'owned' : medal ? 'locked' : ''}`, 'data-tier': medal ? 'epic' : 'common', 'aria-label': label, onclick: () => showThing(thing, redraw) },
     !owned && price < thing.price && h('i', { class: 'off', 'aria-hidden': 'true' }, `-${Math.round((1 - SALE) * 100)}%`),
     h('span', { class: 'got-face' }, pictureOf(thing)), h('small', null, thing.title),
-    owned ? h('b', { class: 'state-done small' }, state) : medal ? h('span', { class: 'need' }, icon('lock'), medal.title) : h('span', { class: 'cost' }, priceTag(thing))));
+    owned ? h('b', { class: 'state-done small' }, state) : medal ? h('span', { class: 'need' }, icon('lock'), medal.title) : thing.fest ? h('small', { class: 'muted' }, 'Chưa có') : h('span', { class: 'cost' }, priceTag(thing))));
 }
 
 /** Bốn món giảm giá hôm nay. */

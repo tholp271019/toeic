@@ -6,7 +6,8 @@ import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
 import { pull } from './gacha.js';
 import { priceToday } from './deals.js';
-import { dress, gearOf, giveGear, ownsGear } from './gear.js';
+import { FESTIVE, dress, gearOf, giveGear, ownsGear } from './gear.js';
+import { payFests } from './festivals.js';
 import { memoryOf } from './memory.js';
 import { blocksOf, choosePlan } from './plan.js';
 import { TYPES } from './practice.js';
@@ -42,13 +43,13 @@ async function giveAwards() {
   if (wallet !== store.wallet) await store.saveProgress({ wallet });
 }
 const xpInWeek = (rows, day) => weekOf(day).reduce((sum, key) => sum + (rows.get(key)?.xp ?? 0), 0);
-/** Ghi một lượt học kèm điểm kinh nghiệm của ngày, chuỗi nhiệm vụ tuần và chương truyện vừa đủ điểm, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
+/** Ghi một lượt học kèm điểm kinh nghiệm của ngày, chuỗi nhiệm vụ tuần, chương truyện vừa đủ điểm và quà của ngày lễ, rồi trao huy hiệu và rương lên cấp nếu vừa đủ điều kiện. Trao chưa được thì lần ghi sau trao tiếp. */
 async function saveStudy(change) {
   const gained = xpGain(change, answers, days);
   const rows = (change.days ?? (gained > 0 ? [today()] : [])).map((day) => ({ ...day, xp: (day.xp ?? 0) + gained }));
   const all = new Map([...days, ...rows.map((day) => [day.day, day])]);
   const paid = payChain(change.wallet ?? store.wallet, all, dayKey(), abilities());
-  const wallet = openChapters(paid, dayKey(), xpInWeek(all, dayKey()));
+  const wallet = payFests(openChapters(paid, dayKey(), xpInWeek(all, dayKey())), all, dayKey());
   await store.saveProgress({ ...change, ...(rows.length && { days: rows }), ...(wallet !== store.wallet && { wallet }) });
   await giveAwards().catch(() => {});
 }
@@ -370,6 +371,8 @@ export const spin = (n) => inTurn(async () => {
 });
 /** Đổi một mục của nhân vật, xem dress trong js/gear.js. */
 export const setAvatar = (key, value) => changeWallet((wallet) => dress(wallet, key, value));
+/** Đổi hiệu ứng của bộ huyền thoại: { set, glow, steps, trail, move }, xem fxOf trong js/gear.js. */
+export const setFx = (change) => changeWallet((wallet) => ({ ...wallet, fx: { ...wallet.fx, ...change } }));
 
 /** Mở một rương. Trả về { gold, gems, tickets } vừa được, hoặc null khi không còn rương đó. */
 export const openBox = (id) => inTurn(async () => {
@@ -379,7 +382,7 @@ export const openBox = (id) => inTurn(async () => {
 });
 
 /** Số dư lúc bắt đầu một lượt học, để cuối lượt biết đã được gì. */
-export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, chests: store.wallet.chests, day: today(), trees: forest().trees, xp: xpNow(), medals: store.wallet.medals, steps: chain().paid });
+export const mark = () => ({ gold: store.wallet.gold, gems: store.wallet.gems, chests: store.wallet.chests, day: today(), trees: forest().trees, xp: xpNow(), medals: store.wallet.medals, steps: chain().paid, gear: store.wallet.gear });
 export function earnedSince(start) {
   const now = today();
   const { trees } = forest();
@@ -395,6 +398,7 @@ export function earnedSince(start) {
     chests: store.wallet.chests.filter((box) => !start.chests.some((old) => old.id === box.id)),
     quests: now.quests.filter((q) => q.paid && !paidBefore.includes(q.key)),
     steps: Math.max(0, chain().paid - start.steps),
+    gifts: FESTIVE.filter(({ id }) => store.wallet.gear.includes(id) && !start.gear.includes(id)),
     streak: now.done && !(start.day.day === now.day && start.day.done) ? streak() : 0,
     planted: trees.slice(start.trees.length),
     grown: trees.filter((tree, i) => i < start.trees.length && tree.level > start.trees[i].level),

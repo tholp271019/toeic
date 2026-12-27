@@ -1774,3 +1774,87 @@ body:has(.arena) { --cap: #20265c; }
 @keyframes wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-13%); } }
 @keyframes slam { from { transform: translateY(-60vh) rotate(14deg); } }
 @keyframes ember { 0% { opacity: 0; transform: none; } 12% { opacity: .9; } 100% { opacity: 0; transform: translate(26px, -58vh); } }
+
+/* ---------- Ngày lễ và trang Trưng bày, xem js/view-festival.js và js/view-show.js ---------- */
+
+.ways-title { margin: 4px 0 -4px; font-size: 15px; color: var(--muted); }
+.fest-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; border-radius: var(--r); background: var(--tone); color: #fff; text-decoration: none; box-shadow: var(--shadow); }
+.fest-card > span:first-child { display: grid; gap: 2px; line-height: 1.35; }
+.fest-card b { font-size: 20px; line-height: 1.25; }
+.fest-card small { font-size: 14px; }
+.fest-gifts { display: flex; }
+.fest-gifts .got-face { width: 50px; height: 50px; border: 2px solid var(--tone); background: #fff; }
+.fest-gifts .got-face + .got-face { margin-left: -14px; }
+.fest-now { display: grid; }
+.fest-now > header { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--r) var(--r) 0 0; background: var(--tone); color: #fff; box-shadow: 0 0 0 var(--bw) var(--line); }
+.fest-now > header :is(h2, p) { margin: 0; color: inherit; }
+.fest-now > header h2 { font-size: 24px; letter-spacing: 0; text-transform: none; }
+.fest-now > header small { font-size: 14px; }
+.fest-now > .panel { border-radius: 0 0 var(--r) var(--r); }
+.fest-day { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 12px; border-radius: var(--r-sm); background: var(--sunken); }
+.fest-day > .icon { width: 26px; height: 26px; }
+.fest-day > .chest-reward { grid-column: 2; }
+.fest-day .meter { background: var(--surface); }
+.fest-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fest-steps li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.fest-steps small { display: block; }
+.fest-prize { display: block; padding: 0; border: 0; border-radius: var(--r-sm); background: none; box-shadow: 0 0 0 var(--bw) var(--line); }
+.fest-prize .got-face { width: 60px; height: 60px; }
+.fest-prize.got { box-shadow: 0 0 0 3px var(--good); }
+details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.fest-row > summary::-webkit-details-marker { display: none; }
+.fest-row > summary > span { display: grid; line-height: 1.35; }
+.fest-row > summary small { font-size: 14px; color: var(--muted); }
+.fest-row[open] > summary { margin-bottom: 4px; }
+.fest-date { display: grid; place-items: center; min-height: 44px; border-radius: var(--r-sm); background: var(--tone); color: #fff; font-size: 16px; }
+.gift-won .got-face { width: 48px; height: 48px; }
+.me-stage .btn { display: flex; width: fit-content; margin: 12px auto 0; }
+
+.show-sets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.show-sets label { position: relative; cursor: pointer; }
+.show-sets input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.show-sets label > span { display: grid; justify-items: center; gap: 4px; padding-bottom: 4px; border-radius: var(--r-sm); background: var(--surface); box-shadow: 0 0 0 var(--bw) var(--line); font-size: 14px; }
+.show-sets .got-face { width: 100%; aspect-ratio: 1; }
+.show-sets input:checked + span { box-shadow: 0 0 0 var(--bw) var(--line), 0 0 0 calc(var(--bw) + 3px) var(--marker); }
+.show-sets input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 6px; }
+.show-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; }
+.show-row .avatar { border-radius: var(--r-sm); }
+.show-about { display: grid; gap: 10px; margin: 0; line-height: 1.35; }
+.show-about dt { font-size: 13px; color: var(--muted); }
+.show-about dd { margin: 0; font-weight: 700; }
+.show-about .off { opacity: .5; }
+.show-walk { display: block; width: 100%; height: auto; border-radius: var(--r-sm); image-rendering: pixelated; }
+.album.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.album.five button { padding: 4px; }
+.album.five .waiting .got-face { opacity: .5; }
+
+/* Đồ huyền thoại cử động: cây đung đưa, khung thẻ có ánh sáng lướt qua, nền thẻ trôi chậm. `body.calm`: đã tắt ở trang Trưng bày. */
+.mote { opacity: 0; }
+.plot-magic { position: relative; }
+.plot-magic > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.glint { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; padding: calc(12px * var(--k)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glint i { position: absolute; inset: -20% auto -20% 0; width: 46%; height: auto; margin: 0; border-radius: 0; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .85), transparent); transform: translateX(-120%); }
+.look-card .fleck, .fleck { position: absolute; width: calc(9px * var(--k)); height: calc(9px * var(--k)); margin: calc(-4.5px * var(--k)); border-radius: 50%; background: var(--fleck); opacity: 0; }
+[data-frame="dragon-card"] { --fleck: #ffe27a; }
+[data-frame="phoenix-card"] { --fleck: #fff0a0; }
+[data-frame="galaxy-card"] { --fleck: #ffffff; }
+[data-frame="ocean-card"] { --fleck: radial-gradient(circle at 35% 35%, #fff 0 22%, rgb(223 248 255 / .35) 26% 62%, #dff8ff 66%); }
+[data-frame="fairy-card"] { --fleck: radial-gradient(circle, #fff7a8 0 34%, rgb(255 228 92 / .45) 38%); }
+:is([data-frame="dragon-card"], [data-frame="galaxy-card"]) .fleck { border-radius: 0; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); width: calc(15px * var(--k)); height: calc(15px * var(--k)); margin: calc(-7.5px * var(--k)); }
+@media (prefers-reduced-motion: no-preference) {
+  .swaying { animation: tree-sway 3.6s ease-in-out infinite alternate; }
+  .mote { animation: mote-up 3.2s ease-in-out infinite; }
+  body:not(.calm) .glint i { animation: glint 5.5s steps(16) infinite; }
+  body:not(.calm) .fleck { animation: fleck-shine 3s steps(10) infinite; }
+  body:not(.calm) :is([data-frame="phoenix-card"], [data-frame="ocean-card"], [data-frame="fairy-card"]) .fleck { animation-name: fleck-rise; }
+  body:not(.calm)[data-pattern$="-paper"] :is(.face, .deck .card), body:not(.calm) .look-card[data-pattern$="-paper"] { animation: paper-drift 24s steps(96) infinite; }
+  /* Trên thẻ đang học: chạy vài nhịp lúc thẻ vừa hiện rồi nghỉ, để dễ đọc và đỡ tốn pin. */
+  body:not(.calm) :is(.face, .deck .card) :is(.fleck, .glint i) { animation-iteration-count: 4; }
+  body:not(.calm)[data-pattern$="-paper"] :is(.face, .deck .card) { animation-iteration-count: 1; }
+}
+@keyframes tree-sway { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+@keyframes mote-up { 0% { opacity: 0; transform: none; } 35% { opacity: .95; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes glint { 0%, 45% { transform: translateX(-120%); } 90%, 100% { transform: translateX(260%); } }
+@keyframes fleck-shine { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+@keyframes fleck-rise { 0% { opacity: 0; transform: translateY(60%) scale(.5); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-320%) scale(1.1); } }
+@keyframes paper-drift { to { background-position: var(--pattern-size); } }
