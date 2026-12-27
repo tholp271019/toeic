@@ -1541,6 +1541,9 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 /* Mặt đất, có vệt sáng dưới chân boss. */
 .arena-field { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: calc(var(--foe) + 24px); padding: 0 max(8%, 50% - 240px) 12px max(4%, 50% - 250px); }
 .arena-field::before { content: ''; position: absolute; inset: auto -100vw 0; height: 34px; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .06) 0 21px, transparent 21px 42px), linear-gradient(#6d78d6 0 3px, #4a53ad 3px 9px, #3a4292 9px); }
+.arena-music { position: absolute; top: 2px; left: -10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--on-band); cursor: pointer; }
+.arena-music[aria-pressed="false"] { opacity: .55; }
+.arena-music[aria-pressed="false"]::after { content: ''; position: absolute; width: 30px; height: 3px; background: currentColor; transform: rotate(-45deg); }
 .arena-clock .fuse { position: static; margin: 0 0 10px; padding: 5px 10px; border-radius: var(--r-xs); box-shadow: 0 0 0 var(--bw) var(--line); }
 
 .fighter, .hero { position: relative; display: block; flex: none; }

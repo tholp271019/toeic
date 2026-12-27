@@ -8,7 +8,7 @@ import { accent, accents, autoSpeak, autoTalk, canSpeak, newVoice, onVoicesReady
 import * as store from './store.js';
 import { coachNext } from './view-coach.js';
 import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, icon, ipa, linkButton, meter, page, posName, toast } from './ui.js';
-import { earnings, missingScreen, questionGames, soundSwitch, townCard, wordRow } from './pieces.js';
+import { earnings, missingScreen, musicSwitch, questionGames, soundSwitch, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
 import { answerStrip, choiceList, exampleLines, markSound, notice, sessionHead } from './view-session.js';
@@ -70,6 +70,7 @@ function voicePanel() {
       h('label', { class: 'switch' }, h('span', null, 'Nhân vật ở TOEIC Town tự đọc lời thoại'),
         h('input', { type: 'checkbox', role: 'switch', checked: autoTalk(), onchange: (e) => setAutoTalk(e.target.checked) })),
       soundSwitch(),
+      musicSwitch('Nhạc nền khi đánh boss'),
       h('div', { class: 'row' }, sayButton(sample, { label: 'Nghe thử' })),
       h('p', { class: 'muted small' }, speaksOffline() ? 'Giọng có sẵn trong máy, dùng được khi không có mạng. ' : 'Giọng đọc của trình duyệt này cần có mạng. ',
         'Không nghe thấy thì tăng âm lượng và thử tắt chế độ im lặng.'));
@@ -109,7 +110,7 @@ export function practiceScreen(scope = '*') {
       scope === '*' && gameSection(true, s.questions > 0),
       scope === '*' && h('ul', { class: 'list' }, h('li', null, action('curve', 'Ôn từ sắp quên', s.due ? `${s.due} từ đến hạn hôm nay` : 'Lịch ôn theo đường cong quên', '#/review'))),
       quizzes,
-      canSpeak() ? voicePanel() : h('section', null, h('h2', null, 'Âm thanh'), h('div', { class: 'panel' }, soundSwitch())),
+      canSpeak() ? voicePanel() : h('section', null, h('h2', null, 'Âm thanh'), h('div', { class: 'panel' }, soundSwitch(), musicSwitch('Nhạc nền khi đánh boss'))),
       h('p', { class: 'muted small' }, 'Từ làm sai mà bạn đã học sẽ quay lại trong lượt flashcard kế tiếp.')),
   ];
 }

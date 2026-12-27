@@ -194,6 +194,13 @@ Trang **Luyện tập** dựng bài từ các từ vựng đang có, không cầ
 - **Nhường phần nghe**: bài nghe sắp phát, đang phát hoặc máy đang đọc lời thoại thì hiệu ứng tắt hẳn; giọng đọc từ và câu đang nói thì hiệu ứng nhỏ còn 30%. Hiệu ứng không bao giờ làm bài nghe dừng hay nhỏ đi.
 - Tắt bật bằng công tắc **Âm thanh hiệu ứng** ở **Luyện tập > Phát âm**, hoặc ngay trước khi vào trận boss. App nhớ lựa chọn trên máy.
 
+### Nhạc nền khi đánh boss
+
+- Chỉ có ở boss Part 5, 6, 7 và boss ngữ pháp. Boss Part 1 đến 4 và boss tuần không có nhạc, vì có thể ra câu nghe.
+- Hai bản, mỗi bản 16 nhịp chơi lặp lại, cũng tạo ngay trên máy (`js/music.js`). Boss nổi giận thì nhạc nhanh hơn 20% và cao hơn. Phân thắng bại thì nhạc dừng.
+- Có giọng đọc cất lên thì nhạc im hẳn, đọc xong mới trở lại.
+- Công tắc riêng **Nhạc nền**: ở **Luyện tập > Phát âm**, trước khi vào trận, và nút nốt nhạc ngay trên sân đấu.
+
 ## Thêm nội dung
 
 - **Đi kèm app**: đặt `unit-02.json` vào `data/`, thêm tên vào `data/index.json`, rồi trong app vào **Dữ liệu > Tải từ địa chỉ**.
@@ -383,6 +390,7 @@ js/forest.js            hình vẽ khoảnh rừng
 js/trees.js             hình vẽ các giống cây ở từng mức
 js/progress.js          ghi mỗi lượt học vào thẻ, nhật ký và ví
 js/practice.js          dựng bài tập từ danh sách từ
+js/music.js             nhạc nền khi đánh boss
 js/sfx.js               âm thanh hiệu ứng, luật nhường phần nghe
 js/speech.js            phát âm
 js/listening.js         phát file nghe, hiện hình của câu hỏi

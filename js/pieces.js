@@ -7,7 +7,8 @@ import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
 import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
 import { wordsIn } from './scope.js';
-import { play, ringing, setSound, soundOn } from './sfx.js';
+import { startMusic, stopMusic } from './music.js';
+import { musicOn, play, ringing, setMusic, setSound, soundOn } from './sfx.js';
 import { sayButton } from './speech.js';
 import { answers, cards, days, wallet } from './store.js';
 import { blockName } from './plan.js';
@@ -239,6 +240,13 @@ export function earnings({ gold, gems, xp, level, medals, chests, quests, steps,
 /** Công tắc âm thanh hiệu ứng. Bật lên thì nghe thử một tiếng ngay. */
 export const soundSwitch = (label = 'Âm thanh hiệu ứng') => h('label', { class: 'switch' }, h('span', null, label),
   h('input', { type: 'checkbox', role: 'switch', checked: soundOn(), onchange: ({ target }) => { setSound(target.checked); play('right', { run: 5 }); } }));
+
+/** Công tắc nhạc nền khi đánh boss. Bật lên thì nghe thử bốn nhịp của bản `tune`. */
+export const musicSwitch = (label = 'Nhạc nền', tune = { name: 'fight' }) => h('label', { class: 'switch' }, h('span', null, label),
+  h('input', { type: 'checkbox', role: 'switch', checked: musicOn(), onchange: ({ target }) => {
+    setMusic(target.checked);
+    if (target.checked) startMusic(tune.name, { ...tune, el: target, bars: 4 }); else stopMusic();
+  } }));
 
 /* ---------- Từ vựng ---------- */
 

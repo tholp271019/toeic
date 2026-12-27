@@ -1,19 +1,21 @@
 // Âm thanh hiệu ứng: tạo ngay trên máy bằng Web Audio, không tải tệp nào. Mỗi tiếng là một danh sách nốt và tiếng rè, xem SOUNDS.
 // Phần nghe luôn được nhường: bài nghe đang phát thì tắt hẳn hiệu ứng, giọng đọc đang nói thì hạ nhỏ. Xem yieldTo.
-const KEY = 'toeic.sound';
+const [KEY, MUSIC] = ['toeic.sound', 'toeic.music'];
 const VOLUME = 0.55;
 const [FADE, WATCH] = [0.05, 40]; // giây để tắt dần khi phải nhường, mili giây giữa hai lần dò
 const LATE = 250; // máy phát tiếng dậy chậm hơn chừng này mili giây thì bỏ tiếng đó
 
 export const soundOn = () => localStorage.getItem(KEY) !== 'off';
+/** Nhạc nền có công tắc riêng, xem js/music.js. */
+export const musicOn = () => localStorage.getItem(MUSIC) !== 'off';
 
 /* ---------- Bảng tiếng ---------- */
 
-const hz = (note) => 440 * 2 ** ((note - 69) / 12); // 60 là nốt đô giữa
+export const hz = (note) => 440 * 2 ** ((note - 69) / 12); // 60 là nốt đô giữa
 /** Một nốt: bắt đầu ở giây `at`, dài `dur`, trượt từ tần số `from` tới `to`. */
-const tone = (at, dur, from, { to = from, vol = 0.2, type = 'square' } = {}) => ({ at, dur, from, to, vol, type });
+export const tone = (at, dur, from, { to = from, vol = 0.2, type = 'square' } = {}) => ({ at, dur, from, to, vol, type });
 /** Tiếng rè: gió, lửa, va đập. `type`: kiểu lọc. */
-const hiss = (at, dur, from, { to = from, vol = 0.3, type = 'bandpass' } = {}) => ({ at, dur, from, to, vol, type, noise: true });
+export const hiss = (at, dur, from, { to = from, vol = 0.3, type = 'bandpass' } = {}) => ({ at, dur, from, to, vol, type, noise: true });
 /** Các nốt nối nhau, cách nhau `gap` giây. Nốt cuối ngân `last`. */
 const tune = (at, gap, notes, { last = gap, ...how } = {}) => notes.map((note, i) => tone(at + i * gap, i === notes.length - 1 ? last : gap * 1.15, hz(note), how));
 // Loa điện thoại không phát được tiếng quá trầm, nên cú nện luôn kèm một tiếng rè ở tầm giữa.
@@ -115,6 +117,8 @@ const others = []; // những thứ được nhường, xem yieldTo
 /** `level()`: trả về 0 khi phải im hẳn, một số nhỏ khi phải nói khẽ, 1 khi không vướng gì. */
 export const yieldTo = (level) => others.push(level);
 const levelNow = () => Math.min(1, ...others.map((level) => level()));
+/** Không có bài nghe hay giọng đọc nào đang cất lên. */
+export const alone = () => levelNow() === 1;
 
 let ctx;
 let master;
@@ -167,13 +171,16 @@ export function play(name, options) {
   return true;
 }
 
+/** Đường tiếng chung cho nhạc nền: { ctx, out }, hoặc undefined khi máy phát tiếng chưa chạy. */
+export const output = () => (ctx?.state === 'running' && !document.hidden ? { ctx, out: master } : undefined);
+
 /** Còn bao nhiêu mili giây nữa thì các tiếng đang vang dứt hẳn. */
 export const ringing = () => (ctx ? Math.max(0, until - ctx.currentTime) * 1000 : 0);
 
 /** Trình duyệt chỉ cho phát tiếng sau một lần chạm, và iPhone có thể ngắt giữa chừng khi có cuộc gọi. Nên lần chạm nào cũng đánh thức lại. */
 export function wake() {
   const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-  if (!Context || !soundOn()) return;
+  if (!Context || !(soundOn() || musicOn())) return;
   if (!ctx) {
     ctx = new Context();
     const guard = ctx.createDynamicsCompressor(); // nhiều tiếng chồng nhau thì nén lại, không bị vỡ
@@ -187,6 +194,10 @@ export function wake() {
 export function setSound(on) {
   localStorage.setItem(KEY, on ? 'on' : 'off');
   if (on) wake(); else silence();
+}
+export function setMusic(on) {
+  localStorage.setItem(MUSIC, on ? 'on' : 'off');
+  if (on) wake();
 }
 /** Gọi một lần lúc mở app. */
 export function startSounds() {

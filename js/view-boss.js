@@ -9,7 +9,8 @@ import { buildExam } from './exam.js';
 import { HEARTS, fightOf, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from './fight.js';
 import { dayKey } from './game.js';
 import { unlockAudio, whenHeard } from './listening.js';
-import { earnings, missingScreen, soundSwitch } from './pieces.js';
+import { startMusic, stopMusic } from './music.js';
+import { earnings, missingScreen, musicSwitch, soundSwitch } from './pieces.js';
 import { earnedSince, finishFight, mark, spendItem } from './progress.js';
 import { homeOf, lessons, quality, questionsIn } from './scope.js';
 import * as store from './store.js';
@@ -24,6 +25,8 @@ const WEEK = 'week';
 const stages = () => stagesOf(questionsIn('*'), quality, store.wallet.bosses);
 export const wonText = ({ lost }) => (lost ? `Đã hạ, sai ${lost} câu` : 'Đã hạ, không sai câu nào');
 const owned = (id) => store.wallet.kit[id] ?? 0;
+/** Nhạc nền: chỉ có ở boss phần đọc và boss ngữ pháp, mỗi part một tông. Boss tuần có thể ra câu nghe nên không có. */
+const TUNE = { part5: { name: 'fight' }, part6: { name: 'fight', shift: 3 }, part7: { name: 'fight', shift: -2 } };
 const nap = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /** Boss của tuần này. */
@@ -158,6 +161,7 @@ export function bossScreen(id, mode) {
   if (!foe) return missingScreen();
   const { name, habit, trick, strike, art, place, exit, stage, lesson, hard = false, beaten, rewarded = beaten } = foe;
   const before = store.wallet.bosses[id];
+  const tune = lesson ? { name: 'tower' } : TUNE[id];
   const home = exit === TOWER ? 'Về tháp' : 'Về các màn';
   if (foe.closed) {
     const [title, text] = foe.closed;
@@ -166,7 +170,8 @@ export function bossScreen(id, mode) {
   const root = h('div', { class: 'session' });
   const bag = new Set(); // vật phẩm mang vào trận
   let stopTimer = () => {};
-  addEventListener('hashchange', () => { stopTimer(); clearFx(); }, { once: true });
+  let gone = false; // đã rời màn này, đừng bật nhạc lại
+  addEventListener('hashchange', () => { gone = true; stopTimer(); clearFx(); stopMusic(); }, { once: true });
 
   function intro() {
     const rules = rulesOf({ hard });
@@ -189,7 +194,7 @@ export function bossScreen(id, mode) {
           foe.note && h('li', null, foe.note),
           !rewarded && h('li', null, foe.first, chestReward(foe.prize))),
         h('div', { class: 'kit-bar', role: 'group', 'aria-label': 'Vật phẩm mang theo' }, h('p', { class: 'small' }, 'Mang theo vật phẩm'), h('div', { class: 'kit-picks' }, kit)),
-        soundSwitch(),
+        h('div', null, soundSwitch(), tune && musicSwitch('Nhạc nền', tune)),
         h('div', { class: 'stack' }, button('Vào trận', begin, 'marker'),
           stage && beaten && (hard ? linkButton('Về chế độ thường', `#/boss/${id}`) : stage.hard && linkButton([icon('crown'), before.hard ? 'Chế độ khó, đã thắng' : 'Chế độ khó'], `#/boss/${id}/hard`)),
           lesson && linkButton('Xem lại bài học', homeOf(id)),
@@ -206,7 +211,7 @@ export function bossScreen(id, mode) {
     let shielded = rules.shield; // khiên chưa trừ khỏi túi
     const trickAt = (index, results) => (trick && index >= calmTill && fight(results).rage ? trick : null);
     const useUp = (item) => { bag.delete(item); return spendItem(item).catch(() => toast('Chưa trừ được vật phẩm.')); };
-    const arena = makeArena({ name, art, strike, rules, status: statusRow, title: `Đánh boss ${name}`, exit });
+    const arena = makeArena({ name, art, strike, rules, status: statusRow, music: Boolean(tune), title: `Đánh boss ${name}`, exit });
     const field = h('div', { class: 'fight-body' });
     let saved; // kết quả được lưu ngay khi phân thắng bại, chưa diễn xong mà thoát app thì cũng không mất
     root.className = 'session fight';
@@ -215,6 +220,8 @@ export function bossScreen(id, mode) {
     await cutIn({ tag: hard ? 'HARD MODE' : 'BOSS FIGHT', title: name, text: hard && trick ? `Dùng chiêu "${trick.title}" ngay từ đầu.` : stage ? PARTS[id] : lesson ? foe.under : place, art, tone: hard ? 'rage' : '', ms: 1500 });
     if (!root.isConnected) return;
     arena.enter();
+    const music = (rage) => { if (tune && !gone) startMusic(tune.name, { ...tune, rage, el: root }); };
+    music(fight([]).rage);
 
     /** Chạy đồng hồ cho câu đang hỏi. Hết giờ thì tính là sai. */
     function countdown(seconds, expire) {
@@ -232,6 +239,7 @@ export function bossScreen(id, mode) {
       if (over) saved = finishFight(id, now, foe.how).catch(() => toast('Chưa lưu được kết quả trận này.'));
       const wait = results.at(-1) ? arena.hit(now) : arena.strike(now);
       if (now.won) arena.fall();
+      if (over) stopMusic();
       const news = !over && now.rage && !before.rage;
       if (!over && !news) return;
       const here = () => root.isConnected && field.querySelector('.note'); // vẫn còn ở câu này, chưa bấm sang câu sau
@@ -240,7 +248,9 @@ export function bossScreen(id, mode) {
       if (here() !== note) return;
       if (news) {
         arena.rage(now);
+        stopMusic();
         await cutIn({ tag: 'RAGE MODE', title: `${name} nổi giận!`, text: trick ? `Chiêu "${trick.title}": ${trick.detail}` : 'Còn nửa máu nữa là hạ được.', art, tone: 'rage', ms: 3200 });
+        music(true);
         note.focus({ preventScroll: true });
       } else if (!calm()) end(); // máy tắt chuyển động thì để người học tự bấm Xem kết quả
     }

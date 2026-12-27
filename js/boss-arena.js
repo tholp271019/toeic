@@ -7,9 +7,9 @@ import { shine } from './chest-scene.js';
 import { avatarOf } from './gear.js';
 import { pixelated } from './pixels.js';
 import { bits } from './scene.js';
-import { play, silence } from './sfx.js';
+import { musicOn, play, setMusic, silence } from './sfx.js';
 import * as store from './store.js';
-import { h } from './ui.js';
+import { h, icon } from './ui.js';
 import { sessionHead } from './view-session.js';
 
 const [SUN, BLOOD] = [[255, 214, 110], [214, 40, 52]];
@@ -64,15 +64,16 @@ const HIT_AT = 150; // nhân vật lao tới, chừng này mili giây sau thì n
 
 /**
  * Đầu trang của trận đấu, giữ nguyên suốt trận để boss cử động liền mạch.
- * `name`, `art`, `strike` (đòn trả khi người học sai), `rules` (xem rulesOf), `status(fight, broke)`: hàng tim, `title`, `exit`: như sessionHead.
+ * `music`: trận này có nhạc nền, nên có nút tắt bật ngay trên sân. `name`, `art`, `strike` (đòn trả khi người học sai), `rules` (xem rulesOf), `status(fight, broke)`: hàng tim, `title`, `exit`: như sessionHead.
  */
-export function makeArena({ name, art, strike, rules, status, title, exit }) {
+export function makeArena({ name, art, strike, rules, status, music, title, exit }) {
   const foe = fighter(art, { act: 'idle' });
   const hero = heroFigure();
   const [lag, bar, count, hearts] = [h('i', { class: 'lag' }), h('i', { class: 'now' }), h('b', { class: 'latin' }), h('span', { class: 'arena-hearts' })];
   const track = h('span', { class: 'foe-bar', role: 'img' }, lag, bar);
   const clock = h('div', { class: 'arena-clock' });
-  const field = h('div', { class: 'arena-field' }, hero.el, foe.el);
+  const note = music && h('button', { type: 'button', class: 'arena-music', 'aria-label': 'Nhạc nền', 'aria-pressed': String(musicOn()), onclick: () => { setMusic(!musicOn()); note.setAttribute('aria-pressed', String(musicOn())); } }, icon('music'));
+  const field = h('div', { class: 'arena-field' }, hero.el, foe.el, note);
   const el = h('header', { class: 'arena', style: `--glow: ${art.glow}` }, h('div', { class: 'wrap' },
     sessionHead('*', title, h('span', { class: 'foe-line' }, h('span', null, h('b', null, name), count), track), hearts, exit), field, clock));
 
