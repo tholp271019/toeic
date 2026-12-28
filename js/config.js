@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v40';
+export const VERSION = 'v41';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -98,13 +98,14 @@ export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2], tickets: 1 }; // chuy
 // `hearts`: số điểm để có 1, 2, 3… tim, `gifts`: vàng tặng ở từng mức, `photo`: mức được tặng ảnh.
 export const FRIEND = { chat: 1, chatRight: 2, errand: 1, reply: 2, found: 3, hearts: [4, 10, 20, 34, 50], gifts: [30, 50, 80, 120, 200], photo: 3 };
 // Quay thưởng. `ODDS`: tỉ lệ phần trăm của từng bậc, 'helper' là vật phẩm đánh boss. Cứ `PITY` lần thì chắc chắn có món hiếm trở lên, cứ `LEGEND_PITY` lần thì chắc chắn có một món huyền thoại.
-// `SPARE`: nhận thay khi bậc đó không còn món mới. `SET_CHEST`: rương khi đủ một bộ, `LEGEND_CHEST`: khi đủ một bộ huyền thoại.
+// `SPARE`: nhận thay khi bậc đó không còn món mới. `SET_CHEST`: rương khi đủ một bộ, `EPIC_CHEST`: khi đủ một bộ sử thi, `LEGEND_CHEST`: khi đủ một bộ huyền thoại.
 export const FIRST_TICKETS = 3;            // tặng để quay thử
 export const ODDS = { common: 54, helper: 17, rare: 22, epic: 6, legend: 1 };
 export const PITY = 10;
 export const LEGEND_PITY = 100;
 export const SPARE = { helper: { gold: 40 }, common: { gold: 40 }, rare: { gems: 4 }, epic: { gems: 12 }, legend: { gems: 60 } };
 export const SET_CHEST = { gold: [100, 200], gems: [10, 20], tickets: 5 };
+export const EPIC_CHEST = { gold: [250, 400], gems: [25, 40], tickets: 7 };
 export const LEGEND_CHEST = { gold: [500, 800], gems: [50, 80], tickets: 10 };
 // Sự kiện ngày lễ, xem js/festivals.js. `day`: rương mỗi ngày học đủ DAY_MOVES lượt, `chest`: rương khi qua đủ các mốc, `again`: vàng nhận thay cho món đã có từ năm trước.
 export const FEST = { day: { gold: [10, 30], tickets: 2 }, chest: { gold: [100, 200], gems: [10, 20], tickets: 8 }, again: 100 };

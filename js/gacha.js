@@ -1,11 +1,13 @@
 // Luật quay thưởng: tỉ lệ từng bậc, lần quay chắc chắn có món hiếm hoặc món huyền thoại, và thưởng khi đủ bộ. Không đụng tới DOM hay bộ nhớ.
-import { LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SET_CHEST, SPARE } from './config.js';
+import { EPIC_CHEST, LEGEND_CHEST, LEGEND_PITY, ODDS, PITY, SET_CHEST, SPARE } from './config.js';
 import { chest } from './game.js';
 import { GEAR, giveGear, ownsGear, setsOf } from './gear.js';
 import { KIT } from './wares.js';
 
 const RARE = ['rare', 'epic'];
 const TOP = [...RARE, 'legend'];
+/** Rương khi đủ một bộ. */
+export const setChest = ({ epic, legend }) => (legend ? LEGEND_CHEST : epic ? EPIC_CHEST : SET_CHEST);
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 /** Chọn một khóa của `odds` theo tỉ lệ. */
 function draw(odds, random) {
@@ -60,7 +62,7 @@ export function pull(wallet, n, random = Math.random) {
 export function payFull(wallet) {
   const full = setsOf(wallet).filter((set) => set.full && !wallet.sets.includes(set.id));
   if (!full.length) return { wallet, full };
-  return { full, wallet: { ...wallet, sets: [...wallet.sets, ...full.map((set) => set.id)], chests: [...wallet.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] } };
+  return { full, wallet: { ...wallet, sets: [...wallet.sets, ...full.map((set) => set.id)], chests: [...wallet.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, setChest(set)))] } };
 }
 
 const ORDER = ['helper', 'common', ...TOP];

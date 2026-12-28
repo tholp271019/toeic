@@ -1,7 +1,7 @@
 // Quay thưởng: tỉ lệ, lần quay chắc chắn có món hiếm, không trùng món, đủ bộ, và vé trong rương.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EVENT_CHEST, EXAM, FEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { bestTier, legendLeft, pityLeft, pull } from '../js/gacha.js';
 import { chest, newWallet, openChest, openWallet } from '../js/game.js';
 import { GEAR, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
@@ -17,15 +17,18 @@ function seeded(seed) {
 const rich = (tickets, more = {}) => ({ ...newWallet(), tickets, ...more });
 const RARE = ['rare', 'epic', 'legend'];
 
-test('danh sách món quay được: bảy bộ thường sáu món, năm bộ huyền thoại năm món, món nào cũng có từ tiếng Anh và phiên âm', () => {
+test('danh sách món quay được: mười bảy bộ thường sáu món, mười bộ sử thi và năm bộ huyền thoại năm món, món nào cũng có từ tiếng Anh và phiên âm', () => {
   assert.equal(new Set(GEAR.map((g) => g.id)).size, GEAR.length);
   for (const set of SETS) {
     const items = GEAR.filter((g) => g.set === set.id);
-    assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.legend ? [0, 0, 0, 5] : [3, 2, 1, 0], set.id);
+    assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.legend ? [0, 0, 0, 5] : set.epic ? [0, 0, 5, 0] : [3, 2, 1, 0], set.id);
+    // Bộ sử thi mặc được cả bộ cùng lúc: năm món ở năm chỗ khác nhau.
+    if (set.epic) assert.equal(new Set(items.map((g) => SLOTS[g.slot] && g.slot)).size, 5, set.id);
     // Bộ huyền thoại nào cũng đủ phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.
     if (set.legend) assert.deepEqual(items.map((g) => (SLOTS[g.slot] ? 'worn' : g.slot)), ['worn', 'decor', 'card', 'paper', 'seed'], set.id);
   }
-  assert.equal(SETS.filter((set) => set.legend).length, 5);
+  assert.deepEqual([SETS.length, SETS.filter((set) => set.epic).length, SETS.filter((set) => set.legend).length], [32, 10, 5]);
+  assert.equal(new Set(GEAR.map((g) => g.en)).size, GEAR.length); // không dạy lại một từ hai lần
   for (const g of GEAR) {
     assert.ok(g.en && /^\/.+\/$/.test(g.ipa) && g.title && TIERS[g.tier], g.id);
     assert.ok(g.slot === 'decor' ? decorOf(g.id) : SLOTS[g.slot] ?? PLACES[g.slot], g.id);
@@ -117,7 +120,7 @@ test('không bao giờ trùng món, hết món thì nhận vàng hoặc kim cư�
   assert.deepEqual([...full].sort(), SETS.map((set) => set.id).sort()); // mỗi bộ chỉ được thưởng một lần
   assert.deepEqual(wallet.chests.map((box) => box.id).sort(), SETS.map((set) => `set:${set.id}`).sort());
   for (const kit of KIT) assert.ok(wallet.kit[kit.id] <= kit.max);
-  assert.deepEqual(wallet.chests.filter((box) => box.tickets === LEGEND_CHEST.tickets).length, 5); // bộ huyền thoại được rương lớn hơn
+  assert.deepEqual([EPIC_CHEST, LEGEND_CHEST].map(({ tickets }) => wallet.chests.filter((box) => box.tickets === tickets).length), [10, 5]); // bộ hiếm hơn được rương lớn hơn
 });
 
 test('món mới: mặc luôn khi chỗ đó còn trống, đồ trang trí thì vào phòng riêng', () => {
@@ -145,7 +148,7 @@ test('bậc cao nhất trong một lượt quay', () => {
 });
 
 test('vé: rương nào cũng có vé; người dùng cũ được tặng để quay thử', () => {
-  for (const prize of [DAY_CHEST, WEEK_CHEST, SUNDAY_CHEST, CHAIN_CHEST, EXAM, LEVEL_CHEST, BOSS, BOSS.hard, BOSS.week, LESSON_BOSS, CHAPTER_CHEST, EVENT_CHEST, SET_CHEST, LEGEND_CHEST, FEST.day, FEST.chest]) assert.ok(prize.tickets >= 1); // rương nào cũng có vé
+  for (const prize of [DAY_CHEST, WEEK_CHEST, SUNDAY_CHEST, CHAIN_CHEST, EXAM, LEVEL_CHEST, BOSS, BOSS.hard, BOSS.week, LESSON_BOSS, CHAPTER_CHEST, EVENT_CHEST, SET_CHEST, EPIC_CHEST, LEGEND_CHEST, FEST.day, FEST.chest]) assert.ok(prize.tickets >= 1); // rương nào cũng có vé
   const wallet = { ...newWallet(), tickets: 1, chests: [chest('day', '2026-12-26', 'Xong ba nhiệm vụ', DAY_CHEST)] };
   const { got, wallet: after } = openChest(wallet, wallet.chests[0].id);
   assert.deepEqual([got.tickets, after.tickets], [DAY_CHEST.tickets, 1 + DAY_CHEST.tickets]);

@@ -2,8 +2,8 @@
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
-import { bestTier, legendLeft, pityLeft } from './gacha.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { bestTier, legendLeft, pityLeft, setChest } from './gacha.js';
 import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import * as store from './store.js';
@@ -95,7 +95,7 @@ async function pullScene(n) {
 
 function oddsTable() {
   const note = {
-    common: 'Trang phục, phụ kiện, đồ cầm tay, khung', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, tai nghe, đồ đặt trong phòng', epic: 'Bạn đồng hành đi theo bạn',
+    common: 'Trang phục, phụ kiện, đồ cầm tay, khung', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ đeo lưng, đồ đặt trong phòng', epic: 'Mười bộ hóa trang, bạn đồng hành',
     legend: 'Món của năm bộ Huyền thoại',
   };
   return h('ul', { class: 'odds' }, Object.entries(ODDS).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]), h('b', { class: 'count' }, `${percent}%`))));
@@ -124,7 +124,7 @@ function pullSide(redraw) {
     ['Mỗi ngày', [['Xong cả ba nhiệm vụ', DAY_CHEST], ['Giúp một người ở TOEIC Town', EVENT_CHEST], ['Học trong những ngày có sự kiện', FEST.day]]],
     ['Mỗi tuần', [[`Học đủ ${WEEK_DAYS} ngày`, WEEK_CHEST], ['Xong chuỗi nhiệm vụ tuần', CHAIN_CHEST], ['Nhiệm vụ Chủ nhật', SUNDAY_CHEST], ['Hạ boss tuần', BOSS.week], ['Đọc một chương truyện ở TOEIC Town', CHAPTER_CHEST]]],
     ['Các mốc', [['Hạ một boss, mỗi màn một lần', BOSS], ['Hạ boss ở mức khó', BOSS.hard], ['Hạ một boss ngữ pháp', LESSON_BOSS], ['Đạt bài kiểm tra cuối tháng', EXAM], [`Thi cả đề 120 phút đạt ${PEAKS[0][0]} điểm`, PEAKS[0][1]], [`Thi cả đề đạt ${PEAKS.at(-1)[0]} điểm`, PEAKS.at(-1)[1]], ['Tới mốc chuỗi ngày', { tickets: STREAK_TICKETS }],
-      ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ sưu tập', SET_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
+      ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ thường', SET_CHEST], ['Đủ một bộ Sử thi', EPIC_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
   ];
   return [
     h('section', { class: 'panel pull' }, giftChest(),
@@ -152,13 +152,22 @@ const setPanel = (redraw) => (set) => h('section', { class: 'panel' },
       h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), (set.legend || set.id === 'perfect') && owned && h('b', { class: 'state-done small' }, 'Đã có')));
   })),
   set.id === 'perfect' ? h('p', { class: 'muted small' }, set.full ? 'Bạn đã đạt 990 điểm và có cả bộ.' : 'Không quay được. Thi cả đề 120 phút đạt 990 điểm thì được cả bộ.')
-    : store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(set.legend ? LEGEND_CHEST : SET_CHEST)));
+    : store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(setChest(set))));
+
+const GROUPS = [['Bộ thường', ({ epic, legend }) => !epic && !legend], ['Bộ Sử thi', ({ epic }) => epic], ['Bộ Huyền thoại', ({ legend }) => legend]];
 
 function setsSide(redraw) {
   const sets = setsOf(store.wallet);
+  const [plain, epics] = GROUPS.map(([, test]) => sets.filter(test));
+  const jump = (i) => document.querySelectorAll('.sets-title')[i].scrollIntoView({ block: 'start' });
   return [
     h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Chạm vào để nghe và xem phiên âm.'),
-    sets.filter((set) => !set.legend).map(setPanel(redraw)),
+    h('div', { class: 'jumps' }, GROUPS.map(([title, test], i) => h('button', { type: 'button', onclick: () => jump(i) }, title, h('small', null, `đủ ${sets.filter((set) => test(set) && set.full).length}/${sets.filter(test).length}`)))),
+    h('h2', { class: 'sets-title' }, 'Bộ thường'),
+    plain.map(setPanel(redraw)),
+    h('h2', { class: 'sets-title' }, 'Mười bộ Sử thi'),
+    h('p', { class: 'muted small' }, 'Mỗi bộ là một bộ hóa trang năm món, món nào cũng mặc hoặc mang theo được.'),
+    epics.map(setPanel(redraw)),
     h('h2', { class: 'sets-title' }, 'Năm bộ Huyền thoại'),
     h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`),
     linkButton([icon('star'), 'Xem hiệu ứng của từng bộ'], '#/show', 'primary'),

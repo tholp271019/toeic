@@ -20,6 +20,10 @@ const inWares = ({ slot }) => Object.hasOwn(PLACES, slot) && slot !== 'decor';
 export const SETS = [
   { id: 'office', title: 'Văn phòng', en: 'Office' }, { id: 'airport', title: 'Sân bay', en: 'Airport' }, { id: 'food', title: 'Nhà hàng', en: 'Restaurant' },
   { id: 'hotel', title: 'Khách sạn', en: 'Hotel' }, { id: 'site', title: 'Công trường', en: 'Construction site' }, { id: 'clinic', title: 'Phòng khám', en: 'Clinic' }, { id: 'tet', title: 'Tết', en: 'Lunar New Year' },
+  { id: 'bank', title: 'Ngân hàng', en: 'Bank' }, { id: 'post', title: 'Bưu điện', en: 'Post Office' }, { id: 'library', title: 'Thư viện', en: 'Library' }, { id: 'gym', title: 'Phòng tập', en: 'Fitness Center' }, { id: 'bakery', title: 'Tiệm bánh', en: 'Bakery' },
+  { id: 'farm', title: 'Nông trại', en: 'Farm' }, { id: 'beach', title: 'Bãi biển', en: 'Beach' }, { id: 'camp', title: 'Cắm trại', en: 'Camping' }, { id: 'mart', title: 'Siêu thị', en: 'Supermarket' }, { id: 'press', title: 'Tòa soạn', en: 'Newsroom' },
+  { id: 'knight', title: 'Hiệp sĩ', en: 'Knight', epic: true }, { id: 'ninja', title: 'Ninja', en: 'Ninja', epic: true }, { id: 'pirate', title: 'Cướp biển', en: 'Pirate', epic: true }, { id: 'wizard', title: 'Phù thủy', en: 'Wizard', epic: true }, { id: 'space', title: 'Phi hành gia', en: 'Astronaut', epic: true },
+  { id: 'pharaoh', title: 'Pharaoh', en: 'Ancient Egypt', epic: true }, { id: 'viking', title: 'Viking', en: 'Viking', epic: true }, { id: 'robot', title: 'Người máy', en: 'Robot', epic: true }, { id: 'idol', title: 'Ngôi sao ca nhạc', en: 'Pop Star', epic: true }, { id: 'frost', title: 'Vương quốc băng', en: 'Ice Kingdom', epic: true },
   { id: 'dragon', title: 'Rồng vàng', en: 'Golden Dragon', legend: true }, { id: 'phoenix', title: 'Phượng hoàng', en: 'Phoenix', legend: true }, { id: 'galaxy', title: 'Dải ngân hà', en: 'Galaxy', legend: true },
   { id: 'ocean', title: 'Đáy đại dương', en: 'Deep Ocean', legend: true }, { id: 'fairy', title: 'Rừng thần tiên', en: 'Enchanted Forest', legend: true },
 ];
@@ -54,6 +58,88 @@ export const GEAR = [
   item('tet-dress', 'outfit', C, 'Áo dài đỏ', 'traditional costume', '/trəˈdɪʃənl ˈkɑːstuːm/'), item('tet-envelope', 'hand', C, 'Bao lì xì', 'envelope', '/ˈenvəloʊp/'),
   item('tet-blossom', 'frame', C, 'Khung hoa đào', 'blossom', '/ˈblɑːsəm/'), item('tet-hat', 'hat', R, 'Nón lá', 'conical hat', '/ˈkɑːnɪkl hæt/'),
   item('tet-kumquat', 'decor', R, 'Chậu quất', 'potted plant', '/ˌpɑːtɪd ˈplænt/'), item('tet-goat', 'mate', E, 'Dê xông đất', 'guest of honor', '/ˌɡest əv ˈɑːnər/'),
+
+  // Mười bộ thường thêm ở v41, cùng cách chia bậc như bảy bộ đầu. Hình ở js/everyday-draw.js.
+  item('bank-vest', 'outfit', C, 'Áo gi-lê giao dịch viên', 'teller', '/ˈtelər/'), item('bank-coins', 'hand', C, 'Túi tiền gửi', 'deposit', '/dɪˈpɑːzɪt/'),
+  item('bank-vault', 'frame', C, 'Khung cửa két', 'vault', '/vɔːlt/'), item('bank-visor', 'hat', R, 'Mũ che nắng kế toán', 'accountant', '/əˈkaʊntənt/'),
+  item('bank-card', 'back', R, 'Thẻ tín dụng khổng lồ', 'credit card', '/ˈkredɪt kɑːrd/'), item('bank-pig', 'mate', E, 'Heo đất', 'savings', '/ˈseɪvɪŋz/'),
+
+  item('post-jacket', 'outfit', C, 'Áo bưu tá', 'mail carrier', '/ˈmeɪl kæriər/'), item('post-letter', 'hand', C, 'Phong thư dán tem', 'postage', '/ˈpoʊstɪdʒ/'),
+  item('post-stamp', 'frame', C, 'Khung con tem', 'stamp', '/stæmp/'), item('post-cap', 'hat', R, 'Mũ bưu tá', 'courier', '/ˈkʊriər/'),
+  item('post-parcel', 'back', R, 'Bưu kiện sau lưng', 'parcel', '/ˈpɑːrsl/'), item('post-pigeon', 'mate', E, 'Bồ câu đưa thư', 'delivery', '/dɪˈlɪvəri/'),
+
+  item('library-vest', 'outfit', C, 'Áo len thủ thư', 'librarian', '/laɪˈbreriən/'), item('library-chain', 'acc', C, 'Kính đọc sách', 'reading glasses', '/ˈriːdɪŋ ɡlæsɪz/'),
+  item('library-shelf', 'frame', C, 'Khung kệ sách', 'bookshelf', '/ˈbʊkʃelf/'), item('library-stack', 'hand', R, 'Chồng sách', 'publication', '/ˌpʌblɪˈkeɪʃn/'),
+  item('library-book', 'hat', R, 'Sách úp trên đầu', 'chapter', '/ˈtʃæptər/'), item('library-mouse', 'mate', E, 'Chuột mọt sách', 'bookworm', '/ˈbʊkwɜːrm/'),
+
+  item('gym-tank', 'outfit', C, 'Áo ba lỗ', 'tank top', '/ˈtæŋk tɑːp/'), item('gym-towel', 'acc', C, 'Khăn tập', 'towel', '/ˈtaʊəl/'),
+  item('gym-mat', 'frame', C, 'Khung phòng tập', 'gymnasium', '/dʒɪmˈneɪziəm/'), item('gym-dumbbell', 'hand', R, 'Tạ tay', 'dumbbell', '/ˈdʌmbel/'),
+  item('gym-band', 'hat', R, 'Băng trán thể thao', 'endurance', '/ɪnˈdʊrəns/'), item('gym-monkey', 'mate', E, 'Khỉ huấn luyện viên', 'trainer', '/ˈtreɪnər/'),
+
+  item('bakery-coat', 'outfit', C, 'Áo thợ làm bánh', 'baker', '/ˈbeɪkər/'), item('bakery-bread', 'hand', C, 'Ổ bánh mì', 'loaf', '/loʊf/'),
+  item('bakery-case', 'frame', C, 'Khung tủ bánh', 'pastry', '/ˈpeɪstri/'), item('bakery-cake', 'hat', R, 'Mũ bánh kem', 'dessert', '/dɪˈzɜːrt/'),
+  item('bakery-donut', 'back', R, 'Bánh vòng khổng lồ', 'doughnut', '/ˈdoʊnʌt/'), item('bakery-hamster', 'mate', E, 'Chuột nếm bánh', 'sample', '/ˈsæmpl/'),
+
+  item('farm-shirt', 'outfit', C, 'Áo ca-rô nông dân', 'farmer', '/ˈfɑːrmər/'), item('farm-carrot', 'hand', C, 'Củ cà rốt', 'vegetable', '/ˈvedʒtəbl/'),
+  item('farm-barn', 'frame', C, 'Khung nhà kho', 'barn', '/bɑːrn/'), item('farm-hat', 'hat', R, 'Mũ chủ trại', 'rancher', '/ˈræntʃər/'),
+  item('farm-basket', 'back', R, 'Gùi rau củ', 'harvest', '/ˈhɑːrvɪst/'), item('farm-chick', 'mate', E, 'Gà con', 'poultry', '/ˈpoʊltri/'),
+
+  item('beach-shirt', 'outfit', C, 'Áo hoa đi biển', 'resort', '/rɪˈzɔːrt/'), item('beach-lei', 'acc', C, 'Vòng hoa đeo cổ', 'garland', '/ˈɡɑːrlənd/'),
+  item('beach-sunset', 'frame', C, 'Khung hoàng hôn', 'sunset', '/ˈsʌnset/'), item('beach-snorkel', 'hat', R, 'Kính lặn', 'snorkel', '/ˈsnɔːrkl/'),
+  item('beach-board', 'back', R, 'Ván lướt sóng', 'surfboard', '/ˈsɜːrfbɔːrd/'), item('beach-crab', 'mate', E, 'Cua cứu hộ', 'lifeguard', '/ˈlaɪfɡɑːrd/'),
+
+  item('camp-jacket', 'outfit', C, 'Áo khoác gió', 'windbreaker', '/ˈwɪndbreɪkər/'), item('camp-flash', 'hand', C, 'Đèn pin', 'flashlight', '/ˈflæʃlaɪt/'),
+  item('camp-tent', 'frame', C, 'Khung khu cắm trại', 'campsite', '/ˈkæmpsaɪt/'), item('camp-hat', 'hat', R, 'Mũ tai bèo', 'expedition', '/ˌekspəˈdɪʃn/'),
+  item('camp-roll', 'back', R, 'Túi ngủ cuộn', 'sleeping bag', '/ˈsliːpɪŋ bæɡ/'), item('camp-fox', 'mate', E, 'Cáo dẫn đường', 'guide', '/ɡaɪd/'),
+
+  item('mart-vest', 'outfit', C, 'Áo thu ngân', 'cashier', '/kæˈʃɪr/'), item('mart-bag', 'hand', C, 'Túi hàng tạp hóa', 'groceries', '/ˈɡroʊsəriz/'),
+  item('mart-code', 'frame', C, 'Khung mã vạch', 'barcode', '/ˈbɑːrkoʊd/'), item('mart-tag', 'acc', R, 'Thẻ giảm giá', 'discount', '/ˈdɪskaʊnt/'),
+  item('mart-basket', 'hat', R, 'Giỏ hàng đội đầu', 'shopping basket', '/ˈʃɑːpɪŋ bæskɪt/'), item('mart-squirrel', 'mate', E, 'Sóc săn khuyến mãi', 'bargain', '/ˈbɑːrɡən/'),
+
+  item('press-vest', 'outfit', C, 'Áo phóng viên', 'journalist', '/ˈdʒɜːrnəlɪst/'), item('press-camera', 'acc', C, 'Máy ảnh đeo cổ', 'camera', '/ˈkæmərə/'),
+  item('press-paper', 'frame', C, 'Khung trang báo', 'headline', '/ˈhedlaɪn/'), item('press-hat', 'hat', R, 'Mũ phớt săn tin', 'reporter', '/rɪˈpɔːrtər/'),
+  item('press-horn', 'hand', R, 'Loa cầm tay', 'megaphone', '/ˈmeɡəfoʊn/'), item('press-parrot', 'mate', E, 'Vẹt phát thanh viên', 'broadcaster', '/ˈbrɔːdkæstər/'),
+
+  // Mười bộ Sử thi: cả năm món đều mặc hoặc mang theo được, đủ bộ là hóa trang trọn vẹn. Hình ở js/epic-draw.js.
+  item('knight-armor', 'outfit', E, 'Áo giáp hiệp sĩ', 'armor', '/ˈɑːrmər/'), item('knight-helm', 'hat', E, 'Mũ giáp lông đỏ', 'helmet', '/ˈhelmɪt/'),
+  item('knight-lance', 'hand', E, 'Thương hiệp sĩ', 'lance', '/læns/'), item('knight-cape', 'back', E, 'Áo choàng hoàng gia', 'royal', '/ˈrɔɪəl/'),
+  item('knight-horse', 'mate', E, 'Ngựa chiến', 'courage', '/ˈkɜːrɪdʒ/'),
+
+  item('ninja-suit', 'outfit', E, 'Áo ninja', 'stealth', '/stelθ/'), item('ninja-mask', 'acc', E, 'Khăn che mặt', 'disguise', '/dɪsˈɡaɪz/'),
+  item('ninja-star', 'hand', E, 'Phi tiêu', 'precision', '/prɪˈsɪʒn/'), item('ninja-swords', 'back', E, 'Song kiếm', 'blade', '/bleɪd/'),
+  item('ninja-leaves', 'aura', E, 'Lốc lá phong', 'whirlwind', '/ˈwɜːrlwɪnd/'),
+
+  item('pirate-coat', 'outfit', E, 'Áo thuyền trưởng', 'captain', '/ˈkæptɪn/'), item('pirate-patch', 'acc', E, 'Bịt mắt', 'eye patch', '/ˈaɪ pætʃ/'),
+  item('pirate-hat', 'hat', E, 'Mũ cướp biển', 'pirate', '/ˈpaɪrət/'), item('pirate-map', 'hand', E, 'Bản đồ kho báu', 'treasure', '/ˈtreʒər/'),
+  item('pirate-octopus', 'mate', E, 'Bạch tuộc thủy thủ', 'voyage', '/ˈvɔɪɪdʒ/'),
+
+  item('wizard-robe', 'outfit', E, 'Áo phù thủy', 'wizard', '/ˈwɪzərd/'), item('wizard-hat', 'hat', E, 'Mũ phù thủy', 'magic', '/ˈmædʒɪk/'),
+  item('wizard-staff', 'hand', E, 'Gậy phép', 'spell', '/spel/'), item('wizard-runes', 'aura', E, 'Vòng phép cổ', 'mystery', '/ˈmɪstəri/'),
+  item('wizard-cat', 'mate', E, 'Mèo phép', 'charm', '/tʃɑːrm/'),
+
+  item('space-suit', 'outfit', E, 'Bộ đồ phi hành gia', 'astronaut', '/ˈæstrənɔːt/'), item('space-helmet', 'hat', E, 'Mũ phi hành gia', 'oxygen', '/ˈɑːksɪdʒən/'),
+  item('space-rock', 'hand', E, 'Đá Mặt Trăng', 'discovery', '/dɪˈskʌvəri/'), item('space-pack', 'back', E, 'Ba lô phản lực', 'launch', '/lɔːntʃ/'),
+  item('space-alien', 'mate', E, 'Bạn ngoài hành tinh', 'alien', '/ˈeɪliən/'),
+
+  item('pharaoh-robe', 'outfit', E, 'Áo Pharaoh', 'dynasty', '/ˈdaɪnəsti/'), item('pharaoh-crown', 'hat', E, 'Khăn Pharaoh', 'ruler', '/ˈruːlər/'),
+  item('pharaoh-crook', 'hand', E, 'Quyền trượng mặt trời', 'authority', '/əˈθɔːrəti/'), item('pharaoh-sun', 'aura', E, 'Mặt trời sa mạc', 'desert', '/ˈdezərt/'),
+  item('pharaoh-mummy', 'mate', E, 'Xác ướp nhí', 'mummy', '/ˈmʌmi/'),
+
+  item('viking-fur', 'outfit', E, 'Áo lông thú', 'fur', '/fɜːr/'), item('viking-helm', 'hat', E, 'Mũ sừng', 'horn', '/hɔːrn/'),
+  item('viking-axe', 'hand', E, 'Rìu chiến', 'axe', '/æks/'), item('viking-shield', 'back', E, 'Khiên gỗ tròn', 'protection', '/prəˈtekʃn/'),
+  item('viking-wolf', 'mate', E, 'Sói tuyết', 'wolf', '/wʊlf/'),
+
+  item('robot-body', 'outfit', E, 'Thân máy', 'robot', '/ˈroʊbɑːt/'), item('robot-visor', 'acc', E, 'Kính hiển thị', 'display', '/dɪˈspleɪ/'),
+  item('robot-antenna', 'hat', E, 'Mũ ăng-ten', 'antenna', '/ænˈtenə/'), item('robot-arms', 'back', E, 'Tay máy', 'machinery', '/məˈʃiːnəri/'),
+  item('robot-drone', 'mate', E, 'Máy bay không người lái', 'drone', '/droʊn/'),
+
+  item('idol-outfit', 'outfit', E, 'Áo biểu diễn', 'performance', '/pərˈfɔːrməns/'), item('idol-shades', 'acc', E, 'Kính ngôi sao', 'celebrity', '/səˈlebrəti/'),
+  item('idol-stick', 'hand', E, 'Gậy phát sáng', 'audience', '/ˈɔːdiəns/'), item('idol-speakers', 'back', E, 'Dàn loa', 'concert', '/ˈkɑːnsərt/'),
+  item('idol-lights', 'aura', E, 'Đèn sân khấu', 'spotlight', '/ˈspɑːtlaɪt/'),
+
+  item('frost-gown', 'outfit', E, 'Áo băng giá', 'frost', '/frɔːst/'), item('frost-crown', 'hat', E, 'Vương miện băng', 'icicle', '/ˈaɪsɪkl/'),
+  item('frost-scepter', 'hand', E, 'Quyền trượng tuyết', 'blizzard', '/ˈblɪzərd/'), item('frost-wings', 'back', E, 'Cánh băng', 'glacier', '/ˈɡleɪʃər/'),
+  item('frost-penguin', 'mate', E, 'Chim cánh cụt', 'penguin', '/ˈpeŋɡwɪn/'),
 
   // Năm bộ huyền thoại: một phụ kiện, một món cho phòng riêng, khung thẻ, nền thẻ và một giống cây.
   item('dragon-mate', 'mate', L, 'Rồng con', 'dragon', '/ˈdræɡən/'), item('dragon-statue', 'decor', L, 'Tượng rồng vàng', 'statue', '/ˈstætʃuː/'), item('dragon-card', 'card', L, 'Khung vảy rồng', 'scale', '/skeɪl/'),
@@ -178,7 +264,7 @@ export function giveGear(wallet, { id, slot }) {
   return avatarOf(wallet)[slot] ? next : dress(next, slot, id);
 }
 
-/** Các bộ sưu tập: [{ id, title, en, legend, items, have, full }]. */
+/** Các bộ sưu tập: [{ id, title, en, epic, legend, items, have, full }]. */
 const countSet = (wallet, set, items) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };

@@ -6,7 +6,7 @@ import { ask, h, icon } from '/js/ui.js';
 import { pictureOf } from '/js/view-thing.js';
 
 const GROUPS = [
-  ...SETS.map(({ id, title, legend }) => [`Bộ ${title}`, GEAR.filter((thing) => thing.set === id), legend]),
+  ...SETS.map(({ id, title, epic, legend }) => [`Bộ ${title}`, GEAR.filter((thing) => thing.set === id), legend ? 'legend' : epic && 'epic']),
   ['Tiệm phụ kiện', WARDROBE],
   ...FESTIVALS.map(({ id, title }) => [`Quà ${title}`, FESTIVE.filter((thing) => thing.fest === id)]),
 ].filter(([, items]) => items.length);
@@ -74,14 +74,14 @@ const tile = (thing) => h('label', { class: 'q-item', 'data-tier': thing.tier, '
   h('input', { type: 'checkbox', value: thing.id, onchange: ({ target }) => { chosen[target.checked ? 'add' : 'delete'](thing.id); refresh(); } }),
   h('span', { class: 'got-face' }, pictureOf(thing)), h('b', null, thing.title), h('small', null, [TIERS[thing.tier], SLOTS[thing.slot] ?? PLACES[thing.slot]].filter(Boolean).join(' · ')));
 
-function group([name, items, legend]) {
+function group([name, items, tier]) {
   const whole = h('button', { type: 'button', class: 'whole', onclick: () => {
     const all = items.every(({ id }) => chosen.has(id));
     for (const { id } of items) chosen[all ? 'delete' : 'add'](id);
     refresh();
   } });
   whole.items = items;
-  return h('section', { class: 'group' }, h('header', null, h('h3', null, name, legend && h('span', { class: 'tier', 'data-tier': 'legend' }, TIERS.legend)), whole), h('div', { class: 'q-grid' }, items.map(tile)));
+  return h('section', { class: 'group' }, h('header', null, h('h3', null, name, tier && h('span', { class: 'tier', 'data-tier': tier }, TIERS[tier])), whole), h('div', { class: 'q-grid' }, items.map(tile)));
 }
 
 function filter({ target }) {

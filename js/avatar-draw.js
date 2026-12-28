@@ -1,5 +1,7 @@
 // Vẽ nhân vật của người học, các món mặc lên người và bạn đồng hành, bằng các hình chữ nhật như js/town-draw.js. Danh sách món nằm trong js/gear.js.
 import { digits, halo, swarm } from './effects.js';
+import { epicArt } from './epic-draw.js';
+import { everydayArt } from './everyday-draw.js';
 import { festiveArt } from './festive-draw.js';
 import { GEAR, HAIRS, PERFECT, SHIRTS, SKINS, TINTS, avatarOf, fxOf } from './gear.js';
 import { STILL, animate, canMove } from './motion.js';
@@ -292,7 +294,7 @@ const plain = (R, w, h) => { R(0, 0, w, h, '#a9d3e8'); R(0, h - 10, w, 10, '#8cc
 
 const PALETTE = {
   k: INK, w: WHITE, y: GOLD, Y: '#d9951c', r: '#d1453b', o: '#f3a24f', O: '#cf7527', i: '#ffb6c4', b: '#5fb0ea', B: '#3579bd', g: '#dfe5ef', n: '#a8713f', N: '#70451f', f: '#ecc391', t: '#3a62b5',
-  P: '#8f6bd8', p: '#c7adf5', m: '#c2353f', v: '#ff7a1f', l: '#fff07a', e: '#7ccb6b', E: '#3f9150',
+  I: '#ef8aa0', s: '#aeb9cc', S: '#6d7a94', d: '#4a5170', c: '#8fe0f7', P: '#8f6bd8', p: '#c7adf5', m: '#c2353f', v: '#ff7a1f', l: '#fff07a', e: '#7ccb6b', E: '#3f9150',
 };
 const MATES = {
   'office-cat': { half: '......../.kk...../.kokk.../.koiokkk/.koooooo/koooooOo/koooooOo/koowkooo/kookkooo/kiioooik/koooookw/.koooooo/..kkkwwt/..koowwt/..kooowt/..kkkkkk' },
@@ -368,7 +370,11 @@ export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R,
 export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx, t) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood, t); }, alive(avatar));
 export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx, t) => drawMate(R, ctx, id, 0, 0, t), LIVELY.has(id));
 /** Món to hơn các món cùng chỗ thì lấy khung hình rộng hơn: [trái, trên, cạnh]. */
-const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48] };
+const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48],
+  'beach-snorkel': [0, -9, 32], 'bakery-cake': [0, -9, 32], 'beach-board': [-2, -10, 50], 'bank-card': [-6, -5, 44], 'post-parcel': [-4, 0, 40], 'farm-basket': [-4, 0, 40], 'camp-roll': [-5, -2, 42],
+  'knight-helm': [-1, -10, 34], 'wizard-hat': [-1, -11, 34], 'pharaoh-crown': [-2, -10, 38], 'viking-helm': [-2, -9, 36], 'robot-antenna': [-1, -12, 34], 'frost-crown': [-1, -10, 34], 'space-helmet': [-1, -9, 34],
+  'knight-lance': [-9, -9, 46], 'wizard-staff': [-9, -8, 46], 'pharaoh-crook': [-9, -9, 46], 'viking-axe': [-9, 2, 36], 'frost-scepter': [-9, -7, 46],
+  'ninja-swords': [-5, -6, 44], 'space-pack': [-4, 0, 40], 'viking-shield': [-3, 3, 38], 'robot-arms': [-7, -2, 46], 'idol-speakers': [-8, -5, 48], 'frost-wings': [-9, -7, 50], 'pharaoh-sun': [-10, -12, 52], 'idol-lights': [-8, -9, 48] };
 /** Hình của một món, mặc thử lên chính nhân vật `avatar` để thấy hợp hay không. Đồ trang trí phòng thì xem decorPicture trong js/town-room-draw.js. */
 export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx, t) => drawMate(R, ctx, id, 2, 3, t), LIVELY.has(id));
@@ -381,9 +387,11 @@ export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ct
 
 /* ---------- Trong thị trấn và phòng riêng ---------- */
 
-// Ghép các món của ngày lễ vào những bảng ở trên.
-const FEST = festiveArt({ box, disc, spark, INK, GOLD, WHITE });
-for (const [table, more] of [[OUTFITS, FEST.outfits], [ACCS, FEST.accs], [HATS, FEST.hats], [HANDS, FEST.hands], [BACKS, FEST.backs], [AURAS, FEST.auras], [MATES, FEST.mates]]) Object.assign(table, more);
+// Ghép các món vẽ ở tệp khác vào những bảng ở trên.
+for (const art of [festiveArt, everydayArt, epicArt]) {
+  const { outfits, accs, hats, hands, backs, auras, frames, mates } = art({ box, disc, spark, rim, INK, GOLD, WHITE });
+  for (const [table, more] of [[OUTFITS, outfits], [ACCS, accs], [HATS, hats], [HANDS, hands], [BACKS, backs], [AURAS, auras], [FRAMES, frames], [MATES, mates]]) Object.assign(table, more);
+}
 
 const [WIDE, HIGH, LEFT, OVER] = [54, 56, 11, 15]; // khuôn cho cả cánh và vương miện: rộng, cao, lề trái, chừa trên đầu
 /**

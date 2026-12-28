@@ -29,7 +29,7 @@ test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, v�
 });
 
 test('món nào cũng có hình', () => {
-  const [avatar, room, icons, pixels, css] = [read('js/avatar-draw.js') + read('js/festive-draw.js'), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
+  const [avatar, room, icons, pixels, css] = [['avatar', 'festive', 'everyday', 'epic'].map((name) => read(`js/${name}-draw.js`)).join(''), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
   for (const { id, slot } of ALL_GEAR) if (SLOTS[slot]) assert.ok(avatar.includes(`  '${id}': {`) || avatar.includes(`  '${id}': (R`), id);
   for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R)`, 'm').test(room), id);
   for (const { id } of wares.BADGES) for (const file of [icons, pixels]) assert.match(file, new RegExp(`^  ${id}: '`, 'm'));
@@ -131,14 +131,14 @@ test('ngày hội giảm giá ở thị trấn: mọi đồ trong phòng đều 
 });
 
 test('ví của bản trước: đồ đã có, đồ đang mặc và bộ đã đủ vẫn giữ nguyên', () => {
-  const five = GEAR.filter((thing) => !['clinic', 'tet'].includes(thing.set) && thing.tier !== 'legend');
+  const five = GEAR.filter((thing) => ['office', 'airport', 'food', 'hotel', 'site'].includes(thing.set));
   let old = { ...newWallet(), gold: 700, sets: ['office', 'airport', 'food', 'hotel', 'site'] };
   for (const thing of five) old = giveGear(old, thing);
   const wallet = openWallet(JSON.parse(JSON.stringify(old)));
   assert.deepEqual(avatarOf(wallet), avatarOf(old));
   assert.ok(avatarOf(wallet).hat && avatarOf(wallet).mate);
   assert.deepEqual(setsOf(wallet).filter((set) => set.full).map((set) => set.id), old.sets);
-  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), [0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), Array(27).fill(0));
   const { full, wallet: next } = pull({ ...wallet, tickets: 1 }, 1);
   assert.deepEqual([full, next.sets], [[], old.sets]); // không trao lại rương của bộ cũ
   assert.deepEqual(backup(wallet), []);
