@@ -9,6 +9,14 @@
       "items": [
         "tet-goat"
       ]
+    },
+    {
+      "code": "AFTERXMAS",
+      "title": "Quà Hậu Giáng Sinh",
+      "gold": 300,
+      "gems": 10,
+      "tickets": 10,
+      "until": "2027-01-01"
     }
   ]
 }
