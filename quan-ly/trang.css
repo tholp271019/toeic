@@ -12,6 +12,10 @@ body { margin: 0; overflow: auto; }
 form > section { margin-bottom: 26px; }
 .q-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .q-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.q-fields.one { grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.q-check { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.q-check input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
+#manager input:disabled { opacity: .5; }
 .q-fields .field { display: grid; gap: 6px; align-content: start; font-size: 15px; }
 .q-fields .field > span { display: flex; align-items: center; gap: 6px; }
 .q-fields .icon { width: 20px; height: 20px; }

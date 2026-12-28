@@ -34,6 +34,8 @@ const field = (label, input, hint) => h('label', { class: 'field' }, h('span', n
 const code = h('input', { type: 'text', id: 'code', maxlength: 40, placeholder: 'HAPPYNEWYEAR2027', autocomplete: 'off', spellcheck: 'false', oninput: refresh });
 const title = h('input', { type: 'text', id: 'title', maxlength: 60, placeholder: 'Quà tặng', autocomplete: 'off', oninput: refresh });
 const until = h('input', { type: 'date', id: 'until', oninput: refresh });
+const remind = h('input', { type: 'checkbox', id: 'remind', checked: true, onchange: refresh });
+const line = h('input', { type: 'text', id: 'line', maxlength: 100, placeholder: 'Bạn có giftcode mới!', autocomplete: 'off', oninput: refresh });
 const counts = Object.fromEntries(COUNTS.map((key) => [key, h('input', { type: 'number', id: key, min: 0, step: 1, placeholder: '0', oninput: refresh })]));
 const summary = h('div', { class: 'summary' });
 const status = h('p', { class: 'status', role: 'status' });
@@ -43,7 +45,8 @@ const list = h('div', { class: 'codes' });
 /** Mã đang điền, theo đúng dạng của data/giftcodes.json. */
 function draft() {
   const amounts = COUNTS.map((key) => [key, counts[key].validity.badInput ? NaN : Number(counts[key].value || 0)]).filter(([, n]) => n !== 0);
-  return { code: cleanCode(code.value), title: title.value.trim() || 'Quà tặng', ...Object.fromEntries(amounts), ...(chosen.size && { items: [...chosen] }), ...(until.value && { until: until.value }) };
+  return { code: cleanCode(code.value), title: title.value.trim() || 'Quà tặng', ...Object.fromEntries(amounts), ...(chosen.size && { items: [...chosen] }), ...(until.value && { until: until.value }),
+    ...(!remind.checked ? { quiet: true } : line.value.trim() && { say: line.value.trim() }) };
 }
 
 const chips = (gift) => [
@@ -54,6 +57,7 @@ const chips = (gift) => [
 function refresh() {
   const gift = draft();
   const rewards = chips(gift);
+  line.disabled = !remind.checked;
   summary.replaceChildren(h('b', null, gift.code || 'Chưa có mã'), h('div', { class: 'q-chips' }, rewards.length ? rewards : h('span', { class: 'muted' }, 'Chưa chọn phần thưởng')));
   for (const box of root.querySelectorAll('.q-item input')) box.checked = chosen.has(box.value);
   for (const all of root.querySelectorAll('.whole')) all.textContent = all.items.every(({ id }) => chosen.has(id)) ? 'Bỏ cả nhóm' : 'Chọn cả nhóm';
@@ -93,6 +97,7 @@ function drawList() {
   list.replaceChildren(h('h2', null, `Mã đang có (${codes.length})`), codes.length ? h('ul', null, codes.toReversed().map((gift) => h('li', null,
     h('div', { class: 'code-head' }, h('b', { class: 'code' }, gift.code), h('span', { class: `state ${live.has(gift.code) ? 'on' : ''}` }, live.has(gift.code) ? 'Dùng được' : 'Đang đưa lên app…')),
     h('div', { class: 'muted' }, gift.title, gift.until && `, dùng đến hết ngày ${date(gift.until)}`), h('div', { class: 'q-chips' }, chips(gift)),
+    h('div', { class: 'muted' }, gift.quiet ? 'Không nhắc trong app' : gift.say ? `Nhắc trong app: ${gift.say}` : 'Có nhắc trong app'),
     h('div', { class: 'q-tools' },
       h('button', { type: 'button', class: 'link', onclick: () => navigator.clipboard.writeText(gift.code).then(() => say(`Đã chép mã ${gift.code}.`, 'good'), () => say('Không chép được. Hãy bôi đen mã rồi chép.', 'bad')) }, 'Chép mã'),
       h('button', { type: 'button', class: 'link danger', onclick: () => remove(gift) }, 'Xóa'))))) : h('p', { class: 'muted' }, 'Chưa có mã nào.'));
@@ -137,7 +142,8 @@ async function submit(e) {
   say(`Đang tạo ${gift.code}…`);
   try {
     ({ codes } = await call('create', { gift }));
-    for (const input of [code, title, until, ...Object.values(counts)]) input.value = '';
+    for (const input of [code, title, until, line, ...Object.values(counts)]) input.value = '';
+    remind.checked = true;
     chosen.clear();
     refresh();
     drawList();
@@ -158,6 +164,8 @@ try {
         h('section', null, h('h2', null, 'Mã'), h('div', { class: 'q-fields two' }, field('Giftcode', code, 'Chữ không dấu, số, gạch ngang'), field('Tên quà', title, 'Hiện lúc mở quà'))),
         h('section', null, h('h2', null, 'Phần thưởng'), h('div', { class: 'q-fields' }, COUNTS.map((key) => field([icon(ICONS[key]), NAMES[key]], counts[key])))),
         h('section', null, h('h2', null, 'Hạn dùng'), h('div', { class: 'q-fields' }, field('Ngày cuối', until, 'Để trống thì không hết hạn'))),
+        h('section', null, h('h2', null, 'Nhắc trong app'), h('label', { class: 'q-check' }, remind, 'Nhân vật nhắc những ai chưa nhập mã này'),
+          h('div', { class: 'q-fields one' }, field('Câu nhắc', line, 'Để trống thì dùng câu có sẵn'))),
         h('section', null, h('div', { class: 'pick-head' }, h('h2', null, 'Món đồ'), h('input', { type: 'search', placeholder: 'Tìm món', 'aria-label': 'Tìm món', oninput: filter })),
           h('p', { class: 'muted' }, 'Ai đã có món đó thì được đổi thành vàng hoặc kim cương.'), h('div', { class: 'groups' }, GROUPS.map(group))),
         h('footer', null, summary, create, status)),

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { FEST, SPARE } from '../js/config.js';
 import { newWallet, openWallet } from '../js/game.js';
 import { GEAR, HONORS, PERFECT, ownsGear } from '../js/gear.js';
-import { GIFTABLE, cleanCode, findGift, giftError, redeem } from '../js/giftcode.js';
+import { GIFTABLE, cleanCode, findGift, freshGifts, giftError, redeem } from '../js/giftcode.js';
 
 const DAY = '2026-12-28';
 const gift = (more = {}) => ({ code: 'TEST2027', title: 'Quà thử', gold: 100, ...more });
@@ -26,6 +26,17 @@ test('gõ thường, thừa dấu cách vẫn nhận; mã lạ, mã hết hạn,
   assert.ok(findGift(list, 'last-1', wallet, DAY).gift, 'ngày cuối vẫn dùng được');
   assert.match(findGift(list, 'newer', wallet, DAY).why, /bản app mới hơn/);
   assert.match(findGift(list, 'test2027', { ...wallet, codes: { TEST2027: DAY } }, DAY).why, /đã nhận/);
+});
+
+test('nhân vật chỉ nhắc mã còn hạn mà máy này chưa nhập', () => {
+  const list = [gift({ code: 'OLD-1', until: '2026-12-27' }), gift({ code: 'EARLY' }), gift({ code: 'SOON', until: '2026-12-30', say: 'Quà đây!' }), gift({ code: 'HIDDEN', quiet: true }), gift({ code: 'NEWER', items: ['mon-chua-co'] }), gift({ code: 'LAST-1', until: DAY }), gift({ code: 'LATEST' })];
+  const codesOf = (wallet, day, later) => freshGifts(list, wallet, day, later).map(({ code }) => code);
+  const wallet = newWallet();
+  assert.deepEqual(codesOf(wallet, DAY), ['LAST-1', 'SOON', 'LATEST', 'EARLY']);
+  assert.deepEqual(codesOf(wallet, '2026-12-29'), ['SOON', 'LATEST', 'EARLY'], 'qua ngày cuối thì thôi nhắc');
+  assert.deepEqual(codesOf(wallet, DAY, ['LAST-1', 'SOON']), ['LATEST', 'EARLY'], 'đã bấm Để sau');
+  assert.deepEqual(codesOf(redeem(wallet, list.at(-1), DAY).wallet, DAY), ['LAST-1', 'SOON', 'EARLY'], 'đã nhập mã');
+  assert.ok(findGift(list, 'hidden', wallet, DAY).gift, 'mã không nhắc vẫn nhập được');
 });
 
 test('mỗi ví nhận một mã đúng một lần', () => {
@@ -59,6 +70,6 @@ test('món nào tặng được thì trao được, và đủ bộ thì có rư�
 });
 
 test('mã sai dạng bị chặn, kể cả món phải tự đạt được', () => {
-  for (const bad of [null, gift({ code: 'abc1' }), gift({ code: 'ABC' }), gift({ code: 'TẾT2027' }), gift({ title: ' ' }), gift({ gold: -1 }), gift({ gold: 1.5 }), gift({ gold: 1e9 }), gift({ gold: 0 }), gift({ until: '2027-13-01' }),
+  for (const bad of [null, gift({ code: 'abc1' }), gift({ code: 'ABC' }), gift({ code: 'TẾT2027' }), gift({ title: ' ' }), gift({ gold: -1 }), gift({ gold: 1.5 }), gift({ gold: 1e9 }), gift({ gold: 0 }), gift({ until: '2027-13-01' }), gift({ say: ' ' }), gift({ say: 'x'.repeat(101) }), gift({ quiet: 1 }),
     gift({ items: ['tet-goat', 'tet-goat'] }), gift({ items: [HONORS[0].id] }), gift({ items: [PERFECT[0].id] })]) assert.ok(giftError(bad), JSON.stringify(bad));
 });

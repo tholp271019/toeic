@@ -62,7 +62,7 @@ function closetSide() {
         h('div', { class: 'row' }, linkButton([icon('bag'), 'Tới tiệm'], '#/me/shop', wallet.tickets ? '' : 'primary'), linkButton([icon('ticket'), wallet.tickets ? `Quay (${wallet.tickets} vé)` : 'Quay'], '#/me/pull', wallet.tickets ? 'primary' : ''))),
       h('section', { class: 'panel' }, h('h2', null, 'Nhắc học'),
         h('label', { class: 'switch' }, h('span', null, 'Nhân vật nhắc bạn nên học gì'), h('input', { type: 'checkbox', role: 'switch', checked: remindersOn(), onchange: (e) => setReminders(e.target.checked) })),
-        h('p', { class: 'muted small' }, 'Lời nhắc hiện ở trang Học và cuối mỗi lượt, dựa vào số từ đến hạn, câu sai và nhiệm vụ của bạn. App không gửi được thông báo khi đang đóng.')));
+        h('p', { class: 'muted small' }, 'Lời nhắc hiện ở trang Học và cuối mỗi lượt, dựa vào số từ đến hạn, câu sai và nhiệm vụ của bạn. Tắt mục này thì vẫn được báo khi có giftcode mới. App không gửi được thông báo khi đang đóng.')));
     if (back) root.querySelectorAll(`[name="${back[0]}"]`)[back[1]]?.focus({ preventScroll: true });
   }
   draw();

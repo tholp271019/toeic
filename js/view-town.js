@@ -26,6 +26,7 @@ import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
 import { hush, newVoice, sayButton } from './speech.js';
 import { runErrand, sayLine, sizeText, spokenLine } from './view-errand.js';
 import { notice } from './view-session.js';
+import { giftText, newGift, openGift } from './view-gift.js';
 import { giftNews, heartRow, runTalk } from './view-talk.js';
 
 const EXIT = '#/practice';
@@ -742,12 +743,19 @@ export function townScreen(trying) {
     }
   }
 
-  /** Dòng báo chuyện bất ngờ của hôm nay, ngay dưới việc đang làm. */
+  /** Dòng báo giftcode mới, hoặc chuyện bất ngờ của hôm nay, ngay dưới việc đang làm. */
   function refreshNews() {
     if (tried) {
       news.hidden = false;
       newsTo = () => { location.hash = '#/events'; };
       news.replaceChildren(icon('gift'), h('span', null, `Xem thử: ${tried.title}`));
+      return;
+    }
+    const gift = newGift();
+    if (gift) {
+      news.hidden = false;
+      newsTo = () => openGift(gift).then(refresh);
+      news.replaceChildren(icon('gift'), h('span', null, `Giftcode mới: ${giftText(gift)}`));
       return;
     }
     const calm = event.kind === 'sale';

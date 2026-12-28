@@ -17,6 +17,8 @@ import { phonicsScreen, soundScreen } from './view-phonics.js';
 import { towerScreen } from './view-tower.js';
 import { bossScreen, bossesScreen } from './view-boss.js';
 import { blitzScreen, crossScreen, sprintScreen } from './view-games.js';
+import { refreshCoach } from './view-coach.js';
+import { checkGifts } from './view-gift.js';
 import { homeScreen, statsScreen } from './view-home.js';
 import { lookScreen, paintBar } from './view-look.js';
 import { mockScreen, mocksScreen } from './view-mock.js';
@@ -136,8 +138,9 @@ addEventListener('hashchange', () => {
 });
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
-  else if (DAILY.includes(document.body.dataset.screen)) {
+  if (document.hidden) return hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
+  checkGifts().then(refreshCoach);
+  if (DAILY.includes(document.body.dataset.screen)) {
     rescueStreak().then(() => {
       const y = scrollY;
       render();
@@ -200,6 +203,7 @@ async function start() {
   await keepOldParts().catch(() => {}); // chưa ghi được thì lần mở sau ghi lại
   const won = await catchUpAwards().catch(() => 0);
   render();
+  checkGifts().then(refreshCoach); // không chờ mạng rồi mới hiện trang
   if (won) toast(`Bạn có ${won} huy hiệu mới, xem ở trang Thưởng, mục Thành tích.`);
   if (seeded && seeded !== SEED_VERSION) updateSeed();
 }

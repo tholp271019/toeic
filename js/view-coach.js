@@ -14,7 +14,8 @@ import { formScope, homeOf, questionsIn, summarize, usable } from './scope.js';
 import { isKnown } from './score.js';
 import * as store from './store.js';
 import { isWrong } from './study.js';
-import { h, icon, linkButton } from './ui.js';
+import { button, go, h, icon, linkButton } from './ui.js';
+import { giftLater, giftNote, giftText, newGift, openGift } from './view-gift.js';
 
 const FLAG_OFF = 'toeic.coach.off';
 const SEEN = 'toeic.coach'; // { day, hidden: [các việc đã tắt hôm nay], after: số lần nhắc cuối lượt học hôm nay }
@@ -75,8 +76,30 @@ const bubble = ({ key, label, href }, text, kind, gone) => h('div', { class: 'co
   h('button', { type: 'button', class: 'coach-close', 'aria-label': 'Hôm nay thôi nhắc việc này', onclick: () => { keep({ hidden: [...seen().hidden, key] }); gone(); } }, icon('close')));
 let last = ''; // lời nhắc hiện lần trước, để chỉ nảy ra khi có lời mới
 
-/** Nhân vật và lời nhắc ở đầu trang Học. `plain`: câu thay thế khi người học không muốn được nhắc. */
+/** Nhân vật báo có giftcode mới. Nhận được ngay, không phải gõ mã. */
+const giftCall = (gift) => h('div', { class: 'coach pop' }, face('happy'), h('div', { class: 'coach-say gift' },
+  h('p', null, h('b', null, gift.say ?? 'Bạn có giftcode mới!')),
+  h('p', null, `${gift.title}: ${giftText(gift)}.`), h('p', { class: 'muted small' }, giftNote(gift)),
+  h('div', { class: 'row' }, button('Nhận quà', async () => { await openGift(gift); go('#/'); }, 'compact primary'), button('Để sau', () => { giftLater(); drawHead(); }, 'compact'))));
+
+const head = { box: null, plain: '', code: undefined }; // khối đang hiện ở trang Học, và mã đang được nhắc
+function drawHead() {
+  const gift = newGift();
+  head.code = gift?.code;
+  head.box.replaceChildren(gift ? giftCall(gift) : studyCall(head.plain));
+}
+/** Nhân vật và lời nhắc ở đầu trang Học. Có giftcode mới thì báo trước, xong mới nhắc học. `plain`: câu thay thế khi người học không muốn được nhắc. */
 export function coachHead(plain) {
+  Object.assign(head, { box: h('div', { class: 'coach-box' }), plain });
+  drawHead();
+  return head.box;
+}
+/** Vừa tải lại danh sách mã: có mã mới, hoặc mã đang nhắc vừa bị xóa, thì đổi lời nhắc ngay. */
+export function refreshCoach() {
+  if (head.box?.isConnected && newGift()?.code !== head.code) drawHead();
+}
+
+function studyCall(plain) {
   if (!remindersOn()) return h('p', null, plain);
   const quiet = () => h('div', { class: 'coach quiet' }, face('happy'), h('p', null, plain));
   const [tip] = seen().hidden.length < HUSH ? advice() : [];
