@@ -5,7 +5,7 @@ import { TOWN } from './config.js';
 import { listening, picture, stopListening, unlockAudio } from './listening.js';
 import { GRAMMAR, OTHER, partKey } from './notebook.js';
 import { earnings, wordRow } from './pieces.js';
-import { answerQuestion, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
+import { answerQuestion, answerTalk, answerWord, earnedSince, finishErrand, mark, xpNow } from './progress.js';
 import { usable } from './scope.js';
 import { play } from './sfx.js';
 import * as store from './store.js';
@@ -115,6 +115,7 @@ function bookFace(q, answered, pool) {
 
 /**
  * Chạy một nhiệm vụ. `show({ body, foot, right, tall, onclose })` thay nội dung hộp thoại, `pool`: mọi từ trong kho.
+ * `cheer` đưa vào `show`: vừa trả lời đúng hay sai, để nhân vật nhảy mừng hoặc lắc đầu. `errand.preview`: việc phụ mà vẫn cho xem trước từ.
  * `after(passed)`: ghi thêm sau khi xong, trả về { news, foot } cho trang kết quả. `leave()`: đóng hộp thoại.
  */
 export function runErrand({ errand, pool, thanks, show, after, leave }) {
@@ -150,7 +151,8 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
       const before = xpNow();
       try {
         const ok = i === (q ? q.answer_index : step.answer);
-        await (q ? answerQuestion(q, ok, { listened: Boolean(listening(q)) }) : answerWord(word, ok, { listened: step.kind === 'pick' }));
+        // Từ của thị trấn không nằm trong sách nào thì tính công như một bài luyện, không tạo thẻ ôn.
+        await (q ? answerQuestion(q, ok, { listened: Boolean(listening(q)) }) : word.town ? answerTalk(ok) : answerWord(word, ok, { listened: step.kind === 'pick' }));
         results.push(ok);
         step.gain = xpNow() - before;
         ask(index, i);
@@ -166,7 +168,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
     const last = index === steps.length - 1;
     if (!q && !answered) { stopListening(); newVoice(); }
     show({
-      keep: answered || (index > 0 && q?.passage && steps[index - 1].q?.passage === q.passage),
+      cheer: answered ? right : undefined, keep: answered || (index > 0 && q?.passage && steps[index - 1].q?.passage === q.passage),
       right: answerStrip(results, steps.length, index), count: `Câu ${index + 1} trên ${steps.length}`, onclose: () => leave(results.length > 0),
       body: [
         q ? bookFace(q, answered, pool) : wordFace(step, answered),
@@ -193,7 +195,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
     const missed = steps.filter((_, i) => !results[i]);
     const words = [...new Set(missed.map((step) => step.word).filter(Boolean))];
     show({
-      onclose: leave,
+      onclose: leave, cheer: passed,
       body: [
         h('div', { class: `town-end ${passed ? '' : 'failed'}` },
           h('h2', { tabindex: '-1' }, passed ? 'Xong việc' : 'Chưa đạt'),
@@ -207,7 +209,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
     });
   }
 
-  if (fresh.length && !errand.side) return preview();
+  if (fresh.length && (!errand.side || errand.preview)) return preview();
   unlockAudio();
   ask(0);
 }

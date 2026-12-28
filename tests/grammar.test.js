@@ -130,8 +130,9 @@ test('hạ boss ngữ pháp lần đầu được một rương nhỏ, lần sau
 test('thị trấn có việc từ bài ngữ pháp, và đi bộ tới được cửa tháp', () => {
   const plan = planTown([{ ...unit(1), questions: asked(unit(1)) }]);
   assert.equal(plan.lessons.flatMap((l) => l.errands).flatMap((e) => e.questions).length, 14);
-  for (const door of DOORS) assert.ok(findPath(START, around(door, () => false), () => false), door.id);
-  assert.deepEqual([doorAt(13, 4), doorAt(11, 5), doorAt(5, 5), houseAt(14, 2), houseAt(3, 3)], ['tower', 'home', undefined, 'tower', undefined]);
+  // Nhà ga nằm trong khu sân bay nên cần thẻ của khu đó, các cửa khác thì tới được ngay.
+  for (const door of DOORS) for (const all of [true, false]) assert.equal(Boolean(findPath(START, around(door, () => all), () => all)), all || door.id !== 'terminal', door.id);
+  assert.deepEqual([doorAt(13, 4), doorAt(11, 5), doorAt(5, 5), doorAt(4, 5), houseAt(14, 2), houseAt(3, 3)], ['tower', 'home', 'office', undefined, 'tower', 'office']);
 });
 
 test('lời nhắc bài ngữ pháp tiếp theo đứng sau từ mới, trước part yếu', () => {

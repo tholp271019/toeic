@@ -209,7 +209,7 @@ Luật cấp và huy hiệu nằm trong `js/feats.js`, luật đánh boss trong 
 
 ## TOEIC Town
 
-Chế độ nhập vai, mở từ trang Học hoặc trang Luyện tập. Bạn đi quanh một thị trấn bốn khu (văn phòng, nhà hàng, sân bay, khách sạn), gặp 13 nhân vật và làm việc họ nhờ.
+Chế độ nhập vai, mở từ trang Học hoặc trang Luyện tập. Bạn đi quanh một thị trấn năm khu (văn phòng, nhà hàng, sân bay, khách sạn, khu trung tâm), gặp 13 nhân vật ngoài phố và 10 nhân vật trong nhà, làm việc họ nhờ.
 
 - **Đi**: giữ nút mũi tên, chạm vào nơi muốn tới, hoặc dùng phím mũi tên và WASD trên máy tính. Bấm thanh vàng ở trên cùng thì nhân vật tự đi tới việc nên làm tiếp.
 - **Nhiệm vụ** sinh từ các phần đã nạp, không viết sẵn câu nào. Phần từ vựng và phần bài tập cùng tên ("Bài 1", "Bài 1 - Part 5") gộp thành một bài. Mỗi nhiệm vụ khoảng 6 từ hoặc 3–6 câu; các câu chung một đoạn văn luôn đi cùng nhau. Nạp tài liệu mới là có thêm nhiệm vụ, nhiệm vụ đã xong không bị đổi.
@@ -224,6 +224,10 @@ Chế độ nhập vai, mở từ trang Học hoặc trang Luyện tập. Bạn 
 - **Bạn bè**: mỗi ngày trò chuyện với mỗi nhân vật một lần. Trò chuyện, làm việc và trả đồ giúp thì được điểm thân. Đủ 4, 10, 20, 34, 50 điểm thì thêm một tim và được tặng vàng, tới tim thứ ba được tặng ảnh treo phòng.
 - **Chuyện bất ngờ**: mỗi ngày một chuyện, như khách lạc đường, trời mưa có người trú tạm, nhặt được đồ phải tìm đúng chủ, hoặc ngày đồ trang trí giảm 30%. Xong thì được rương 20–50 vàng và 1–2 kim cương, trừ ngày giảm giá.
 - **Phòng của bạn**: căn nhà mái tím. Mua đồ bằng vàng rồi chạm để đặt; đổi được giấy dán tường và sàn. Một số món chỉ có khi đọc truyện hoặc khi đủ thân.
+- **Nơi vào được**: văn phòng, nhà hàng, nhà ga sân bay, ngân hàng, bệnh viện. Mỗi nơi có một người hỏi từ vựng (12 từ, chia hai lượt) và một người đóng vai (hai cuộc, mỗi cuộc ba câu đáp). Văn phòng và nhà hàng mở sẵn; nhà ga cần qua 1 màn của lộ trình (và có thẻ sân bay), ngân hàng 2 màn, bệnh viện 3 màn. Lần đầu xong mỗi việc được một rương: 30–60 vàng, 2–4 kim cương, 1 vé. Từ có trong sách của bạn thì dùng thẻ của sách và tính vào lịch ôn; từ khác chỉ để luyện, không thêm vào lịch ôn.
+- **Công viên** ở khu trung tâm: bảng *Câu hỏi hôm nay* (mỗi ngày một câu từ kho của bạn), hộp thư giftcode, đài phun nước dẫn tới trang quay thưởng, và ghế đá để ngồi.
+- **Cử động**: đi bộ 8 nhịp, đứng thì thở và chớp mắt, vẫy tay khi gặp người, nhảy mừng khi đáp đúng, lắc đầu khi đáp sai; thú cưng chạy theo sau. Máy bật *Giảm chuyển động* thì chỉ còn dáng đi.
+- **Ngày đêm theo giờ thật**: tối từ 18:30 tới 5:30. Tắt trong túi đồ thì thị trấn sáng tối theo giao diện của app.
 
 Chủ đề và lời thoại của nhân vật nằm trong `js/town-cast.js`, truyện và chuyện bất ngờ trong `js/town-story.js`, đồ trong phòng trong `js/town-room.js`, bản đồ trong `js/town-map.js`, các con số trong `js/config.js`. Truyện do app viết sẵn, không lấy từ sách.
 
@@ -451,6 +455,10 @@ js/town-map.js          bản đồ và cách tìm đường
 js/town-draw.js         vẽ thị trấn
 js/town-story.js        truyện tám chương, câu trò chuyện, chuyện bất ngờ
 js/town-life.js         luật mở chương, tình bạn, chuyện bất ngờ
+js/town-places.js       năm nơi vào được: từ vựng, đóng vai, cửa mở theo lộ trình, rương
+js/town-place-draw.js   vẽ bên trong năm nơi đó
+js/view-place.js        hộp thoại trong nhà và ở công viên
+js/poses.js             dáng đi, thở, vẫy tay, nhảy, ngồi
 js/town-room.js         đồ trang trí, giá, luật đặt đồ
 js/town-room-draw.js    vẽ phòng
 js/view-boss.js         bản đồ bảy màn và trận đánh boss

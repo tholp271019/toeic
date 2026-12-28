@@ -11,7 +11,7 @@ import { play } from './sfx.js';
 import * as store from './store.js';
 import { studying } from './clock.js';
 import { countErrands, isDone, isOpen, lessonsIn, newPasses, nextErrand, nextIn, nextPass, passGoal, planTown, sideErrand, sideSoon, sideWork, sizeOf } from './town.js';
-import { ALL_DONE, BOARDS, BOARD_TASK, NOTHING, PEOPLE, ZONES } from './town-cast.js';
+import { ALL_DONE, BOARDS, BOARD_TASK, NOTHING, PEOPLE, SPOTS, ZONES } from './town-cast.js';
 import { chatOf, eventOf, friendOf, hasChatted, isEventDone, isHolding } from './town-life.js';
 import { CHAPTERS, GUEST_BYE, HAROLD, NOT_MINE } from './town-story.js';
 import { townLook } from './avatar-draw.js';
@@ -19,14 +19,18 @@ import { makeWake } from './effects.js';
 import { festsOn } from './festivals.js';
 import { TOWN_FESTS, decorFor, festOn, greetingOf, townFest } from './town-fest.js';
 import { withHat } from './town-fest-draw.js';
-import { TILE, drawTown, isDark, paintTown, portrait } from './town-draw.js';
+import { TILE, clockOn, drawTown, isDark, isDusk, paintTown, portrait, setClockOn } from './town-draw.js';
+import { LOCALS, isPlaceOpen, placeNamed, roomOf } from './town-places.js';
+import { paintPlace } from './town-place-draw.js';
+import { STAND, WAVE, breath, idlePose, isBlink, makeTail, matePose, sitPose, walkPose, wavePose } from './poses.js';
 import { isLessonOnly } from './grammar.js';
-import { DOORS, SIZE, START, STEP, around, decorate, doorAt, facing, findPath, gateAt, houseAt, isFree, placeOf, visit, whoAt, zoneAt } from './town-map.js';
+import { DOORS, START, STEP, around, benchAt, decorate, doorAt, enterRoom, facing, findPath, gateAt, houseAt, isFree, placeOf, sizeNow, visit, whoAt, zoneAt } from './town-map.js';
 import { ask, button, h, icon, latin, linkButton, meter, toast } from './ui.js';
 import { hush, newVoice, sayButton } from './speech.js';
 import { runErrand, sayLine, sizeText, spokenLine } from './view-errand.js';
 import { notice } from './view-session.js';
 import { giftText, newGift, openGift } from './view-gift.js';
+import { mascot, placeTalks } from './view-place.js';
 import { giftNews, heartRow, runTalk } from './view-talk.js';
 
 const EXIT = '#/practice';
@@ -34,11 +38,21 @@ const KEY_PLACE = 'toeic.town.place';
 const KEY_INTRO = 'toeic.town.intro';
 const PACE = 0.15; // giây cho một ô
 const IDLE = 90; // mili giây giữa hai lần vẽ khi đứng yên, để đỡ tốn pin
+const MOVING = 32; // mili giây giữa hai lần vẽ khi có người vẫy tay hoặc máy quay đang lướt
+const PASSING = 66; // và khi chỉ có khách qua đường, vẽ thưa hơn cho đỡ tốn pin
+const DOZE = 40000; // không chạm gì lâu chừng này thì vẽ thưa hẳn
+const SLOW = 250;
 const NEAR = 0.8; // chạm cách nhân vật chừng này ô vẫn tính là chạm trúng
 const ARROWS = { up: 'Đi lên', left: 'Sang trái', right: 'Sang phải', down: 'Đi xuống' };
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-/** Hai nhà vào được, và trang mở ra khi vào. */
+/** Hai nhà mở ra trang riêng. Các nơi khác thì đi vào ngay trong thị trấn, xem js/town-places.js. */
 const HOUSES = { home: ['#/room', 'Phòng bạn'], tower: ['#/tower', 'Tháp Ngữ pháp'] };
+/** Khách qua đường: đi tới đi lui trên phố. `x`: từ ô nào tới ô nào, `go`, `back`: hàng của lượt đi và lượt về. */
+const STROLLERS = [
+  { x: [2, 39], go: 11, back: 10, speed: 1.5, look: { skin: '#e8b78f', hair: '#4a2f1c', shirt: '#5cc97a', pants: '#33406a', long: true } },
+  { x: [4, 38], go: 11, back: 10, speed: 1.9, lead: 31, look: { skin: '#8d5a3a', hair: '#17120f', shirt: '#f4f1ea', pants: '#7a4f26', cap: '#d1453b' } },
+  { x: [3, 37], go: 11, back: 10, speed: 1.25, lead: 52, look: { skin: '#f6d6b8', hair: '#9aa0a8', shirt: '#8f6be0', pants: '#4a4f57' } },
+];
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* bộ nhớ đầy thì lần sau đứng ở chỗ cũ */ } };
 
 function savedPlace(open) {
@@ -51,13 +65,14 @@ function savedPlace(open) {
 
 /** `trying`: mã ngày lễ đang xem thử, từ trang Lịch sự kiện. */
 export function townScreen(trying) {
+  enterRoom(null);
   const plan = planTown(unitsIn('*').filter((unit) => !unit.phonics).map((unit) => ({ ...unit, questions: questionsIn(unit.unit_id).filter((q) => !isLessonOnly(q)) })));
   if (!plan.lessons.length) return [notice('*', 'TOEIC Town', 'Thị trấn cần có từ vựng hoặc câu hỏi thì mới có việc để làm.', linkButton('Mở trang Dữ liệu', '#/data', 'marker'))];
 
   const pool = plan.lessons.flatMap((lesson) => lesson.words);
   const at = () => ({ answers: store.answers, cards: store.cards, passes: store.wallet.passes, usable, day: dayKey() });
   const open = (zone) => isOpen(zone, store.wallet.passes);
-  const byId = new Map([...PEOPLE, ...BOARDS].map((who) => [who.id, who]));
+  const byId = new Map([...PEOPLE, ...BOARDS, ...SPOTS, ...LOCALS].map((who) => [who.id, who]));
   const today = dayKey();
   const event = eventOf(today); // chuyện bất ngờ của hôm nay
   const eventDone = () => isEventDone(store.wallet, today);
@@ -92,8 +107,8 @@ export function townScreen(trying) {
   const ctx = canvas.getContext('2d');
   const level = h('div', { class: 'town-level' });
   const days = h('span', { class: 'town-chip' });
-  const goal = h('button', { type: 'button', class: 'town-goal', onclick: () => goalTo?.() });
-  const news = h('button', { type: 'button', class: 'town-news', onclick: () => newsTo?.() });
+  const goal = h('button', { type: 'button', class: 'town-goal', onclick: () => outside(() => goalTo?.()) });
+  const news = h('button', { type: 'button', class: 'town-news', onclick: () => outside(() => newsTo?.()) });
   const zoneName = h('p', { class: 'town-zone', role: 'status' });
   const top = h('div', { class: 'town-top' },
     h('div', { class: 'town-bar' }, h('a', { class: 'town-round', href: tried ? '#/events' : EXIT, 'aria-label': 'Rời thị trấn' }, icon('close')), level, days,
@@ -104,11 +119,12 @@ export function townScreen(trying) {
   const act = h('button', { type: 'button', class: 'town-act', onclick: () => useFront() });
   const controls = h('div', { class: 'town-controls' }, pad, act);
   const sheet = h('section', { class: 'town-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'town-who', hidden: true });
-  const root = h('div', { class: 'town' }, canvas, top, controls, sheet);
+  const veil = h('div', { class: 'town-veil', 'aria-hidden': 'true' });
+  const root = h('div', { class: 'town' }, canvas, veil, top, controls, sheet);
 
   /* ---------- Đi lại ---------- */
 
-  const me = { ...savedPlace(open), t: 0, moving: false, steps: 0 };
+  const me = { ...savedPlace(open), t: 0, moving: false, steps: 0, sit: null, wave: -9 }; // `sit`: ô ghế đang ngồi, `wave`: lúc bắt đầu vẫy tay
   const myLook = townLook(store.wallet);
   const wake = !still && myLook.wake && makeWake(myLook.wake);
   const [fest] = festsOn(today);
@@ -124,11 +140,24 @@ export function townScreen(trying) {
   let newsTo = null;
   let storyLater = false; // đã hẹn đọc truyện sau, nên lần vào này không mời nữa. Vẫn đọc được từ túi đồ.
   let bubbles = new Map();
+  let inside = null; // nơi đang ở trong, null là ngoài phố
+  let hidden = false; // màn che đang đóng để chuyển chỗ, chưa nhận nút bấm
+  let touched = performance.now(); // lần cuối người chơi bấm gì đó
+  let liveUntil = 0; // mở hộp thoại rồi vẫn vẽ thêm tới lúc này, cho kịp vẫy tay
+  let lastMet = null; // người đang đứng trước mặt, để mỗi lần gặp chỉ vẫy một lần
+  const waves = new Map(); // nhân vật → lúc bắt đầu vẫy tay
+  const near = new Set(); // những người đang ở gần, để mỗi lần lại gần chỉ chào một lần
+  const tail = makeTail();
+  const startTail = () => tail.reset(me.x, me.y, STEP[{ up: 'down', down: 'up', left: 'right', right: 'left' }[me.dir]]);
+  startTail();
+  const crowd = () => (inside ? LOCALS.filter((who) => who.place === inside.id) : [...byId.values()].filter((who) => !who.place));
   let closeSheet = null; // hàm của nút đóng, và phím Escape
 
   function stopWalk() { path = []; target = null; arrive = null; }
   function step(dir) {
     me.dir = dir;
+    me.sit = null;
+    if (doorAt(me.x + STEP[dir][0], me.y + STEP[dir][1]) === 'out') { release(); comeOut(); return false; }
     const [x, y] = [me.x + STEP[dir][0], me.y + STEP[dir][1]];
     if (!isFree(x, y, open)) return false;
     if (wake) wake.step(me.x * TILE, me.y * TILE, dir, performance.now() / 1000);
@@ -136,12 +165,14 @@ export function townScreen(trying) {
     return true;
   }
   function nudge(dir) {
-    if (busy) return;
+    if (busy || hidden) return;
+    touched = performance.now();
     stopWalk();
     if (!me.moving) step(dir);
     showFront();
   }
   function walk(goals, spot, then) {
+    me.sit = null;
     const found = findPath(me, goals, open);
     if (!found) return false;
     path = found;
@@ -164,41 +195,103 @@ export function townScreen(trying) {
     const id = whoAt(x, y);
     const gate = gateAt(x, y);
     if (id) return () => talk(byId.get(id));
+    if (doorAt(x, y) === 'out') return () => comeOut();
     if (doorAt(x, y)) return () => enter(doorAt(x, y));
+    if (benchAt(x, y)) return () => sitDown({ x, y });
     return gate && !open(gate.zone) ? () => locked(gate.zone) : null;
   }
-  const enter = (house) => { save(KEY_PLACE, JSON.stringify({ x: me.x, y: me.y, dir: me.dir })); location.hash = HOUSES[house][0]; };
-  const walkIn = (house) => walkTo(DOORS.find(({ id }) => id === house), () => enter(house));
+  const keepPlace = () => save(KEY_PLACE, JSON.stringify({ x: me.x, y: me.y, dir: me.dir }));
+  function enter(house) {
+    const place = placeNamed(house);
+    if (!place) { keepPlace(); location.hash = HOUSES[house][0]; return; }
+    if (!isPlaceOpen(place, store.wallet)) return places.locked(place);
+    keepPlace();
+    const from = { x: me.x, y: me.y };
+    swap(() => { inside = place; const room = roomOf(place); enterRoom(room); Object.assign(me, { ...room.exit, dir: 'up', back: from }); });
+  }
+  /** Ra khỏi phòng, đứng lại đúng chỗ trước cửa. */
+  const leaveRoom = () => { inside = null; enterRoom(null); Object.assign(me, { ...(isFree(me.back.x, me.back.y, open) ? me.back : START), dir: 'down' }); };
+  const comeOut = () => swap(leaveRoom);
+  /** Làm một việc ở ngoài phố: đang trong phòng thì ra trước. */
+  function outside(then) { if (inside) swap(leaveRoom, then); else then(); }
+  function settle() {
+    Object.assign(me, { t: 0, moving: false, fromX: me.x, fromY: me.y, sit: null });
+    lastMet = null;
+    near.clear();
+    startTail();
+    refresh();
+    showFront();
+    draw(performance.now());
+  }
+  /** Màn che khép lại, đổi chỗ, rồi mở ra. */
+  function swap(change, then) {
+    if (hidden) return;
+    hidden = true;
+    stopWalk();
+    release();
+    veil.classList.add('on');
+    setTimeout(() => {
+      if (off.signal.aborted) return;
+      change();
+      settle();
+      veil.classList.remove('on');
+      hidden = false;
+      then?.();
+    }, still ? 0 : 200);
+  }
+  const doorOf = (house) => DOORS.find(({ id }) => id === house);
+  const walkIn = (house) => outside(() => walkTo(doorOf(house), () => enter(house)));
+  function sitDown(spot) {
+    stopWalk();
+    me.sit = spot;
+    me.dir = 'down';
+    showFront();
+  }
   function useFront() {
-    if (!busy && !me.moving) meet(front())?.();
+    touched = performance.now();
+    if (me.sit) { me.sit = null; return showFront(); }
+    if (!busy && !hidden && !me.moving) meet(front())?.();
   }
   function showFront() {
     const spot = front();
     const who = byId.get(whoAt(spot.x, spot.y));
-    act.classList.toggle('ready', Boolean(meet(spot)));
     const door = doorAt(spot.x, spot.y);
-    act.replaceChildren(...(door ? [h('b', null, 'Vào'), h('small', null, HOUSES[door][1])] : who?.look ? [h('b', null, 'Nói'), h('small', null, who.name)] : meet(spot) ? [h('b', null, 'Xem')] : [h('b', null, 'Nói')]));
+    const bench = benchAt(spot.x, spot.y);
+    act.classList.toggle('ready', Boolean(me.sit || meet(spot)));
+    act.replaceChildren(...(me.sit ? [h('b', null, 'Đứng'), h('small', null, 'Rời ghế')] : door === 'out' ? [h('b', null, 'Ra'), h('small', null, 'Ra phố')] : door ? [h('b', null, 'Vào'), h('small', null, HOUSES[door]?.[1] ?? placeNamed(door).name)]
+      : who?.look ? [h('b', null, 'Nói'), h('small', null, who.name)] : bench ? [h('b', null, 'Ngồi'), h('small', null, 'Ghế đá')] : meet(spot) ? [h('b', null, 'Xem')] : [h('b', null, 'Nói')]));
+    // Vừa đứng trước mặt ai thì vẫy tay chào, và người đó chào lại.
+    if (who?.look && who.id !== lastMet && !me.moving && !me.sit && !path.length) greetEach(who.id);
+    lastMet = who?.look ? who.id : null;
     const zone = zoneAt(me.x, me.y);
-    const name = zone ? ZONES[zone].name : 'Đường phố';
+    const name = inside ? inside.name : zone ? ZONES[zone].name : 'Đường phố';
     if (zoneName.textContent !== name) zoneName.textContent = name;
+  }
+  function greetEach(id) {
+    const now = performance.now() / 1000;
+    me.wave = now;
+    if (!(now - waves.get(id) < WAVE)) waves.set(id, now + 0.15);
   }
 
   function tap(event) {
-    if (busy) return;
+    if (busy || hidden) return;
+    touched = performance.now();
     const box = canvas.getBoundingClientRect();
     const x = ((event.clientX - box.left) * view.dpr / view.scale + view.cam.x) / TILE;
     const y = ((event.clientY - box.top) * view.dpr / view.scale + view.cam.y) / TILE;
     // Chạm vào người, bảng tin hoặc cổng đang khóa thì tới gần rồi bắt chuyện.
-    const near = [...byId.keys()].map((id) => ({ id, ...placeOf(id) })).map((spot) => ({ ...spot, far: Math.hypot(spot.x + 0.5 - x, spot.y + 0.3 - y) })).sort((a, b) => a.far - b.far)[0];
-    if (near.far < NEAR) {
-      const who = byId.get(near.id);
-      if (!walkTo(near.id, () => talk(who)) && !open(who.zone)) locked(who.zone);
+    const [hit] = crowd().map(({ id }) => ({ id, ...placeOf(id) })).map((spot) => ({ ...spot, far: Math.hypot(spot.x + 0.5 - x, spot.y + 0.3 - y) })).sort((a, b) => a.far - b.far);
+    if (hit.far < NEAR) {
+      const who = byId.get(hit.id);
+      if (!walkTo(hit.id, () => talk(who)) && !open(who.zone)) locked(who.zone);
       return;
     }
     const spot = { x: Math.floor(x), y: Math.floor(y) };
     const gate = gateAt(spot.x, spot.y);
     const house = houseAt(spot.x, spot.y);
     if (house) walkIn(house);
+    else if (inside && y >= sizeNow().h - 0.2) walk([[me.x, me.y]], spot, comeOut);
+    else if (benchAt(spot.x, spot.y)) walkTo(spot, () => sitDown(spot));
     else if (gate && !open(gate.zone)) walkTo(gate, () => locked(gate.zone));
     else if (isFree(spot.x, spot.y, open)) walk([[spot.x, spot.y]], spot, null);
     else if (zoneAt(spot.x, spot.y) && !open(zoneAt(spot.x, spot.y))) locked(zoneAt(spot.x, spot.y));
@@ -249,7 +342,7 @@ export function townScreen(trying) {
 
   /* ---------- Vẽ ---------- */
 
-  const view = { dpr: 1, scale: 2, cam: { x: 0, y: 0 }, pads: [0, 0] };
+  const view = { dpr: 1, scale: 2, cam: { x: 0, y: 0 }, pads: [0, 0], sheet: 0, glide: 0 }; // `sheet`: phần bị hộp thoại che, `glide`: máy quay đang lướt tới lúc này
   let frameId = 0;
   let before = 0;
   let drawnAt = 0;
@@ -268,46 +361,119 @@ export function townScreen(trying) {
   const size = new ResizeObserver(fit);
 
   function look() {
+    if (me.sit) return { x: me.sit.x, y: me.sit.y - 0.12 };
     const x = me.fromX + (me.x - me.fromX) * me.t;
     const y = me.fromY + (me.y - me.fromY) * me.t;
     return me.moving ? { x, y } : { x: me.x, y: me.y };
   }
-  /** Người chơi luôn nằm giữa phần bản đồ không bị nút che. */
-  function follow(spot) {
+  /** Người chơi luôn nằm giữa phần bản đồ không bị nút hay hộp thoại che. */
+  function follow(spot, now) {
     const [vw, vh] = [canvas.width / view.scale, canvas.height / view.scale];
-    const [above, below] = view.pads;
-    const [w, hgt] = [SIZE.w * TILE, SIZE.h * TILE];
+    const [above, pad] = view.pads;
+    // Hộp thoại cao quá thì không còn chỗ để thấy người, khi đó giữ nguyên chỗ nhìn.
+    const below = view.sheet && vh - above - view.sheet > 34 ? view.sheet : pad;
+    const { w: cols, h: rows } = sizeNow();
+    const [w, hgt] = [cols * TILE, rows * TILE];
     const clamp = (value, min, max) => (min > max ? (min + max) / 2 : Math.min(max, Math.max(min, value)));
-    view.cam = {
+    const to = {
       x: clamp(spot.x * TILE + 8 - vw / 2, 0, w - vw),
-      y: clamp(spot.y * TILE + 8 - (above + vh - below) / 2, -above, hgt - vh + below),
+      y: view.sheet ? spot.y * TILE + 4 - (above + vh - below) / 2 : clamp(spot.y * TILE + 8 - (above + vh - below) / 2, -above, hgt - vh + below),
     };
+    const k = now < view.glide && !still ? 0.16 : 1;
+    view.cam = { x: view.cam.x + (to.x - view.cam.x) * k, y: view.cam.y + (to.y - view.cam.y) * k };
   }
+  /** Dáng của người chơi lúc này. */
+  function poseNow(time) {
+    if (me.moving) return walkPose(me.steps - 1 + me.t, me.dir);
+    if (me.sit) return still ? { ...sitPose(0.6), flow: -1 } : sitPose(time);
+    if (still) return STAND;
+    return time - me.wave < WAVE ? wavePose(time - me.wave, time) : idlePose(time, { look: me.dir === 'down' });
+  }
+  /** Mặt của một người đứng yên: nhìn người chơi khi ở gần, không thì chốc chốc ngó quanh. */
+  function faceOf(id, spot, n, time) {
+    if (looks.has(id)) return looks.get(id);
+    const [dx, dy] = [spot.x - placeOf(id).x, spot.y - placeOf(id).y];
+    const far = Math.max(Math.abs(dx), Math.abs(dy));
+    if (far > 3.5) near.delete(id);
+    if (far < 2.6) {
+      if (!near.has(id) && !busy && far < 2.1) { near.add(id); if (!(time - waves.get(id) < 8)) waves.set(id, time); }
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 && Math.abs(dx) < 0.5 ? 'up' : 'down';
+    }
+    if (still) return 'down';
+    const t = (time + n * 2.3) % 9;
+    return t < 1.1 ? 'left' : t > 4.6 && t < 5.7 ? 'right' : 'down';
+  }
+  const someone = (id, n, time) => {
+    const wave = time - waves.get(id);
+    return still ? undefined : { bob: breath(time, n), blink: isBlink(time, n), wave: wave >= 0 && wave < WAVE ? Math.floor(wave * 7) % 2 : -1 };
+  };
+  /** Khách qua đường. Gặp người chơi đứng ngay trước mặt thì dừng lại chờ. */
+  const strollers = still ? [] : STROLLERS.map((who) => ({ ...who, far: who.lead ?? 0, look: withHat(who.look, decor?.id, who.speed * 10) }));
+  function stroll(passed, spot) {
+    for (const who of strollers) {
+      const [from, to] = who.x;
+      const long = to - from;
+      const lap = who.far % (long * 2 + 2);
+      const right = lap < long;
+      who.x0 = right ? from + lap : lap < long + 1 ? to : lap < long * 2 + 1 ? to - (lap - long - 1) : from;
+      who.y0 = right ? who.go : lap < long + 1 ? who.go + (who.back - who.go) * (lap - long) : lap < long * 2 + 1 ? who.back : who.back + (who.go - who.back) * (lap - long * 2 - 1);
+      who.dir = right ? 'right' : lap < long + 1 ? 'up' : lap < long * 2 + 1 ? 'left' : 'down';
+      const [ax, ay] = [spot.x - who.x0, spot.y - who.y0];
+      who.wait = Math.abs(ay) < 0.8 && ax * (who.dir === 'left' ? -1 : 1) > 0 && Math.abs(ax) < 1.3;
+      if (!who.wait) who.far += passed * who.speed;
+    }
+  }
+  const strollersSeen = () => {
+    if (inside) return [];
+    const [vw, vh] = [canvas.width / view.scale / TILE, canvas.height / view.scale / TILE];
+    const [cx, cy] = [view.cam.x / TILE, view.cam.y / TILE];
+    return strollers.filter((who) => who.x0 > cx - 1.5 && who.x0 < cx + vw + 0.5 && who.y0 > cy - 1.5 && who.y0 < cy + vh + 0.5);
+  };
+  /** Còn ai đang cử động nhanh trên màn hình không, để biết phải vẽ dày hay thưa. */
+  const lively = (time) => time - me.wave < WAVE || [...waves.values()].some((from) => time - from < WAVE) || performance.now() < view.glide;
   function draw(now) {
     const spot = look();
-    follow(spot);
+    follow(spot, now);
+    const passed = Math.min(0.3, (now - drawnAt) / 1000);
     drawnAt = now;
-    if (wake) wake.stand(spot.x * TILE, spot.y * TILE, now / 1000);
+    const time = now / 1000;
+    stroll(passed, spot);
+    if (wake) wake.stand(spot.x * TILE, spot.y * TILE, time);
+    const pet = myLook.mate && tail.move(spot.x, spot.y);
+    const festive = inside ? null : decor;
+    const doors = inside ? [] : [...DOORS].filter(({ id }, i, all) => bubbles.has(`door:${id}`) && all.findIndex((one) => one.id === id) === i)
+      .map(({ id, x, y }) => ({ x: x + (DOORS.filter((one) => one.id === id).length - 1) / 2, y, bubble: bubbles.get(`door:${id}`) }));
     drawTown(ctx, {
-      base, scale: view.scale, cam: view.cam, isOpen: open, target, still, time: now / 1000, dark: isDark() || Boolean(decor && TOWN_FESTS[decor.id].night), lively: festOn('air'), sign: decor && { text: TOWN_FESTS[decor.id].sign, back: decor.tone },
-      people: [...byId.values()].filter((p) => p.look).map((p) => ({ ...placeOf(p.id), look: withHat(p.look, decor?.id, nth(p.id)), name: p.name, dir: looks.get(p.id) ?? 'down', bubble: bubbles.get(p.id) })),
-      thing: byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: raining, air: !raining && festOn('air') && (decor ?? fest)?.air, wake: wake || null,
-      boards: BOARDS.map((b) => ({ ...placeOf(b.id), bubble: bubbles.get(b.id) })),
-      player: { ...spot, dir: me.dir, step: me.moving ? 1 + (me.steps % 2) : 0, look: myLook },
+      base: inside ? paintPlace(inside) : base, room: Boolean(inside), scale: view.scale, cam: view.cam, isOpen: open, target, still, time, dark: !inside && (isDark() || Boolean(decor && TOWN_FESTS[decor.id].night)), dusk: isDusk(), lively: festOn('air'),
+      sign: festive && { text: TOWN_FESTS[decor.id].sign, back: decor.tone },
+      people: [...crowd().filter((p) => p.look).map((p, i) => ({ ...placeOf(p.id), look: withHat(p.look, decor?.id, nth(p.id)), name: p.name, dir: faceOf(p.id, spot, i, time), pose: someone(p.id, i, time), bubble: bubbles.get(p.id) })),
+        ...(inside ? [] : strollers.map((who) => ({ x: who.x0, y: who.y0, look: who.look, dir: who.wait && !still ? 'down' : who.dir, pose: who.wait ? { wave: Math.floor(time * 6) % 2 } : { walk: Math.floor(who.far * 4.5) % 8 } })))],
+      thing: !inside && byId.get('guest')?.thing && { ...event.spot, id: event.thing, bubble: 'event' }, rain: raining, air: !raining && festOn('air') && (decor ?? fest)?.air, wake: wake || null,
+      boards: inside ? [] : [...[...BOARDS, ...SPOTS].map((b) => ({ ...placeOf(b.id), bubble: bubbles.get(b.id) })).map((b, i, all) => (i === all.length - 1 ? { ...b, x: b.x - 0.5 } : b)), ...doors],
+      player: { ...spot, dir: me.sit ? 'down' : me.dir, pose: poseNow(time), look: myLook },
+      mate: pet && { ...pet, ...(still ? {} : matePose(time, pet.far, pet.moving, myLook.lively)) },
     });
   }
   function frame(now) {
-    if (off.signal.aborted || busy) return;
+    if (off.signal.aborted) return;
+    if (busy) {
+      // Hộp thoại vừa mở: vẽ thêm một lát cho xong cái vẫy tay và máy quay lướt tới, rồi nghỉ hẳn.
+      if (still || now > liveUntil) return;
+      frameId = requestAnimationFrame(frame);
+      if (now - drawnAt >= MOVING) draw(now);
+      return;
+    }
     frameId = requestAnimationFrame(frame);
     const passed = Math.min(0.05, (now - before) / 1000);
     before = now;
+    if (hidden) return;
     const moved = me.moving;
     if (me.moving) {
       me.t += passed / PACE;
       if (me.t >= 1) {
         me.t -= 1;
         me.moving = false;
-        save(KEY_PLACE, JSON.stringify({ x: me.x, y: me.y, dir: me.dir }));
+        if (!inside) keepPlace();
         if (held) step(held);
         else if (path.length) next();
         else finishWalk();
@@ -316,8 +482,11 @@ export function townScreen(trying) {
       }
     } else if (held) step(held);
     else if (path.length) next();
-    if (busy) return;
-    if (moved || me.moving || now - drawnAt >= IDLE) draw(now);
+    if (busy || hidden) return;
+    if (moved || me.moving) { touched = now; draw(now); return; }
+    const rest = now - drawnAt;
+    const pace = now - touched > DOZE ? SLOW : lively(now / 1000) ? MOVING : strollersSeen().length ? PASSING : IDLE;
+    if (rest >= pace) draw(now);
   }
   function next() {
     const [x, y] = path.shift();
@@ -336,14 +505,15 @@ export function townScreen(trying) {
 
   /* ---------- Hộp thoại ---------- */
 
-  function show({ who, tag, right, count, body, foot = [], onclose = close, keep = false }) {
+  /** `cheer`: vừa trả lời đúng (true) hay sai (false), để nhân vật đứng cạnh nút nhảy mừng hoặc lắc đầu. */
+  function show({ who, tag, right, count, body, foot = [], onclose = close, keep = false, cheer }) {
     if (!busy) {
       busy = true;
       release();
       stopWalk();
       stopMusic();
       top.inert = controls.inert = true;
-      draw(performance.now());
+      if (who?.look && who.id !== lastMet) greetEach(who.id);
     }
     const scroller = sheet.querySelector('.town-body');
     const passageAt = sheet.querySelector('.passage')?.scrollTop ?? 0;
@@ -354,8 +524,9 @@ export function townScreen(trying) {
       h('div', { class: 'town-who' }, who?.id && portrait(dressed(who)), h('div', null, h('b', { id: 'town-who', class: latin(who?.name ?? 'TOEIC Town') }, who?.name ?? 'TOEIC Town'), tag && h('small', null, tag)),
         right && h('div', { class: 'town-right' }, right, count && h('span', { class: 'sr-only' }, count)),
         h('button', { type: 'button', class: 'close', 'aria-label': 'Đóng', onclick: () => closeSheet() }, icon('close'))),
-      content, foot.length ? h('div', { class: `town-foot ${foot.length > 1 ? 'two' : ''}` }, foot) : '');
+      content, foot.length ? h('div', { class: `town-foot ${foot.length > 1 ? 'two' : ''} ${cheer === undefined ? '' : 'with-me'}` }, cheer !== undefined && mascot(cheer), foot) : '');
     sheet.hidden = false;
+    uncover();
     // Câu sau chung đoạn văn, hoặc vừa trả lời xong: giữ nguyên chỗ đang đọc.
     if (keep) {
       content.scrollTop = bodyAt;
@@ -369,12 +540,24 @@ export function townScreen(trying) {
     } else (content.querySelector('h2') ?? sheet.querySelector('.town-foot .btn'))?.focus({ preventScroll: true });
     if (!keep) { hush(); sayLine(content); }
   }
+  /** Đưa máy quay tới chỗ còn thấy người chơi phía trên hộp thoại, và vẽ thêm một lát. */
+  function uncover() {
+    const now = performance.now();
+    view.sheet = (sheet.offsetHeight * view.dpr) / view.scale;
+    [view.glide, liveUntil] = [now + 700, now + WAVE * 1000 + 300];
+    draw(now);
+    cancelAnimationFrame(frameId);
+    if (!still) frameId = requestAnimationFrame(frame);
+  }
   function close() {
     stopListening();
     studying(null);
     sheet.hidden = true;
     sheet.replaceChildren();
     looks.clear();
+    view.sheet = 0;
+    view.glide = performance.now() + 700;
+    touched = performance.now();
     busy = false;
     top.inert = controls.inert = false;
     refresh();
@@ -411,9 +594,11 @@ export function townScreen(trying) {
 
   function talk(who) {
     if (who.thing) return findThing(who);
+    if (SPOTS.includes(who)) return places.spot(who);
     if (!who.look) return board(who);
     looks.set(who.id, facing(placeOf(who.id), me));
     newVoice();
+    if (who.place) return places.meet(who);
     if (who.id === 'guest') return meetGuest(who);
     const { ready } = story();
     if (!storyLater && CHAPTERS[ready]?.who === who.id) return offerChapter(who, ready);
@@ -628,7 +813,7 @@ export function townScreen(trying) {
 
   function guide(who, then) {
     close();
-    if (!walkTo(who.id, then ?? (() => talk(who)))) toast('Chưa có đường tới đó.');
+    outside(() => { if (!walkTo(who.id, then ?? (() => talk(who)))) toast('Chưa có đường tới đó.'); });
   }
   function personRow(person) {
     const lessons = lessonsOfPerson(person);
@@ -650,6 +835,7 @@ export function townScreen(trying) {
         storySection(),
         h('ul', { class: 'list' }, h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('home'); } }, h('span', { class: 'action-icon' }, icon('home')), h('span', null, h('b', null, 'Phòng của bạn'), h('small', null, 'Bày biện bằng đồ mua và quà được tặng')), icon('next'))),
           h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('tower'); } }, h('span', { class: 'action-icon' }, icon('sword')), h('span', null, h('b', null, 'Tháp Ngữ pháp'), h('small', null, 'Mỗi bài ngữ pháp là một tầng có boss canh')), icon('next')))),
+        places.section(),
         h('section', null, h('h3', null, 'Thẻ mở khu'), h('ul', { class: 'list' }, Object.entries(ZONES).filter(([, zone]) => zone.pass).map(([id, { pass }]) => {
           const { done: got, need } = passGoal(plan, id, at());
           return h('li', { class: 'item town-pass' }, h('span', { class: `action-icon ${open(id) ? 'on' : ''}` }, icon(open(id) ? 'pass' : 'lock')),
@@ -660,7 +846,8 @@ export function townScreen(trying) {
         Object.entries(ZONES).map(([id, zone]) => lessonsIn(plan, id).length > 0 && h('section', null,
           h('div', { class: 'item-head' }, h('h3', null, zone.name), h('span', { class: 'muted small' }, open(id) ? progress(lessonsIn(plan, id)) : 'Chưa mở')),
           open(id) && h('ul', { class: 'list' }, PEOPLE.filter((p) => p.zone === id).map(personRow)))),
-        h('section', null, h('h3', null, 'Trang trí ngày lễ'), festSwitches(dress))],
+        h('section', null, h('h3', null, 'Trang trí ngày lễ'), festSwitches(dress)),
+        h('section', null, h('h3', null, 'Trời trong thị trấn'), h('label', { class: 'switch' }, h('span', null, 'Ngày đêm theo giờ thật'), h('input', { type: 'checkbox', role: 'switch', checked: clockOn(), onchange: (e) => setClockOn(e.target.checked) })))],
       foot: [button('Cách chơi', () => intro()), button('Đóng', close, 'primary')],
     });
   }
@@ -693,6 +880,8 @@ export function townScreen(trying) {
           h('li', null, h('b', null, 'Nhận việc: '), 'chạm vào người có dấu chấm than. Câu hỏi lấy từ sách và từ vựng bạn đã nạp.'),
           h('li', null, h('b', null, 'Qua việc: '), 'đúng từ 2 phần 3 số câu trở lên.'),
           h('li', null, h('b', null, 'Mở khu mới: '), 'làm đủ việc thì được thẻ vào sân bay, rồi khách sạn.'),
+          h('li', null, h('b', null, 'Vào nhà: '), 'văn phòng, nhà hàng, sân bay, ngân hàng và bệnh viện có người hỏi từ vựng và đóng vai. Cửa mở dần theo lộ trình.'),
+          h('li', null, h('b', null, 'Công viên: '), 'phía đông thị trấn, có câu hỏi mỗi ngày, hộp thư giftcode và ghế đá để ngồi.'),
           h('li', null, h('b', null, 'Truyện: '), `mỗi tuần đủ ${STORY.xp} điểm kinh nghiệm thì mở thêm một chương.`),
           h('li', null, h('b', null, 'Bạn bè: '), 'trò chuyện mỗi ngày một lần để thân hơn và được quà.'),
           h('li', null, h('b', null, 'Phòng của bạn: '), 'căn nhà mái tím, dùng vàng để mua đồ bày biện.'),
@@ -700,6 +889,10 @@ export function townScreen(trying) {
       foot: [button(first ? 'Bắt đầu' : 'Đã hiểu', () => { save(KEY_INTRO, '1'); close(); }, 'primary')],
     });
   }
+
+  const places = placeTalks({
+    show, close, leave, pool: () => pool, questions: () => plan.lessons.flatMap((lesson) => lesson.questions), refresh, go: (place) => { close(); walkIn(place.id); },
+  });
 
   /* ---------- Cập nhật ---------- */
 
@@ -716,7 +909,7 @@ export function townScreen(trying) {
     // Khu vừa mở đứng trước, rồi tới việc giúp mở khu kế tiếp.
     const best = workIn(unseen) || (toPass && workIn(zones.filter((zone) => ZONES[toPass].pass.from.includes(zone)))) || workIn(zones);
     const side = sideWork(plan, now);
-    bubbles = new Map();
+    bubbles = places.bubbles(LOCALS);
     for (const person of PEOPLE) if (open(person.zone) && nextErrand(lessonsOfPerson(person), now)) bubbles.set(person.id, 'work');
     for (const b of BOARDS) if (sizeOf(side[b.zone])) bubbles.set(b.id, 'side');
     if (byId.has('guest')) bubbles.set('guest', 'event');

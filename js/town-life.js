@@ -102,7 +102,7 @@ export function giftsOf(before, after) {
 /* ---------- Chuyện bất ngờ ---------- */
 
 // Chỗ khách đứng hoặc đồ rơi, đều ở khu mở sẵn, không chắn lối đi và không che tên ai.
-export const SPOTS = [[7, 9], [18, 9], [6, 8], [21, 6], [13, 7], [3, 8], [20, 10], [6, 10], [14, 9], [9, 10]];
+export const SPOTS = [[7, 9], [18, 9], [6, 8], [22, 6], [13, 7], [3, 8], [20, 10], [6, 10], [14, 9], [9, 10]];
 /** Chuyện của một ngày, kèm `spot`: { x, y } với những chuyện có người hoặc đồ vật trên bản đồ. */
 export function eventOf(today) {
   const n = dayNumber(today);

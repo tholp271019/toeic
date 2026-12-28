@@ -1341,6 +1341,13 @@ details.panel > .list { margin: 8px -8px 0; border-radius: 0; background: none; 
 .town-body h2:focus { outline: none; }
 .town-foot { flex: none; display: grid; gap: 12px; padding: 12px var(--edge) 18px; border-top: var(--bw) solid var(--line); }
 .town-foot.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Nhân vật đứng cạnh nút sau mỗi câu, đầu nhô lên khỏi mép để không làm chân hộp thoại cao thêm. */
+.town-foot.with-me { grid-template-columns: 60px minmax(0, 1fr); align-items: end; }
+.town-foot.with-me.two { grid-template-columns: 56px repeat(2, minmax(0, 1fr)); gap: 8px; }
+.town-foot.with-me.two .btn { padding-inline: 8px; }
+.town-me { width: 56px; height: 84px; margin: -30px 0 -6px; image-rendering: pixelated; pointer-events: none; }
+.town-veil { position: absolute; inset: 0; background: #14172b; opacity: 0; pointer-events: none; transition: opacity .18s linear; }
+.town-veil.on { opacity: 1; }
 .town-line { display: grid; gap: 10px; }
 .town-line .en { font-size: 21px; line-height: 1.45; }
 .town-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

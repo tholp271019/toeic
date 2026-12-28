@@ -156,7 +156,7 @@ const DAY_COUNTS = ['moves', 'fresh', 'review', 'quiz', 'drill', 'fixed', 'gold'
 const isSpan = (span) => span === undefined || (Array.isArray(span) && span.length === 2 && span.every(isCount) && span[0] <= span[1]);
 
 /** Mục nào có thì phải đúng dạng, thiếu thì coi như chưa chơi tới. */
-const isTown = ({ story, friends, talked, event, held } = {}) => (story === undefined || (isObject(story) && isFilled(story.start) && isFilled(story.week) && [story.opened, story.count, story.read].every(isCount)))
+const isTown = ({ story, friends, talked, event, held, jobs } = {}) => (jobs === undefined || (Array.isArray(jobs) && jobs.every(isFilled))) && (story === undefined || (isObject(story) && isFilled(story.start) && isFilled(story.week) && [story.opened, story.count, story.read].every(isCount)))
   && (friends === undefined || (isObject(friends) && Object.values(friends).every(isCount)))
   && (talked === undefined || (isObject(talked) && isFilled(talked.day) && Array.isArray(talked.ids)))
   && [event, held].every((day) => day === undefined || isFilled(day));

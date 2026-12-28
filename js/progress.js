@@ -23,6 +23,7 @@ import { canSpeak, speed } from './speech.js';
 import * as store from './store.js';
 import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, rowKind, wordKey } from './study.js';
 import { befriend, endChapter, endChat, endEvent, giftsOf, openChapters, pickUp, storyOf } from './town-life.js';
+import { payJob } from './town-places.js';
 import { decorOf, giveDecor, ownsDecor, putAway, putDecor, usePaint } from './town-room.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
@@ -315,6 +316,8 @@ export const finishChapter = (index, good) => changeWallet((wallet) => endChapte
 export const finishChat = (id, good) => changeWallet((wallet) => endChat(wallet, id, dayKey(), good));
 export const finishEvent = () => changeWallet((wallet) => endEvent(wallet, dayKey()));
 export const takeThing = () => changeWallet((wallet) => pickUp(wallet, dayKey()));
+/** Lần đầu xong một việc ở một nơi vào được, xem payJob trong js/town-places.js. */
+export const payTownJob = (job) => changeWallet((wallet) => payJob(wallet, job));
 export const makeFriend = (id, points) => changeWallet((wallet) => befriend(wallet, id, points));
 
 /** Mua một món cho phòng riêng rồi đặt luôn nếu còn chỗ. Trả về false khi không đủ tiền hoặc đã có. */

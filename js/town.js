@@ -168,7 +168,7 @@ export const nextPass = (passes) => Object.keys(ZONES).find((zone) => !isOpen(zo
  * Câu lấy từ sổ lỗi sai chung của app. Mỗi lần đúng thì hẹn lại, đủ số lần liên tiếp mới thôi. Khu chưa mở thì việc nằm ở văn phòng.
  */
 export function sideWork(plan, at) {
-  const out = Object.fromEntries(Object.keys(ZONES).map((zone) => [zone, { words: [], questions: [] }]));
+  const out = Object.fromEntries(Object.keys(ZONES).filter((zone) => PEOPLE.some((who) => who.zone === zone)).map((zone) => [zone, { words: [], questions: [] }]));
   const ready = (row) => leftOf(row) > 0 && daysTo(dayKey(row.last_at), at.day) >= TOWN.sideDays;
   for (const { person: { zone }, words, questions } of plan.lessons) {
     const board = out[isOpen(zone, at.passes) ? zone : 'office'];

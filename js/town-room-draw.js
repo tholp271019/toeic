@@ -1,6 +1,7 @@
 // Vẽ phòng riêng và từng món đồ bằng các hình chữ nhật, cùng cỡ điểm ảnh với bản đồ thị trấn.
 import { digits, swarm } from './effects.js';
 import { STILL, animate, canMove } from './motion.js';
+import { STAND, idlePose, matePose } from './poses.js';
 import { PEOPLE } from './town-cast.js';
 import { TILE, brush, disc, paintMate, paintPlayer } from './town-draw.js';
 import { ROOM, decorOf } from './town-room.js';
@@ -204,8 +205,6 @@ function paintDecor(R, id, x, y, t = STILL) {
 }
 
 const LIVELY = ['dragon-statue', 'phoenix-torch', 'galaxy-orrery', 'ocean-pearl', 'fairy-fountain', 'perfect-podium'];
-/** Trong phòng có món nào cử động không. */
-export const isLively = (room) => room.put.some((p) => LIVELY.includes(p.id));
 const LAYERS = ['wall', 'rug', 'floor'];
 const GLOW = { lamp: [8, -8], lights: [24, 8], tv: [16, -5], fish: [16, -2], fireplace: [16, 6], arcade: [8, -4], vending: [6, -3], lantern: [8, 13], chandelier: [16, 11], 'dragon-statue': [8, -4], 'phoenix-torch': [8, -6], 'galaxy-orrery': [16, -3], 'ocean-pearl': [16, 2], 'fairy-fountain': [16, -2], 'perfect-podium': [16, -10] };
 /**
@@ -224,8 +223,8 @@ export function drawRoom(canvas, room, { picked, dark, look, scale = 4, t = STIL
   const list = [...room.put, { id: 'me', x: 4, y: ROOM.h - 1 }].map((p) => ({ ...p, layer: p.id === 'me' ? 2 : LAYERS.indexOf(decorOf(p.id).on), foot: p.y + (decorOf(p.id)?.h ?? 1) }));
   for (const p of list.sort((a, b) => a.layer - b.layer || a.foot - b.foot)) {
     if (p.id === 'me') {
-      paintPlayer(ctx, p.x * TILE, p.y * TILE, look, 'down', { time: t, scale });
-      if (look.mate) paintMate(ctx, look.mate, p.x * TILE + 17, p.y * TILE + 5, scale);
+      paintPlayer(ctx, p.x * TILE, p.y * TILE, look, 'down', { pose: t === STILL ? STAND : idlePose(t), time: t, scale });
+      if (look.mate) paintMate(ctx, look.mate, p.x * TILE + 17, p.y * TILE + 5, scale, matePose(t, 0, false, look.lively));
     }
     else paintDecor(R, p.id, p.x * TILE, p.y * TILE, canMove() ? t : STILL);
   }

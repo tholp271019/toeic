@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v41';
+export const VERSION = 'v42';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -94,6 +94,7 @@ export const TOWN = { size: 6, least: 3, pass: 2 / 3, gate: 4, sideDays: 3 };
 export const STORY = { xp: 600, perWeek: 2 };
 export const CHAPTER_CHEST = { gold: [30, 60], gems: [2, 5], tickets: 2 };
 export const EVENT_CHEST = { gold: [20, 50], gems: [1, 2], tickets: 1 }; // chuyện bất ngờ trong ngày
+export const PLACE_CHEST = { gold: [30, 60], gems: [2, 4], tickets: 1 }; // lần đầu xong mỗi việc ở một nơi vào được, xem js/town-places.js
 // Tình bạn. Điểm cho mỗi lần trò chuyện, đáp đúng, giúp xong một việc, đáp đúng một câu trong truyện, trả đồ thất lạc.
 // `hearts`: số điểm để có 1, 2, 3… tim, `gifts`: vàng tặng ở từng mức, `photo`: mức được tặng ảnh.
 export const FRIEND = { chat: 1, chatRight: 2, errand: 1, reply: 2, found: 3, hearts: [4, 10, 20, 34, 50], gifts: [30, 50, 80, 120, 200], photo: 3 };

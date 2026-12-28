@@ -55,7 +55,7 @@ export function runTalk({ steps, cast, tag, show, onend, onclose, counted = true
     studying('words');
     if (!answered) newVoice();
     show({
-      who: who ? cast(who) : null, tag: who ? cast(who).role : tag, onclose: () => onclose(results.length > 0), keep: answered,
+      who: who ? cast(who) : null, tag: who ? cast(who).role : tag, onclose: () => onclose(results.length > 0), keep: answered, cheer: answered ? choices[picked] === ask.answer : undefined,
       right: asked > 1 && answerStrip(results.map((r) => r.right), asked, results.length), count: asked > 1 && `Câu ${Math.min(asked, results.length + 1)} trên ${asked}`,
       body: [
         h('h2', { class: 'sr-only', tabindex: '-1' }, tag),

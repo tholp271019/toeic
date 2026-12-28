@@ -5,6 +5,7 @@ import { everydayArt } from './everyday-draw.js';
 import { festiveArt } from './festive-draw.js';
 import { GEAR, HAIRS, PERFECT, SHIRTS, SKINS, TINTS, avatarOf, fxOf } from './gear.js';
 import { STILL, animate, canMove } from './motion.js';
+import { FRAMES as BEATS, STAND, idlePose } from './poses.js';
 import { styleArt } from './style-draw.js';
 import { brush, disc } from './town-draw.js';
 
@@ -230,16 +231,49 @@ const MOODS = {
   sleepy: (R) => { for (const x of [11, 18]) R(x, 18, 3, 1, INK); R(15, 20, 2, 1, '#8a3f35'); },
 };
 
+/** Đồ đeo lưng mềm thì bay khi đi, đồ cứng chỉ nảy nhẹ theo bước chân. */
+const SOFT = new Set(['knight-cape', 'frost-wings', 'phoenix-wings']);
+const LEGS = [[10, 16], [13, 13]]; // chỗ của hai chân khi nhìn thẳng, và khi đi ngang thì chung một chỗ rồi sải ra hai bên
+/**
+ * Cọ biết dáng: mọi món vẽ trên khuôn 32 × 38 như lúc đứng yên, cọ tự dời từng phần theo `pose`, nên món nào cũng cử động mà không phải vẽ thêm khung.
+ * `R`: phần thân và đầu. `limb`: đồ mặc, phần nằm gọn trên tay hoặc chân thì theo tay chân đó, tà áo thì đung đưa. `flap`: đồ mềm, càng xuống dưới càng bay nhiều.
+ */
+function posed(ink, pose) {
+  let [ox, oy] = [0, pose.bob];
+  let skirt = false; // áo có tà dài: hoa văn trên tà theo tà, không theo chân
+  const wind = (y, k) => (pose.flow < 0 ? 0 : Math.sin((pose.flow / BEATS) * 2 * Math.PI + y * 0.3) * pose.soft * 0.6 * k + pose.drag * k);
+  const R = (x, y, w, h, c) => ink(x + ox, y + oy, w, h, c);
+  const by = ([dx, dy], paint) => { [ox, oy] = [ox + dx, oy + dy]; paint(); [ox, oy] = [ox - dx, oy - dy]; };
+  return {
+    R, by,
+    ground: (paint) => { const keep = oy; oy = 0; paint(); oy = keep; },
+    limb(x, y, w, h, c) {
+      const arm = x >= 5 && x + w <= 9 ? 0 : x >= 23 && x + w <= 27 ? 1 : -1;
+      if (arm >= 0 && y >= 22 && y + h <= 32) return pose.up[arm] === null ? ink(x + ox + pose.arms[arm][0], y + oy + pose.arms[arm][1], w, h, c) : undefined;
+      if (y >= 28 && w >= 10 && y + h >= 33) skirt = true;
+      const leg = skirt || y < 30 ? -1 : x >= 10 && x + w <= 16 ? 0 : x >= 16 && x + w <= 22 ? 1 : -1;
+      if (leg >= 0) return pose.sit ? undefined : ink(x + pose.legs[leg][0], y + pose.legs[leg][1], w, h, c);
+      const high = pose.sit ? Math.min(h, 36 - y - oy) : h; // ngồi thì tà áo trùm tới đất là hết
+      return high > 0 ? ink(x + ox + (y >= 30 ? Math.round(wind(32, 0.6)) : 0), y + oy, w, high, c) : undefined;
+    },
+    flap(x, y, w, h, c) {
+      if (pose.flow < 0) return R(x, y, w, h, c);
+      for (let j = 0; j < h; j += 3) { const k = Math.max(0, Math.min(1, (y + j - 12) / 20)); R(x + Math.round(wind(y + j, k)), y + j, w, Math.min(3, h - j), c); }
+    },
+  };
+}
+
 /** Nhìn từ sau lưng. Đồ ở trước ngực vẽ trước thân nên chỉ còn phần ló ra: tà áo, khăn, tai nghe. Đồ đeo lưng thì vẽ sau thân. */
-function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint, dip }) {
+function paintBehind(pen, avatar, t, { legs, arms, body, skin, tint, dip, bounce }) {
+  const { R, by, limb } = pen;
   const [hair, outfit, acc, back, hand] = [HAIR[avatar.hair], OUTFITS[avatar.outfit], ACCS[avatar.acc], BACKS[avatar.back], HANDS[avatar.hand]];
-  hand?.(R, t);
+  by(bounce.arm, () => hand?.(R, t));
   acc?.under?.(R);
   legs();
-  outfit?.over?.(R);
-  for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
+  outfit?.over?.(limb);
+  arms();
   box(R, 9, 22, 14, 10, body);
-  back?.under(R, t);
+  by(bounce.back, () => back?.under(SOFT.has(avatar.back) ? pen.flap : R, t));
   acc?.over?.(R);
   box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
   hair.back?.(dip, tint);
@@ -250,43 +284,64 @@ function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint, dip }) {
   hair.nape?.(dip, tint);
   hat?.(R, t);
 }
+/** Nhắm mắt: phủ da lên hai mắt rồi vẽ hai nét ngang. */
+const shut = (R, skin) => { for (const x of [12, 18]) { R(x, 15, 2, 4, skin); R(x - (x < 15 ? 1 : 0), 18, 3, 1, INK); } };
 /**
  * Vẽ cả người lên khuôn 32 × 38. Mũ và hào quang có thể nhô ra ngoài mép khuôn vài điểm ảnh. `now`: giây, cho những phần cử động.
- * `dir`: 'down' là nhìn thẳng, 'left' và 'right' thì mặt đưa sang một bên, 'up' là quay lưng. `step`: 0 đứng yên, 1 và 2 là hai nhịp chân.
+ * `dir`: 'down' là nhìn thẳng, 'left' và 'right' thì mặt đưa sang một bên, 'up' là quay lưng. `pose`: dáng của khung này, xem js/poses.js.
  */
-function paintAvatar(R, avatar, mood = 'calm', now = STILL, { dir = 'down', step = 0 } = {}) {
+function paintAvatar(ink, avatar, mood = 'calm', now = STILL, { dir = 'down', pose = STAND } = {}) {
   const t = canMove() ? now : STILL;
+  const pen = posed(ink, pose);
+  const { R, by, limb } = pen;
   const [skin, shirt] = [SKINS[avatar.skin], SHIRTS[avatar.shirt]];
   const [tint, dip] = dyeOf(R, avatar.tint);
   const [hair, outfit, acc, hat] = [HAIR[avatar.hair], OUTFITS[avatar.outfit] ?? {}, ACCS[avatar.acc] ?? {}, HATS[avatar.hat]];
   const [back, aura, hand] = [BACKS[avatar.back], AURAS[avatar.aura], HANDS[avatar.hand]];
   const { body = shirt, sleeve = shirt, pants = '#3b4668' } = outfit;
-  const legs = () => [10, 16].forEach((x, i) => { const up = step === i + 1 ? 2 : 0; box(R, x, 30 - up, 6, 7, pants); R(x, 35 - up, 6, 2, INK); R(x + 1, 35 - up, 4, 1, '#5a4334'); });
+  const side = dir === 'left' || dir === 'right';
+  const legs = () => pen.ground(() => LEGS[side && pose !== STAND ? 1 : 0].forEach((x, i) => by(pose.legs[i], () => {
+    // Ngồi thì thấy đầu gối và bàn chân thả xuống, ngắn hơn lúc đứng.
+    const y = pose.sit ? 32 : 30;
+    box(R, x, y, 6, 37 - y, pants); R(x, 35, 6, 2, INK); R(x + 1, 35, 4, 1, '#5a4334');
+  })));
+  const arms = () => [6, 22].forEach((x, i) => {
+    const tilt = pose.up[i];
+    if (tilt === null) return by(pose.arms[i], () => { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); });
+    // Tay giơ lên: nằm ngoài mép đầu, bàn tay ở trên. Vẽ sau cùng để không bị tóc che, xem `raised`.
+    if (dir === 'up') raise(i, tilt);
+  });
+  const raise = (i, tilt) => { const out = i ? 1 : -1; const x = i ? 24 : 4; box(R, x, 17, 4, 8, sleeve); box(R, x + out * (1 + tilt), 11, 4, 8, sleeve); R(x + out * (1 + tilt) + 1, 12, 2, 3, skin); };
+  const raised = () => pose.up.forEach((tilt, i) => tilt !== null && raise(i, tilt));
+  const bounce = { arm: pose.up[0] === null ? pose.arms[0] : [0, -6], back: [0, pose.bob < 0 ? 1 : 0] };
   if (avatar.fx) halo(R, avatar.fx, now, 15, 17);
   aura?.back?.(R, t);
-  R(7, 37, 18, 1, SHADE);
-  if (dir === 'up') paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint, dip });
+  if (!pose.lift) ink(7, 37, 18, 1, SHADE);
+  if (dir === 'up') paintBehind(pen, avatar, t, { legs, arms, body, skin, tint, dip, bounce });
   else {
-    const turn = { left: -2, right: 2 }[dir] ?? 0;
+    const turn = { left: -2, right: 2 }[dir] ?? pose.glance;
     const face = turn ? (x, ...rest) => R(x + turn, ...rest) : R;
-    back?.under(R, t);
+    const backR = SOFT.has(avatar.back) ? pen.flap : R;
+    by(bounce.back, () => back?.under(backR, t));
     hair.back?.(dip, tint);
     legs();
-    for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
+    arms();
     box(R, 9, 22, 14, 10, body);
-    outfit.over?.(R);
+    outfit.over?.(limb);
     back?.over?.(R);
     acc.under?.(R);
     R(6, 16, 2, 4, INK); R(24, 16, 2, 4, INK); R(7, 17, 1, 2, skin); R(24, 17, 1, 2, skin);
     box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
     face(9, 19, 2, 1, 'rgba(235,80,90,.4)'); face(21, 19, 2, 1, 'rgba(235,80,90,.4)');
     MOODS[mood](face);
+    if (pose.blink) shut(face, skin);
     FACES[avatar.face]?.(face, skin);
     hair.front(dip, tint);
     if (!hat) hair.top?.(dip, tint);
     acc.over?.(face);
     hat?.(R, t);
-    if (hand) { hand(R, t); R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); }
+    raised();
+    if (hand) by(bounce.arm, () => { hand(R, t); if (pose.up[0] === null) { R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); } });
   }
   aura?.front?.(R, t);
   if (avatar.fx) motes(R, avatar.fx, now, -6, -6, 44, 44, 11, { edge: true });
@@ -359,35 +414,44 @@ const FACE = 34; // chân dung: đầu và vai
 const LIVELY = new Set([...GEAR, ...PERFECT].filter((thing) => ['legend', 'perfect'].includes(thing.tier)).map((thing) => thing.id));
 /** Nhân vật có gì cử động không: 'fx' là có hiệu ứng của cả bộ, true là có món huyền thoại. */
 const alive = (avatar) => (avatar.fx ? 'fx' : Object.values(avatar).some((id) => LIVELY.has(id)));
-/** Một canvas `w` × `h` điểm ảnh của tranh. Cỡ hiện ra do CSS quyết định. `paint(R, ctx, giây)`, `live`: xem `alive`. */
-function picture(w, h, kind, paint, live = false) {
+/**
+ * Một canvas `w` × `h` điểm ảnh của tranh. Cỡ hiện ra do CSS quyết định. `paint(R, ctx, giây, dáng)`, `live`: xem `alive`.
+ * `idle`: người đứng thở và chớp mắt; dáng không đổi thì không vẽ lại.
+ */
+function picture(w, h, kind, paint, live = false, idle = false) {
   const el = Object.assign(document.createElement('canvas'), { width: w, height: h, className: `avatar ${kind}` });
   el.setAttribute('aria-hidden', 'true');
   const ctx = el.getContext('2d');
   const R = brush(ctx);
-  return animate(el, (t) => { ctx.clearRect(0, 0, w, h); ctx.save(); paint(R, ctx, t); ctx.restore(); }, { on: Boolean(live), always: live === 'fx' });
+  let drawn;
+  return animate(el, (t) => {
+    const pose = idle && t !== STILL ? idlePose(t) : STAND;
+    if (!live && drawn === pose.key) return;
+    drawn = pose.key;
+    ctx.clearRect(0, 0, w, h); ctx.save(); paint(R, ctx, t, { pose }); ctx.restore();
+  }, { on: idle || Boolean(live), always: idle || live === 'fx' });
 }
 
 /** Cả nhân vật với khung và bạn đồng hành. */
-export const avatarCard = (avatar, mood) => picture(CARD, CARD, 'card-face', (R, ctx, t) => {
+export const avatarCard = (avatar, mood) => picture(CARD, CARD, 'card-face', (R, ctx, t, how) => {
   (FRAMES[avatar.frame] ?? plain)(R, CARD, CARD);
   ctx.save();
   ctx.translate(avatar.mate ? 5 : 8, 8);
-  paintAvatar(R, avatar, mood, t);
+  paintAvatar(R, avatar, mood, t, how);
   ctx.restore();
   if (avatar.mate) drawMate(R, ctx, avatar.mate, CARD - 19, CARD - 20, t);
-}, alive(avatar));
+}, alive(avatar), true);
 /** Chân dung: đầu và vai trên khung đang dùng. */
-export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R, ctx, t) => {
+export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R, ctx, t, how) => {
   (FRAMES[avatar.frame] ?? plain)(R, FACE, FACE);
   ctx.beginPath();
   ctx.rect(avatar.frame ? 3 : 0, 0, avatar.frame ? FACE - 6 : FACE, avatar.frame ? FACE - 3 : FACE);
   ctx.clip();
   ctx.translate(1, 6);
-  paintAvatar(R, avatar, mood, t);
-}, alive(avatar));
+  paintAvatar(R, avatar, mood, t, how);
+}, alive(avatar), true);
 /** Riêng người, không khung không nền, để đứng trên sân đấu boss. Chừa 6 điểm ảnh phía trên cho mũ, 8 điểm ảnh mỗi bên cho cánh và hào quang. */
-export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx, t) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood, t); }, alive(avatar));
+export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx, t, how) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood, t, how); }, alive(avatar), true);
 export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx, t) => drawMate(R, ctx, id, 0, 0, t), LIVELY.has(id));
 /** Món to hơn các món cùng chỗ thì lấy khung hình rộng hơn: [trái, trên, cạnh]. */
 const CROPS = { 'hair-hero': [-4, -12, 40], 'hair-ringlets': [-4, -6, 40], 'hair-afro': [-2, -8, 36], 'hair-mohawk': [-2, -8, 36], 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48],
@@ -414,30 +478,33 @@ for (const art of [festiveArt, everydayArt, epicArt, styleArt]) {
 }
 
 const [WIDE, HIGH, LEFT, OVER] = [54, 56, 11, 15]; // khuôn cho cả cánh và vương miện: rộng, cao, lề trái, chừa trên đầu
+const KEEP = 72; // số khung giữ lại cho một nhân vật, mỗi khung chừng 12 KB
 /**
- * Nhân vật khi đi lại: chính hình ở trang Nhân vật, thu còn một nửa cho vừa một ô. Trả về `walk(ctx, x, top, hướng, nhịp chân, giây, tỉ lệ)`, `x` và `top` như paintPerson trong js/town-draw.js.
- * Hình giữ lại trong một canvas, chỉ vẽ lại khi đổi hướng, đổi nhịp chân hoặc món huyền thoại cử động, vì thị trấn vẽ 60 khung hình mỗi giây.
+ * Nhân vật khi đi lại: chính hình ở trang Nhân vật, thu còn một nửa cho vừa một ô. Trả về `walk(ctx, x, top, hướng, dáng, giây, tỉ lệ, tâm trạng)`, `x` và `top` như paintPerson trong js/town-draw.js.
+ * Mỗi khung vẽ một lần rồi giữ lại, vì thị trấn vẽ 60 lần mỗi giây. Có món huyền thoại cử động thì vẽ lại 12 lần mỗi giây, khi đó chỉ giữ một khung.
  */
 function walker(avatar) {
-  const el = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
-  const own = el.getContext('2d');
-  const R = brush(own);
   const live = Boolean(alive(avatar));
-  let drawn;
-  return (ctx, x, top, dir, step, time, scale) => {
+  const kept = new Map();
+  return (ctx, x, top, dir, pose, time, scale, mood = 'calm') => {
     const t = live && canMove() ? Math.floor(time * 12) / 12 : STILL;
-    const key = `${dir} ${step} ${t}`;
-    if (key !== drawn) {
-      drawn = key;
+    const key = `${dir} ${pose.key} ${mood} ${t}`;
+    let el = kept.get(key);
+    if (!el) {
+      const old = kept.size >= (t === STILL ? KEEP : 1) && kept.keys().next().value;
+      el = old ? kept.get(old) : Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
+      if (old) kept.delete(old);
+      const own = el.getContext('2d');
       own.clearRect(0, 0, WIDE, HIGH);
       own.save();
       own.translate(LEFT, OVER);
-      paintAvatar(R, avatar, 'calm', t, { dir, step });
+      paintAvatar(brush(own), avatar, mood, t, { dir, pose });
       own.restore();
+      kept.set(key, el);
     }
     const unit = Math.max(1, Math.round(scale / 2)) / scale; // mỗi điểm ảnh của tranh là số nguyên điểm ảnh của máy, để nét không nhòe
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(el, x + 8 - (LEFT + 16) * unit, top + 15 - (OVER + 37) * unit, WIDE * unit, HIGH * unit);
+    ctx.drawImage(el, x + 8 - (LEFT + 16) * unit, top + 15 - (OVER + 37 + pose.lift) * unit, WIDE * unit, HIGH * unit);
   };
 }
 /** Nhân vật cho thị trấn và phòng riêng: { walk, mate, lively, wake }. `wake`: hiệu ứng của bộ huyền thoại, xem makeWake trong js/effects.js. `trying`: các món mặc thử, { chỗ mặc: id }. */

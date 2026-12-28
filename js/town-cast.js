@@ -4,6 +4,7 @@
 export const ZONES = {
   office: { name: 'Khu văn phòng' },
   food: { name: 'Khu nhà hàng' },
+  city: { name: 'Khu trung tâm' },
   airport: {
     name: 'Sân bay',
     pass: {
@@ -155,6 +156,13 @@ export const BOARDS = [
   { id: 'menu', name: 'Bảng thực đơn', zone: 'food' },
   { id: 'flights', name: 'Bảng giờ bay', zone: 'airport' },
   { id: 'notice', name: 'Bảng thông báo khách sạn', zone: 'hotel' },
+];
+
+/** Ba thứ dùng được trong công viên: câu hỏi hôm nay, hộp thư giftcode, đài phun nước để quay thưởng. */
+export const SPOTS = [
+  { id: 'daily', name: 'Câu hỏi hôm nay', zone: 'city' },
+  { id: 'mail', name: 'Hộp thư', zone: 'city' },
+  { id: 'wish', name: 'Đài phun nước ước nguyện', zone: 'city' },
 ];
 
 export const FAILED = { en: 'Not quite yet. Read the explanations and try again. You can do it!', vi: 'Vẫn chưa đạt. Đọc lại lời giải rồi thử lần nữa nhé, bạn làm được mà!' };
