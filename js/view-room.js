@@ -14,8 +14,9 @@ import { COINS, amount, ask, backLink, band, button, h, heading, page, toast } f
 import { english, showThing } from './view-thing.js';
 
 const GROUPS = [['floor', 'Đồ đặt sàn', 'Đặt sàn'], ['rug', 'Thảm', 'Thảm'], ['wall', 'Đồ treo tường', 'Treo tường'], ['paper', 'Tường', 'Tường'], ['ground', 'Sàn', 'Sàn']];
-/** Rẻ trước, đồ mua bằng kim cương để cuối. */
-const byPrice = (a, b) => (a.coin === b.coin ? a.price - b.price : a.coin === 'gold' ? -1 : 1);
+/** Rẻ trước, rồi đồ mua bằng kim cương, cuối cùng là món quay được. */
+const rank = ({ price, coin }) => (price === undefined ? 1e7 : coin === 'gem' ? 1e6 + price : price);
+const byPrice = (a, b) => rank(a) - rank(b);
 
 export function roomScreen() {
   const sale = isSale(dayKey());
@@ -99,10 +100,10 @@ export function roomScreen() {
       if (short) jumps.push(h('button', { type: 'button', onclick: () => { el.scrollIntoView(); el.querySelector('h2').focus({ preventScroll: true }); } }, short));
       return el;
     };
-    const gifts = DECOR.filter((thing) => thing.from && !ownsDecor(wallet, thing.id));
+    const gifts = [...DECOR, ...PAINTS].filter((thing) => thing.from && !ownsDecor(wallet, thing.id));
     const shelves = [
       section('Đồ đang cất', waiting),
-      ...GROUPS.map(([on, title, short]) => section(title, [...DECOR, ...PAINTS].filter((thing) => thing.on === on && !thing.from && (!thing.w || !ownsDecor(wallet, thing.id))).sort(byPrice), short)),
+      ...GROUPS.map(([on, title, short]) => section(title, [...DECOR, ...PAINTS].filter((thing) => thing.on === on && (thing.w ? !thing.from && !ownsDecor(wallet, thing.id) : !thing.from || ownsDecor(wallet, thing.id))).sort(byPrice), short)),
       section('Quà chờ nhận', gifts, 'Quà')];
     lists.replaceChildren(...[
       sale && h('p', { class: 'panel' }, `Hôm nay mọi món đồ trang trí giảm ${Math.round((1 - SALE) * 100)}%.`),

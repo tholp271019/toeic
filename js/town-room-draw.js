@@ -23,9 +23,25 @@ const PAPERS = {
     high.forEach((n, i) => { R(i * 10, WALL - n, 9, n, i % 2 ? '#3a4a78' : '#4c5f95'); for (let y = WALL - n + 3; y < WALL - 5; y += 4) for (const x of [2, 5]) R(i * 10 + x, y, 2, 2, (y + i + x) % 3 ? '#ffe08a' : '#2b3862'); });
     for (let x = 0; x < W; x += 40) R(x, 0, 2, WALL, '#e8edf5'); R(0, 0, W, 2, '#e8edf5');
   },
+  'room-plaid': (R) => { R(0, 0, W, WALL, '#f4ead9'); for (let x = 2; x < W; x += 16) R(x, 0, 7, WALL, 'rgba(196,72,72,.28)'); for (let y = 2; y < WALL; y += 16) R(0, y, W, 7, 'rgba(196,72,72,.28)'); for (let x = 13; x < W; x += 16) R(x, 0, 1, WALL, '#6f8f7a'); for (let y = 13; y < WALL; y += 16) R(0, y, W, 1, '#6f8f7a'); },
+  'room-leaf': (R) => { R(0, 0, W, WALL, '#2f6b52'); for (let y = 0, i = 0; y < WALL; y += 9, i++) for (let x = i % 2 ? -6 : 0; x < W; x += 13) { const c = (x + i * 3) % 4 ? '#4c9670' : '#79bd86'; R(x + 1, y + 2, 9, 3, c); R(x + 3, y + 1, 5, 5, c); R(x + 1, y + 3, 9, 1, '#25573f'); } },
+  'room-sea': (R) => {
+    R(0, 0, W, WALL, '#9fd8f2'); R(0, 0, W, 10, '#7cc4ea'); disc(R, 34, 13, 6, '#fff0b0'); R(0, 25, W, 12, '#2f8fc4'); R(0, 25, W, 1, '#d8f3ff'); R(0, 37, W, WALL - 37, '#f2dba6');
+    for (let i = 0; i < 16; i++) R((i * 43) % W, 28 + ((i * 5) % 8), 7, 1, '#7cc9ec');
+    R(92, 23, 14, 3, '#b8433a'); R(94, 26, 10, 1, '#8a2f28'); R(98, 11, 1, 12, '#5a3a22'); for (let i = 0; i < 9; i++) R(99, 13 + i, 1 + i, 1, '#ffffff'); for (const [x, y] of [[62, 9], [70, 13], [130, 10]]) { R(x, y, 3, 1, '#ffffff'); R(x + 3, y + 1, 2, 1, '#ffffff'); R(x + 5, y, 3, 1, '#ffffff'); }
+    for (let x = 0; x < W; x += 52) R(x, 0, 3, WALL, '#f7f8fc'); R(0, 0, W, 2, '#f7f8fc');
+  },
+  'room-ship': (R) => {
+    R(0, 0, W, WALL, '#aeb9d0'); for (let x = 0; x < W; x += 32) { R(x, 0, 1, WALL, '#7f8cab'); R(x + 1, 0, 1, WALL, '#cfd8ea'); } R(0, 36, W, 3, '#5b6b94'); for (let x = 4; x < W; x += 10) R(x, 37, 4, 1, (x / 10 | 0) % 3 ? '#27d3e8' : '#ff8a3c');
+    for (const [x, c] of [[24, '#f2b45a'], [80, '#5fb0ea'], [136, '#c7adf5']]) { disc(R, x, 18, 14, '#5b6b94'); disc(R, x, 18, 12, '#141833'); for (let i = 0; i < 7; i++) R(x - 8 + ((i * 7) % 17), 11 + ((i * 5) % 14), 1, 1, '#ffffff'); disc(R, x + 3, 20, 4, c); R(x - 3, 20, 13, 1, 'rgba(255,255,255,.55)'); R(x - 9, 12, 3, 1, '#8fe0f7'); }
+  },
 };
 const planks = (R, base, line) => { R(0, WALL, W, H - WALL, base); for (let y = WALL, i = 0; y < H; y += 8, i++) { R(0, y + 7, W, 1, line); for (let x = (i % 2 ? 24 : 0); x < W; x += 48) R(x, y, 1, 7, line); } };
 const GROUNDS = {
+  'room-hex': (R) => { R(0, WALL, W, H - WALL, '#dfe7ea'); for (let y = WALL, i = 0; y < H; y += 9, i++) for (let x = i % 2 ? -8 : 0; x < W; x += 16) { const c = ['#8fc4c0', '#f3f6f7', '#e9b98f'][(((x + 8) >> 4) + i * 2) % 3]; R(x + 4, y, 7, 11, c); R(x + 2, y + 2, 11, 7, c); R(x + 1, y + 4, 13, 3, c); } },
+  'room-sand': (R) => { R(0, WALL, W, H - WALL, '#f0d9a2'); for (let i = 0; i < 26; i++) { const [x, y] = [(i * 53) % W, WALL + 4 + ((i * 31) % (H - WALL - 8))]; R(x, y, 9, 1, '#dcc083'); R(x + 9, y + 1, 5, 1, '#dcc083'); } for (const [x, y, c] of [[24, 84, '#f58fb5'], [118, 66, '#ff9a5c'], [84, 124, '#f7f8fc']]) { R(x + 1, y, 3, 5, c); R(x, y + 1, 5, 3, c); R(x + 2, y + 1, 1, 3, '#b87a5a'); } },
+  'room-snow': (R) => { R(0, WALL, W, H - WALL, '#eaf3fb'); for (let i = 0; i < 40; i++) { const [x, y] = [(i * 67) % W, WALL + 3 + ((i * 41) % (H - WALL - 6))]; R(x, y, i % 3 ? 2 : 6, 1, '#c4d9ec'); if (i % 8 === 0) { R(x + 8, y - 1, 1, 3, '#8fc4ea'); R(x + 7, y, 3, 1, '#8fc4ea'); } } },
+  'room-cloud': (R) => { R(0, WALL, W, H - WALL, '#a5cdf0'); for (let y = WALL, i = 0; y < H + 8; y += 13, i++) for (let x = i % 2 ? -16 : 0; x < W; x += 32) { disc(R, x + 8, y + 8, 7, '#d3e6f8'); disc(R, x + 18, y + 6, 9, '#d3e6f8'); disc(R, x + 8, y + 6, 6, '#ffffff'); disc(R, x + 18, y + 4, 8, '#ffffff'); R(x + 3, y + 8, 24, 4, '#ffffff'); } },
   'ground-wood': (R) => planks(R, '#d9a869', '#c08f52'),
   'ground-dark': (R) => planks(R, '#80563a', '#694429'),
   'ground-tile': (R) => { for (let y = WALL; y < H; y += TILE) for (let x = 0; x < W; x += TILE) R(x, y, TILE, TILE, (x + y) / TILE % 2 ? '#f0f2f4' : '#a9bccb'); },

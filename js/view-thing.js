@@ -6,7 +6,7 @@ import { applyWear, frame } from './decor.js';
 import { MEDALS } from './feats.js';
 import { FESTIVALS } from './festivals.js';
 import { canPay, dayKey } from './game.js';
-import { PERFECT_SET, PLACES, SLOTS, TIERS, avatarOf, ownsGear, perfectOf, wearsOf } from './gear.js';
+import { LOOKS, PERFECT_SET, SLOTS, TIERS, avatarOf, ownsGear, perfectOf, slotName, wearsOf } from './gear.js';
 import { buyDecor, buyGear, feats, planting, setAvatar, setSeeds, setWear } from './progress.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
@@ -36,7 +36,11 @@ function use({ id, slot }, on) {
 /** Một thẻ từ nhỏ, có khung hoặc nền của món đó. */
 const cardPicture = ({ id, slot }) => h('span', { class: 'look-card tiny', 'data-theme': theme(), 'data-font': 'plain', 'data-pattern': slot === 'paper' ? id : 'plain' }, slot === 'card' && frame(id), h('b', null, 'Aa'));
 
+/** Một bong bóng lời thoại nhỏ. */
+const sayPicture = ({ id }) => h('span', { class: 'coach-say mini', 'data-say': id }, h('b', null, 'Hi!'));
+
 export function pictureOf(thing) {
+  if (thing.slot === 'say') return sayPicture(thing);
   if (WEAR[thing.slot]) return cardPicture(thing);
   if (thing.slot === 'seed') return treePicture(thing.id, TREE_LEVELS);
   if (!inRoom(thing)) return gearPicture(thing, avatarOf(store.wallet));
@@ -70,10 +74,9 @@ export function perfectCards() {
 }
 const medalOf = (thing) => MEDALS.find((medal) => medal.id === thing.medal);
 
-const kindText = (thing) => (thing.kind === 'decor' ? PLACES.decor : SLOTS[thing.slot] ?? PLACES[thing.slot]);
 /** Dòng nói món này là gì và làm sao để có. */
 function about(thing) {
-  const kind = kindText(thing);
+  const kind = slotName(thing);
   if (owns(thing)) return kind;
   if (thing.fest) return `${kind}. Quà của ngày lễ ${FESTIVALS.find((fest) => fest.id === thing.fest).title}, năm nào cũng có lại.`;
   if (thing.medal) return `${kind}. Tặng kèm huy hiệu ${medalOf(thing).title}: ${medalOf(thing).detail.toLowerCase()}.`;
@@ -111,7 +114,7 @@ export function showThing(thing, redraw, { here = false } = {}) {
     : price ? h('button', { type: 'button', class: 'btn primary', disabled: !canPay(wallet, { ...thing, price }), 'aria-label': `Mua ${thing.title}, giá ${price} ${COINS[thing.coin]}`, onclick: () => finish(buyThing(thing)) }, 'Mua', amount(thing.coin, price)) : null;
   // Món quay chưa có thì chỉ hiện bóng, riêng món huyền thoại và món của mốc 990 thì cho xem trước. Món mặc được thì mặc thử luôn lên nhân vật.
   const hidden = isHidden(thing);
-  const picture = !SLOTS[thing.slot] || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
+  const picture = !(SLOTS[thing.slot] ?? LOOKS[thing.slot]) || thing.slot === 'say' || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
   const medal = thing.medal && !owned && medalOf(thing);
   const [have, need] = medal ? medal.at(feats()) : [];
   const dialog = h('dialog', { 'aria-label': thing.title }, h('div', { class: 'stack item-card' },

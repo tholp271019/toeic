@@ -13,7 +13,11 @@ const FIRST = { skin: 1, hair: 'short', tint: 0, shirt: 0 };
 
 export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại', perfect: 'Điểm tuyệt đối' };
 /** Chỗ mặc trên nhân vật. */
-export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành' };
+export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành', face: 'Nét mặt', say: 'Bong bóng lời thoại' };
+/** Đổi hẳn dáng vẻ, nên lúc nào cũng có một: quay được thì thêm lựa chọn, không tự đổi. Cùng tên với mục trong `avatar` của ví. */
+export const LOOKS = { hair: 'Kiểu tóc', tint: 'Màu tóc' };
+/** Tên chỗ dùng của một món. */
+export const slotName = ({ kind, slot }) => (kind === 'decor' ? PLACES.decor : SLOTS[slot] ?? LOOKS[slot] ?? PLACES[slot]);
 /** Món không mặc lên người: 'decor' vào phòng riêng ở TOEIC Town, ba loại kia có cùng `id` trong js/wares.js và nằm trong `items` của ví. */
 export const PLACES = { decor: 'Đồ trang trí phòng', card: 'Khung thẻ từ', paper: 'Nền thẻ từ', seed: 'Giống cây' };
 const inWares = ({ slot }) => Object.hasOwn(PLACES, slot) && slot !== 'decor';
@@ -24,6 +28,8 @@ export const SETS = [
   { id: 'farm', title: 'Nông trại', en: 'Farm' }, { id: 'beach', title: 'Bãi biển', en: 'Beach' }, { id: 'camp', title: 'Cắm trại', en: 'Camping' }, { id: 'mart', title: 'Siêu thị', en: 'Supermarket' }, { id: 'press', title: 'Tòa soạn', en: 'Newsroom' },
   { id: 'knight', title: 'Hiệp sĩ', en: 'Knight', epic: true }, { id: 'ninja', title: 'Ninja', en: 'Ninja', epic: true }, { id: 'pirate', title: 'Cướp biển', en: 'Pirate', epic: true }, { id: 'wizard', title: 'Phù thủy', en: 'Wizard', epic: true }, { id: 'space', title: 'Phi hành gia', en: 'Astronaut', epic: true },
   { id: 'pharaoh', title: 'Pharaoh', en: 'Ancient Egypt', epic: true }, { id: 'viking', title: 'Viking', en: 'Viking', epic: true }, { id: 'robot', title: 'Người máy', en: 'Robot', epic: true }, { id: 'idol', title: 'Ngôi sao ca nhạc', en: 'Pop Star', epic: true }, { id: 'frost', title: 'Vương quốc băng', en: 'Ice Kingdom', epic: true },
+  { id: 'hair', title: 'Kiểu tóc', en: 'Hairstyles', style: true }, { id: 'dye', title: 'Màu nhuộm', en: 'Hair Colors', style: true }, { id: 'face', title: 'Nét mặt', en: 'Face Details', style: true }, { id: 'pet', title: 'Thú cưng', en: 'Pets', style: true },
+  { id: 'say', title: 'Bong bóng lời thoại', en: 'Speech Bubbles', style: true }, { id: 'room', title: 'Tường và sàn', en: 'Walls and Floors', style: true }, { id: 'edge', title: 'Khung ảnh', en: 'Picture Frames', style: true },
   { id: 'dragon', title: 'Rồng vàng', en: 'Golden Dragon', legend: true }, { id: 'phoenix', title: 'Phượng hoàng', en: 'Phoenix', legend: true }, { id: 'galaxy', title: 'Dải ngân hà', en: 'Galaxy', legend: true },
   { id: 'ocean', title: 'Đáy đại dương', en: 'Deep Ocean', legend: true }, { id: 'fairy', title: 'Rừng thần tiên', en: 'Enchanted Forest', legend: true },
 ];
@@ -141,6 +147,34 @@ export const GEAR = [
   item('frost-scepter', 'hand', E, 'Quyền trượng tuyết', 'blizzard', '/ˈblɪzərd/'), item('frost-wings', 'back', E, 'Cánh băng', 'glacier', '/ˈɡleɪʃər/'),
   item('frost-penguin', 'mate', E, 'Chim cánh cụt', 'penguin', '/ˈpeŋɡwɪn/'),
 
+  // Bảy bộ phong cách: mỗi bộ một loại, đủ bậc. Hình ở js/style-draw.js, tường và sàn ở js/town-room-draw.js, bong bóng ở css/style.css.
+  item('hair-ponytail', 'hair', C, 'Đuôi ngựa', 'ponytail', '/ˈpoʊniteɪl/'), item('hair-pigtails', 'hair', C, 'Hai chùm', 'pigtails', '/ˈpɪɡteɪlz/'), item('hair-crew', 'hair', C, 'Đầu đinh', 'crew cut', '/ˈkruː kʌt/'),
+  item('hair-part', 'hair', C, 'Rẽ ngôi lệch', 'side part', '/ˈsaɪd pɑːrt/'), item('hair-bangs', 'hair', C, 'Mái bằng', 'bangs', '/bæŋz/'), item('hair-wavy', 'hair', C, 'Gợn sóng', 'wavy', '/ˈweɪvi/'),
+  item('hair-braid', 'hair', R, 'Tết đuôi sam', 'braid', '/breɪd/'), item('hair-afro', 'hair', R, 'Xù bông', 'volume', '/ˈvɑːljuːm/'), item('hair-mohawk', 'hair', R, 'Mào gà', 'mohawk', '/ˈmoʊhɔːk/'),
+  item('hair-buns', 'hair', R, 'Hai búi', 'updo', '/ˈʌpduː/'), item('hair-pompadour', 'hair', R, 'Vuốt phồng', 'hair gel', '/ˈher dʒel/'),
+  item('hair-ringlets', 'hair', E, 'Lọn xoắn tiểu thư', 'ringlets', '/ˈrɪŋləts/'), item('hair-hero', 'hair', E, 'Siêu anh hùng', 'gravity', '/ˈɡrævəti/'), item('hair-flow', 'hair', E, 'Suối tóc cài hoa', 'waterfall', '/ˈwɔːtərfɔːl/'),
+
+  item('dye-rose', 'tint', C, 'Hồng phấn', 'rose pink', '/ˌroʊz ˈpɪŋk/'), item('dye-teal', 'tint', C, 'Xanh ngọc', 'teal', '/tiːl/'), item('dye-navy', 'tint', C, 'Xanh nước biển', 'navy blue', '/ˌneɪvi ˈbluː/'),
+  item('dye-silver', 'tint', C, 'Bạch kim', 'silver', '/ˈsɪlvər/'), item('dye-burgundy', 'tint', C, 'Đỏ rượu', 'burgundy', '/ˈbɜːrɡəndi/'),
+  item('dye-highlights', 'tint', R, 'Gảy vàng', 'highlights', '/ˈhaɪlaɪts/'), item('dye-sunset', 'tint', R, 'Hoàng hôn', 'twilight', '/ˈtwaɪlaɪt/'), item('dye-split', 'tint', R, 'Nửa đen nửa trắng', 'contrast', '/ˈkɑːntræst/'),
+  item('dye-rainbow', 'tint', E, 'Bảy sắc', 'spectrum', '/ˈspektrəm/'), item('dye-aurora', 'tint', E, 'Cực quang', 'aurora', '/əˈrɔːrə/'),
+
+  item('face-freckles', 'face', C, 'Tàn nhang', 'freckles', '/ˈfreklz/'), item('face-blush', 'face', C, 'Má hồng', 'blush', '/blʌʃ/'), item('face-bandage', 'face', C, 'Miếng dán', 'bandage', '/ˈbændɪdʒ/'), item('face-mustache', 'face', C, 'Ria mép', 'mustache', '/ˈmʌstæʃ/'),
+  item('face-beard', 'face', R, 'Râu quai nón', 'beard', '/bɪrd/'), item('face-whiskers', 'face', R, 'Ria mèo', 'whiskers', '/ˈwɪskərz/'), item('face-dazzle', 'face', R, 'Mắt long lanh', 'dazzling', '/ˈdæzlɪŋ/'), item('face-tiger', 'face', E, 'Mặt hổ', 'face paint', '/ˈfeɪs peɪnt/'),
+
+  item('pet-hamster', 'mate', C, 'Chuột hamster', 'hamster', '/ˈhæmstər/'), item('pet-duckling', 'mate', C, 'Vịt con', 'duckling', '/ˈdʌklɪŋ/'), item('pet-frog', 'mate', C, 'Ếch xanh', 'frog', '/frɔːɡ/'), item('pet-piglet', 'mate', C, 'Heo con', 'piglet', '/ˈpɪɡlət/'),
+  item('pet-panda', 'mate', R, 'Gấu trúc', 'panda', '/ˈpændə/'), item('pet-fox', 'mate', R, 'Cáo cam', 'fox', '/fɑːks/'), item('pet-koala', 'mate', R, 'Gấu túi', 'koala', '/koʊˈɑːlə/'), item('pet-hedgehog', 'mate', R, 'Nhím', 'hedgehog', '/ˈhedʒhɔːɡ/'), item('pet-raccoon', 'mate', R, 'Gấu mèo', 'raccoon', '/ræˈkuːn/'),
+  item('pet-unicorn', 'mate', E, 'Kỳ lân', 'unicorn', '/ˈjuːnɪkɔːrn/'), item('pet-axolotl', 'mate', E, 'Kỳ giông hồng', 'salamander', '/ˈsæləmændər/'), item('pet-dino', 'mate', E, 'Khủng long con', 'dinosaur', '/ˈdaɪnəsɔːr/'),
+
+  item('say-candy', 'say', C, 'Kẹo ngọt', 'candy', '/ˈkændi/'), item('say-mint', 'say', C, 'Sọc bạc hà', 'peppermint', '/ˈpepərmɪnt/'), item('say-note', 'say', C, 'Giấy vở', 'notebook', '/ˈnoʊtbʊk/'), item('say-sky', 'say', C, 'Trời xanh', 'forecast', '/ˈfɔːrkæst/'),
+  item('say-chalk', 'say', R, 'Bảng phấn', 'chalkboard', '/ˈtʃɔːkbɔːrd/'), item('say-comic', 'say', R, 'Truyện tranh', 'comic book', '/ˈkɑːmɪk bʊk/'), item('say-ticket', 'say', R, 'Vé xem phim', 'admission', '/ədˈmɪʃn/'), item('say-night', 'say', E, 'Đêm đầy sao', 'starlight', '/ˈstɑːrlaɪt/'),
+
+  item('room-plaid', 'decor', C, 'Tường ca rô', 'plaid', '/plæd/'), item('room-leaf', 'decor', C, 'Tường lá xanh', 'greenery', '/ˈɡriːnəri/'), item('room-hex', 'decor', C, 'Gạch lục giác', 'mosaic', '/moʊˈzeɪɪk/'), item('room-sand', 'decor', C, 'Sàn cát', 'sand', '/sænd/'),
+  item('room-sea', 'decor', R, 'Cửa kính nhìn ra biển', 'ocean view', '/ˈoʊʃn vjuː/'), item('room-snow', 'decor', R, 'Sàn tuyết', 'snowfall', '/ˈsnoʊfɔːl/'), item('room-cloud', 'decor', R, 'Sàn mây', 'cloud', '/klaʊd/'), item('room-ship', 'decor', E, 'Khoang tàu vũ trụ', 'spacecraft', '/ˈspeɪskræft/'),
+
+  item('edge-checkered', 'frame', C, 'Khung ca rô hồng', 'checkered', '/ˈtʃekərd/'), item('edge-hills', 'frame', C, 'Khung đồi chiều', 'landscape', '/ˈlændskeɪp/'),
+  item('edge-neon', 'frame', R, 'Khung đèn neon', 'neon sign', '/ˌniːɑːn ˈsaɪn/'), item('edge-film', 'frame', R, 'Khung cuộn phim', 'film', '/fɪlm/'),
+
   // Năm bộ huyền thoại: một phụ kiện, một món cho phòng riêng, khung thẻ, nền thẻ và một giống cây.
   item('dragon-mate', 'mate', L, 'Rồng con', 'dragon', '/ˈdræɡən/'), item('dragon-statue', 'decor', L, 'Tượng rồng vàng', 'statue', '/ˈstætʃuː/'), item('dragon-card', 'card', L, 'Khung vảy rồng', 'scale', '/skeɪl/'),
   item('dragon-paper', 'paper', L, 'Nền đồng tiền cổ', 'currency', '/ˈkɜːrənsi/'), item('dragon-tree', 'seed', L, 'Cây kim tiền', 'wealth', '/welθ/'),
@@ -244,13 +278,14 @@ const byId = new Map(ALL_GEAR.map((thing) => [thing.id, thing]));
 export const gearOf = (id) => byId.get(id);
 
 export const ownsGear = (wallet, { id, slot, medal }) => (medal ? Boolean(wallet.medals?.[medal]) : slot === 'decor' ? ownsDecor(wallet, id) : (inWares({ slot }) ? wallet.items : wallet.gear).includes(id));
-/** Nhân vật trong ví: { skin, hair, tint, shirt } và mỗi chỗ mặc một id, trống thì không có. `fx`: bộ huyền thoại đang tỏa sáng quanh người. Giá trị lạ thì về mặc định. */
+/** Nhân vật trong ví: { skin, hair, tint, shirt }, trong đó tóc và màu tóc có thể là id của món quay được, và mỗi chỗ mặc một id, trống thì không có. `fx`: bộ huyền thoại đang tỏa sáng quanh người. Giá trị lạ thì về mặc định. */
 export function avatarOf(wallet) {
   const { glow, set } = fxOf(wallet);
   const { skin, hair, tint, shirt, ...worn } = { ...FIRST, ...wallet.avatar };
-  const wears = Object.keys(SLOTS).filter((slot) => byId.get(worn[slot])?.slot === slot && ownsGear(wallet, byId.get(worn[slot])));
+  const won = (slot, id) => byId.get(id)?.slot === slot && ownsGear(wallet, byId.get(id));
+  const wears = Object.keys(SLOTS).filter((slot) => won(slot, worn[slot]));
   return {
-    skin: SKINS[skin] ? skin : FIRST.skin, tint: TINTS[tint] ? tint : FIRST.tint, shirt: SHIRTS[shirt] ? shirt : FIRST.shirt, hair: Object.hasOwn(HAIRS, hair) ? hair : FIRST.hair,
+    skin: SKINS[skin] ? skin : FIRST.skin, tint: TINTS[tint] || won('tint', tint) ? tint : FIRST.tint, shirt: SHIRTS[shirt] ? shirt : FIRST.shirt, hair: Object.hasOwn(HAIRS, hair) || won('hair', hair) ? hair : FIRST.hair,
     ...Object.fromEntries(wears.map((slot) => [slot, worn[slot]])), ...(glow && { fx: set }),
   };
 }
@@ -258,13 +293,13 @@ export function avatarOf(wallet) {
 export const dress = (wallet, key, value) => ({ ...wallet, avatar: { ...wallet.avatar, [key]: value ?? undefined } });
 /** Thêm một món vừa quay được hoặc vừa mua. Chỗ mặc còn trống thì mặc luôn, để thấy ngay. */
 export function giveGear(wallet, { id, slot }) {
-  if (slot === 'decor') return giveDecor(wallet, id);
+  if (slot === 'decor') return giveDecor(wallet, id, false);
   if (inWares({ slot })) return { ...wallet, items: [...wallet.items, id] };
   const next = { ...wallet, gear: [...wallet.gear, id] };
-  return avatarOf(wallet)[slot] ? next : dress(next, slot, id);
+  return LOOKS[slot] || avatarOf(wallet)[slot] ? next : dress(next, slot, id);
 }
 
-/** Các bộ sưu tập: [{ id, title, en, epic, legend, items, have, full }]. */
+/** Các bộ sưu tập: [{ id, title, en, epic, style, legend, items, have, full }]. */
 const countSet = (wallet, set, items) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };

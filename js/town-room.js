@@ -34,11 +34,14 @@ export const DECOR = [
   ...PEOPLE.map((person) => gift('wall', `photo-${person.id}`, `Ảnh của ${person.name}`, 1, 1, `Quà khi thân với ${person.name} tới 3 tim`)),
 ];
 const paint = (on, id, title, price, coin = 'gold') => ({ kind: 'decor', on, id, title, price, coin });
+const rolled = (on, id, title) => ({ kind: 'decor', on, id, title, from: 'Quay được ở trang Nhân vật' });
 export const PAINTS = [
   paint('paper', 'paper-cream', 'Tường kem', 0), paint('paper', 'paper-mint', 'Tường bạc hà', 100), paint('paper', 'paper-sky', 'Tường xanh trời', 100),
   paint('paper', 'paper-line', 'Giấy dán sọc', 200), paint('paper', 'paper-brick', 'Tường gạch', 250), paint('paper', 'paper-wood', 'Vách ốp gỗ', 250), paint('paper', 'paper-night', 'Trời sao', 15, 'gem'), paint('paper', 'paper-city', 'Cửa kính nhìn ra phố', 20, 'gem'),
   paint('ground', 'ground-wood', 'Sàn gỗ sáng', 0), paint('ground', 'ground-dark', 'Sàn gỗ tối', 120), paint('ground', 'ground-tile', 'Gạch ca rô', 120),
   paint('ground', 'ground-mat', 'Chiếu tatami', 200), paint('ground', 'ground-soft', 'Thảm trải sàn', 200), paint('ground', 'ground-grass', 'Bãi cỏ', 200), paint('ground', 'ground-marble', 'Đá cẩm thạch', 300),
+  rolled('paper', 'room-plaid', 'Tường ca rô'), rolled('paper', 'room-leaf', 'Tường lá xanh'), rolled('paper', 'room-sea', 'Cửa kính nhìn ra biển'), rolled('paper', 'room-ship', 'Khoang tàu vũ trụ'),
+  rolled('ground', 'room-hex', 'Gạch lục giác'), rolled('ground', 'room-sand', 'Sàn cát'), rolled('ground', 'room-snow', 'Sàn tuyết'), rolled('ground', 'room-cloud', 'Sàn mây'),
 ];
 const byId = new Map([...DECOR, ...PAINTS].map((x) => [x.id, x]));
 export const decorOf = (id) => byId.get(id);
@@ -62,6 +65,7 @@ const WORDS = {
   'paper-night': ['night sky', '/ˌnaɪt ˈskaɪ/'], 'paper-city': ['city view', '/ˌsɪti ˈvjuː/'],
   'ground-wood': ['wooden floor', '/ˌwʊdn ˈflɔːr/'], 'ground-dark': ['hardwood', '/ˈhɑːrdwʊd/'], 'ground-tile': ['tile', '/taɪl/'], 'ground-mat': ['straw mat', '/ˌstrɔː ˈmæt/'], 'ground-soft': ['carpeting', '/ˈkɑːrpɪtɪŋ/'],
   'ground-grass': ['grass', '/ɡræs/'], 'ground-marble': ['marble', '/ˈmɑːrbl/'],
+  'room-plaid': ['plaid', '/plæd/'], 'room-leaf': ['greenery', '/ˈɡriːnəri/'], 'room-sea': ['ocean view', '/ˈoʊʃn vjuː/'], 'room-ship': ['spacecraft', '/ˈspeɪskræft/'], 'room-hex': ['mosaic', '/moʊˈzeɪɪk/'], 'room-sand': ['sand', '/sænd/'], 'room-snow': ['snowfall', '/ˈsnoʊfɔːl/'], 'room-cloud': ['cloud', '/klaʊd/'],
 };
 /** Từ tiếng Anh của một món: { en, ipa }. */
 export function wordOf(id) {
@@ -121,11 +125,11 @@ export function putDecor(wallet, id, x, y) {
 export const putAway = (wallet, id) => withRoom(wallet, { put: roomOf(wallet).put.filter((p) => p.id !== id) });
 /** Đổi giấy dán tường hoặc sàn. */
 export const usePaint = (wallet, id) => (ownsDecor(wallet, id) ? withRoom(wallet, { [decorOf(id).on]: id }) : wallet);
-/** Thêm một món vào phòng: quà, hoặc vừa mua. Còn chỗ thì đặt luôn. */
-export function giveDecor(wallet, id) {
+/** Thêm một món vào phòng: quà, hoặc vừa mua. Còn chỗ thì đặt luôn. `repaint` là false thì tường và sàn đang dùng giữ nguyên. */
+export function giveDecor(wallet, id, repaint = true) {
   if (ownsDecor(wallet, id)) return wallet;
   const next = withRoom(wallet, { own: [...(wallet.room.own ?? []), id] });
-  if (!decorOf(id).w) return usePaint(next, id);
+  if (!decorOf(id).w) return repaint ? usePaint(next, id) : next;
   const spot = firstSpot(roomOf(next).put, id);
   return spot ? putDecor(next, id, spot.x, spot.y) : next;
 }

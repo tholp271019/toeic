@@ -5,6 +5,7 @@ import { everydayArt } from './everyday-draw.js';
 import { festiveArt } from './festive-draw.js';
 import { GEAR, HAIRS, PERFECT, SHIRTS, SKINS, TINTS, avatarOf, fxOf } from './gear.js';
 import { STILL, animate, canMove } from './motion.js';
+import { styleArt } from './style-draw.js';
 import { brush, disc } from './town-draw.js';
 
 const [INK, GOLD, WHITE, SHADE] = ['#14172b', '#ffc93c', '#f7f8fc', 'rgba(10,12,30,.2)'];
@@ -205,6 +206,21 @@ const AURAS = {
   'medal-rainbow': { back: (R) => { ['#e8505b', '#ff9a3c', '#ffd84d', '#5cc97a', '#4aa8ea', '#8f6be0'].forEach((c, i) => { const r = 20 - i * 1.5; for (let y = -Math.floor(r); y <= 10; y++) { const half = Math.round(Math.sqrt(r * r - y * y)); R(16 - half, 17 + y, half * 2, 1, c); } }); for (const x of [-3, 25]) { R(x + 1, 27, 8, 4, WHITE); R(x + 3, 25, 4, 2, WHITE); R(x, 29, 10, 3, WHITE); R(x + 1, 31, 8, 1, '#cfe0f5'); } } },
 };
 
+/* ---------- Màu nhuộm và nét mặt, xem js/style-draw.js ---------- */
+
+const DYES = {};
+const FACES = {};
+const DYED = 'nhuộm'; // tên màu để cọ tô tóc biết chỗ nào thay bằng màu của món nhuộm
+/** Màu tóc và cọ để vẽ tóc. Món nhuộm nhiều màu thì cọ tự tô từng điểm theo vị trí. */
+function dyeOf(R, tint) {
+  const at = DYES[tint] ?? TINTS[tint];
+  if (typeof at === 'string') return [at, R];
+  return [DYED, (x, y, w, h, color) => {
+    if (color !== DYED) return R(x, y, w, h, color);
+    for (let j = y; j < y + h; j++) for (let i = x, from = x; i < x + w; i++) if (i + 1 === x + w || at(i + 1, j) !== at(i, j)) { R(from, j, i + 1 - from, 1, at(i, j)); from = i + 1; }
+  }];
+}
+
 /* ---------- Mặt ---------- */
 
 const MOODS = {
@@ -215,7 +231,7 @@ const MOODS = {
 };
 
 /** Nhìn từ sau lưng. Đồ ở trước ngực vẽ trước thân nên chỉ còn phần ló ra: tà áo, khăn, tai nghe. Đồ đeo lưng thì vẽ sau thân. */
-function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint }) {
+function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint, dip }) {
   const [hair, outfit, acc, back, hand] = [HAIR[avatar.hair], OUTFITS[avatar.outfit], ACCS[avatar.acc], BACKS[avatar.back], HANDS[avatar.hand]];
   hand?.(R, t);
   acc?.under?.(R);
@@ -226,11 +242,13 @@ function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint }) {
   back?.under(R, t);
   acc?.over?.(R);
   box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
-  hair.back?.(R, tint);
-  hair.front(R, tint);
-  box(R, 6, 8, 20, 13, tint); R(7, 7, 18, 4, tint); R(9, 8, 6, 1, 'rgba(255,255,255,.25)'); R(8, 19, 16, 1, SHADE);
+  hair.back?.(dip, tint);
+  hair.front(dip, tint);
+  if (!hair.shaved) { box(dip, 6, 8, 20, 13, tint); dip(7, 7, 18, 4, tint); R(9, 8, 6, 1, 'rgba(255,255,255,.25)'); R(8, 19, 16, 1, SHADE); }
   const hat = HATS[avatar.hat];
-  if (hat) hat(R, t); else hair.top?.(R, tint);
+  if (!hat) hair.top?.(dip, tint);
+  hair.nape?.(dip, tint);
+  hat?.(R, t);
 }
 /**
  * Vẽ cả người lên khuôn 32 × 38. Mũ và hào quang có thể nhô ra ngoài mép khuôn vài điểm ảnh. `now`: giây, cho những phần cử động.
@@ -238,7 +256,8 @@ function paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint }) {
  */
 function paintAvatar(R, avatar, mood = 'calm', now = STILL, { dir = 'down', step = 0 } = {}) {
   const t = canMove() ? now : STILL;
-  const [skin, tint, shirt] = [SKINS[avatar.skin], TINTS[avatar.tint], SHIRTS[avatar.shirt]];
+  const [skin, shirt] = [SKINS[avatar.skin], SHIRTS[avatar.shirt]];
+  const [tint, dip] = dyeOf(R, avatar.tint);
   const [hair, outfit, acc, hat] = [HAIR[avatar.hair], OUTFITS[avatar.outfit] ?? {}, ACCS[avatar.acc] ?? {}, HATS[avatar.hat]];
   const [back, aura, hand] = [BACKS[avatar.back], AURAS[avatar.aura], HANDS[avatar.hand]];
   const { body = shirt, sleeve = shirt, pants = '#3b4668' } = outfit;
@@ -246,12 +265,12 @@ function paintAvatar(R, avatar, mood = 'calm', now = STILL, { dir = 'down', step
   if (avatar.fx) halo(R, avatar.fx, now, 15, 17);
   aura?.back?.(R, t);
   R(7, 37, 18, 1, SHADE);
-  if (dir === 'up') paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint });
+  if (dir === 'up') paintBehind(R, avatar, t, { legs, body, sleeve, skin, tint, dip });
   else {
     const turn = { left: -2, right: 2 }[dir] ?? 0;
     const face = turn ? (x, ...rest) => R(x + turn, ...rest) : R;
     back?.under(R, t);
-    hair.back?.(R, tint);
+    hair.back?.(dip, tint);
     legs();
     for (const x of [6, 22]) { box(R, x, 23, 4, 8, sleeve); R(x + 1, 28, 2, 2, skin); }
     box(R, 9, 22, 14, 10, body);
@@ -262,8 +281,9 @@ function paintAvatar(R, avatar, mood = 'calm', now = STILL, { dir = 'down', step
     box(R, 7, 8, 18, 15, skin); R(8, 21, 16, 1, SHADE);
     face(9, 19, 2, 1, 'rgba(235,80,90,.4)'); face(21, 19, 2, 1, 'rgba(235,80,90,.4)');
     MOODS[mood](face);
-    hair.front(R, tint);
-    if (!hat) hair.top?.(R, tint);
+    FACES[avatar.face]?.(face, skin);
+    hair.front(dip, tint);
+    if (!hat) hair.top?.(dip, tint);
     acc.over?.(face);
     hat?.(R, t);
     if (hand) { hand(R, t); R(7, 27, 3, 1, INK); R(9, 28, 1, 2, INK); R(7, 28, 2, 2, skin); R(7, 30, 2, 1, INK); }
@@ -370,7 +390,7 @@ export const avatarFace = (avatar, mood) => picture(FACE, FACE, 'face-only', (R,
 export const avatarBody = (avatar, mood) => picture(48, 44, 'body-only', (R, ctx, t) => { ctx.translate(8, 6); paintAvatar(R, avatar, mood, t); }, alive(avatar));
 export const matePicture = (id) => picture(16, 16, 'body-only', (R, ctx, t) => drawMate(R, ctx, id, 0, 0, t), LIVELY.has(id));
 /** Món to hơn các món cùng chỗ thì lấy khung hình rộng hơn: [trái, trên, cạnh]. */
-const CROPS = { 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48],
+const CROPS = { 'hair-hero': [-4, -12, 40], 'hair-ringlets': [-4, -6, 40], 'hair-afro': [-2, -8, 36], 'hair-mohawk': [-2, -8, 36], 'phoenix-wings': [-8, -3, 48], 'ocean-trident': [-9, -6, 46], 'fairy-wreath': [-1, -8, 34], 'perfect-crown': [-1, -13, 34], 'perfect-diploma': [-8, 7, 34], 'perfect-laurel': [-8, -7, 48],
   'beach-snorkel': [0, -9, 32], 'bakery-cake': [0, -9, 32], 'beach-board': [-2, -10, 50], 'bank-card': [-6, -5, 44], 'post-parcel': [-4, 0, 40], 'farm-basket': [-4, 0, 40], 'camp-roll': [-5, -2, 42],
   'knight-helm': [-1, -10, 34], 'wizard-hat': [-1, -11, 34], 'pharaoh-crown': [-2, -10, 38], 'viking-helm': [-2, -9, 36], 'robot-antenna': [-1, -12, 34], 'frost-crown': [-1, -10, 34], 'space-helmet': [-1, -9, 34],
   'knight-lance': [-9, -9, 46], 'wizard-staff': [-9, -8, 46], 'pharaoh-crook': [-9, -9, 46], 'viking-axe': [-9, 2, 36], 'frost-scepter': [-9, -7, 46],
@@ -380,7 +400,7 @@ export function gearPicture({ id, slot }, avatar) {
   if (slot === 'mate') return picture(20, 20, 'gear-face', (R, ctx, t) => drawMate(R, ctx, id, 2, 3, t), LIVELY.has(id));
   if (slot === 'frame') return picture(CARD, CARD, 'gear-face', (R) => FRAMES[id](R, CARD, CARD));
   const { skin, hair, tint, shirt } = avatar;
-  const [left, top, size] = CROPS[id] ?? { hat: [0, -7, 32], acc: [2, 6, 28], outfit: [5, 19, 22], hand: [-5, 5, 34], back: [-2, 2, 36], aura: [-4, -5, 44] }[slot];
+  const [left, top, size] = CROPS[id] ?? { hat: [0, -7, 32], acc: [2, 6, 28], outfit: [5, 19, 22], hand: [-5, 5, 34], back: [-2, 2, 36], aura: [-4, -5, 44], face: [5, 7, 22], hair: [-2, -6, 36], tint: [2, 0, 28] }[slot];
   return picture(size, size, 'gear-face', (R, ctx, t) => { ctx.translate(-left, -top); paintAvatar(R, { skin, hair, tint, shirt, [slot]: id }, 'calm', t); }, LIVELY.has(id));
 }
 export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ctx) => { ctx.translate(-2, 1); paintAvatar(R, { ...avatar, hair, hat: undefined, acc: undefined, hand: undefined, back: undefined, aura: undefined, fx: undefined }); });
@@ -388,9 +408,9 @@ export const hairPicture = (hair, avatar) => picture(28, 28, 'gear-face', (R, ct
 /* ---------- Trong thị trấn và phòng riêng ---------- */
 
 // Ghép các món vẽ ở tệp khác vào những bảng ở trên.
-for (const art of [festiveArt, everydayArt, epicArt]) {
-  const { outfits, accs, hats, hands, backs, auras, frames, mates } = art({ box, disc, spark, rim, INK, GOLD, WHITE });
-  for (const [table, more] of [[OUTFITS, outfits], [ACCS, accs], [HATS, hats], [HANDS, hands], [BACKS, backs], [AURAS, auras], [FRAMES, frames], [MATES, mates]]) Object.assign(table, more);
+for (const art of [festiveArt, everydayArt, epicArt, styleArt]) {
+  const { outfits, accs, hats, hands, backs, auras, frames, mates, hairs, dyes, faces } = art({ box, disc, spark, rim, cap, sides, INK, GOLD, WHITE });
+  for (const [table, more] of [[OUTFITS, outfits], [ACCS, accs], [HATS, hats], [HANDS, hands], [BACKS, backs], [AURAS, auras], [FRAMES, frames], [MATES, mates], [HAIR, hairs], [DYES, dyes], [FACES, faces]]) Object.assign(table, more);
 }
 
 const [WIDE, HIGH, LEFT, OVER] = [54, 56, 11, 15]; // khuôn cho cả cánh và vương miện: rộng, cao, lề trái, chừa trên đầu

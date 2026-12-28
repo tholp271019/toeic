@@ -72,12 +72,13 @@ function advice() {
 
 const face = (mood) => h('a', { class: 'coach-face', href: '#/me', 'aria-label': 'Nhân vật của bạn' }, avatarFace(avatarOf(store.wallet), mood));
 /** Bong bóng lời nhắc: câu nói, nút tới việc đó, và nút tắt lời nhắc này tới hết ngày. */
-const bubble = ({ key, label, href }, text, kind, gone) => h('div', { class: 'coach-say' }, h('p', null, text), linkButton(label, href, `compact ${kind}`),
+const look = () => avatarOf(store.wallet).say; // kiểu bong bóng đang dùng
+const bubble = ({ key, label, href }, text, kind, gone) => h('div', { class: 'coach-say', 'data-say': look() }, h('p', null, text), linkButton(label, href, `compact ${kind}`),
   h('button', { type: 'button', class: 'coach-close', 'aria-label': 'Hôm nay thôi nhắc việc này', onclick: () => { keep({ hidden: [...seen().hidden, key] }); gone(); } }, icon('close')));
 let last = ''; // lời nhắc hiện lần trước, để chỉ nảy ra khi có lời mới
 
 /** Nhân vật báo có giftcode mới. Nhận được ngay, không phải gõ mã. */
-const giftCall = (gift) => h('div', { class: 'coach pop' }, face('happy'), h('div', { class: 'coach-say gift' },
+const giftCall = (gift) => h('div', { class: 'coach pop' }, face('happy'), h('div', { class: 'coach-say gift', 'data-say': look() },
   h('p', null, h('b', null, gift.say ?? 'Bạn có giftcode mới!')),
   h('p', null, `${gift.title}: ${giftText(gift)}.`), h('p', { class: 'muted small' }, giftNote(gift)),
   h('div', { class: 'row' }, button('Nhận quà', async () => { await openGift(gift); go('#/'); }, 'compact primary'), button('Để sau', () => { giftLater(); drawHead(); }, 'compact'))));

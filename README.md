@@ -98,6 +98,7 @@ App không gửi được thông báo khi đang đóng: việc đó cần máy c
 - **Vé quay** có trong mọi loại rương thưởng. Xong ba nhiệm vụ trong ngày: 2 vé. Mỗi tuần: chuỗi nhiệm vụ 5 vé, học đủ 5 ngày 4 vé, boss tuần 4 vé, nhiệm vụ Chủ nhật 3 vé. Boss: 3 vé, boss khó 5, boss ngữ pháp 2. Mốc chuỗi ngày, mốc cấp độ, bài kiểm tra cuối tháng và đủ một bộ thường: 5 vé. Chương truyện ở TOEIC Town 2 vé, chuyện bất ngờ 1 vé. Vé không mua được. Ai cũng được tặng 3 vé để quay thử.
 - **Tỉ lệ** hiện ngay trên trang: thường 54%, vật phẩm đánh boss 17%, hiếm 22%, sử thi 6%, huyền thoại 1%. Cứ 10 lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên. Cứ 100 lần thì chắc chắn có một món huyền thoại, bộ đếm hiện ngay dưới nút quay. Không bao giờ ra món đã có; bậc nào hết món mới thì nhận vàng hoặc kim cương.
 - **Bộ thường**: 102 món chia thành mười bảy bộ (văn phòng, sân bay, nhà hàng, khách sạn, công trường, phòng khám, Tết, ngân hàng, bưu điện, thư viện, phòng tập, tiệm bánh, nông trại, bãi biển, cắm trại, siêu thị, tòa soạn). Mỗi bộ có ba món thường, hai món hiếm và một bạn đồng hành sử thi. Mỗi món là một từ tiếng Anh có phiên âm và nút nghe. Đủ bộ thì được thêm một rương. Bạn đồng hành đi theo nhân vật trong thị trấn, đồ trang trí thì đặt trong phòng riêng.
+- **Phong cách**: 64 món chia thành bảy bộ: 14 kiểu tóc, 10 màu nhuộm, 8 nét mặt, 12 thú cưng (đi theo nhân vật trong TOEIC Town), 8 bong bóng lời thoại cho nhân vật nhắc học, 8 mẫu tường và sàn cho phòng riêng, 4 khung ảnh. Có ở bậc thường, hiếm và sử thi. Tóc, màu nhuộm, tường và sàn quay được thì thêm vào lựa chọn chứ không tự đổi. Đủ một bộ thì được rương như bộ thường.
 - **Bộ Sử thi**: 50 món chia thành mười bộ hóa trang (hiệp sĩ, ninja, cướp biển, phù thủy, phi hành gia, Pharaoh, Viking, người máy, ngôi sao ca nhạc, vương quốc băng). Năm món của một bộ nằm ở năm chỗ khác nhau nên mặc được cả bộ cùng lúc. Đủ bộ thì được rương 250–400 vàng, 25–40 kim cương và 7 vé.
 - **Huyền thoại**: 25 món chia thành năm bộ (Rồng vàng, Phượng hoàng, Dải ngân hà, Đáy đại dương, Rừng thần tiên). Mỗi bộ có một phụ kiện, một món cho phòng riêng, một khung thẻ, một nền thẻ và một giống cây. Đủ bộ thì được rương lớn 500–800 vàng, 50–80 kim cương và 10 vé. Đủ bộ còn mở hiệu ứng riêng của bộ, xem mục dưới.
 - **Tiệm phụ kiện**: 26 món mua bằng vàng hoặc kim cương, không nằm trong lượt quay. Có thêm ba chỗ mang: cầm tay, sau lưng và hào quang. Chạm vào một món để mặc thử, nghe từ tiếng Anh rồi mua; mua xong thì mặc luôn.
@@ -493,6 +494,7 @@ js/gacha.js             luật quay thưởng: tỉ lệ, bảo đảm món hi�
 js/avatar-draw.js       vẽ nhân vật, đồ mặc, khung và bạn đồng hành; thị trấn và phòng riêng dùng chung hình này
 js/everyday-draw.js     vẽ mười bộ thường thêm ở v41
 js/epic-draw.js         vẽ mười bộ Sử thi
+js/style-draw.js        vẽ kiểu tóc, màu nhuộm, nét mặt, thú cưng và khung ảnh của bảy bộ phong cách
 js/festive-draw.js      vẽ quần áo và phụ kiện ngày lễ
 js/effects.js           hạt sáng, dấu chân, linh vật bay theo, không khí ngày lễ
 js/motion.js            nhịp vẽ chung của các hình cử động

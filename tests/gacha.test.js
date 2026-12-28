@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EVENT_CHEST, EXAM, FEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SPARE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { bestTier, legendLeft, pityLeft, pull } from '../js/gacha.js';
 import { chest, newWallet, openChest, openWallet } from '../js/game.js';
-import { GEAR, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
+import { GEAR, LOOKS, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
 import { DECOR, decorOf } from '../js/town-room.js';
 import { validateBackup } from '../js/validate.js';
 import { KIT } from '../js/wares.js';
@@ -17,21 +17,23 @@ function seeded(seed) {
 const rich = (tickets, more = {}) => ({ ...newWallet(), tickets, ...more });
 const RARE = ['rare', 'epic', 'legend'];
 
-test('danh sách món quay được: mười bảy bộ thường sáu món, mười bộ sử thi và năm bộ huyền thoại năm món, món nào cũng có từ tiếng Anh và phiên âm', () => {
+test('danh sách món quay được: mười bảy bộ thường sáu món, bảy bộ phong cách, mười bộ sử thi và năm bộ huyền thoại năm món, món nào cũng có từ tiếng Anh và phiên âm', () => {
   assert.equal(new Set(GEAR.map((g) => g.id)).size, GEAR.length);
   for (const set of SETS) {
     const items = GEAR.filter((g) => g.set === set.id);
+    // Bộ phong cách: mỗi bộ một loại, từ món thường trở lên, không có món huyền thoại.
+    if (set.style) { assert.ok(new Set(items.map((g) => g.slot)).size === 1 && items.length >= 4 && items.some((g) => g.tier === 'common') && items.every((g) => g.tier !== 'legend'), set.id); continue; }
     assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.legend ? [0, 0, 0, 5] : set.epic ? [0, 0, 5, 0] : [3, 2, 1, 0], set.id);
     // Bộ sử thi mặc được cả bộ cùng lúc: năm món ở năm chỗ khác nhau.
     if (set.epic) assert.equal(new Set(items.map((g) => SLOTS[g.slot] && g.slot)).size, 5, set.id);
     // Bộ huyền thoại nào cũng đủ phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.
     if (set.legend) assert.deepEqual(items.map((g) => (SLOTS[g.slot] ? 'worn' : g.slot)), ['worn', 'decor', 'card', 'paper', 'seed'], set.id);
   }
-  assert.deepEqual([SETS.length, SETS.filter((set) => set.epic).length, SETS.filter((set) => set.legend).length], [32, 10, 5]);
+  assert.deepEqual([SETS.length, SETS.filter((set) => set.epic).length, SETS.filter((set) => set.legend).length, SETS.filter((set) => set.style).length], [39, 10, 5, 7]);
   assert.equal(new Set(GEAR.map((g) => g.en)).size, GEAR.length); // không dạy lại một từ hai lần
   for (const g of GEAR) {
     assert.ok(g.en && /^\/.+\/$/.test(g.ipa) && g.title && TIERS[g.tier], g.id);
-    assert.ok(g.slot === 'decor' ? decorOf(g.id) : SLOTS[g.slot] ?? PLACES[g.slot], g.id);
+    assert.ok(g.slot === 'decor' ? decorOf(g.id) : SLOTS[g.slot] ?? LOOKS[g.slot] ?? PLACES[g.slot], g.id);
   }
   assert.equal(new Set(DECOR.map((d) => d.id)).size, DECOR.length);
 });

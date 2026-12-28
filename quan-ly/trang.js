@@ -10,6 +10,8 @@ const GROUPS = [
   ['Tiệm phụ kiện', WARDROBE],
   ...FESTIVALS.map(({ id, title }) => [`Quà ${title}`, FESTIVE.filter((thing) => thing.fest === id)]),
 ].filter(([, items]) => items.length);
+// Dữ liệu món lấy từ bản đang chạy trên mạng, có thể cũ hơn tệp này, nên không gọi tên mới của js/gear.js.
+const placeOf = ({ slot }) => SLOTS[slot] ?? PLACES[slot] ?? { hair: 'Kiểu tóc', tint: 'Màu tóc' }[slot];
 const NAMES = { gold: 'Vàng', gems: 'Kim cương', tickets: 'Vé quay' };
 const ICONS = { gold: 'gold', gems: 'gem', tickets: 'ticket' };
 const WAIT = 5000; // hỏi lại trang đang chạy sau mỗi quãng này, tính bằng mili giây
@@ -72,7 +74,7 @@ function say(text, kind = '') {
 
 const tile = (thing) => h('label', { class: 'q-item', 'data-tier': thing.tier, 'data-find': `${thing.title} ${thing.en}`.toLowerCase() },
   h('input', { type: 'checkbox', value: thing.id, onchange: ({ target }) => { chosen[target.checked ? 'add' : 'delete'](thing.id); refresh(); } }),
-  h('span', { class: 'got-face' }, pictureOf(thing)), h('b', null, thing.title), h('small', null, [TIERS[thing.tier], SLOTS[thing.slot] ?? PLACES[thing.slot]].filter(Boolean).join(' · ')));
+  h('span', { class: 'got-face' }, pictureOf(thing)), h('b', null, thing.title), h('small', null, [TIERS[thing.tier], placeOf(thing)].filter(Boolean).join(' · ')));
 
 function group([name, items, tier]) {
   const whole = h('button', { type: 'button', class: 'whole', onclick: () => {

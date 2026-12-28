@@ -37,6 +37,7 @@ const nobody = () => h('i', { class: 'nothing' }, icon('close'));
 function closetSide() {
   const root = h('div', { class: 'stack' });
   const stage = h('div', { class: 'me-stage' });
+  const rolled = (slot) => GEAR.filter((item) => item.slot === slot && ownsGear(store.wallet, item)).map((item) => [item.id, item.title, pictureOf(item)]);
   const wear = (key) => (value) => setAvatar(key, value).then(draw, () => toast('Chưa lưu được. Hãy thử lại.'));
   function draw() {
     const { wallet } = store;
@@ -47,8 +48,8 @@ function closetSide() {
     root.replaceChildren(
       h('section', { class: 'panel' }, h('h2', null, 'Dáng vẻ'),
         chooser('Màu da', 'skin', avatar.skin, SKINS.map((color, i) => [i, `Màu da ${i + 1}`, swatch(color)]), wear('skin'), 'color'),
-        chooser('Kiểu tóc', 'hair', avatar.hair, Object.entries(HAIRS).map(([key, label]) => [key, label, hairPicture(key, avatar)]), wear('hair'), 'gear'),
-        chooser('Màu tóc', 'tint', avatar.tint, TINTS.map((color, i) => [i, `Màu tóc ${i + 1}`, swatch(color)]), wear('tint'), 'color'),
+        chooser('Kiểu tóc', 'hair', avatar.hair, Object.entries(HAIRS).map(([key, label]) => [key, label, hairPicture(key, avatar)]).concat(rolled('hair')), wear('hair'), 'gear'),
+        chooser('Màu tóc', 'tint', avatar.tint, TINTS.map((color, i) => [i, `Màu tóc ${i + 1}`, swatch(color)]).concat(rolled('tint')), wear('tint'), 'color'),
         chooser('Màu áo', 'shirt', avatar.shirt, SHIRTS.map((color, i) => [i, `Màu áo ${i + 1}`, swatch(color)]), wear('shirt'), 'color')),
       h('section', { class: 'panel' }, h('h2', null, 'Đồ của bạn'),
         Object.entries(SLOTS).map(([slot, title]) => {
@@ -95,7 +96,7 @@ async function pullScene(n) {
 
 function oddsTable() {
   const note = {
-    common: 'Trang phục, phụ kiện, đồ cầm tay, khung', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ đeo lưng, đồ đặt trong phòng', epic: 'Mười bộ hóa trang, bạn đồng hành',
+    common: 'Trang phục, phụ kiện, kiểu tóc, thú cưng', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ trong phòng, tóc và thú cưng hiếm', epic: 'Mười bộ hóa trang, bạn đồng hành, tóc đặc biệt',
     legend: 'Món của năm bộ Huyền thoại',
   };
   return h('ul', { class: 'odds' }, Object.entries(ODDS).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]), h('b', { class: 'count' }, `${percent}%`))));
@@ -124,7 +125,7 @@ function pullSide(redraw) {
     ['Mỗi ngày', [['Xong cả ba nhiệm vụ', DAY_CHEST], ['Giúp một người ở TOEIC Town', EVENT_CHEST], ['Học trong những ngày có sự kiện', FEST.day]]],
     ['Mỗi tuần', [[`Học đủ ${WEEK_DAYS} ngày`, WEEK_CHEST], ['Xong chuỗi nhiệm vụ tuần', CHAIN_CHEST], ['Nhiệm vụ Chủ nhật', SUNDAY_CHEST], ['Hạ boss tuần', BOSS.week], ['Đọc một chương truyện ở TOEIC Town', CHAPTER_CHEST]]],
     ['Các mốc', [['Hạ một boss, mỗi màn một lần', BOSS], ['Hạ boss ở mức khó', BOSS.hard], ['Hạ một boss ngữ pháp', LESSON_BOSS], ['Đạt bài kiểm tra cuối tháng', EXAM], [`Thi cả đề 120 phút đạt ${PEAKS[0][0]} điểm`, PEAKS[0][1]], [`Thi cả đề đạt ${PEAKS.at(-1)[0]} điểm`, PEAKS.at(-1)[1]], ['Tới mốc chuỗi ngày', { tickets: STREAK_TICKETS }],
-      ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ thường', SET_CHEST], ['Đủ một bộ Sử thi', EPIC_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
+      ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ thường hoặc phong cách', SET_CHEST], ['Đủ một bộ Sử thi', EPIC_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
   ];
   return [
     h('section', { class: 'panel pull' }, giftChest(),
@@ -154,17 +155,20 @@ const setPanel = (redraw) => (set) => h('section', { class: 'panel' },
   set.id === 'perfect' ? h('p', { class: 'muted small' }, set.full ? 'Bạn đã đạt 990 điểm và có cả bộ.' : 'Không quay được. Thi cả đề 120 phút đạt 990 điểm thì được cả bộ.')
     : store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(setChest(set))));
 
-const GROUPS = [['Bộ thường', ({ epic, legend }) => !epic && !legend], ['Bộ Sử thi', ({ epic }) => epic], ['Bộ Huyền thoại', ({ legend }) => legend]];
+const GROUPS = [['Bộ thường', ({ epic, legend, style }) => !epic && !legend && !style], ['Phong cách', ({ style }) => style], ['Bộ Sử thi', ({ epic }) => epic], ['Bộ Huyền thoại', ({ legend }) => legend]];
 
 function setsSide(redraw) {
   const sets = setsOf(store.wallet);
-  const [plain, epics] = GROUPS.map(([, test]) => sets.filter(test));
+  const [plain, styles, epics] = GROUPS.map(([, test]) => sets.filter(test));
   const jump = (i) => document.querySelectorAll('.sets-title')[i].scrollIntoView({ block: 'start' });
   return [
     h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Chạm vào để nghe và xem phiên âm.'),
     h('div', { class: 'jumps' }, GROUPS.map(([title, test], i) => h('button', { type: 'button', onclick: () => jump(i) }, title, h('small', null, `đủ ${sets.filter((set) => test(set) && set.full).length}/${sets.filter(test).length}`)))),
     h('h2', { class: 'sets-title' }, 'Bộ thường'),
     plain.map(setPanel(redraw)),
+    h('h2', { class: 'sets-title' }, 'Phong cách'),
+    h('p', { class: 'muted small' }, 'Tóc, màu nhuộm, nét mặt và bong bóng lời thoại đổi ở Tủ đồ. Tường và sàn đổi ở phòng riêng. Thú cưng đi theo bạn trong TOEIC Town.'),
+    styles.map(setPanel(redraw)),
     h('h2', { class: 'sets-title' }, 'Mười bộ Sử thi'),
     h('p', { class: 'muted small' }, 'Mỗi bộ là một bộ hóa trang năm món, món nào cũng mặc hoặc mang theo được.'),
     epics.map(setPanel(redraw)),

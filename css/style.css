@@ -1516,6 +1516,8 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .chooser label > span { display: grid; place-items: center; border-radius: var(--r-sm); box-shadow: 0 0 0 var(--bw) var(--line); background: var(--tint); }
 .chooser input:checked + span { box-shadow: 0 0 0 var(--bw) var(--line), 0 0 0 calc(var(--bw) + 3px) var(--marker); }
 .chooser input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 6px; }
+.chooser.color .avatar { width: 44px; height: 44px; object-fit: contain; border-radius: inherit; }
+.chooser.gear .coach-say.mini { width: 58px; height: 44px; margin: 10px 0; }
 .chooser.color .swatch { display: block; width: 44px; height: 44px; border-radius: inherit; }
 .chooser.gear > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
 .chooser.gear label > span { align-content: start; gap: 4px; height: 100%; padding: 8px 4px 7px; text-align: center; }
@@ -1641,7 +1643,7 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .jumps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .jumps button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border: 0; border-radius: var(--r-sm); background: var(--surface); box-shadow: 0 0 0 var(--bw) var(--line); color: inherit; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.25; cursor: pointer; }
 .jumps small { font-size: 13px; font-weight: 400; color: var(--muted); }
-.unseen :is(canvas, .avatar) { filter: brightness(0) opacity(.42); }
+.unseen :is(canvas, .avatar, .mini) { filter: brightness(0) opacity(.42); }
 .set-prize { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .item-card { justify-items: center; text-align: center; }
 .item-card .got-face { width: 128px; height: 128px; }
@@ -1679,6 +1681,20 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .coach-say.gift .row { justify-self: stretch; gap: 8px; margin-top: 2px; }
 .coach-say.gift .btn { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
 .coach.next .coach-say { box-shadow: var(--shadow); }
+/* Kiểu bong bóng quay được: mỗi kiểu có màu nền, màu chữ và họa tiết riêng, giống nhau ở mọi màu giao diện. Đuôi bong bóng lấy theo nền. */
+.coach-say[data-say] { background: var(--deco, none) var(--surface); --line: var(--ink); }
+.coach-say[data-say]::before { background: var(--surface); }
+.coach-say[data-say="say-candy"] { --surface: #ffe3ee; --ink: #5a1f3a; --muted: #8a4566; --deco: radial-gradient(circle, #ffc9de 3px, transparent 3.5px) 0 0 / 18px 18px; }
+.coach-say[data-say="say-mint"] { --surface: #e6f8ef; --ink: #15453a; --muted: #3f6f61; --deco: repeating-linear-gradient(-45deg, #cdf0de 0 8px, transparent 8px 20px); }
+.coach-say[data-say="say-note"] { --surface: #fffdf3; --ink: #263050; --muted: #5a6382; --deco: linear-gradient(90deg, transparent 6px, #f0a6a6 6px 7px, transparent 7px), repeating-linear-gradient(transparent 0 21px, #cfdcf2 21px 22px); }
+.coach-say[data-say="say-sky"] { --surface: #d3ecfb; --ink: #123a5a; --muted: #3a627f; --deco: radial-gradient(ellipse at 88% 100%, #fff 0 26px, transparent 27px), radial-gradient(ellipse at 74% 108%, #fff 0 24px, transparent 25px), radial-gradient(ellipse at 6% -4%, #fff 0 20px, transparent 21px); }
+.coach-say[data-say="say-chalk"] { --surface: #28503f; --ink: #f4f7ee; --muted: #c5d8c9; box-shadow: inset 0 0 0 4px #a8713f, inset 0 0 0 5px #6b4320; }
+.coach-say[data-say="say-comic"] { --surface: #ffe45c; --ink: #17182b; --muted: #55501f; --deco: radial-gradient(circle, #ffc93c 1.6px, transparent 2px) 0 0 / 8px 8px; box-shadow: inset 0 0 0 3px #17182b; }
+.coach-say[data-say="say-ticket"] { --surface: #f7d9b5; --ink: #4a2212; --muted: #75482f; --deco: radial-gradient(circle at 50% 0, #c0533a 0 4px, transparent 4.5px) 0 0 / 16px 100% repeat-x, radial-gradient(circle at 50% 100%, #c0533a 0 4px, transparent 4.5px) 0 0 / 16px 100% repeat-x; }
+.coach-say[data-say="say-night"] { --surface: #221f52; --ink: #f6f3ff; --muted: #c6c0ee; --deco: radial-gradient(circle, #fff2b0 1.3px, transparent 1.9px) 0 0 / 38px 11px repeat-x, radial-gradient(circle, #a9b8ff 1.2px, transparent 1.8px) 14px 100% / 30px 11px repeat-x, linear-gradient(135deg, transparent 40%, #4a2f86); box-shadow: inset 0 0 0 2px #7a6be0; }
+.coach-say.mini { display: grid; place-items: center; width: 74%; height: 56%; padding: 0; border-radius: 10px; font: 700 15px/1 var(--ui); }
+.coach-say.mini::before { width: 12px; height: 12px; margin-top: -6px; left: -5px; }
+.coach-say.mini b { position: relative; color: var(--ink); }
 @media (max-width: 359px) { .coach { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; } }
 @media (prefers-reduced-motion: no-preference) {
   .coach.pop .coach-face { animation: coach-in .45s cubic-bezier(.2, 1.4, .5, 1) both; }
