@@ -30,7 +30,7 @@ export const chestReward = ({ gold, gems, tickets, set }) => h('span', { class: 
 /** Chấm báo ở mục Thưởng khi còn rương chưa mở. */
 export const markChests = () => document.querySelector('#tabs a[href="#/rewards"]')?.classList.toggle('has-chest', store.wallet.chests.length > 0);
 
-const loot = ({ gold, gems, tickets, set }) => h('div', { class: 'row' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), tickets > 0 && amount('ticket', tickets, '+'), set && h('b', null, `Bộ ${PERFECT_SET.title}`));
+const loot = ({ gold, gems, tickets, set }) => h('div', { class: 'row won-loot' }, gold > 0 && amount('gold', gold, '+'), gems > 0 && amount('gem', gems, '+'), tickets > 0 && amount('ticket', tickets, '+'), set && h('b', null, `Bộ ${PERFECT_SET.title}`));
 
 const PAUSE = 1100; // xem kết quả một lát rồi màn mở rương mới hiện, tính bằng mili giây
 /** Có gì đang che màn hình không: hộp thoại khác, hoặc màn chuyển cảnh. */

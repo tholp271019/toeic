@@ -27,6 +27,8 @@ Nhấp đúp `Tao-giftcode.bat` (cần Node.js và Git đã đăng nhập GitHub
 - Repo công khai nên ai mở file cũng đọc được danh sách mã. Không có máy chủ nên không giới hạn được tổng số lượt nhập của một mã.
 - Món tặng kèm huy hiệu và bộ của mốc 990 điểm không có trong danh sách, vì phải tự đạt được.
 
+Số phiên bản hiện cạnh ngày ở trang Học và ở cuối trang Dữ liệu. Đăng bản mới thì tăng cả `VERSION` trong `js/config.js` lẫn `CACHE` trong `sw.js`, bài test sẽ so hai số này.
+
 ## Cài trên iPhone
 
 1. Mở địa chỉ trên bằng Safari.

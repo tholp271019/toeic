@@ -1,5 +1,8 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
+// Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
+export const VERSION = 'v39';
+
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
 // Danh sách giftcode, tạo bằng trang quan-ly/ trên máy tính. `GIFT`: mức cao nhất của mỗi loại quà trong một mã, để gõ thừa số 0 thì biết ngay.

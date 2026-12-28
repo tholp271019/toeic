@@ -711,6 +711,9 @@ dialog::backdrop { background: rgb(10 14 42 / .55); }
 .amount .icon { width: 21px; height: 21px; }
 .purse { display: flex; flex-wrap: wrap; justify-self: start; gap: 8px; margin-top: 8px; min-height: 44px; align-content: center; align-items: center; color: inherit; text-decoration: none; }
 .purse > .amount { min-height: 34px; padding: 2px 11px 2px 8px; border-radius: var(--r-pill); background: var(--veil); font-size: 16px; }
+.today-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding-right: 116px; } /* chừa chỗ cho nút Giao diện */
+.version { padding: 1px 7px; border-radius: var(--r-pill); background: var(--veil); font-size: 13px; font-weight: 650; }
+.app-version { text-align: center; }
 .purse-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; }
 .purse-row .btn { margin-top: 8px; }
 .gift-why:empty { display: none; }
@@ -949,6 +952,7 @@ canvas.tree { image-rendering: pixelated; }
 .chest { display: block; width: 100%; height: auto; overflow: visible; }
 .won { padding: 10px 14px 10px 10px; border-radius: var(--r-sm); background: var(--veil-low); }
 .won b, .won small { display: block; }
+.won > .won-loot { grid-column: 2 / -1; gap: 4px 14px; } /* xuống hàng dưới, để không giành chỗ của chữ */
 .won small { color: var(--on-band-soft); }
 #tabs a.has-chest { position: relative; }
 #tabs a.has-chest::after { content: ''; position: absolute; top: 8px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: var(--r-round); background: #f2545b; border: 2px solid var(--surface); }

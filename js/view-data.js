@@ -1,6 +1,6 @@
 // Trang Dữ liệu: nạp, xóa, chuyển sang máy khác, sao lưu.
 import { gapText } from './books.js';
-import { DEFAULT_INDEX_URL } from './config.js';
+import { DEFAULT_INDEX_URL, VERSION } from './config.js';
 import { gapNote } from './pieces.js';
 import { books, mediaByBook } from './scope.js';
 import * as store from './store.js';
@@ -162,6 +162,7 @@ export function dataScreen() {
           units.size > 0 && action('send', 'Lưu tất cả phần ra file', 'Chỉ phần chữ, không kèm file nghe và hình', () => save('toeic-du-lieu', store.makeBundle())),
           action('save', 'Xuất bản sao lưu', 'Gồm cả tiến độ học, không kèm file nghe và hình', () => save('toeic-sao-luu', store.makeBackup())),
           filePicker((open) => action('restore', 'Nhập bản sao lưu', 'Thay toàn bộ dữ liệu trên máy này', open), { onfiles: importBackup }))),
-      unitList),
+      unitList,
+      h('p', { class: 'muted small app-version' }, `Ôn thi TOEIC, phiên bản ${VERSION}`)),
   ];
 }

@@ -1,5 +1,5 @@
 // Trang Học và trang Thống kê.
-import { LEVEL_DAYS, MASTERED_BOX } from './config.js';
+import { LEVEL_DAYS, MASTERED_BOX, VERSION } from './config.js';
 import { newLeft, streak } from './progress.js';
 import { bookScope, books, summarize, wordsIn } from './scope.js';
 import * as store from './store.js';
@@ -50,7 +50,7 @@ export function homeScreen() {
   const all = summarize('*');
   const date = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
   return [
-    band(all.words ? 'under' : '', h('p', null, date), heading('Hôm nay'), coachHead(planText(all)), purse({ href: '#/rewards' }),
+    band(all.words ? 'under' : '', h('p', { class: 'today-line' }, date, h('span', { class: 'version' }, VERSION)), heading('Hôm nay'), coachHead(planText(all)), purse({ href: '#/rewards' }),
       h('a', { class: 'band-tool', href: '#/look' }, icon('look'), 'Giao diện')),
     page(
       deck('*'),

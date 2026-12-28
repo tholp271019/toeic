@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { TOWN, XP } from '../js/config.js';
+import { TOWN, VERSION, XP } from '../js/config.js';
 import { killedIn, xpOf } from '../js/feats.js';
 import { newWallet, openWallet } from '../js/game.js';
 import { gradeCard, recordAnswer, wordKey } from '../js/study.js';
@@ -208,4 +208,9 @@ test('mọi file của app đều có trong danh sách lưu để chạy khi m�
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const name of readdirSync(new URL('../js/', import.meta.url))) assert.ok(sw.includes(`'js/${name}'`), name);
   for (const name of readdirSync(new URL('../fonts/', import.meta.url))) if (name.endsWith('.ttf')) assert.ok(sw.includes(`'fonts/${name}'`), name);
+});
+
+test('số phiên bản hiện trên màn hình khớp với bản lưu trong sw.js', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.equal(/CACHE = `\$\{PREFIX\}(v\d+)`/.exec(sw)[1], VERSION);
 });
