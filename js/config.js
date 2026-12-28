@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v42';
+export const VERSION = 'v43';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -43,9 +43,13 @@ export const MOCKS = {
   // Bài ngắn có `total` câu: mỗi part nhiều nhất chừng này câu và giữ trọn đoạn nghe, đoạn văn; part `filler` góp cho đủ. Nghe và đọc chung một đồng hồ.
   // 20 phút là đúng nhịp của đề thật: nghe 27 giây một câu, đọc 45 giây một câu.
   short: { title: 'Thi ngắn 7 Part', total: 30, parts: { part1: 3, part2: 5, part3: 3, part4: 3, part6: 4, part7: 6 }, filler: 'part5', minutes: { all: 20 } },
-  full: { title: 'Cả đề 120 phút', parts: TOEIC, minutes: { listening: 45, reading: 75 } },
+  // `real`: như trong phòng thi. Băng nghe tự chạy, đồng hồ không dừng khi thoát ra, phiếu tô đủ 200 câu.
+  full: { title: 'Cả đề 120 phút', parts: TOEIC, minutes: { listening: 45, reading: 75 }, real: true },
   part5: { title: 'Part 5 bấm giờ', parts: { part5: 30 }, minutes: { reading: 10 } }, // đã thay bằng bài ngắn; giữ lại để xem kết quả cũ và làm nốt bài dở
 };
+// Băng nghe của bài thi thật, tính bằng giây: thời gian chọn đáp án ở Part 1, 2 (short), Part 3, 4 (talk) và câu xem hình (graphic).
+// `start`: chờ ở đầu mỗi part khi gói sách không có lời dẫn. `pace`: số từ đọc trong một giây, để chừa giờ khi gói không có tiếng đọc câu hỏi.
+export const TAPE = { short: 5, talk: 8, graphic: 12, start: 10, pace: 2.6 };
 export const MOCKS_KEPT = 40;              // mỗi loại đề giữ lại chừng này lần thi để xem
 export const SHORT_REST = 7;               // bài ngắn tránh các câu vừa làm trong chừng này ngày, khi còn câu khác
 export const PACE = { part5: 25, part6: 35, part7: 60 }; // số giây nên dành cho một câu, để kịp giờ khi thi thật

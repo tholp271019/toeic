@@ -1,5 +1,6 @@
 // Lượt tạo dữ liệu từ PDF. Nằm ngoài màn hình để vẫn chạy khi người dùng chuyển sang tab khác trong app.
 // Mỗi nhóm trang xong là lưu ngay, nên dừng giữa chừng không mất phần đã làm.
+import { keepAwake } from './awake.js';
 import { askAboutPages, modelQueue, removeFile, uploadPdf } from './gemini.js';
 import { INSTRUCTIONS, SCHEMA, buildUnits, doneRanges, pdfPrefix, pdfUnitId, planGroups, promptFor, unitsBefore, unitsOfFile } from './pdf.js';
 import * as store from './store.js';
@@ -25,15 +26,6 @@ export const bookOfFile = (file) => unitsOfFile(pdfPrefix(file), store.units.val
 export function stopJob() {
   control?.abort();
   note('Đang dừng…');
-}
-
-// Giữ màn hình sáng: iPhone khóa màn hình thì app bị tạm ngưng.
-async function keepAwake() {
-  try {
-    return await navigator.wakeLock?.request('screen');
-  } catch {
-    return null;
-  }
 }
 
 export async function startJob({ file, book, from, to, size, key }) {

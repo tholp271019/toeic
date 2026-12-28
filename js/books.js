@@ -33,6 +33,9 @@ export function bookFromFile(name) {
   return /\p{L}{2}/u.test(text) ? text.slice(0, 80) : '';
 }
 
+/** Mọi file nghe và hình của một câu, kể cả lời dẫn và tiếng đọc câu hỏi chỉ dùng khi thi trọn đề. */
+export const filesOf = (q) => [q.audio, q.image, ...(q.lead_audio ?? []), q.ask_audio].filter(Boolean);
+
 const SOUND = /\.(mp3|m4a|aac|wav)$/i;
 /**
  * Đối chiếu file nghe và hình của từng bộ sách với những gì máy đang có: [{ name, sounds, pictures, lacks, spoken, pack }].
@@ -42,7 +45,7 @@ const SOUND = /\.(mp3|m4a|aac|wav)$/i;
 export function mediaCheck(groups, has) {
   return [...groups].map(([name, units]) => {
     const questions = units.flatMap((u) => u.questions);
-    const files = [...new Set(questions.flatMap((q) => [q.audio, q.image]).filter(Boolean))];
+    const files = [...new Set(questions.flatMap(filesOf))];
     const missing = files.filter((file) => !has(file));
     const folders = new Set(files.map((file) => file.split('/').slice(0, -1).join('/')));
     const sounds = missing.filter((file) => SOUND.test(file)).length;

@@ -11,7 +11,7 @@ const VOCAB_TEXT = ['example_en', 'example_vi'];
 const VOCAB_OPTIONAL = ['ipa']; // có thì phải là chuỗi
 const QUESTION_FILLED = ['id', 'type', 'question'];
 const QUESTION_TEXT = ['explanation_vi'];
-const QUESTION_FILES = ['audio', 'image']; // tên file nghe và hình trong gói ZIP, không bắt buộc
+const QUESTION_FILES = ['audio', 'image', 'ask_audio']; // tên file nghe và hình trong gói ZIP, không bắt buộc
 
 const MIN_CHOICES = 2; // sách có cả bài chọn 1 trong 2 từ, và Đúng/Sai
 const MAX_CHOICES = 5; // bài ngữ pháp có câu năm lựa chọn
@@ -114,6 +114,7 @@ export function validateUnit(unit, otherUnits = []) {
       checkFields(q, QUESTION_FILLED, QUESTION_TEXT, where, errors);
       if ('format' in q && !isFilled(q.format)) errors.push(`${where}: "format" phải là tên dạng bài`);
       for (const key of QUESTION_FILES) if (key in q && !isFilled(q[key])) errors.push(`${where}: "${key}" phải là tên file`);
+      if ('lead_audio' in q && !(Array.isArray(q.lead_audio) && q.lead_audio.every(isFilled))) errors.push(`${where}: "lead_audio" phải là mảng tên file`);
       if (q.tts_text != null && typeof q.tts_text !== 'string') errors.push(`${where}: "tts_text" phải là chữ để đọc`);
       checkId(q.id, where);
 
@@ -217,7 +218,7 @@ export function validateBackup(data) {
       && (w.wear === undefined || isObject(w.wear)) && (w.records === undefined || (isObject(w.records) && Object.values(w.records).every(isCount)))
       && (w.seeds === undefined || (Array.isArray(w.seeds) && w.seeds.every((s) => isObject(s) && isCount(s.from) && Array.isArray(s.kinds) && s.kinds.length > 0 && s.kinds.every(isFilled))))
       && (w.chests === undefined || (Array.isArray(w.chests) && w.chests.every((c) => isObject(c) && isFilled(c.id) && isFilled(c.title) && isSpan(c.gold) && isSpan(c.gems) && [c.tickets, c.legend].every((n) => n === undefined || isCount(n)) && (c.set === undefined || isFilled(c.set)))))
-      && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total) && (x.score === undefined || (isObject(x.score) && isCount(x.score.total))) && (x.fresh === undefined || isCount(x.fresh)))))
+      && (w.mocks === undefined || (Array.isArray(w.mocks) && w.mocks.every((x) => isObject(x) && isFilled(x.kind) && Number.isFinite(x.at) && isCount(x.right) && isCount(x.total) && (x.score === undefined || (isObject(x.score) && isCount(x.score.total))) && (x.fresh === undefined || isCount(x.fresh)) && (x.paper === undefined || isFilled(x.paper)))))
       && (w.peaks === undefined || (isObject(w.peaks) && Object.values(w.peaks).every(isFilled)))
       && (w.chain === undefined || (isObject(w.chain) && isFilled(w.chain.week) && isCount(w.chain.paid) && Array.isArray(w.chain.steps) && w.chain.steps.every((x) => isObject(x) && isFilled(x.key) && isCount(x.target))))
       && (w.kit === undefined || (isObject(w.kit) && Object.values(w.kit).every(isCount)))

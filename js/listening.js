@@ -102,6 +102,56 @@ function voicePlayer(text, note, once, fixed) {
   return { el, free: () => { single = false; lock(false); } };
 }
 
+/* ---------- Băng nghe của bài thi thật ---------- */
+
+/** Part 1 và 2: đề không in câu hỏi và đáp án, chỉ có lời nhắc này. */
+export const promptOf = (q) => PROMPTS[q.type];
+/** Chữ để máy đọc khi không có file nghe. */
+const linesOf = (q) => (PROMPTS[q.type] ? [q.type === 'part2' && q.question, ...q.choices.map((text, i) => `${'ABCD'[i]}. ${text}`)].filter(Boolean).join('\n') : q.passage);
+/** File của băng đang bị ngắt giữa chừng, vì có cuộc gọi hay app vừa bị ẩn. */
+export const tapeCut = () => Boolean(url) && audio.paused && !audio.ended;
+
+/**
+ * Phát một bước của băng, xem runTape trong js/tape.js: một file, hoặc đoạn nghe của câu `main`. `late`: vào muộn mấy giây thì bỏ qua chừng ấy.
+ * Không có trình phát để bấm: băng chạy một mạch như trong phòng thi.
+ */
+export function playStep({ file, main }, late, { started, ended, blocked }) {
+  stopListening();
+  const turn = { key: 'tape' };
+  current = turn; // hiệu ứng im hẳn suốt bài nghe
+  const mine = () => current === turn;
+  const name = file ?? main.audio;
+  if (!name || !store.media.has(name)) {
+    const lines = main && linesOf(main);
+    if (!lines || !canSpeak()) { queueMicrotask(() => mine() && ended()); return; }
+    reading = true;
+    started();
+    speakScript(lines, () => { if (mine()) { reading = false; ended(); } }, 1);
+    return;
+  }
+  audio.ontimeupdate = audio.onloadedmetadata = audio.ondurationchange = audio.onplay = audio.onpause = null;
+  (async () => {
+    const blob = await store.readMedia(name);
+    if (!mine()) return;
+    url = URL.createObjectURL(blob);
+    audio.onended = () => { if (mine()) ended(); };
+    audio.src = url;
+    audio.defaultPlaybackRate = audio.playbackRate = 1;
+    try {
+      await audio.play();
+    } catch (error) {
+      if (!mine()) return;
+      if (error.name === 'NotAllowedError') { blocked(); return; }
+      throw error;
+    }
+    if (!mine()) return;
+    const over = late - audio.duration;
+    if (over >= 0) { audio.pause(); ended(over); return; }
+    if (late > 0.5) audio.currentTime = late; // chênh vài phần mười giây thì khỏi tua
+    started(audio.duration);
+  })().catch(() => { if (mine()) ended(); }); // file hỏng thì băng vẫn đi tiếp
+}
+
 function keep(key, make) {
   if (current.key !== key) {
     stopListening();
@@ -119,9 +169,7 @@ export function listening(q, { once = false, rate } = {}) {
   const talk = TALKS.includes(q.type) && (q.passage || q.audio);
   if (!prompt && !talk) return null;
   if (q.audio && store.media.has(q.audio)) return { prompt, player: keep(`${once}:${rate}:${q.audio}`, () => filePlayer(q.audio, once, rate)) };
-  const lines = prompt
-    ? [q.type === 'part2' && q.question, ...q.choices.map((text, i) => `${'ABCD'[i]}. ${text}`)].filter(Boolean).join('\n')
-    : q.passage;
+  const lines = linesOf(q);
   if (!lines || !canSpeak()) return null;
   const note = q.audio ? 'Máy này chưa nạp file nghe của sách nên máy đọc thay. Vào Dữ liệu để nạp gói ZIP.' : 'Sách không có file nghe cho câu này nên máy đọc thay.';
   return { prompt, player: keep(`${once}:${rate}:${lines}`, () => voicePlayer(lines, note, once, rate)) };

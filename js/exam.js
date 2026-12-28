@@ -50,6 +50,23 @@ export function buildExam(questions, answers, quality = () => 1, sizes = MONTHLY
   return { questions: picked, missing };
 }
 
+/**
+ * Các đề trọn vẹn trong sách: đủ bảy part, đúng số câu của `sizes`: [{ id, unit, title, questions }].
+ * `rows`: [{ unit, questions }] theo thứ tự trong sách. Các phần của một đề có mã chỉ khác nhau ở đuôi "-part1"… "-part7".
+ */
+export function papersIn(rows, sizes) {
+  const found = new Map();
+  for (const { unit, questions } of rows) {
+    const [, id, part] = /^(.+)-(part[1-7])$/.exec(unit.unit_id) ?? [];
+    if (!id || questions.length !== sizes[part] || !questions.every((q) => q.type === part && isReal(q))) continue;
+    if (!found.has(id)) found.set(id, {});
+    found.get(id)[part] = { unit, questions };
+  }
+  return [...found].filter(([, parts]) => EXAM_PARTS.every((part) => parts[part])).map(([id, parts]) => ({
+    id, unit: parts.part1.unit, title: parts.part1.unit.title.split(/\s+-\s+Part\b/i)[0].trim(), questions: EXAM_PARTS.flatMap((part) => parts[part].questions),
+  }));
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 /**
  * Đề ngắn đủ các part, xem MOCKS.short trong js/config.js: { questions, missing }. Không cắt dở đoạn nghe hay đoạn văn nào.

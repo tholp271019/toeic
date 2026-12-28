@@ -1,8 +1,8 @@
 // Dữ liệu của một phạm vi học: một phần (unit_id), một bộ sách ("b:Tên bộ"),
 // các bài tập cùng part của một bộ ("p:part5:Tên bộ"), một việc của lộ trình ("r:s3-1:0"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
-import { groupBooks, mediaCheck, partOf } from './books.js';
-import { QUESTIONS_PER_SESSION } from './config.js';
-import { LISTENING } from './exam.js';
+import { bookOf, groupBooks, mediaCheck, partOf } from './books.js';
+import { QUESTIONS_PER_SESSION, TOEIC } from './config.js';
+import { LISTENING, papersIn } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
 import { PHONICS, inSoundOrder } from './phonics.js';
@@ -76,6 +76,10 @@ export function roadShare() {
 
 /** Các bộ sách và những file còn thiếu trên máy này, xem mediaCheck. */
 export const mediaByBook = () => mediaCheck(books(), (name) => store.media.has(name));
+
+/** Các đề trọn vẹn mà máy này ra được cả 200 câu, tên gồm tên sách và tên đề. */
+export const papers = () => papersIn(store.sortedUnits().map((unit) => ({ unit, questions: questionsOf(unit) })), TOEIC)
+  .filter(({ questions }) => questions.every((q) => quality(q) > 0)).map((paper) => ({ ...paper, name: `${bookOf(paper.unit)}, ${paper.title}` }));
 
 const lacksFile = (q) => [q.audio, q.image].some((name) => name && !store.media.has(name));
 /**

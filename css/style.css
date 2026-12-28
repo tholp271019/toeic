@@ -1018,6 +1018,25 @@ canvas.tree { image-rendering: pixelated; }
 .sheet-dialog .sheet button { width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--line); border-radius: var(--r-round); background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .sheet-dialog .sheet .filled button { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 .sheet-dialog .sheet .here button { outline: 3px solid var(--marker); outline-offset: 1px; }
+.tape { position: sticky; top: calc(env(safe-area-inset-top) + 8px); z-index: 2; padding: 12px 16px; }
+.tape > p { grid-column: auto; }
+.tape-mark { display: grid; color: var(--accent); }
+.tape.pick { background: var(--tint); box-shadow: none; }
+.tape .time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tape .btn { grid-column: 1 / -1; }
+.exam-question[data-asked="yes"] .question { text-decoration: underline; text-decoration-color: var(--marker); text-decoration-thickness: 4px; text-underline-offset: 5px; }
+/* Phiếu tô: mỗi câu một hàng, ô đủ to cho ngón tay. */
+.answer-sheet .item-head { padding-bottom: 8px; align-items: center; }
+.answer-sheet .item-head h2 { margin-right: auto; }
+.sheet-scroll { max-height: 70vh; max-height: 70dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; display: grid; gap: 16px; }
+.sheet-scroll h3 { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--surface); font-size: 16px; }
+.sheet-scroll li { display: grid; grid-template-columns: 56px repeat(4, 44px); justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.sheet-scroll li.here { background: var(--tint); }
+.sheet-scroll li > b, .sheet-no { min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); font: 700 16px/1 var(--ui); font-variant-numeric: tabular-nums; }
+.sheet-no { color: var(--accent); text-decoration: underline; cursor: pointer; }
+.fill-in { width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--muted); border-radius: var(--r-round); background: none; color: var(--ink); font: 700 14px/1 var(--ui); cursor: pointer; }
+.fill-in.on { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.fill-in:disabled { opacity: .45; cursor: default; }
 .missed-part { display: grid; }
 .missed-part > .fold { min-height: 56px; border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow); }
 .missed-part[open] > .fold { margin-bottom: 12px; }

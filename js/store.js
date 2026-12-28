@@ -1,4 +1,5 @@
 // Trạng thái trong bộ nhớ, luôn ghi xuống IndexedDB trước rồi mới cập nhật.
+import { filesOf } from './books.js';
 import * as db from './db.js';
 import { newWallet, openWallet } from './game.js';
 import { validateUnit, validateIndex, validateBackup } from './validate.js';
@@ -43,7 +44,7 @@ export async function readMedia(name) {
   return new Blob([file.data], { type: mediaType(name) });
 }
 
-export const mediaOf = (questions) => [...new Set(questions.flatMap((q) => [q.audio, q.image]).filter(Boolean))];
+export const mediaOf = (questions) => [...new Set(questions.flatMap(filesOf))];
 export const missingMedia = (questions) => mediaOf(questions).filter((name) => !media.has(name));
 
 /** File nghe và hình không còn câu nào dùng, khi danh sách phần là `list`. */
