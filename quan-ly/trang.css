@@ -1,0 +1,55 @@
+/* Trang tạo giftcode trên máy tính. Màu và phông lấy từ css/style.css của app. */
+body { margin: 0; overflow: auto; }
+#manager { max-width: 1180px; margin: 0 auto; padding: 24px 28px 0; }
+#manager h1 { margin: 0; font-size: 28px; }
+#manager h2 { margin: 0 0 10px; font-size: 18px; }
+#manager h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+#manager p { margin: 0; }
+[hidden] { display: none !important; }
+.top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+.top a { color: var(--accent); font-weight: 650; }
+.q-cols { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 32px; align-items: start; }
+form > section { margin-bottom: 26px; }
+.q-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.q-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.q-fields .field { display: grid; gap: 6px; align-content: start; font-size: 15px; }
+.q-fields .field > span { display: flex; align-items: center; gap: 6px; }
+.q-fields .icon { width: 20px; height: 20px; }
+.q-fields small { font-weight: 400; }
+#manager input:is([type="text"], [type="number"], [type="date"], [type="search"]) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+#code { text-transform: uppercase; font-weight: 700; }
+#code::placeholder { font-weight: 400; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; }
+.pick-head h2 { margin: 0 !important; }
+.pick-head input { max-width: 220px; }
+.groups { display: grid; gap: 22px; margin-top: 16px; }
+.group header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.whole, .link { padding: 4px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.whole:hover, .link:hover { text-decoration: underline; }
+.link.danger { color: var(--bad); }
+.q-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.q-item { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface); text-align: center; font-size: 14px; cursor: pointer; }
+.q-item:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.q-item:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.q-item input { position: absolute; top: 8px; left: 8px; width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.q-item .got-face { width: 64px; height: 64px; }
+.q-item b { line-height: 1.25; }
+.q-item small { color: var(--muted); font-weight: 400; font-size: 12.5px; line-height: 1.3; }
+form > footer { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; margin: 0 -4px; padding: 14px 4px 18px; border-top: 1.5px solid var(--line); background: var(--bg, var(--surface)); }
+.summary { display: grid; gap: 6px; }
+.q-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow-y: auto; }
+.q-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 13.5px; }
+.q-chip .icon { width: 16px; height: 16px; }
+#create { min-width: 130px; }
+.status { grid-column: 1 / -1; min-height: 1.4em; font-weight: 650; }
+.status.good { color: var(--good); }
+.status.bad { color: var(--bad); }
+aside { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+.codes ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.codes li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.code-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.code { font-size: 16px; overflow-wrap: anywhere; }
+.state { color: var(--muted); font-size: 13px; }
+.state.on { color: var(--good); }
+.q-tools { display: flex; gap: 18px; }
+@media (max-width: 900px) { .q-cols { grid-template-columns: minmax(0, 1fr); } aside { position: static; max-height: none; padding-bottom: 30px; } }

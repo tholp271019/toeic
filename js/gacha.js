@@ -57,7 +57,7 @@ export function pull(wallet, n, random = Math.random) {
 }
 
 /** Trao rương cho các bộ vừa đủ: { wallet, full: [bộ vừa đủ] }. */
-function payFull(wallet) {
+export function payFull(wallet) {
   const full = setsOf(wallet).filter((set) => set.full && !wallet.sets.includes(set.id));
   if (!full.length) return { wallet, full };
   return { full, wallet: { ...wallet, sets: [...wallet.sets, ...full.map((set) => set.id)], chests: [...wallet.chests, ...full.map((set) => chest('set', set.id, `Đủ bộ ${set.title}`, set.legend ? LEGEND_CHEST : SET_CHEST))] } };

@@ -5,6 +5,7 @@ import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
 import { pull } from './gacha.js';
+import { redeem } from './giftcode.js';
 import { priceToday } from './deals.js';
 import { FESTIVE, dress, gearOf, giveGear, givePerfect, ownsGear, perfectOf, wearsOf } from './gear.js';
 import { payFests } from './festivals.js';
@@ -405,6 +406,12 @@ export const setWishes = (change) => inTurn(() => store.saveProgress({ wallet: {
 /** Quay thưởng `n` lần. Trả về { got, full } như pull trong js/gacha.js, hoặc null khi không đủ vé. */
 export const spin = (n) => inTurn(async () => {
   const made = pull(store.wallet, n);
+  if (made) await store.saveProgress({ wallet: made.wallet });
+  return made;
+});
+/** Nhận quà của một giftcode. Trả về { got, full } như redeem trong js/giftcode.js, hoặc null khi đã nhận rồi. */
+export const takeGift = (gift) => inTurn(async () => {
+  const made = redeem(store.wallet, gift, dayKey());
   if (made) await store.saveProgress({ wallet: made.wallet });
   return made;
 });

@@ -2,6 +2,9 @@
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
+// Danh sách giftcode, tạo bằng trang quan-ly/ trên máy tính. `GIFT`: mức cao nhất của mỗi loại quà trong một mã, để gõ thừa số 0 thì biết ngay.
+export const GIFT_URL = 'data/giftcodes.json';
+export const GIFT = { gold: 100_000, gems: 10_000, tickets: 1000 };
 
 // Lịch ôn theo đường cong quên, xem js/memory.js.
 export const KEEP_RECALL = 0.9;           // ôn lại khi khả năng nhớ giảm còn 90%

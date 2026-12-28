@@ -115,7 +115,7 @@ const countUp = (el, n, hurry) => new Promise((resolve) => {
 
 /**
  * Diễn lần lượt các rương trong `entries` trước mắt người học, xong khi họ đóng lại. `ready`: họ vừa bấm Mở nên không hỏi nữa; không thì chờ họ chạm, hoặc để sau.
- * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), `grand` (rương của mốc 990 điểm: có cả huy hiệu và bộ đồ, nằm ở hàng riêng, có pháo hoa), và `open()` để mở rồi lưu.
+ * Mỗi rương: `caption`, `title`, `gift` (rương quay thưởng), `many` (nhiều món, xếp thành lưới), `mixed` (vàng, vé ở hàng trên, các món xếp lưới bên dưới), `grand` (rương của mốc 990 điểm: có cả huy hiệu và bộ đồ, nằm ở hàng riêng, có pháo hoa), và `open()` để mở rồi lưu.
  * `open()` trả về { cards: [{ el, count, cheer }], say, light, title }: các thẻ phần thưởng (`count`: số đếm lên trong thẻ, `cheer`: ra kèm tiếng nhạc mừng), câu đọc cho trình đọc màn hình, màu ánh sáng, tên mới của màn khi có món đặc biệt. Trả về null là hỏng.
  */
 export function playChests(entries, { ready = false, label = 'Mở rương' } = {}) {
@@ -144,6 +144,7 @@ export function playChests(entries, { ready = false, label = 'Mở rương' } = 
     dialog.classList.remove('still', 'lucky');
     dialog.classList.toggle('many', Boolean(entry.many));
     dialog.classList.toggle('grand', Boolean(entry.grand));
+    dialog.classList.toggle('mixed', Boolean(entry.mixed));
     caption.textContent = entry.caption;
     title.textContent = entry.title;
     news.textContent = '';

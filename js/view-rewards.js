@@ -12,6 +12,7 @@ import { examNote, examState } from './view-exam.js';
 import { forestSection, levelsSection, seedsSection } from './view-forest.js';
 import { meCard } from './view-me.js';
 import { festCard } from './view-festival.js';
+import { giftButton } from './view-gift.js';
 import { medalsSide } from './view-medals.js';
 import { shopSide } from './view-shop.js';
 import { amount, askChoices, band, button, h, heading, icon, linkButton, page, toast } from './ui.js';
@@ -128,7 +129,7 @@ export function rewardsScreen(side = '', shelf = '') {
     const count = streak();
     root.replaceChildren(
       band('', heading(count ? `Chuỗi ${count} ngày` : 'Thưởng'), h('p', null, streakText(count)),
-        weekStrip(), purse(), isDouble(today()) && h('p', { class: 'doubled' }, icon('double'), 'Hôm nay vàng được nhân đôi'),
+        weekStrip(), h('div', { class: 'purse-row' }, purse(), giftButton(draw)), isDouble(today()) && h('p', { class: 'doubled' }, icon('double'), 'Hôm nay vàng được nhân đôi'),
         h('nav', { class: 'sides', 'aria-label': 'Mục thưởng' }, SIDES.map(link))),
       page(content(draw)));
   }

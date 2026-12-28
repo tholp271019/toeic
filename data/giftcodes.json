@@ -1,0 +1,14 @@
+{
+  "codes": [
+    {
+      "code": "HAPPYNEWYEAR2027",
+      "title": "Chúc mừng năm mới 2027",
+      "gold": 300,
+      "gems": 30,
+      "tickets": 10,
+      "items": [
+        "tet-goat"
+      ]
+    }
+  ]
+}

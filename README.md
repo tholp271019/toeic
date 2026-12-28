@@ -18,6 +18,15 @@ Mở http://localhost:5173. Mở thẳng `index.html` bằng cách nhấp đúp 
 
 Trang GitHub Pages là công khai. Nếu dữ liệu lấy từ sách có bản quyền, đừng đưa vào `data/`; hãy nạp file JSON từ máy trong tab **Dữ liệu**.
 
+## Tạo giftcode
+
+Nhấp đúp `Tao-giftcode.bat` (cần Node.js và Git đã đăng nhập GitHub). Trang quản lý mở ở http://127.0.0.1:5190: điền mã, chọn vàng, kim cương, vé quay, món đồ, hạn dùng nếu cần, rồi bấm **Tạo**. Trang tự ghi mã vào `data/giftcodes.json` trên nhánh `main` và báo khi app dùng được, chừng 1 đến 2 phút.
+
+- Trang chỉ chạy trên máy này và dùng Git có sẵn, không lưu khóa hay mật khẩu nào.
+- Mỗi lần tạo hoặc xóa là một commit chỉ đổi file đó, không đụng tới các file đang sửa dở. Trước khi đẩy bản mới của app, lấy các commit này về bằng `git pull`.
+- Repo công khai nên ai mở file cũng đọc được danh sách mã. Không có máy chủ nên không giới hạn được tổng số lượt nhập của một mã.
+- Món tặng kèm huy hiệu và bộ của mốc 990 điểm không có trong danh sách, vì phải tự đạt được.
+
 ## Cài trên iPhone
 
 1. Mở địa chỉ trên bằng Safari.
@@ -62,6 +71,7 @@ Công thức và tham số là của [FSRS-6](https://github.com/open-spaced-rep
 - **Rương** có số kim cương ngẫu nhiên, mở ra mới biết: học đủ 5 ngày trong tuần, các mốc chuỗi 3, 7, 14, 30, 60, 100, 200, 365 ngày, xong nhiệm vụ Chủ nhật, và đạt bài kiểm tra cuối tháng.
 - **Chủ nhật** có thêm ba nhiệm vụ: học đủ 40 lượt, đúng 20 câu về từ đã học, đúng 10 bài nghe.
 - **Bài kiểm tra** mở vào ngày cuối tháng: 35 câu lấy từ sách đã nạp, mỗi part 5 câu. Đoạn nghe chỉ phát một lần, nộp bài mới biết đúng sai, làm dở thì làm tiếp được. Đúng trên 70% thì được rương 50 đến 100 vàng và 5 đến 10 kim cương, mỗi tháng một lần; chưa đạt thì trong ngày được làm đề khác.
+- **Giftcode**: nút *Nhập giftcode* ở đầu trang Thưởng. Mỗi mã nhận được một lần trên mỗi máy, cần có mạng lúc nhập. Món đã có thì đổi thành vàng hoặc kim cương.
 - **Cửa hàng** có các quầy:
   - *Ưu đãi hôm nay*: mỗi ngày hai phụ kiện và hai món cho phòng riêng giảm 30%. Danh sách đi vòng, nên món nào rồi cũng tới lượt.
   - *Phần thưởng của bạn*: tự đặt tên và giá cho một món ngoài đời.
