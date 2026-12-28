@@ -17,6 +17,20 @@
       "gems": 10,
       "tickets": 10,
       "until": "2027-01-01"
+    },
+    {
+      "code": "SKINXMAS",
+      "title": "TRANG PHỤC GIÁNG SINH",
+      "gold": 500,
+      "gems": 10,
+      "tickets": 10,
+      "items": [
+        "fest-santa-hat",
+        "fest-sack",
+        "fest-santa-suit",
+        "fest-reindeer"
+      ],
+      "until": "2027-01-01"
     }
   ]
 }
