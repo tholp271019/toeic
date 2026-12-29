@@ -2173,3 +2173,7 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 .senses li + li { border-top: 1px solid var(--line); }
 .look-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .look-word b { font-size: 19px; }
+.join { display: grid; gap: 8px; margin-top: 10px; }
+.join-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.join-word { min-height: 44px; min-width: 44px; padding: 6px 12px; border: 2px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.join-word[aria-pressed="true"] { border-color: var(--accent); background: var(--marker); color: var(--on-marker); font-weight: 700; }

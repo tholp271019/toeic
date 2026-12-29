@@ -1,5 +1,5 @@
 // Từ điển nhỏ đi kèm app, tự soạn: các từ thông dụng hay gặp trong đề mà gói từ vựng không có. Mỗi dòng: từ|loại|nghĩa.
-// Loại: n danh từ, v động từ, a tính từ, r trạng từ, p giới từ, c liên từ, o đại từ. Từ có hai loại nghĩa khác hẳn thì ghi hai dòng.
+// Loại: n danh từ, v động từ, a tính từ, r trạng từ, p giới từ, c liên từ, o đại từ, h cụm từ. Từ có hai loại nghĩa khác hẳn thì ghi hai dòng.
 export const COMMON_WORDS = `
 the|a|mạo từ, chỉ thứ đã được nhắc tới hoặc đã rõ
 an|a|một
@@ -1591,4 +1591,313 @@ over|p|trên, hơn; qua
 through|p|xuyên qua; đến hết
 into|p|vào trong
 by|p|bởi; trước (thời hạn); cạnh
+out of order|h|hỏng, không hoạt động; sai thứ tự
+out of stock|h|hết hàng
+in stock|h|còn hàng
+out of town|h|đi xa, không có ở thành phố
+out of date|h|lỗi thời, hết hạn
+up to date|h|cập nhật, mới nhất
+out of service|h|ngừng phục vụ
+out of print|h|không còn in nữa
+in advance|h|trước, sớm hơn
+in person|h|trực tiếp, đích thân
+in charge of|h|phụ trách
+in addition|h|ngoài ra, thêm vào đó
+in addition to|h|ngoài, bên cạnh
+in order to|h|để, nhằm
+in case|h|phòng khi
+in case of|h|trong trường hợp có
+in time|h|kịp lúc
+on time|h|đúng giờ
+in front of|h|phía trước
+in favor of|h|ủng hộ, tán thành
+in spite of|h|mặc dù, bất chấp
+in terms of|h|xét về mặt
+in response to|h|để đáp lại
+in accordance with|h|theo đúng, phù hợp với
+in compliance with|h|tuân theo
+in light of|h|xét tới, vì có
+in the meantime|h|trong lúc chờ đợi
+in general|h|nói chung
+in particular|h|đặc biệt, nói riêng
+in fact|h|thật ra
+in total|h|tổng cộng
+in detail|h|một cách chi tiết
+in progress|h|đang tiến hành
+in effect|h|đang có hiệu lực
+in a row|h|liên tiếp; thành một hàng
+in line|h|xếp hàng
+in place|h|đúng chỗ; đã sẵn sàng áp dụng
+in place of|h|thay cho
+in the event of|h|trong trường hợp xảy ra
+on behalf of|h|thay mặt
+on sale|h|đang giảm giá; đang bán
+on duty|h|đang trong ca trực
+on schedule|h|đúng lịch
+on hold|h|tạm dừng; đang giữ máy
+on display|h|đang trưng bày
+on foot|h|đi bộ
+on vacation|h|đang đi nghỉ
+on business|h|đi công tác
+on average|h|trung bình
+on site|h|tại chỗ
+on the way|h|đang trên đường
+on the other hand|h|mặt khác
+on short notice|h|báo gấp, không báo trước lâu
+at least|h|ít nhất
+at most|h|nhiều nhất
+at first|h|lúc đầu
+at last|h|cuối cùng thì
+at once|h|ngay lập tức; cùng một lúc
+at the latest|h|muộn nhất là
+at the moment|h|lúc này
+at no cost|h|miễn phí
+at all times|h|luôn luôn
+at your convenience|h|lúc nào thuận tiện cho bạn
+by mistake|h|do nhầm lẫn
+by accident|h|tình cờ, vô ý
+by hand|h|bằng tay
+by far|h|hơn hẳn
+by the way|h|nhân tiện
+by the time|h|vào lúc mà
+for free|h|miễn phí
+for sale|h|để bán
+for now|h|tạm thời lúc này
+for instance|h|ví dụ
+for example|h|ví dụ
+under construction|h|đang xây dựng
+under warranty|h|còn bảo hành
+under way|h|đang tiến hành
+behind schedule|h|chậm so với lịch
+ahead of schedule|h|sớm hơn lịch
+ahead of time|h|trước giờ
+ahead of|h|trước, đi trước
+prior to|h|trước khi
+due to|h|do, bởi vì
+owing to|h|do, bởi vì
+because of|h|bởi vì
+according to|h|theo
+instead of|h|thay vì
+regardless of|h|bất kể
+except for|h|ngoại trừ
+apart from|h|ngoài ra; ngoại trừ
+as well|h|cũng, nữa
+as well as|h|cũng như, và cả
+as soon as|h|ngay khi
+as long as|h|miễn là
+as of|h|kể từ (ngày)
+as for|h|còn về
+as if|h|như thể
+as a result|h|kết quả là
+as a result of|h|do kết quả của
+as usual|h|như thường lệ
+as soon as possible|h|càng sớm càng tốt
+such as|h|chẳng hạn như
+so far|h|cho tới nay
+so that|h|để mà
+even though|h|mặc dù
+even if|h|cho dù
+rather than|h|thay vì, hơn là
+other than|h|ngoài
+more than|h|hơn
+less than|h|ít hơn
+no longer|h|không còn nữa
+not only|h|không chỉ
+right away|h|ngay lập tức
+right now|h|ngay bây giờ
+of course|h|dĩ nhiên
+a lot of|h|nhiều
+a number of|h|một số, nhiều
+the number of|h|số lượng
+a variety of|h|nhiều loại
+a series of|h|một loạt
+a couple of|h|một vài, hai
+a few|h|một vài
+a little|h|một chút
+plenty of|h|nhiều, dồi dào
+at the end of|h|ở cuối
+next to|h|bên cạnh
+close to|h|gần
+across from|h|đối diện
+along with|h|cùng với
+up to|h|tối đa, cho tới
+used to|h|đã từng (trước đây)
+would like to|h|muốn
+have to|h|phải
+had better|h|nên
+be able to|h|có thể
+be about to|h|sắp
+be supposed to|h|đáng lẽ phải; được cho là
+be responsible for|h|chịu trách nhiệm về
+be interested in|h|quan tâm tới
+be aware of|h|biết, nhận thức được
+be familiar with|h|quen thuộc với
+be capable of|h|có khả năng
+be likely to|h|có khả năng sẽ
+be subject to|h|có thể bị, phải chịu
+be available for|h|sẵn có cho; rảnh để
+be satisfied with|h|hài lòng với
+be known for|h|nổi tiếng vì
+look for|h|tìm kiếm
+look forward to|h|mong đợi
+look over|h|xem qua, kiểm tra
+look into|h|tìm hiểu, điều tra
+look up|h|tra cứu
+look after|h|trông nom
+look at|h|nhìn vào, xem
+look like|h|trông giống
+fill out|h|điền (đơn)
+fill in|h|điền vào; làm thay
+fill up|h|đổ đầy
+turn on|h|bật
+turn off|h|tắt
+turn down|h|từ chối; vặn nhỏ
+turn in|h|nộp
+turn out|h|hóa ra
+turn left|h|rẽ trái
+turn right|h|rẽ phải
+set up|h|lắp đặt, sắp xếp
+set aside|h|để dành
+pick up|h|đón; lấy; nhặt lên
+drop off|h|để lại, giao; cho xuống xe
+put off|h|hoãn lại
+put on|h|mặc vào, đeo vào
+put away|h|cất đi
+put together|h|lắp ráp; tập hợp
+call off|h|hủy bỏ
+call back|h|gọi lại
+carry out|h|thực hiện
+carry on|h|tiếp tục
+come up with|h|nghĩ ra
+come across|h|tình cờ gặp
+come in|h|đi vào; có (nhiều loại)
+check in|h|làm thủ tục nhận phòng, lên máy bay
+check out|h|trả phòng; mượn (sách); xem thử
+check with|h|hỏi lại (ai đó)
+find out|h|tìm ra, biết được
+figure out|h|tìm ra, hiểu ra
+work out|h|giải quyết; tập thể dục
+work on|h|làm, xử lý
+run out of|h|hết, cạn
+run out|h|hết, cạn
+run into|h|tình cờ gặp; đụng phải
+take off|h|cất cánh; cởi ra; nghỉ làm
+take over|h|tiếp quản
+take part in|h|tham gia
+take place|h|diễn ra
+take care of|h|lo liệu, chăm sóc
+take advantage of|h|tận dụng
+take into account|h|tính đến
+take out|h|lấy ra; mua mang về
+take down|h|gỡ xuống; ghi lại
+take apart|h|tháo rời
+take notes|h|ghi chép
+take a break|h|nghỉ giải lao
+take a look|h|xem qua
+take a seat|h|ngồi xuống
+take turns|h|thay phiên nhau
+make sure|h|bảo đảm, kiểm tra cho chắc
+make a reservation|h|đặt chỗ
+make an appointment|h|đặt lịch hẹn
+make a decision|h|đưa ra quyết định
+make up for|h|bù lại
+make use of|h|sử dụng
+give up|h|từ bỏ
+give away|h|tặng, cho đi
+give a presentation|h|thuyết trình
+hand in|h|nộp
+hand out|h|phát
+go over|h|xem lại, xem xét
+go ahead|h|cứ làm đi, tiến hành
+go through|h|xem kỹ; trải qua
+go with|h|chọn; hợp với
+get to|h|đến; được làm
+get in touch with|h|liên lạc với
+get off|h|xuống (xe buýt, tàu)
+get on|h|lên (xe buýt, tàu)
+get rid of|h|bỏ, loại bỏ
+get back to|h|trả lời lại
+keep in mind|h|ghi nhớ
+keep track of|h|theo dõi
+keep up with|h|theo kịp
+sign up for|h|đăng ký
+sign up|h|đăng ký
+sign in|h|đăng nhập; ký tên khi vào
+show up|h|xuất hiện, có mặt
+show around|h|dẫn đi tham quan
+shut down|h|đóng cửa, tắt máy
+break down|h|bị hỏng; chia nhỏ
+bring up|h|nêu ra
+point out|h|chỉ ra
+rely on|h|dựa vào
+depend on|h|tùy thuộc vào
+deal with|h|xử lý, giải quyết
+focus on|h|tập trung vào
+consist of|h|gồm có
+participate in|h|tham gia
+apply for|h|nộp đơn xin
+apply to|h|áp dụng cho; nộp đơn tới
+result in|h|dẫn đến
+result from|h|do, bắt nguồn từ
+refer to|h|tham khảo; nói đến
+belong to|h|thuộc về
+lead to|h|dẫn đến
+pay for|h|trả tiền cho
+pay attention to|h|chú ý tới
+wait for|h|chờ
+wait in line|h|xếp hàng chờ
+ask for|h|xin, yêu cầu
+switch to|h|chuyển sang
+stop by|h|ghé qua
+back up|h|sao lưu; ủng hộ
+hang up|h|cúp máy; treo lên
+hold on|h|chờ máy, chờ một chút
+throw away|h|vứt đi
+clean up|h|dọn dẹp
+wrap up|h|kết thúc; gói lại
+speak with|h|nói chuyện với
+lay off|h|cho nghỉ việc
+narrow down|h|thu hẹp lại
+move in|h|dọn vào
+move out|h|dọn đi
+get along with|h|hòa hợp với
+free of charge|h|miễn phí
+sold out|h|đã bán hết
+fully booked|h|đã kín chỗ
+parking lot|h|bãi đậu xe
+job opening|h|vị trí đang tuyển
+job interview|h|phỏng vấn xin việc
+business trip|h|chuyến công tác
+business hours|h|giờ làm việc
+business card|h|danh thiếp
+credit card|h|thẻ tín dụng
+customer service|h|dịch vụ khách hàng
+human resources|h|phòng nhân sự
+sales representative|h|nhân viên bán hàng
+sales figures|h|số liệu bán hàng
+press release|h|thông cáo báo chí
+press conference|h|buổi họp báo
+board of directors|h|hội đồng quản trị
+board meeting|h|cuộc họp hội đồng quản trị
+training session|h|buổi đào tạo
+trade show|h|hội chợ thương mại
+job fair|h|hội chợ việc làm
+cover letter|h|thư xin việc
+deadline for|h|hạn chót cho
+due date|h|ngày đến hạn
+expiration date|h|ngày hết hạn
+office supplies|h|văn phòng phẩm
+gift certificate|h|phiếu quà tặng
+round trip|h|chuyến khứ hồi
+boarding pass|h|thẻ lên máy bay
+conference room|h|phòng họp
+conference call|h|cuộc gọi nhiều người
+public transportation|h|phương tiện công cộng
+traffic jam|h|kẹt xe
+state of the art|h|hiện đại nhất
+word of mouth|h|truyền miệng
+upside down|h|lộn ngược
+side by side|h|cạnh nhau
+one another|h|lẫn nhau
+each other|h|lẫn nhau
 `.trim();

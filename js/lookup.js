@@ -1,7 +1,7 @@
 // Tra nghĩa của một từ trong câu: tìm từ gốc, cụm từ chứa nó, và câu chứa nó. Không đụng tới DOM hay bộ nhớ.
 
 const WORD = /[a-zà-ÿ]+(?:['’][a-z]+)*/gi;
-const POS = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', p: 'preposition', c: 'conjunction', o: 'pronoun' };
+const POS = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', p: 'preposition', c: 'conjunction', o: 'pronoun', h: 'phrase' };
 const plain = (text) => text.toLowerCase().replace(/’/g, "'");
 
 // Dạng bất quy tắc: "gốc dạng dạng", mỗi nhóm cách nhau dấu phẩy.
@@ -68,6 +68,25 @@ export function lookUp({ singles, phrases }, tokens, at) {
   const exact = [...get(plain(tokens[at])), ...(word === plain(tokens[at]) ? [] : get(word)), ...odd.flatMap(get)];
   const guess = () => even.map(get).find((list) => list.length) ?? degree.map((key) => get(key).filter((e) => /^adj/i.test(e.pos))).find((list) => list.length) ?? [];
   return once([...found, ...(exact.length ? exact : guess())]).slice(0, MOST);
+}
+
+/** Nghĩa của đúng cụm từ thứ `from` tới `to`. Một từ thì tra như thường. */
+export function lookPhrase(index, tokens, from, to) {
+  if (from === to) return lookUp(index, tokens, from);
+  const fits = (start) => allRoots(tokens[start]).flatMap((first) => index.phrases.get(first) ?? [])
+    .filter(({ tokens: parts }) => parts.length === to - start + 1 && parts.every((part, i) => allRoots(tokens[start + i]).includes(part))).map(({ entry }) => entry);
+  const be = to - from > 1 && allRoots(tokens[from]).includes('be'); // "are eligible for" là "be eligible for"
+  return once([...fits(from), ...(be ? fits(from + 1).filter((entry) => /^be /i.test(entry.word)) : [])]).slice(0, MOST);
+}
+
+const REACH = 5;
+/** Đoạn chữ quanh từ thứ `at` có thể ghép thành cụm: [từ đầu, từ cuối]. Dừng ở dấu câu, chữ số, chỗ trống và chỗ xuống dòng. */
+export function reachOf(text, words, at) {
+  const joined = (i) => /^(?:[^\S\n]+|-)$/.test(text.slice(words[i].end, words[i + 1].start));
+  let [from, to] = [at, at];
+  while (from > 0 && at - from < REACH && joined(from - 1)) from -= 1;
+  while (to < words.length - 1 && to - at < REACH && joined(to)) to += 1;
+  return [from, to];
 }
 
 /** Các từ trong đoạn chữ: [{ text, start, end }]. */
