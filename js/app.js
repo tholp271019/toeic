@@ -173,8 +173,8 @@ let syncedAt = 0;
 async function fetchPacks() {
   if (Date.now() - syncedAt < SYNC_AFTER) return;
   syncedAt = Date.now();
-  const { added, offline } = await syncPacks();
-  if (offline) syncedAt = 0;
+  const { added, failed, offline } = await syncPacks();
+  if (offline || failed) syncedAt = 0; // còn thiếu gói thì lần quay lại app sau tải nốt, không chờ đủ một giờ
   if (!added) return;
   toast(`Đã tải ${added} gói bài học mới.`);
   if (['home', 'road', 'practice', 'mocks', 'data'].includes(document.body.dataset.screen)) {
