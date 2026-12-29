@@ -2,7 +2,9 @@
 import { LOOSE, PARTS, bookOf, partOf, partsIn } from './books.js';
 import { bookLink, bookScope, books, homeOf, partScope, questionsIn, summarize, unitsIn } from './scope.js';
 import * as store from './store.js';
+import { packsFor } from './packs.js';
 import { boxDots, deck, missingScreen, progressPanel, ring, studyTiles, todayText, wordRow } from './pieces.js';
+import { sizeText } from './view-pack.js';
 import { ask, askText, backLink, band, button, h, heading, icon, linkButton, meter, page, saveFile, toast } from './ui.js';
 
 const { units, cards, answers } = store;
@@ -142,11 +144,13 @@ function exerciseScreen(unit) {
   const part = partOf(unit);
   const back = partsIn(books().get(book)).length > 1 ? [PARTS[part], bookLink(book, part)] : [book, bookLink(book, EXERCISES)];
   const missing = store.missingMedia(unit.questions).length;
+  const online = packsFor(unit.questions);
   return [
     band('under', backLink(...back), heading(unit.title),
       h('p', null, unit.source_pages && `Trang ${unit.source_pages}. `, `${s.questions} câu theo thứ tự trong sách.`)),
     page(
-      missing > 0 && h('p', { class: 'note bad' }, `Máy này thiếu ${missing} file nghe hoặc hình của bài. Hãy nạp gói ZIP của sách ở trang Dữ liệu.`),
+      missing > 0 && online.length > 0 && h('p', { class: 'note' }, `Khi bạn bắt đầu, app tải phần nghe của ${online[0].name}, ${sizeText(online)}. Chỉ tải một lần.`),
+      missing > 0 && !online.length && h('p', { class: 'note bad' }, `Máy này thiếu ${missing} file nghe hoặc hình của bài. Hãy nạp gói ZIP của sách ở trang Dữ liệu.`),
       scoreCard(s,
         !started && linkButton('Bắt đầu làm', quiz('all'), 'primary'),
         unfinished && linkButton('Làm tiếp', quiz('rest'), 'primary'),

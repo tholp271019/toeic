@@ -4,7 +4,9 @@ import { DEFAULT_INDEX_URL, VERSION } from './config.js';
 import { gapNote } from './pieces.js';
 import { books, mediaByBook } from './scope.js';
 import * as store from './store.js';
+import { forgetPacks, syncPacks } from './packs.js';
 import { removeBook } from './view-book.js';
+import { packSection } from './view-pack.js';
 import { action, actionDetails, ask, band, button, filePicker, h, heading, icon, page, saveFile, toast } from './ui.js';
 
 const { units } = store;
@@ -56,7 +58,8 @@ export function dataScreen() {
 
   const ZIPS = { multiple: true, accept: '.zip,application/zip', onfiles: (files) => run(() => store.importFiles(files)) };
   /** Bộ sách này có mấy phần, và đủ file nghe chưa. */
-  const partsText = (parts, media) => [`${parts.length} phần`, media.lacks ? `thiếu ${gapText(media)}` : media.files > 0 && 'đủ file nghe và hình'].filter(Boolean).join(', ');
+  const partsText = (parts, media) => [`${parts.length} phần`, media.lacks ? `thiếu ${gapText(media)}`
+    : media.files > 0 && (store.missingMedia(parts.flatMap((u) => u.questions)).length ? 'chưa tải hết phần nghe' : 'đủ file nghe và hình')].filter(Boolean).join(', ');
 
   function drawUnits() {
     const all = [...units.values()];
@@ -132,6 +135,8 @@ export function dataScreen() {
     if (!ok) return;
     try {
       await store.restoreBackup(data);
+      forgetPacks();
+      syncPacks().then(({ added }) => { if (added && count.isConnected) drawUnits(); });
       showReport([h('div', { class: 'note good' }, h('p', null, 'Đã khôi phục bản sao lưu.'))]);
       drawUnits();
     } catch {
@@ -147,6 +152,7 @@ export function dataScreen() {
     page(
       report,
       gaps,
+      packSection(drawUnits),
       h('section', null, h('h2', null, 'Nạp thêm'),
         rows(
           filePicker((open) => action('file', 'Chọn file JSON hoặc ZIP', 'Nạp một hoặc nhiều phần, giữ nguyên tiến độ', open),

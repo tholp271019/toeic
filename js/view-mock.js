@@ -9,6 +9,7 @@ import { EXAM_PARTS, buildExam, buildShort, pagesOf } from './exam.js';
 import { learnedIn } from './learned.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { bestScore, nextPeak } from './peaks.js';
+import { packsFor } from './packs.js';
 import { earnings, missingScreen } from './pieces.js';
 import { earnedSince, finishMock, mark } from './progress.js';
 import { isStarted } from './road.js';
@@ -18,6 +19,7 @@ import { play } from './sfx.js';
 import * as store from './store.js';
 import { ask, backLink, band, button, go, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
 import { gapText, rangeText } from './view-goal.js';
+import { packGate, sizeText } from './view-pack.js';
 import { isListening, openPaper } from './view-paper.js';
 import { missedSection, sessionHead } from './view-session.js';
 
@@ -94,15 +96,15 @@ function fullCard() {
   const lastOf = (id) => mocks.findLast((m) => m.kind === 'full' && m.paper === id);
   const mixed = makePaper('full');
   const options = [
-    ...list.map(({ id, name, questions }) => ({ id, name, fresh: freshIn(questions, store.answers), last: lastOf(id) })),
+    ...list.map(({ id, name, questions }) => ({ id, name, fresh: freshIn(questions, store.answers), last: lastOf(id), lacks: packsFor(questions) })),
     ...(mixed.missing.length ? [] : [{ id: MIXED, name: 'Đề trộn từ mọi sách', fresh: freshIn(mixed.questions, store.answers) }]),
   ];
   const note = h('p', { class: 'note' });
   const start = linkButton('Bắt đầu', '#/mock/full', 'primary');
   const show = (id) => {
-    const { fresh, last } = options.find((one) => one.id === id);
+    const { fresh, last, lacks = [] } = options.find((one) => one.id === id);
     start.setAttribute('href', `#/mock/full${id && `/${id}`}`);
-    const text = [last && `Lần gần nhất: ${last.score.total} điểm, ngày ${new Date(last.at).toLocaleDateString('vi-VN')}.`,
+    const text = [lacks.length > 0 && `Lần đầu mở đề này, app tải phần nghe ${sizeText(lacks)}, xong mới bấm giờ.`, last && `Lần gần nhất: ${last.score.total} điểm, ngày ${new Date(last.at).toLocaleDateString('vi-VN')}.`,
       fresh < MOCK_FRESH && `Đề này chỉ có ${fresh} câu mới, nên điểm lần này chưa tính vào mốc thưởng. Cần ${MOCK_FRESH} câu chưa làm trong ${FRESH_DAYS} ngày qua.`].filter(Boolean).join(' ');
     note.textContent = text;
     note.hidden = !text;
@@ -172,6 +174,9 @@ export function mockScreen(kind, id) {
   if (!Object.hasOwn(MOCKS, kind)) return missingScreen();
   const { parts, minutes, real } = MOCKS[kind];
   let state = readSaved(kind);
+  // Đồng hồ chỉ chạy sau khi có đủ phần nghe. Bài đang dở thì chỉ chờ khi thật sự thiếu file.
+  const lacks = id && !state ? packsFor(makePaper(kind, id).questions) : state && store.missingMedia(state.list).length ? packsFor(state.list) : [];
+  if (lacks.length) return packGate(lacks, { title: MOCKS[kind].title, exit: EXIT, next: () => mockScreen(kind, id), wait: true });
   if (!state) {
     const { questions, missing, known } = makePaper(kind, id);
     if (missing.length || !questions.length || kind === 'part5') return mocksScreen();

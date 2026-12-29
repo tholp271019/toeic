@@ -10,6 +10,7 @@ import { dataScreen } from './view-data.js';
 import { stopListening, unlockAudio } from './listening.js';
 import { startSounds } from './sfx.js';
 import { hush, unlockOnTap } from './speech.js';
+import { syncPacks } from './packs.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
 import { notesScreen } from './view-notes.js';
@@ -142,6 +143,7 @@ addEventListener('hashchange', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
   checkGifts().then(refreshCoach);
+  fetchPacks();
   if (DAILY.includes(document.body.dataset.screen)) {
     rescueStreak().then(() => {
       const y = scrollY;
@@ -163,6 +165,23 @@ async function updateSeed() {
   if (report.some((r) => r.errors.length)) return;
   localStorage.setItem(FLAG_SEEDED, SEED_VERSION);
   if (report.length && document.body.dataset.screen === 'home') render();
+}
+
+const SYNC_AFTER = 60 * 60 * 1000; // mở lại app thì mỗi giờ mới xem gói mới một lần
+let syncedAt = 0;
+/** Tải phần chữ của các gói bài học mới. Có thêm bài thì vẽ lại các trang có danh sách bài, giữ chỗ đang xem. */
+async function fetchPacks() {
+  if (Date.now() - syncedAt < SYNC_AFTER) return;
+  syncedAt = Date.now();
+  const { added, offline } = await syncPacks();
+  if (offline) syncedAt = 0;
+  if (!added) return;
+  toast(`Đã tải ${added} gói bài học mới.`);
+  if (['home', 'road', 'practice', 'mocks', 'data'].includes(document.body.dataset.screen)) {
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+  }
 }
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
@@ -208,6 +227,7 @@ async function start() {
   checkGifts().then(refreshCoach); // không chờ mạng rồi mới hiện trang
   if (won) toast(`Bạn có ${won} huy hiệu mới, xem ở trang Thưởng, mục Thành tích.`);
   if (seeded && seeded !== SEED_VERSION) updateSeed();
+  fetchPacks();
 }
 
 start();

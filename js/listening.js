@@ -171,7 +171,7 @@ export function listening(q, { once = false, rate } = {}) {
   if (q.audio && store.media.has(q.audio)) return { prompt, player: keep(`${once}:${rate}:${q.audio}`, () => filePlayer(q.audio, once, rate)) };
   const lines = linesOf(q);
   if (!lines || !canSpeak()) return null;
-  const note = q.audio ? 'Máy này chưa nạp file nghe của sách nên máy đọc thay. Vào Dữ liệu để nạp gói ZIP.' : 'Sách không có file nghe cho câu này nên máy đọc thay.';
+  const note = q.audio ? 'Máy này chưa có file nghe của câu này nên máy đọc thay. Vào Dữ liệu để tải hoặc nạp gói ZIP.' : 'Sách không có file nghe cho câu này nên máy đọc thay.';
   return { prompt, player: keep(`${once}:${rate}:${lines}`, () => voicePlayer(lines, note, once, rate)) };
 }
 
@@ -181,7 +181,7 @@ let shown = {}; // hình đang hiện, giữ lại để không nháy khi vẽ l
 
 export function picture(name) {
   if (shown.name === name) return shown.el;
-  if (!store.media.has(name)) return h('p', { class: 'note bad' }, 'Máy này chưa có hình của câu này. Hãy nạp gói ZIP của sách.');
+  if (!store.media.has(name)) return h('p', { class: 'note bad' }, 'Máy này chưa có hình của câu này. Vào Dữ liệu để tải hoặc nạp gói ZIP.');
   const el = h('img', { class: 'picture', alt: 'Hình của câu hỏi', draggable: 'false' });
   shown = { name, el };
   loadPicture(el, name);

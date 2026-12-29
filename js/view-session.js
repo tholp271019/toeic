@@ -6,7 +6,8 @@ import { groupsOf } from './exam.js';
 import { canPay, dayKey } from './game.js';
 import { focusOn, redoToday } from './notebook.js';
 import { answerQuestion, deckOf, earnedSince, gradeWord, mark, newLeft, purchase, today, undoWord, xpNow } from './progress.js';
-import { homeOf, isRoad, mixable, questionsIn, usable, wordsIn } from './scope.js';
+import { packsFor } from './packs.js';
+import { homeOf, isRoad, mixable, oneDownload, quality, questionsIn, usable, wordsIn } from './scope.js';
 import { freeListening, listening, loadPicture, picture, stopListening } from './listening.js';
 import { play as sound } from './sfx.js';
 import * as store from './store.js';
@@ -17,6 +18,7 @@ import { holdToHear, promptSound, replay } from './sound-parts.js';
 import { swipeable } from './swipe.js';
 import { noteOf } from './tips.js';
 import { coachNext } from './view-coach.js';
+import { packGate } from './view-pack.js';
 import { lessonButton } from './view-grammar.js';
 import { holdToLook, lookHint, lookable } from './view-lookup.js';
 import { nextSoundButton } from './view-phonics.js';
@@ -496,19 +498,23 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
 }
 
 /** `mode`: 'all', 'rest', 'next', 'wrong', 'daily' hoặc 'focus'. Không có thì là một lượt trộn. */
-export function quizScreen(scope, mode) {
+/** `anyway`: làm luôn, không chờ tải phần nghe. */
+export function quizScreen(scope, mode, anyway) {
   const pool = questionsIn(scope);
   if (!pool.length) return missingScreen();
   const title = QUIZ[mode] ?? 'Quiz';
   const inOrder = mode === 'all' || mode === 'rest';
   const exit = EXITS[mode] ?? homeOf(scope, inOrder && 'exercises');
   const again = `#/quiz/${enc(scope)}${inOrder ? '/all' : ['focus', 'next'].includes(mode) ? `/${mode}` : ''}`;
-  const list = listFor(mode, pool);
+  let list = listFor(mode, pool);
+  if (!inOrder && mode !== 'next' && packsFor(list).length > 1) list = listFor(mode, oneDownload(pool));
   if (!list.length) {
     const [headline, text] = EMPTY[mode] ?? ['Hết câu sai', 'Không còn câu sai nào cần làm lại.'];
     return [notice(scope, headline, text,
       h('div', { class: 'stack' }, mode !== 'next' && linkButton(inOrder ? 'Làm lại từ đầu' : 'Làm quiz', again, 'marker'), linkButton(mode === 'next' ? 'Xem màn này' : 'Xong', exit, mode === 'next' ? 'marker' : '')))];
   }
+  const lacks = anyway === true ? [] : packsFor(list);
+  if (lacks.length) return packGate(lacks, { title, exit, next: () => quizScreen(scope, mode, true), skip: list.every((q) => quality(q) > 0) });
 
   const root = h('div', { class: 'session' });
   const start = mark();

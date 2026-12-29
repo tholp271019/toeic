@@ -191,6 +191,17 @@ async function readPackage(file) {
   };
 }
 
+/** Lưu file nghe và hình trong một file ZIP. Chỉ nhận file có tên bắt đầu bằng `folder` và có câu hỏi dùng tới. */
+export async function addMedia(zip, folder) {
+  const wanted = new Set(mediaOf([...units.values()].flatMap((u) => u.questions)));
+  const files = [];
+  for (const entry of await listZip(zip)) {
+    if (entry.name.startsWith(folder) && mediaType(entry.name) && wanted.has(entry.name)) files.push({ name: entry.name, data: await entry.read() });
+  }
+  await db.change({ put: { media: files } });
+  for (const file of files) media.add(file.name);
+}
+
 export async function importFiles(files) {
   const loadedNow = new Set();
   const report = [];

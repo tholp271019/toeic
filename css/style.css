@@ -2177,3 +2177,7 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 .join-words { display: flex; flex-wrap: wrap; gap: 6px; }
 .join-word { min-height: 44px; min-width: 44px; padding: 6px 12px; border: 2px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .join-word[aria-pressed="true"] { border-color: var(--accent); background: var(--marker); color: var(--on-marker); font-weight: 700; }
+
+/* ---------- Tải các gói đi kèm app ---------- */
+.pack-load { display: flex; justify-content: flex-end; padding-right: 8px; }
+.pack-load > .stack { width: 120px; }

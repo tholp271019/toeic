@@ -8,6 +8,7 @@ import { formKey, partKey } from './notebook.js';
 import { noteWords } from './notes.js';
 import { PHONICS, inSoundOrder } from './phonics.js';
 import { deal, levelOf, plainWord } from './road.js';
+import { packOfFile, packsFor } from './packs.js';
 import { canSpeak } from './speech.js';
 import * as store from './store.js';
 import { isDue, isMastered, isWrong } from './study.js';
@@ -71,6 +72,8 @@ export function quality(q) {
   if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
   return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
 }
+/** Câu ra được trên máy này, kể cả câu mà app sẽ tải phần nghe và hình khi mở bài. */
+const reachable = (q) => quality(q) > 0 || Boolean(packOfFile(q.image ?? q.audio ?? ''));
 let share = { list: [], key: '' };
 /** Từ và câu chia cho các màn của lộ trình: { dealt, twins }, xem deal và statusOf trong js/road.js. Chỉ chia lại khi dữ liệu trên máy đổi. */
 export function roadShare() {
@@ -79,16 +82,16 @@ export function roadShare() {
   if (share.key === key && share.list.length === list.length && list.every((unit, i) => unit === share.list[i])) return share;
   const twins = new Map();
   for (const word of list.flatMap((unit) => unit.vocabulary)) twins.set(plainWord(word), [...(twins.get(plainWord(word)) ?? []), word.id]);
-  share = { list, key, twins, dealt: deal(store.sortedUnits().map((unit) => ({ unit, questions: questionsOf(unit) })), (q) => quality(q) > 0) };
+  share = { list, key, twins, dealt: deal(store.sortedUnits().map((unit) => ({ unit, questions: questionsOf(unit) })), reachable) };
   return share;
 }
 
-/** Các bộ sách và những file còn thiếu trên máy này, xem mediaCheck. */
-export const mediaByBook = () => mediaCheck(books(), (name) => store.media.has(name));
+/** Các bộ sách và những file còn thiếu mà app không tự tải được, xem mediaCheck. */
+export const mediaByBook = () => mediaCheck(books(), (name) => store.media.has(name) || packOfFile(name));
 
-/** Các đề trọn vẹn mà máy này ra được cả 200 câu, tên gồm tên sách và tên đề. */
+/** Các đề trọn vẹn mà máy này ra được cả 200 câu, kể cả đề chưa tải phần nghe. Tên gồm tên sách và tên đề. */
 export const papers = () => papersIn(store.sortedUnits().map((unit) => ({ unit, questions: questionsOf(unit) })), TOEIC)
-  .filter(({ questions }) => questions.every((q) => quality(q) > 0)).map((paper) => ({ ...paper, name: `${bookOf(paper.unit)}, ${paper.title}` }));
+  .filter(({ questions }) => questions.every(reachable)).map((paper) => ({ ...paper, name: `${bookOf(paper.unit)}, ${paper.title}` }));
 
 const lacksFile = (q) => [q.audio, q.image].some((name) => name && !store.media.has(name));
 /**
@@ -102,6 +105,12 @@ export function mixable(questions) {
   if (ready.length >= Math.min(QUESTIONS_PER_SESSION, questions.length)) return ready;
   const heard = questions.filter((q) => quality(q) > 0);
   return heard.length ? heard : questions;
+}
+
+/** Lượt trộn mà phải tải nhiều gói thì chỉ giữ các câu dùng được ngay và các câu của gói đầu tiên, để không phải chờ lâu. */
+export function oneDownload(questions) {
+  const later = packsFor(questions).slice(1);
+  return later.length ? questions.filter((q) => !later.includes(packOfFile(q.audio ?? q.image ?? ''))) : questions;
 }
 
 export const scopeTitle = (scope) => (scope === NOTES ? 'Sổ từ vựng' : null) ?? levelOf(ROAD.exec(scope)?.[1])?.focus ?? units.get(scope)?.title ?? bookName(scope) ?? '';
