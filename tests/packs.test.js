@@ -73,3 +73,25 @@ test('các gói trong goi/ khớp với danh sách và nạp được', async ()
   const ids = units.flatMap((u) => [u.unit_id, ...u.vocabulary.map((w) => w.id), ...u.questions.map((q) => q.id)]);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test('băng nghe của mỗi đề chạy hết trước khi hết giờ phần nghe', async () => {
+  const { listZip } = await import('../js/zip.js');
+  const { MOCKS, TAPE } = await import('../js/config.js');
+  const { LISTENING, pagesOf } = await import('../js/exam.js');
+  const { stepsOf } = await import('../js/tape.js');
+  const file = (path) => readFile(new URL(`../${path}`, import.meta.url));
+  let papers = 0;
+  for (const p of readIndex(JSON.parse(await file('goi/index.json')))) {
+    if (!p.units.includes(`${p.id}-de-part1`)) continue;
+    papers += 1;
+    // Các file nghe đều là MP3 48 kbps: 6.000 byte một giây.
+    const seconds = new Map((await listZip(new Blob([await file(p.media)]))).map((e) => [e.name, e.size / 6000]));
+    const list = JSON.parse(await file(p.text)).units.flatMap((u) => u.questions).filter((q) => LISTENING.includes(q.type));
+    const pages = pagesOf(list);
+    const tape = pages.flatMap((page, i) => stepsOf(page, { has: (name) => seconds.has(name), spoken: true, first: pages[i - 1]?.[0].type !== page[0].type }))
+      .reduce((sum, step) => sum + (step.wait ?? seconds.get(step.file ?? step.main.audio)), 0);
+    // Chừa 60 giây cho máy nạp khoảng 200 file.
+    assert.ok(tape > 40 * 60 && tape + 60 <= MOCKS.full.minutes.listening * 60 + TAPE.spare, `${p.name}: ${(tape / 60).toFixed(1)} phút`);
+  }
+  assert.ok(papers >= 9);
+});

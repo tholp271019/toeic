@@ -143,3 +143,27 @@ p1-3.jpg | Leather trinket craftsman | Clem Onojeghuo | 2016-05-08 | https://com
 p1-4.jpg | Deck chairs in the mountains | Manuel Moreno | 2015-10-16 | https://commons.wikimedia.org/wiki/File:Deck_chairs_in_the_mountains_(Unsplash).jpg | https://unsplash.com/photos/DGa0LQ0yDPc
 p1-5.jpg | Arduous work | Levi Morsy | 2015-10-14 | https://commons.wikimedia.org/wiki/File:Arduous_work_(Unsplash).jpg | https://unsplash.com/photos/AnsuqgHMVv8
 p1-6.jpg | Working in open office space | Crew | 2016-04-26 | https://commons.wikimedia.org/wiki/File:Working_in_open_office_space_(Unsplash).jpg | https://unsplash.com/photos/KPBG8BaKJQ4
+
+Nguồn ảnh Part 1, gói tự soạn 36. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Man writing on paper | Olu Eletu | 2015-04-16 | https://commons.wikimedia.org/wiki/File:Man_writing_on_paper_(Unsplash).jpg | https://unsplash.com/photos/DqWEAOHsAvc
+p1-2.jpg | Paddling on a boat | Roberto Nickson | 2015-11-26 | https://commons.wikimedia.org/wiki/File:Paddling_on_a_boat_(Unsplash).jpg | ?
+p1-3.jpg | Rest on seaside bench | Nathália Bariani | 2016-06-09 | https://commons.wikimedia.org/wiki/File:Rest_on_seaside_bench_(Unsplash).jpg | https://unsplash.com/photos/rouwHMSWmp0
+p1-4.jpg | Window cleaners on a building | Samuel Zeller | 2017-04-30 | https://commons.wikimedia.org/wiki/File:Window_cleaners_on_a_building_(Unsplash).jpg | https://unsplash.com/photos/Kq0uhGvvKYs
+p1-5.jpg | Books on a window ledge | Breather | 2015-01-28 | https://commons.wikimedia.org/wiki/File:Books_on_a_window_ledge_(Unsplash).jpg | https://unsplash.com/photos/vYWfGyiJc8w
+p1-6.jpg | Boy and Camera | Priscilla Du Preez | 2016-12-07 | https://commons.wikimedia.org/wiki/File:Boy_and_Camera_(Unsplash).jpg | https://unsplash.com/photos/CU1ijq_zxGs
+
+Nguồn ảnh Part 1, gói tự soạn 38. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Boat captain | garrett parker | 2016-08-03 | https://commons.wikimedia.org/wiki/File:Boat_captain_(Unsplash).jpg | https://unsplash.com/photos/aYHzEnSEH-w
+p1-2.jpg | Farming Potatoes | Agence Producteurs Locaux Damien Kühn | 2016-05-31 | https://commons.wikimedia.org/wiki/File:Farming_Potatoes_(Unsplash).jpg | https://unsplash.com/photos/t2nC3sC-bdQ
+p1-3.jpg | Boy with guinea pig | Dawn | 2017-05-04 | https://commons.wikimedia.org/wiki/File:Boy_with_guinea_pig_(Unsplash).jpg | https://unsplash.com/photos/KU2gDwSFe64
+p1-4.jpg | Luxury boat deck | Nick Karvounis | 2017-04-10 | https://commons.wikimedia.org/wiki/File:Luxury_boat_deck_(Unsplash).jpg | https://unsplash.com/photos/U6-y8vpac24
+p1-5.jpg | This is my camera gear | adrian | 2017-02-08 | https://commons.wikimedia.org/wiki/File:This_is_my_camera_gear_(Unsplash).jpg | https://unsplash.com/photos/Gxam7Id37y0
+p1-6.jpg | Seamstress at work | Kris Atomic | 2016-03-14 | https://commons.wikimedia.org/wiki/File:Seamstress_at_work_(Unsplash).jpg | https://unsplash.com/photos/ZgMMjAR9b20
