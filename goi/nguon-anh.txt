@@ -167,3 +167,15 @@ p1-3.jpg | Boy with guinea pig | Dawn | 2017-05-04 | https://commons.wikimedia.o
 p1-4.jpg | Luxury boat deck | Nick Karvounis | 2017-04-10 | https://commons.wikimedia.org/wiki/File:Luxury_boat_deck_(Unsplash).jpg | https://unsplash.com/photos/U6-y8vpac24
 p1-5.jpg | This is my camera gear | adrian | 2017-02-08 | https://commons.wikimedia.org/wiki/File:This_is_my_camera_gear_(Unsplash).jpg | https://unsplash.com/photos/Gxam7Id37y0
 p1-6.jpg | Seamstress at work | Kris Atomic | 2016-03-14 | https://commons.wikimedia.org/wiki/File:Seamstress_at_work_(Unsplash).jpg | https://unsplash.com/photos/ZgMMjAR9b20
+
+Nguồn ảnh Part 1, gói tự soạn 41. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Lost in Reading | Pj Accetturo | 2016-12-07 | https://commons.wikimedia.org/wiki/File:Lost_in_Reading_(Unsplash).jpg | https://unsplash.com/photos/XpD6Dkui-yg
+p1-2.jpg | Person sitting on a bench | Olya Kuzovkina | 2017-01-16 | https://commons.wikimedia.org/wiki/File:Person_sitting_on_a_bench_(Unsplash).jpg | https://unsplash.com/photos/nvt0WFNkftE
+p1-3.jpg | Vegetable boat stall | Les Anderson | 2017-03-18 | https://commons.wikimedia.org/wiki/File:Vegetable_boat_stall_(Unsplash).jpg | https://unsplash.com/photos/qFALFx8rs14
+p1-4.jpg | Horse-drawn sled during a harsh winter | Les Anderson | 2016-12-26 | https://commons.wikimedia.org/wiki/File:Horse-drawn_sled_during_a_harsh_winter_(Unsplash).jpg | https://unsplash.com/photos/HS4D5MvY5F4
+p1-5.jpg | Infinite Bikes | Héctor Martínez | 2016-05-27 | https://commons.wikimedia.org/wiki/File:Infinite_Bikes_(Unsplash).jpg | https://unsplash.com/photos/Hs-Tt4fBX3M
+p1-6.jpg | Marta Arts Center Station Northbound Platform | Brian Gaid | 2016-12-18 | https://commons.wikimedia.org/wiki/File:Marta_Arts_Center_Station_Northbound_Platform_(Unsplash).jpg | https://unsplash.com/photos/TPekWQY1Euo
