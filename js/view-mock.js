@@ -3,7 +3,7 @@ import { stayAwake } from './awake.js';
 import { PARTS, shortPart } from './books.js';
 import { chestReward } from './chest.js';
 import { studying } from './clock.js';
-import { FRESH_DAYS, MOCKS, MOCK_FRESH, PACE, PEAKS, PEAK_AGAIN } from './config.js';
+import { FRESH_DAYS, MOCKS, MOCK_FRESH, PACE, PEAKS, PEAK_AGAIN, TAPE } from './config.js';
 import { party } from './decor.js';
 import { EXAM_PARTS, buildExam, buildShort, pagesOf } from './exam.js';
 import { learnedIn } from './learned.js';
@@ -31,7 +31,9 @@ const clockText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(
 const sectionOf = (q) => (isListening(q) ? 'listening' : 'reading');
 
 /** Số giây còn lại của bài thi như thật, tính theo giờ đồng hồ treo tường. */
-const wallLeft = ({ ends, left }, now = Date.now()) => (ends.reading ? (ends.reading - now) / 1000 : (ends.listening - now) / 1000 + left.reading);
+const wallLeft = ({ ends, left }, now = Date.now()) => (ends.reading ? (ends.reading - now) / 1000 : hideSpare((ends.listening - now) / 1000) + left.reading);
+/** Giờ nghe hiện trên màn hình: không tính phần chừa thêm cho băng chạy hết. */
+const hideSpare = (left) => (left > 0 ? Math.max(0, left - TAPE.spare) : left);
 
 /** Ra một đề mới: { questions, missing, known }. `known`: các câu thuộc bài đã học, chỉ có ở bài ngắn. */
 function makePaper(kind, id) {
@@ -180,7 +182,7 @@ export function mockScreen(kind, id) {
   if (!state) {
     const { questions, missing, known } = makePaper(kind, id);
     if (missing.length || !questions.length || kind === 'part5') return mocksScreen();
-    state = { list: questions, paper: id, picks: {}, page: 0, spent: {}, known, fresh: freshIn(questions, store.answers), left: Object.fromEntries(Object.entries(minutes).map(([part, n]) => [part, n * 60])) };
+    state = { list: questions, paper: id, picks: {}, page: 0, spent: {}, known, fresh: freshIn(questions, store.answers), left: Object.fromEntries(Object.entries(minutes).map(([part, n]) => [part, n * 60 + (real && part === 'listening' ? TAPE.spare : 0)])) };
   }
   const total = state.list.length;
   if (real) {
@@ -200,9 +202,11 @@ export function mockScreen(kind, id) {
   let last = Date.now();
   let unsaved = 0;
 
+  const shown = (left) => (real && section === 'listening' ? hideSpare(left) : left);
   function drawClock() {
-    clock.textContent = clockText(state.left[pot()]);
-    clock.classList.toggle('short', state.left[pot()] <= WARN_AT.at(-1));
+    const left = shown(state.left[pot()]);
+    clock.textContent = clockText(left);
+    clock.classList.toggle('short', left <= WARN_AT.at(-1));
   }
   const timer = setInterval(() => {
     const now = Date.now();
@@ -216,7 +220,7 @@ export function mockScreen(kind, id) {
     const rest = Math.max(0, real ? (state.ends[section] - now) / 1000 : before - passed);
     state.left[pot()] = rest;
     state.spent[part] = (state.spent[part] ?? 0) + Math.min(passed, before - rest);
-    for (const at of WARN_AT) if (before > at && rest <= at) toast(`Còn ${at / 60} phút${minutes.listening ? ` cho phần ${section === 'listening' ? 'nghe' : 'đọc'}` : ''}.`);
+    for (const at of WARN_AT) if (shown(before) > at && shown(rest) <= at) toast(`Còn ${at / 60} phút${minutes.listening ? ` cho phần ${section === 'listening' ? 'nghe' : 'đọc'}` : ''}.`);
     drawClock();
     if ((unsaved += passed) >= SAVE_EVERY) { unsaved = 0; save(); }
     if (rest === 0) timeUp();
