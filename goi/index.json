@@ -1,0 +1,504 @@
+{
+ "goi": [
+  {
+   "id": "tusoan1",
+   "name": "200 từ và 30 câu đủ bảy part, chặng 1, gói 1",
+   "units": [
+    "tusoan1-de1-part1",
+    "tusoan1-de1-part2",
+    "tusoan1-de1-part3",
+    "tusoan1-de1-part4",
+    "tusoan1-de1-part5",
+    "tusoan1-de1-part6",
+    "tusoan1-de1-part7",
+    "tusoan1-tu01",
+    "tusoan1-tu02",
+    "tusoan1-tu03",
+    "tusoan1-tu04",
+    "tusoan1-tu05",
+    "tusoan1-tu06",
+    "tusoan1-tu07",
+    "tusoan1-tu08",
+    "tusoan1-tu09",
+    "tusoan1-tu10"
+   ],
+   "rev": "e7b32fe8325d",
+   "text": "goi/tusoan1.json",
+   "size": 84838,
+   "media": "goi/tusoan1-nghe.zip",
+   "mediaRev": "aca87ed19aa1",
+   "mediaSize": 1488566,
+   "folder": "tusoan1/"
+  },
+  {
+   "id": "tusoan2",
+   "name": "Đề 1",
+   "units": [
+    "tusoan2-de-part1",
+    "tusoan2-de-part2",
+    "tusoan2-de-part3",
+    "tusoan2-de-part4",
+    "tusoan2-de-part5",
+    "tusoan2-de-part6",
+    "tusoan2-de-part7"
+   ],
+   "rev": "16525f3d7c9c",
+   "text": "goi/tusoan2.json",
+   "size": 133293,
+   "media": "goi/tusoan2-nghe.zip",
+   "mediaRev": "21f9a10ac5f1",
+   "mediaSize": 12155022,
+   "folder": "tusoan2/"
+  },
+  {
+   "id": "tusoan3",
+   "name": "200 từ, chặng 1, gói 3",
+   "units": [
+    "tusoan3-tu01",
+    "tusoan3-tu02",
+    "tusoan3-tu03",
+    "tusoan3-tu04",
+    "tusoan3-tu05",
+    "tusoan3-tu06",
+    "tusoan3-tu07",
+    "tusoan3-tu08",
+    "tusoan3-tu09",
+    "tusoan3-tu10"
+   ],
+   "rev": "a61b0f516644",
+   "text": "goi/tusoan3.json",
+   "size": 68568
+  },
+  {
+   "id": "tusoan4",
+   "name": "91 từ và 60 câu Part 5, chặng 1, gói 4",
+   "units": [
+    "tusoan4-tu01",
+    "tusoan4-tu02",
+    "tusoan4-tu03",
+    "tusoan4-tu04",
+    "tusoan4-tu05",
+    "tusoan4-tu06",
+    "tusoan4-p5-bai1",
+    "tusoan4-p5-bai2"
+   ],
+   "rev": "47be922e626d",
+   "text": "goi/tusoan4.json",
+   "size": 58242
+  },
+  {
+   "id": "tusoan5",
+   "name": "60 câu Part 1, 2, chặng 2, gói 5",
+   "units": [
+    "tusoan5-p1",
+    "tusoan5-p2-bai1",
+    "tusoan5-p2-bai2"
+   ],
+   "rev": "007e79d179e5",
+   "text": "goi/tusoan5.json",
+   "size": 28963,
+   "media": "goi/tusoan5-nghe.zip",
+   "mediaRev": "07755b1b0694",
+   "mediaSize": 6066852,
+   "folder": "tusoan5/"
+  },
+  {
+   "id": "tusoan6",
+   "name": "51 câu Part 3, 4, chặng 2, gói 6",
+   "units": [
+    "tusoan6-p3-bai1",
+    "tusoan6-p3-bai2",
+    "tusoan6-p4-bai1",
+    "tusoan6-p4-bai2"
+   ],
+   "rev": "3a910cc52adf",
+   "text": "goi/tusoan6.json",
+   "size": 34624,
+   "media": "goi/tusoan6-nghe.zip",
+   "mediaRev": "6f1319b8a4f2",
+   "mediaSize": 4096318,
+   "folder": "tusoan6/"
+  },
+  {
+   "id": "tusoan7",
+   "name": "94 câu Part 5, 6, chặng 2, gói 7",
+   "units": [
+    "tusoan7-p5-bai1",
+    "tusoan7-p5-bai2",
+    "tusoan7-p5-bai3",
+    "tusoan7-p5-bai4",
+    "tusoan7-p6-bai1",
+    "tusoan7-p6-bai2"
+   ],
+   "rev": "6bc44ad9895e",
+   "text": "goi/tusoan7.json",
+   "size": 47134
+  },
+  {
+   "id": "tusoan8",
+   "name": "49 câu Part 7, chặng 2, gói 8",
+   "units": [
+    "tusoan8-p7-bai1",
+    "tusoan8-p7-bai2",
+    "tusoan8-p7-bai3"
+   ],
+   "rev": "624759366477",
+   "text": "goi/tusoan8.json",
+   "size": 35609
+  },
+  {
+   "id": "tusoan9",
+   "name": "200 từ, chặng 2, gói 9",
+   "units": [
+    "tusoan9-tu01",
+    "tusoan9-tu02",
+    "tusoan9-tu03",
+    "tusoan9-tu04",
+    "tusoan9-tu05",
+    "tusoan9-tu06",
+    "tusoan9-tu07",
+    "tusoan9-tu08",
+    "tusoan9-tu09",
+    "tusoan9-tu10"
+   ],
+   "rev": "2d62dd90d227",
+   "text": "goi/tusoan9.json",
+   "size": 68325
+  },
+  {
+   "id": "tusoan10",
+   "name": "60 câu Part 1, 2, chặng 3, gói 10",
+   "units": [
+    "tusoan10-p1",
+    "tusoan10-p2-bai1",
+    "tusoan10-p2-bai2",
+    "tusoan10-p2-bai3"
+   ],
+   "rev": "65fde67e03e3",
+   "text": "goi/tusoan10.json",
+   "size": 31803,
+   "media": "goi/tusoan10-nghe.zip",
+   "mediaRev": "2d18538a36b0",
+   "mediaSize": 6396424,
+   "folder": "tusoan10/"
+  },
+  {
+   "id": "tusoan11",
+   "name": "51 câu Part 3, 4, chặng 3, gói 11",
+   "units": [
+    "tusoan11-p3-bai1",
+    "tusoan11-p3-bai2",
+    "tusoan11-p4-bai1",
+    "tusoan11-p4-bai2"
+   ],
+   "rev": "13ba13315785",
+   "text": "goi/tusoan11.json",
+   "size": 35544,
+   "media": "goi/tusoan11-nghe.zip",
+   "mediaRev": "e6e3a63d1918",
+   "mediaSize": 4257234,
+   "folder": "tusoan11/"
+  },
+  {
+   "id": "tusoan12",
+   "name": "94 câu Part 5, 6, chặng 3, gói 12",
+   "units": [
+    "tusoan12-p5-bai1",
+    "tusoan12-p5-bai2",
+    "tusoan12-p5-bai3",
+    "tusoan12-p5-bai4",
+    "tusoan12-p6-bai1",
+    "tusoan12-p6-bai2"
+   ],
+   "rev": "39848a7d2d06",
+   "text": "goi/tusoan12.json",
+   "size": 51234
+  },
+  {
+   "id": "tusoan13",
+   "name": "49 câu Part 7, chặng 3, gói 13",
+   "units": [
+    "tusoan13-p7-bai1",
+    "tusoan13-p7-bai2",
+    "tusoan13-p7-bai3"
+   ],
+   "rev": "39ffc5b761a0",
+   "text": "goi/tusoan13.json",
+   "size": 40829
+  },
+  {
+   "id": "tusoan14",
+   "name": "200 từ, chặng 2, gói 14",
+   "units": [
+    "tusoan14-tu01",
+    "tusoan14-tu02",
+    "tusoan14-tu03",
+    "tusoan14-tu04",
+    "tusoan14-tu05",
+    "tusoan14-tu06",
+    "tusoan14-tu07",
+    "tusoan14-tu08",
+    "tusoan14-tu09",
+    "tusoan14-tu10"
+   ],
+   "rev": "07b980326ccf",
+   "text": "goi/tusoan14.json",
+   "size": 68424
+  },
+  {
+   "id": "tusoan15",
+   "name": "200 từ, chặng 3, gói 15",
+   "units": [
+    "tusoan15-tu01",
+    "tusoan15-tu02",
+    "tusoan15-tu03",
+    "tusoan15-tu04",
+    "tusoan15-tu05",
+    "tusoan15-tu06",
+    "tusoan15-tu07",
+    "tusoan15-tu08",
+    "tusoan15-tu09",
+    "tusoan15-tu10"
+   ],
+   "rev": "9c7893790086",
+   "text": "goi/tusoan15.json",
+   "size": 68590
+  },
+  {
+   "id": "tusoan16",
+   "name": "Đề 2",
+   "units": [
+    "tusoan16-de-part1",
+    "tusoan16-de-part2",
+    "tusoan16-de-part3",
+    "tusoan16-de-part4",
+    "tusoan16-de-part5",
+    "tusoan16-de-part6",
+    "tusoan16-de-part7"
+   ],
+   "rev": "75ab23eac1bf",
+   "text": "goi/tusoan16.json",
+   "size": 132227,
+   "media": "goi/tusoan16-nghe.zip",
+   "mediaRev": "6d989b9f4216",
+   "mediaSize": 12568022,
+   "folder": "tusoan16/"
+  },
+  {
+   "id": "tusoan18",
+   "name": "Đề 3",
+   "units": [
+    "tusoan18-de-part1",
+    "tusoan18-de-part2",
+    "tusoan18-de-part3",
+    "tusoan18-de-part4",
+    "tusoan18-de-part5",
+    "tusoan18-de-part6",
+    "tusoan18-de-part7"
+   ],
+   "rev": "a408ff3fc4ea",
+   "text": "goi/tusoan18.json",
+   "size": 129557,
+   "media": "goi/tusoan18-nghe.zip",
+   "mediaRev": "bb50f3a58a0e",
+   "mediaSize": 12498418,
+   "folder": "tusoan18/"
+  },
+  {
+   "id": "tusoan20",
+   "name": "200 từ, chặng 3, gói 20",
+   "units": [
+    "tusoan20-tu01",
+    "tusoan20-tu02",
+    "tusoan20-tu03",
+    "tusoan20-tu04",
+    "tusoan20-tu05",
+    "tusoan20-tu06",
+    "tusoan20-tu07",
+    "tusoan20-tu08",
+    "tusoan20-tu09",
+    "tusoan20-tu10"
+   ],
+   "rev": "0b01766325a9",
+   "text": "goi/tusoan20.json",
+   "size": 69566
+  },
+  {
+   "id": "tusoan21",
+   "name": "Đề 4",
+   "units": [
+    "tusoan21-de-part1",
+    "tusoan21-de-part2",
+    "tusoan21-de-part3",
+    "tusoan21-de-part4",
+    "tusoan21-de-part5",
+    "tusoan21-de-part6",
+    "tusoan21-de-part7"
+   ],
+   "rev": "7388aaa215bd",
+   "text": "goi/tusoan21.json",
+   "size": 128799,
+   "media": "goi/tusoan21-nghe.zip",
+   "mediaRev": "38cc6e78ae51",
+   "mediaSize": 12741793,
+   "folder": "tusoan21/"
+  },
+  {
+   "id": "tusoan23",
+   "name": "Đề 5",
+   "units": [
+    "tusoan23-de-part1",
+    "tusoan23-de-part2",
+    "tusoan23-de-part3",
+    "tusoan23-de-part4",
+    "tusoan23-de-part5",
+    "tusoan23-de-part6",
+    "tusoan23-de-part7"
+   ],
+   "rev": "617f7f874e5b",
+   "text": "goi/tusoan23.json",
+   "size": 128110,
+   "media": "goi/tusoan23-nghe.zip",
+   "mediaRev": "f2c6a40d3d30",
+   "mediaSize": 13007929,
+   "folder": "tusoan23/"
+  },
+  {
+   "id": "tusoan25",
+   "name": "200 từ, chặng 3, gói 25",
+   "units": [
+    "tusoan25-tu01",
+    "tusoan25-tu02",
+    "tusoan25-tu03",
+    "tusoan25-tu04",
+    "tusoan25-tu05",
+    "tusoan25-tu06",
+    "tusoan25-tu07",
+    "tusoan25-tu08",
+    "tusoan25-tu09",
+    "tusoan25-tu10"
+   ],
+   "rev": "ffbdf01f2b85",
+   "text": "goi/tusoan25.json",
+   "size": 69747
+  },
+  {
+   "id": "tusoan26",
+   "name": "Đề 6",
+   "units": [
+    "tusoan26-de-part1",
+    "tusoan26-de-part2",
+    "tusoan26-de-part3",
+    "tusoan26-de-part4",
+    "tusoan26-de-part5",
+    "tusoan26-de-part6",
+    "tusoan26-de-part7"
+   ],
+   "rev": "f6e989c6a089",
+   "text": "goi/tusoan26.json",
+   "size": 126032,
+   "media": "goi/tusoan26-nghe.zip",
+   "mediaRev": "cd2442b35c32",
+   "mediaSize": 12902674,
+   "folder": "tusoan26/"
+  },
+  {
+   "id": "tusoan28",
+   "name": "Đề 7",
+   "units": [
+    "tusoan28-de-part1",
+    "tusoan28-de-part2",
+    "tusoan28-de-part3",
+    "tusoan28-de-part4",
+    "tusoan28-de-part5",
+    "tusoan28-de-part6",
+    "tusoan28-de-part7"
+   ],
+   "rev": "9758bff89b51",
+   "text": "goi/tusoan28.json",
+   "size": 123704,
+   "media": "goi/tusoan28-nghe.zip",
+   "mediaRev": "ee7340fde392",
+   "mediaSize": 13098208,
+   "folder": "tusoan28/"
+  },
+  {
+   "id": "tusoan30",
+   "name": "200 từ, chặng 3, gói 30",
+   "units": [
+    "tusoan30-tu01",
+    "tusoan30-tu02",
+    "tusoan30-tu03",
+    "tusoan30-tu04",
+    "tusoan30-tu05",
+    "tusoan30-tu06",
+    "tusoan30-tu07",
+    "tusoan30-tu08",
+    "tusoan30-tu09",
+    "tusoan30-tu10"
+   ],
+   "rev": "ee18ca725c2c",
+   "text": "goi/tusoan30.json",
+   "size": 70267
+  },
+  {
+   "id": "tusoan31",
+   "name": "Đề 8",
+   "units": [
+    "tusoan31-de-part1",
+    "tusoan31-de-part2",
+    "tusoan31-de-part3",
+    "tusoan31-de-part4",
+    "tusoan31-de-part5",
+    "tusoan31-de-part6",
+    "tusoan31-de-part7"
+   ],
+   "rev": "d5373fbaa605",
+   "text": "goi/tusoan31.json",
+   "size": 123254,
+   "media": "goi/tusoan31-nghe.zip",
+   "mediaRev": "cb0a7eea5772",
+   "mediaSize": 13010806,
+   "folder": "tusoan31/"
+  },
+  {
+   "id": "tusoan33",
+   "name": "Đề 9",
+   "units": [
+    "tusoan33-de-part1",
+    "tusoan33-de-part2",
+    "tusoan33-de-part3",
+    "tusoan33-de-part4",
+    "tusoan33-de-part5",
+    "tusoan33-de-part6",
+    "tusoan33-de-part7"
+   ],
+   "rev": "42304ac97650",
+   "text": "goi/tusoan33.json",
+   "size": 121856,
+   "media": "goi/tusoan33-nghe.zip",
+   "mediaRev": "c5a2216f249f",
+   "mediaSize": 13027915,
+   "folder": "tusoan33/"
+  },
+  {
+   "id": "tusoan35",
+   "name": "200 từ, chặng 3, gói 35",
+   "units": [
+    "tusoan35-tu01",
+    "tusoan35-tu02",
+    "tusoan35-tu03",
+    "tusoan35-tu04",
+    "tusoan35-tu05",
+    "tusoan35-tu06",
+    "tusoan35-tu07",
+    "tusoan35-tu08",
+    "tusoan35-tu09",
+    "tusoan35-tu10"
+   ],
+   "rev": "ebfcc4a73936",
+   "text": "goi/tusoan35.json",
+   "size": 72445
+  }
+ ]
+}

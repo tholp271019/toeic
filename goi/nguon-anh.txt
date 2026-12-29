@@ -1,0 +1,145 @@
+Nguồn ảnh Part 1, gói tự soạn 1. Lấy ngày 2026-12-28 từ Wikimedia Commons.
+Cả ba ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+
+p1-1.jpg | Doing his job | Maarten van den Heuvel | 2017-04-25 | https://commons.wikimedia.org/wiki/File:Doing_his_job_(Unsplash).jpg | https://unsplash.com/photos/KSQgzzn3dW0
+p1-2.jpg | Backpacker waiting for the train | Clem Onojeghuo | 2016-10-19 | https://commons.wikimedia.org/wiki/File:Backpacker_waiting_for_the_train_(Unsplash).jpg | https://unsplash.com/photos/hmw698cRnHE
+p1-3.jpg | Vegetable Market | Lukas Budimaier | 2016-05-16 | https://commons.wikimedia.org/wiki/File:Vegetable_Market_(Unsplash).jpg | https://unsplash.com/photos/qUre9NsY_CM
+
+Nguồn ảnh Part 1, gói tự soạn 2. Lấy ngày 2026-12-28 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Năm bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Guy at the Market | Clem Onojeghuo | 2016-12-08 | https://commons.wikimedia.org/wiki/File:Guy_at_the_Market_(Unsplash).jpg | https://unsplash.com/photos/O5J1LgmoGeI
+p1-2.jpg | Chefs at Work | Michael Browning | 2015-04-08 | https://commons.wikimedia.org/wiki/File:Chefs_at_Work_(Unsplash).jpg | https://unsplash.com/photos/MtqG1lWcUw0
+p1-3.jpg | Montreal, Canada (Unsplash 3AbwSH1y9dc) | Kevin Wolf | 2016-07-01 | https://commons.wikimedia.org/wiki/File:Montreal,_Canada_(Unsplash_3AbwSH1y9dc).jpg | https://unsplash.com/photos/3AbwSH1y9dc
+p1-4.jpg | Acoustic street band performing | Matheus Ferrero | 2017-01-02 | https://commons.wikimedia.org/wiki/File:Acoustic_street_band_performing_(Unsplash).jpg | https://unsplash.com/photos/RxpqZBBevKg
+p1-5.jpg | Furniture and chairs | Breather | 2015-01-28 | https://commons.wikimedia.org/wiki/File:Furniture_and_chairs_(Unsplash).jpg | https://unsplash.com/photos/eks1LVT58YQ
+p1-6.jpg | Couple sharing umbrella | Pavel Badrtdinov | 2015-10-20 | https://commons.wikimedia.org/wiki/File:Couple_sharing_umbrella_(Unsplash).jpg | https://unsplash.com/photos/oHQqaekhPqI
+
+Nguồn ảnh Part 1, gói tự soạn 5. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả mười ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+
+01.jpg | Man at a laptop in an office | Bench Accounting | 2015-11-30 | https://commons.wikimedia.org/wiki/File:Man_at_a_laptop_in_an_office_(Unsplash).jpg | trang Commons không ghi link gốc
+02.jpg | Men talking in the cold | Anna Vander Stel | 2016-01-26 | https://commons.wikimedia.org/wiki/File:Men_talking_in_the_cold_(Unsplash).jpg | https://unsplash.com/photos/zimQNLdnKp0
+03.jpg | Large meeting room | Breather | 2016-12-16 | https://commons.wikimedia.org/wiki/File:Large_meeting_room_(Unsplash).jpg | https://unsplash.com/photos/rc8sigFJAHo
+04.jpg | Repair Man | Igor Ovsyannykov | 2017-01-16 | https://commons.wikimedia.org/wiki/File:Repair_Man_(Unsplash).jpg | https://unsplash.com/photos/Q2s7cN7TrRQ
+05.jpg | Men cycling in Turin city | paolo candelo | 2017-02-06 | https://commons.wikimedia.org/wiki/File:Men_cycling_in_Turin_city_(Unsplash).jpg | https://unsplash.com/photos/8tXukRrs7yk
+06.jpg | Business travel | marcus zymmer | 2017-01-13 | https://commons.wikimedia.org/wiki/File:Business_travel_(Unsplash).jpg | https://unsplash.com/photos/72SIp7T8AHE
+07.jpg | Friends eating lunch in diner | Dan Gold | 2016-06-26 | https://commons.wikimedia.org/wiki/File:Friends_eating_lunch_in_diner_(Unsplash).jpg | https://unsplash.com/photos/E6HjQaB7UEA
+08.jpg | Woodworker in a workshop | Ian Schneider | 2016-05-12 | https://commons.wikimedia.org/wiki/File:Woodworker_in_a_workshop_(Unsplash).jpg | https://unsplash.com/photos/IQbC4VU4YPQ
+09.jpg | Cameramen in kitchen | Mitch Nielsen | 2016-03-11 | https://commons.wikimedia.org/wiki/File:Cameramen_in_kitchen_(Unsplash).jpg | https://unsplash.com/photos/VUDJjCRXbHQ
+10.jpg | Trays of Baked Goods | Greta Punch | 2016-02-04 | https://commons.wikimedia.org/wiki/File:Trays_of_Baked_Goods_(Unsplash).jpg | https://unsplash.com/photos/upY7FPFfMNo
+
+Nguồn ảnh Part 1, gói tự soạn 10. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả mười ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+
+01.jpg | Michael | Toa Heftiba | 2017-03-07 | https://commons.wikimedia.org/wiki/File:Michael_(Unsplash).jpg | https://unsplash.com/photos/5JeTin55H9U
+02.jpg | Buying Old Records | Seth Doyle | 2016-10-25 | https://commons.wikimedia.org/wiki/File:Buying_Old_Records_(Unsplash).jpg | https://unsplash.com/photos/qBqtuw8_Ly0
+03.jpg | Man cooking pork | Scott Madore | 2016-08-10 | https://commons.wikimedia.org/wiki/File:Man_cooking_pork_(Unsplash).jpg | https://unsplash.com/photos/1-WRkDjm_K4
+04.jpg | Pilots taking off | Jon Flobrant | 2017-03-20 | https://commons.wikimedia.org/wiki/File:Pilots_taking_off_(Unsplash).jpg | https://unsplash.com/photos/Cg9QlLuX120
+05.jpg | At a Building site | Clem Onojeghuo | 2017-02-28 | https://commons.wikimedia.org/wiki/File:At_a_Building_site_(Unsplash).jpg | https://unsplash.com/photos/zZza888FSKg
+06.jpg | String quartet in Oradea | Larisa Birta | 2016-06-13 | https://commons.wikimedia.org/wiki/File:String_quartet_in_Oradea_(Unsplash).jpg | https://unsplash.com/photos/slbOcNlWNHA
+07.jpg | Fishing Time | Islam Hassan | 2017-05-08 | https://commons.wikimedia.org/wiki/File:Fishing_Time_(Unsplash).jpg | https://unsplash.com/photos/XnQSZe9Au6o
+08.jpg | Empty coffee shop interior with wooden table and water skis | Drew Coffman | 2016-05-21 | https://commons.wikimedia.org/wiki/File:Empty_coffee_shop_interior_with_wooden_table_and_water_skis.jpg | https://unsplash.com/photos/jUOaONoXJQk
+09.jpg | Back of a truck in Boston | Alice Donovan Rouse | 2016-01-18 | https://commons.wikimedia.org/wiki/File:Back_of_a_truck_in_Boston_(Unsplash).jpg | https://unsplash.com/photos/xWkIzpsWQ5I
+10.jpg | Couple working at home | Crew | 2016-01-10 | https://commons.wikimedia.org/wiki/File:Couple_working_at_home_(Unsplash).jpg | https://unsplash.com/photos/B0n4-PeF60Q
+
+Nguồn ảnh Part 1, gói tự soạn 16. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Backpacker waiting for the train | Clem Onojeghuo | 2016-10-19 | https://commons.wikimedia.org/wiki/File:Backpacker_waiting_for_the_train_(Unsplash).jpg | https://unsplash.com/photos/hmw698cRnHE
+p1-2.jpg | Worker at the old Othon palace hotel | Guilherme Cunha | 2017-03-14 | https://commons.wikimedia.org/wiki/File:Worker_at_the_old_Othon_palace_hotel_(Unsplash).jpg | https://unsplash.com/photos/4zwozQxDbD4
+p1-3.jpg | Chatting in a coffee shop | Nick Hillier | 2017-05-09 | https://commons.wikimedia.org/wiki/File:Chatting_in_a_coffee_shop_(Unsplash).jpg | https://unsplash.com/photos/xBXF9pr6LQo
+p1-4.jpg | Flower market buckets | Alisa Anton | 2017-02-27 | https://commons.wikimedia.org/wiki/File:Flower_market_buckets_(Unsplash).jpg | https://unsplash.com/photos/gBaXljNA6HI
+p1-5.jpg | Car Restoration Workshop | Igor Ovsyannykov | 2017-05-05 | https://commons.wikimedia.org/wiki/File:Car_Restoration_Workshop_(Unsplash).jpg | https://unsplash.com/photos/5DigPgSH27U
+p1-6.jpg | Going fishing | Les Anderson | 2017-02-07 | https://commons.wikimedia.org/wiki/File:Going_fishing_(Unsplash).jpg | https://unsplash.com/photos/9bpwQIKnJYY
+
+Nguồn ảnh Part 1, gói tự soạn 18. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Man sitting on food truck | Gaetan Boutet | 2015-11-20 | https://commons.wikimedia.org/wiki/File:Man_sitting_on_food_truck_(Unsplash).jpg | https://unsplash.com/photos/0O1K6kDPWDM
+p1-2.jpg | Street Food in a Wok | Clem Onojeghuo | 2016-05-29 | https://commons.wikimedia.org/wiki/File:Street_Food_in_a_Wok_(Unsplash).jpg | https://unsplash.com/photos/grSEQB9IeoU
+p1-3.jpg | Butcher Shop | Natalie Ng | 2016-08-04 | https://commons.wikimedia.org/wiki/File:Butcher_Shop_(Unsplash).jpg | https://unsplash.com/photos/xkxdxmof_c4
+p1-4.jpg | CHILL | Jana Jedinak | 2017-03-19 | https://commons.wikimedia.org/wiki/File:CHILL_(Unsplash).jpg | https://unsplash.com/photos/g_N1t6uJ55o
+p1-5.jpg | Reading room | Samuel Zeller | 2016-06-30 | https://commons.wikimedia.org/wiki/File:Reading_room_(Unsplash).jpg | https://unsplash.com/photos/y0Fa1DEKOKs
+p1-6.jpg | London sidewalk construction | Samuel Zeller | 2016-11-01 | https://commons.wikimedia.org/wiki/File:London_sidewalk_construction_(Unsplash).jpg | https://unsplash.com/photos/CMIwnrT6ukM
+
+Nguồn ảnh Part 1, gói tự soạn 21. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Accordionist under a window in black and white | Lex Aliviado | 2014-11-18 | https://commons.wikimedia.org/wiki/File:Accordionist_under_a_window_in_black_and_white_(Unsplash).jpg | https://unsplash.com/photos/Ta0YDpINGZk
+p1-2.jpg | Craft project | m0851 | 2016-01-04 | https://commons.wikimedia.org/wiki/File:Craft_project_(Unsplash).jpg | https://unsplash.com/photos/lqdrW2O-GKA
+p1-3.jpg | Two men at coffee shop counter | Jazmin Quaynor | 2015-09-22 | https://commons.wikimedia.org/wiki/File:Two_men_at_coffee_shop_counter_(Unsplash).jpg | https://unsplash.com/photos/9Y8vxVQN4o4
+p1-4.jpg | Mops on red wall | pan xiaozhen | 2017-05-04 | https://commons.wikimedia.org/wiki/File:Mops_on_red_wall_(Unsplash).jpg | https://unsplash.com/photos/pj-BrFZ9eAA
+p1-5.jpg | Construction worker and ad | Tim Gouw | 2016-04-13 | https://commons.wikimedia.org/wiki/File:Construction_worker_and_ad_(Unsplash).jpg | https://unsplash.com/photos/EzpQjBUisJA
+p1-6.jpg | Lawn chairs | Kate Tandy | 2014-10-11 | https://commons.wikimedia.org/wiki/File:Lawn_chairs_(Unsplash).jpg | https://unsplash.com/photos/hIJJVnDZQOg
+
+Nguồn ảnh Part 1, gói tự soạn 23. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Woman looking at shop window | Gyorgy Bakos | 2017-05-10 | https://commons.wikimedia.org/wiki/File:Woman_looking_at_shop_window_(Unsplash).jpg | https://unsplash.com/photos/MznGSDZXbhg
+p1-2.jpg | Cook in a café | Joanna Boj | 2015-05-06 | https://commons.wikimedia.org/wiki/File:Cook_in_a_caf%C3%A9_(Unsplash).jpg | https://unsplash.com/photos/MhOoD_h90ks
+p1-3.jpg | Adventurers taking a break | Koushik C | 2016-09-16 | https://commons.wikimedia.org/wiki/File:Adventurers_taking_a_break_(Unsplash).jpg | https://unsplash.com/photos/OsjPhfgEYEU
+p1-4.jpg | Fruit Market | Redd Angelo | 2017-03-29 | https://commons.wikimedia.org/wiki/File:Fruit_Market_(Unsplash).jpg | https://unsplash.com/photos/lZtrb31Fr2U
+p1-5.jpg | Fishing Wharf | Scott Webb | 2015-07-19 | https://commons.wikimedia.org/wiki/File:Fishing_Wharf_(Unsplash).jpg | https://unsplash.com/photos/dDMapo-aT2M
+p1-6.jpg | Man working on laptop outside | rawpixel.com | 2017-05-24 | https://commons.wikimedia.org/wiki/File:Man_working_on_laptop_outside_(Unsplash).jpg | https://unsplash.com/photos/DWui9DmfCXA
+
+Nguồn ảnh Part 1, gói tự soạn 26. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Musician Busking | William Recinos | 2017-01-20 | https://commons.wikimedia.org/wiki/File:Musician_Busking_(Unsplash).jpg | https://unsplash.com/photos/qtYhAQnIwSE
+p1-2.jpg | Dong Ba market, Thành phố Huế, Vietnam | Alice Young | 2017-03-05 | https://commons.wikimedia.org/wiki/File:Dong_Ba_market,_Th%C3%A0nh_ph%E1%BB%91_Hu%E1%BA%BF,_Vietnam_(Unsplash).jpg | https://unsplash.com/photos/L5mvKk4vi8A
+p1-3.jpg | Diverse bus passengers | Søren Astrup Jørgensen | 2016-09-16 | https://commons.wikimedia.org/wiki/File:Diverse_bus_passengers_(Unsplash).jpg | https://unsplash.com/photos/bNQ85whFcBM
+p1-4.jpg | Bright conference room | Breather | 2016-11-15 | https://commons.wikimedia.org/wiki/File:Bright_conference_room_(Unsplash).jpg | https://unsplash.com/photos/X5Hjlv7nZU4
+p1-5.jpg | Craft Workshop | Igor Ovsyannykov | 2017-03-09 | https://commons.wikimedia.org/wiki/File:Craft_Workshop_(Unsplash).jpg | https://unsplash.com/photos/iXV0i4Wo4yc
+p1-6.jpg | Bicycles For Rent | Viktor Kern | 2016-02-16 | https://commons.wikimedia.org/wiki/File:Bicycles_For_Rent_(Unsplash).jpg | https://unsplash.com/photos/UdGEXZtlx-E
+
+Nguồn ảnh Part 1, gói tự soạn 28. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Man standing with bike | Rodion Kutsaev | 2016-08-10 | https://commons.wikimedia.org/wiki/File:Man_standing_with_bike_(Unsplash).jpg | https://unsplash.com/photos/Tzz4XrrdPUE
+p1-2.jpg | Gourmet Chef | Fabrizio Magoni | 2017-03-08 | https://commons.wikimedia.org/wiki/File:Gourmet_Chef_(Unsplash).jpg | https://unsplash.com/photos/boaDpmC-_Xo
+p1-3.jpg | Men with red nets chennai | sarathy selvamani | 2016-02-27 | https://commons.wikimedia.org/wiki/File:Men_with_red_nets_chennai_(Unsplash).jpg | https://unsplash.com/photos/VO-7ZroQtJA
+p1-4.jpg | Road under construction | Ricardo Gomez Angel | 2017-05-30 | https://commons.wikimedia.org/wiki/File:Road_under_construction_(Unsplash).jpg | https://unsplash.com/photos/PhrneXLSYis
+p1-5.jpg | Table at the florist's | rawpixel.com | 2017-04-27 | https://commons.wikimedia.org/wiki/File:Table_at_the_florist%27s_(Unsplash).jpg | https://unsplash.com/photos/8u5JvXfp4uw
+p1-6.jpg | Woman on patio with iPad | Tatiana Niño | 2014-11-12 | https://commons.wikimedia.org/wiki/File:Woman_on_patio_with_iPad_(Unsplash).jpg | https://unsplash.com/photos/gpxmrWz_hjA
+
+Nguồn ảnh Part 1, gói tự soạn 31. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Tsukiji Market, Chūō-ku, Japan (Unsplash Q9niM5jXQac).jpg | Erica Leong | 2016-12-16 | https://commons.wikimedia.org/wiki/File:Tsukiji_Market,_Ch%C5%AB%C5%8D-ku,_Japan_(Unsplash_Q9niM5jXQac).jpg | https://unsplash.com/photos/Q9niM5jXQac
+p1-2.jpg | Man riding bicycle | Clem Onojeghuo | 2016-07-02 | https://commons.wikimedia.org/wiki/File:Man_riding_bicycle_(Unsplash).jpg | https://unsplash.com/photos/fEXensJdKr8
+p1-3.jpg | After The Earthquake | paul morris | 2017-02-02 | https://commons.wikimedia.org/wiki/File:After_The_Earthquake_(Unsplash).jpg | https://unsplash.com/photos/QrEx5vIitfY
+p1-4.jpg | Businesswoman working at table | rawpixel.com | 2017-05-24 | https://commons.wikimedia.org/wiki/File:Businesswoman_working_at_table_(Unsplash).jpg | https://unsplash.com/photos/GIIiJuvLkfY
+p1-5.jpg | Chantilly library study | Gabriel Ghnassia | 2015-07-24 | https://commons.wikimedia.org/wiki/File:Chantilly_library_study_(Unsplash).jpg | https://unsplash.com/photos/VmS8VQ0n39Q
+p1-6.jpg | Cooking Onions | Fancy Crave | 2017-01-08 | https://commons.wikimedia.org/wiki/File:Cooking_Onions_(Unsplash).jpg | https://unsplash.com/photos/TxMrF7_CzcA
+
+Nguồn ảnh Part 1, gói tự soạn 33. Lấy ngày 2026-12-29 từ Wikimedia Commons.
+Cả sáu ảnh theo giấy phép CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): dùng tự do, không bắt buộc ghi tên tác giả.
+Ảnh gốc đăng trên Unsplash trước ngày 5/6/2017, khi trang này còn dùng CC0. Đã thu nhỏ còn 1000 px ngang, không sửa gì khác.
+Các bảng và sơ đồ của Part 3, 4 (g-*.png) là hình tự vẽ.
+
+p1-1.jpg | Shopping at the Market | Peter Hershey | 2017-03-06 | https://commons.wikimedia.org/wiki/File:Shopping_at_the_Market_(Unsplash).jpg | https://unsplash.com/photos/7rVXEJdX-kY
+p1-2.jpg | Chairs in a meeting room | Breather | 2015-01-28 | https://commons.wikimedia.org/wiki/File:Chairs_in_a_meeting_room_(Unsplash).jpg | ?
+p1-3.jpg | Leather trinket craftsman | Clem Onojeghuo | 2016-05-08 | https://commons.wikimedia.org/wiki/File:Leather_trinket_craftsman_(Unsplash).jpg | https://unsplash.com/photos/SK1_JK-ZHOo
+p1-4.jpg | Deck chairs in the mountains | Manuel Moreno | 2015-10-16 | https://commons.wikimedia.org/wiki/File:Deck_chairs_in_the_mountains_(Unsplash).jpg | https://unsplash.com/photos/DGa0LQ0yDPc
+p1-5.jpg | Arduous work | Levi Morsy | 2015-10-14 | https://commons.wikimedia.org/wiki/File:Arduous_work_(Unsplash).jpg | https://unsplash.com/photos/AnsuqgHMVv8
+p1-6.jpg | Working in open office space | Crew | 2016-04-26 | https://commons.wikimedia.org/wiki/File:Working_in_open_office_space_(Unsplash).jpg | https://unsplash.com/photos/KPBG8BaKJQ4
