@@ -318,6 +318,10 @@ Một file có thể gộp nhiều phần: `{ "units": [ … ] }`. Thêm `"repla
 
 Khi sửa nội dung trong `data/`, tăng `SEED_VERSION` trong `js/app.js` để máy đã cài nhận bản mới.
 
+### Các gói app tự tải: `goi/`
+
+`goi/index.json` liệt kê các gói bài học tự soạn. App xem danh sách này khi mở, tự tải phần chữ của gói mới hoặc gói có bản mới; phần nghe và hình (`-nghe.zip`) chỉ tải khi mở bài nghe của gói đó, hoặc tải trước ở trang **Dữ liệu**. Gói đã xóa khỏi máy thì không tự tải lại. Mã `rev` và `mediaRev` là dấu nội dung, đổi thì máy tải lại, nên không cần tăng phiên bản app khi chỉ thêm gói. Không đặt dữ liệu lấy từ sách vào đây, vì trang là công khai. Cách tải nằm trong `js/packs.js`.
+
 ### Bài nghe và hình: gói ZIP
 
 JSON chỉ chứa chữ. Bài có file nghe hoặc hình thì đóng gói tất cả vào một file ZIP:
