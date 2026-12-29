@@ -10,6 +10,8 @@ export const cards = new Map();
 export const answers = new Map();
 /** Nhật ký từng ngày học, theo khóa "2026-12-25". */
 export const days = new Map();
+/** Sổ từ vựng: các từ người học tự lưu, xem js/notes.js. */
+export const notes = new Map();
 /** Vàng, kim cương, thẻ giữ chuỗi và những thứ đã đổi. */
 export let wallet = newWallet();
 /** Tên các file nghe và hình đang có. Nội dung chỉ đọc khi cần. */
@@ -21,11 +23,12 @@ const fill = (map, rows, key) => {
 };
 
 export async function loadState() {
-  const [u, c, a, d, [w], m] = await Promise.all([...['units', 'cards', 'answers', 'days', 'wallet'].map(db.getAll), db.getKeys('media')]);
+  const [u, c, a, d, [w], n, m] = await Promise.all([...['units', 'cards', 'answers', 'days', 'wallet', 'notes'].map(db.getAll), db.getKeys('media')]);
   fill(units, u, 'unit_id');
   fill(cards, c, 'id');
   fill(answers, a, 'id');
   fill(days, d, 'day');
+  fill(notes, n, 'id');
   wallet = openWallet(w);
   media.clear();
   for (const name of m) media.add(name);
@@ -70,6 +73,19 @@ export async function saveProgress({ cards: newCards = [], answers: newAnswers =
   for (const answer of newAnswers) answers.set(answer.id, answer);
   for (const day of newDays) days.set(day.day, day);
   if (newPurse) wallet = newPurse;
+}
+
+/** Thêm từ vào sổ, hoặc sửa từ đang có trong sổ. */
+export async function saveNote(note) {
+  await db.change({ put: { notes: [note] } });
+  notes.set(note.id, note);
+}
+/** Xóa từ khỏi sổ. Từ chỉ có trong sổ thì xóa luôn lịch ôn của nó. */
+export async function dropNote(id) {
+  const lone = ![...units.values()].some((unit) => unit.vocabulary.some((word) => word.id === id));
+  await db.change({ drop: { notes: [id], ...(lone && { cards: [id] }) } });
+  notes.delete(id);
+  if (lone) cards.delete(id);
 }
 
 export async function deleteUnits(ids) {
@@ -253,6 +269,7 @@ export const makeBackup = () => ({
   answers: [...answers.values()],
   days: [...days.values()],
   wallet: [wallet],
+  notes: [...notes.values()],
 });
 
 /** Đọc và kiểm tra bản sao lưu, chưa ghi gì. */

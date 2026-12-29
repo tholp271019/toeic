@@ -12,6 +12,7 @@ import { action, amount, backLink, band, bigWord, button, fuse, go, h, heading, 
 import { earnings, missingScreen, musicSwitch, questionGames, soundSwitch, townCard, wordRow } from './pieces.js';
 import { studying } from './clock.js';
 import { redoText } from './view-errors.js';
+import { notesText } from './view-notes.js';
 import { answerStrip, choiceList, exampleLines, markSound, notice, sessionHead } from './view-session.js';
 import { has } from './decor.js';
 import { CROSS, SPRINT } from './wares.js';
@@ -94,6 +95,7 @@ export function practiceScreen(scope = '*') {
       scope !== '*' && s.wrong > 0 && h('li', null, action('restore', 'Làm lại câu sai', `${s.wrong} câu`, `#/quiz/${enc(scope)}/wrong`)),
       scope === '*' && [
         h('li', null, action('restore', 'Sổ lỗi sai', redoText(), '#/errors')),
+        h('li', null, action('book', 'Sổ từ vựng', notesText(), '#/notes')),
         h('li', null, action('sprint', 'Thi thử bấm giờ', 'Đủ 7 Part trong 20 phút, hoặc cả đề 120 phút', '#/mocks'))]));
   if (!ready) {
     return [band('', top(h('p', null, 'Cần ít nhất 4 từ vựng để dựng bài tập.'))),

@@ -197,7 +197,9 @@ export function validateBackup(data) {
     if (!ok) errors.push(`Kết quả quiz #${i + 1} không hợp lệ`);
   });
   // Bản sao lưu cũ chưa có nhật ký ngày và ví.
-  const { days = [], wallet = [] } = data;
+  const { days = [], wallet = [], notes = [] } = data;
+  if (!Array.isArray(notes) || !notes.every((n) => isObject(n) && VOCAB_FILLED.every((key) => isFilled(n[key])) && Number.isFinite(n.at)
+    && ['ipa', 'example_en', 'example_vi', 'seen'].every((key) => typeof n[key] === 'string'))) errors.push('Sổ từ vựng không hợp lệ');
   if (!Array.isArray(days) || !Array.isArray(wallet)) return [...errors, 'Nhật ký ngày học không hợp lệ'];
   days.forEach((d, i) => {
     const ok = isObject(d) && /^\d{4}-\d\d-\d\d$/.test(d.day) && DAY_COUNTS.every((key) => isCount(d[key]))

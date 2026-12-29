@@ -1,9 +1,9 @@
 // Lớp mỏng bọc IndexedDB. Các kho: units (nội dung), cards (tiến độ thẻ), answers (kết quả quiz), media (file nghe và hình),
-// days (nhật ký từng ngày học), wallet (một dòng: vàng, kim cương và các thứ đã đổi).
+// days (nhật ký từng ngày học), wallet (một dòng: vàng, kim cương và các thứ đã đổi), notes (sổ từ vựng).
 const DB_NAME = 'toeic-pwa';
-const DB_VERSION = 3; // 2: thêm kho media; 3: thêm days và wallet
-const STORES = { units: 'unit_id', cards: 'id', answers: 'id', media: 'name', days: 'day', wallet: 'id' };
-const BACKED_UP = ['units', 'cards', 'answers', 'days', 'wallet']; // file nghe và hình quá lớn cho bản sao lưu
+const DB_VERSION = 4; // 2: thêm kho media; 3: thêm days và wallet; 4: thêm notes
+const STORES = { units: 'unit_id', cards: 'id', answers: 'id', media: 'name', days: 'day', wallet: 'id', notes: 'id' };
+const BACKED_UP = ['units', 'cards', 'answers', 'days', 'wallet', 'notes']; // file nghe và hình quá lớn cho bản sao lưu
 
 let opening = null;
 
@@ -85,7 +85,7 @@ export const swapUnits = (removeIds, list, { media = [], drop = [] } = {}) => wr
 
 export const replaceAll = (data) => write(BACKED_UP, (tx) => {
   for (const name of BACKED_UP) {
-    if (!data[name]) continue; // bản sao lưu cũ chưa có nhật ký và ví: giữ những gì đang có
+    if (!data[name]) continue; // bản sao lưu cũ chưa có nhật ký, ví và sổ từ: giữ những gì đang có
     const store = tx.objectStore(name);
     store.clear();
     for (const row of data[name]) store.put(row);

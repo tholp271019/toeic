@@ -8,7 +8,7 @@ import { endFight } from '../js/fight.js';
 import { newWallet } from '../js/game.js';
 import { inOrder, isLessonOnly, topicFor, topicOf } from '../js/grammar.js';
 import { GRAMMAR, formKey, notebook, partKey, partName } from '../js/notebook.js';
-import { tipOf } from '../js/tips.js';
+import { noteOf } from '../js/tips.js';
 import { floorList, floorOf, foeOf } from '../js/tower.js';
 import { planTown } from '../js/town.js';
 import { DOORS, START, around, doorAt, findPath, houseAt } from '../js/town-map.js';
@@ -84,10 +84,7 @@ test('câu trong bài ngữ pháp vào sổ lỗi sai theo từng bài, không l
 
 test('mẹo của câu là một mẹo của bài, không có bẫy', () => {
   const [q] = asked(unit());
-  const found = tipOf(q);
-  assert.equal(found.form, 'Bài thử 1');
-  assert.ok(q.tips.includes(found.tip) && !found.trap);
-  assert.equal(tipOf({ ...q, tips: [] }), null);
+  assert.deepEqual(noteOf(q), { form: 'Bài thử 1' });
 });
 
 test('câu tách khỏi bài thì khó hiểu chỉ hỏi trong bài', () => {

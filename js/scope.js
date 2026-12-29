@@ -5,6 +5,7 @@ import { QUESTIONS_PER_SESSION, TOEIC } from './config.js';
 import { LISTENING, papersIn } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
+import { noteWords } from './notes.js';
 import { PHONICS, inSoundOrder } from './phonics.js';
 import { deal, levelOf, plainWord } from './road.js';
 import { canSpeak } from './speech.js';
@@ -34,7 +35,15 @@ export function unitsIn(scope) {
   const part = PART.exec(scope)?.[1];
   return part ? list.filter((u) => u.questions.length && partOf(u) === part) : list;
 }
-export const wordsIn = (scope) => (isRoad(scope) ? roadShare().dealt.get(scope)?.words ?? [] : unitsIn(scope).flatMap((u) => u.vocabulary));
+/** Sổ từ vựng, cũng là một phạm vi học. */
+export const NOTES = 'notes';
+/** Từ trong một phạm vi. Từ đã lưu vào sổ đứng đầu lượt học chung, vì người học tự chọn chúng. */
+export function wordsIn(scope) {
+  if (isRoad(scope)) return roadShare().dealt.get(scope)?.words ?? [];
+  if (scope === NOTES) return noteWords(store.notes, unitsIn('*').flatMap((u) => u.vocabulary));
+  const words = unitsIn(scope).flatMap((u) => u.vocabulary);
+  return scope === '*' && store.notes.size ? [...noteWords(store.notes, words), ...words.filter((word) => !store.notes.has(word.id))] : words;
+}
 /** Các bài ngữ pháp, theo thứ tự bài. */
 export const lessons = () => inOrder([...units.values()]);
 /** Các bài phát âm, theo thứ tự bài. */
@@ -95,11 +104,12 @@ export function mixable(questions) {
   return heard.length ? heard : questions;
 }
 
-export const scopeTitle = (scope) => levelOf(ROAD.exec(scope)?.[1])?.focus ?? units.get(scope)?.title ?? bookName(scope) ?? '';
+export const scopeTitle = (scope) => (scope === NOTES ? 'Sổ từ vựng' : null) ?? levelOf(ROAD.exec(scope)?.[1])?.focus ?? units.get(scope)?.title ?? bookName(scope) ?? '';
 export const bookLink = (name, side) => `#/book/${enc(name)}${side ? `/${side}` : ''}`;
 export function homeOf(scope, side) {
   if (scope === '*') return '#/';
   if (FORM.test(scope)) return '#/errors';
+  if (scope === NOTES) return '#/notes';
   if (isRoad(scope)) return `#/road/${ROAD.exec(scope)[1]}`;
   return units.has(scope) ? `#/unit/${enc(scope)}${side ? `/${side}` : ''}` : bookLink(scopeTitle(scope), PART.exec(scope)?.[1] ?? side);
 }

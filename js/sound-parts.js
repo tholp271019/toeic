@@ -50,7 +50,10 @@ export function replay(q) {
 }
 
 /** Nhấn giữ một đáp án thì nghe đáp án đó mà không chọn. `list`: khung chứa các nút .choice. */
-export function holdToHear(list, choices) {
+export const holdToHear = (list, choices) => onHold(list, (el) => speak(choices[[...list.children].indexOf(el)], { clear: true, asked: true, el }));
+
+/** Nhấn giữ một đáp án trong `list` thì gọi `run(đáp án, sự kiện chạm)`, không tính là chọn. */
+export function onHold(list, run) {
   let timer;
   let from;
   let held = false;
@@ -62,7 +65,7 @@ export function holdToHear(list, choices) {
     const el = e.target.closest('.choice');
     if (!el || el.disabled) return;
     from = e;
-    timer = setTimeout(() => { held = true; speak(choices[[...list.children].indexOf(el)], { clear: true, asked: true, el }); }, HOLD);
+    timer = setTimeout(() => { held = true; run(el, e); }, HOLD);
   });
   list.addEventListener('pointermove', (e) => { if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIP) stop(); });
   for (const name of ['pointerup', 'pointercancel', 'pointerleave']) list.addEventListener(name, stop);

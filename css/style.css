@@ -481,7 +481,7 @@ body[data-screen="cards"] { background: var(--desk); overscroll-behavior: none; 
 .under-card .speed { background: var(--veil); color: inherit; font-weight: 600; }
 .say.playing { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
 /* Trả lời xong thì chỉ giữ lựa chọn đã bấm và đáp án đúng, để thấy hết phần giải thích. */
-body[data-screen="drill"] .choice:disabled:not(.right, .picked) { display: none; }
+body[data-screen="drill"] .choice:is(:disabled, .done):not(.right, .picked) { display: none; }
 .note.answer { scroll-margin-bottom: 96px; }
 .note .say { background: var(--surface); }
 .audio-row { display: flex; align-items: center; gap: 16px; padding: 2px 5px; }
@@ -602,12 +602,12 @@ legend { padding: 0 0 8px; font-weight: 650; }
   touch-action: manipulation;
   transition: transform .08s, box-shadow .08s;
 }
-.choice:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.choice:active:not(:disabled, .done) { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
 .choice > span:nth-child(2) { flex: 1; min-width: 0; }
 .bubble { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 2px solid currentColor; border-radius: var(--r-round); font: 800 15px/1 var(--ui); }
 .bubbles .bubble { width: 27px; height: 27px; border-width: 1.5px; font-size: 12px; }
-.bubble.filled, .choice:active:not(:disabled) .bubble, .choice.picked .bubble { background: var(--ink); color: var(--surface); }
-.choice:disabled { cursor: default; box-shadow: none; }
+.bubble.filled, .choice:active:not(:disabled, .done) .bubble, .choice.picked .bubble { background: var(--ink); color: var(--surface); }
+.choice:is(:disabled, .done) { cursor: default; box-shadow: none; }
 .choice.right { background: var(--good-bg); border-color: var(--good); color: var(--good); }
 .choice.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
 .verdict { flex: none; font: 650 14px/1.2 var(--ui); }
@@ -984,10 +984,7 @@ canvas.tree { image-rendering: pixelated; }
 
 /* ---------- Mẹo và bẫy ---------- */
 
-.tips { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); font-size: 15px; line-height: 1.45; }
-.tips div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; }
-.tips dt { font-weight: 700; }
-.item .tips { padding: 0 0 4px; border-top: 0; }
+.trap { font-size: 15px; line-height: 1.45; }
 .item .script > summary { font-size: 15px; }
 
 /* ---------- Thi thử bấm giờ ---------- */
@@ -2163,3 +2160,16 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 @keyframes fleck-shine { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
 @keyframes fleck-rise { 0% { opacity: 0; transform: translateY(60%) scale(.5); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-320%) scale(1.1); } }
 @keyframes paper-drift { to { background-position: var(--pattern-size); } }
+
+/* ---------- Tra từ và sổ từ vựng ---------- */
+
+.lookable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.look-up { width: min(440px, calc(100vw - 32px)); max-height: 80vh; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; }
+.look-up h2 { font-size: 26px; overflow-wrap: anywhere; outline: none; }
+.look-up .close { border: 0; background: none; color: var(--muted); cursor: pointer; }
+.look-up .stack { margin-top: 12px; }
+.senses { display: grid; margin-top: 6px; }
+.senses li { display: grid; gap: 8px; padding: 14px 0; }
+.senses li + li { border-top: 1px solid var(--line); }
+.look-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.look-word b { font-size: 19px; }

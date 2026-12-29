@@ -13,7 +13,8 @@ import { autoTalk, canSpeak, hush, newVoice, sayButton, setAutoTalk, speak, spea
 import { buildErrand, glossary, needOf } from './town.js';
 import { FAILED } from './town-cast.js';
 import { button, h, icon, ipa, posName, toast } from './ui.js';
-import { answerNote, askLine, answerStrip, choiceList, exampleLines, markSound, missedSection, passageBox, questionText, scriptBox } from './view-session.js';
+import { lookable } from './view-lookup.js';
+import { answerNote, askLine, answerStrip, choiceList, exampleLines, markSound, missedSection, passageBox, questionText, scriptBox, sourceOf } from './view-session.js';
 
 const blanks = (text) => text.replace(/_{2,}\s*(?:\(\d+\))?/g, ' blank ');
 
@@ -107,9 +108,10 @@ function bookFace(q, answered, pool) {
   const words = glossary(text, pool.filter((w) => answered || !q.choices.some((c) => c.trim().toLowerCase() === w.word.trim().toLowerCase())));
   return [
     q.image && picture(q.image),
-    hear ? hear.player : q.passage && passageBox(q, answered),
+    hear ? hear.player : q.passage && lookable(passageBox(q, answered), sourceOf(q)),
     askLine(q),
-    h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
+    hidden ? h('h2', { class: 'question', tabindex: '-1' }, h('span', { class: 'prompt', lang: 'vi' }, hear.prompt))
+      : lookable(h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, questionText(q, answered)), sourceOf(q)),
     !hidden && toolRow(!hear && !answered && readButton(blanks([q.passage, q.question].filter(Boolean).join('\n'))), words.length > 0 && translate('Dịch từ', () => h('ul', { class: 'town-words' }, words.map((w) => h('li', null, h('b', { class: 'en', lang: 'en' }, w.word), ` ${w.meaning_vi}`)))))];
 }
 
@@ -172,7 +174,7 @@ export function runErrand({ errand, pool, thanks, show, after, leave }) {
       right: answerStrip(results, steps.length, index), count: `Câu ${index + 1} trên ${steps.length}`, onclose: () => leave(results.length > 0),
       body: [
         q ? bookFace(q, answered, pool) : wordFace(step, answered),
-        q ? choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick)
+        q ? choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick, 'en', sourceOf(q))
           : choiceList(step.choices, step.answer, picked, pick, step.kind === 'sense' ? 'vi' : 'en'),
         answered && (q ? answerNote(q, right, gain) : wordNote(step, picked, pool, gain)),
         answered && q && listening(q) && scriptBox(q)],

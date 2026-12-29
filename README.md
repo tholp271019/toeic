@@ -188,7 +188,9 @@ Sách ghi `stage` 1 tới 4 trong từng phần thì được chia vào đúng c
 - **Bài thi ngắn** có đủ bảy part: 3 câu Part 1, 5 câu Part 2, một hội thoại, một bài nói, một đoạn Part 6, một hoặc hai đoạn Part 7, còn lại là Part 5. Không cắt dở đoạn nào. Đề ưu tiên câu có file nghe thật, câu chưa làm trong 7 ngày qua và câu thuộc bài đã học (có từ đã học, đúng chủ đề ngữ pháp đã làm bài, hoặc nằm trong phần sách đã học quá nửa). Kết quả cho biết đúng bao nhiêu câu thuộc bài đã học, đúng bao nhiêu câu ngoài bài, và mỗi câu đọc mất bao nhiêu giây so với nhịp nên có.
 - **Thưởng theo mốc điểm**: nộp cả đề đạt 450, 550, 650, 750, 850, 990 điểm ước tính thì được rương, mốc càng cao rương càng lớn (5 tới 100 vé). Mốc 990 có 2.000 vàng, 200 kim cương, 100 vé, huy hiệu Điểm tuyệt đối và bộ Đỉnh 990 gồm 8 món có hiệu ứng riêng; bộ này không bán và không quay được. Mỗi mốc thưởng một lần, đạt lại mốc cũ thì được rương nhỏ 5 vé. Đề phải có ít nhất 140 câu chưa làm trong 30 ngày qua thì điểm mới tính vào mốc. Theo bảng quy đổi đang dùng, 990 điểm cần đúng cả 200 câu.
 - **Thống kê** mở đầu bằng điểm ước tính so với mục tiêu, điểm sáu tuần gần đây, tỉ lệ đúng từng part và các lần thi thử.
-- **Mẹo và bẫy** hiện sau mỗi câu, bên dưới lý do chọn đáp án. Mẹo soạn sẵn theo dạng câu; riêng Part 2 có thêm bẫy lấy từ chính câu đó, như đáp án lặp lại từ của câu hỏi.
+- **Bẫy** chỉ hiện khi thấy được trong chính câu Part 2 đó, như đáp án lặp lại từ của câu hỏi. Không có mẹo chung chung theo dạng câu.
+- **Tra từ ngay tại câu hỏi:** chạm vào một từ tiếng Anh trong câu, đoạn văn hoặc lời thoại để xem nghĩa. Với đáp án chưa chọn thì nhấn giữ. Nghĩa lấy từ các gói đang có, rồi tới từ điển nhỏ đi kèm (`js/common-words.js`), nên không cần mạng. Từ chưa có nghĩa thì app nói rõ, cho tự ghi nghĩa và có nút mở từ điển Cambridge. Đang thi hoặc đang đánh boss thì phải trả lời xong mới tra được.
+- **Sổ từ vựng** (Luyện tập → Sổ từ vựng): các từ đã lưu kèm câu gốc và ngày lưu. Từ trong sổ đứng đầu lượt flashcard chung và ôn theo cùng lịch.
 
 Điểm chỉ là **ước tính**. ETS không công bố bảng quy đổi và mỗi đề một khác, nên app dùng các mốc của [bảng này](https://lumetest.com/blog/toeic/toeic-score-chart-conversion) và luôn ghi kèm một khoảng. Điểm theo tuần tính từ các câu làm lần đầu hoặc đã hơn 30 ngày chưa gặp, mỗi part góp theo số câu của nó trong đề thật, và cần ít nhất 20 câu nghe, 20 câu đọc.
 
@@ -487,7 +489,12 @@ js/exam.js              ra đề kiểm tra và đề thi thử từ câu trong 
 js/learned.js           nhận ra câu thuộc nội dung đã học
 js/peaks.js             thưởng theo mốc điểm của bài thi cả đề
 js/forms.js             nhận ra dạng của câu
-js/tips.js              mẹo và bẫy theo dạng
+js/tips.js              dạng câu và bẫy riêng của câu
+js/lookup.js            tra từ: dạng gốc, cụm từ, câu chứa từ
+js/common-words.js      từ điển nhỏ đi kèm
+js/notes.js             sổ từ vựng
+js/view-lookup.js       hộp tra từ
+js/view-notes.js        trang sổ từ vựng
 js/notebook.js          gom câu sai, chọn câu làm lại
 js/score.js             ước tính điểm, tìm part yếu
 js/plan.js              kế hoạch trong ngày

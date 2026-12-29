@@ -15,9 +15,10 @@ import { findWord, isWrong, leftOf, pickQuestions, shuffle } from './study.js';
 import { PHONICS } from './phonics.js';
 import { holdToHear, promptSound, replay } from './sound-parts.js';
 import { swipeable } from './swipe.js';
-import { tipOf } from './tips.js';
+import { noteOf } from './tips.js';
 import { coachNext } from './view-coach.js';
 import { lessonButton } from './view-grammar.js';
+import { holdToLook, lookHint, lookable } from './view-lookup.js';
 import { nextSoundButton } from './view-phonics.js';
 import { talkButton } from './view-say.js';
 import { talkOnCards } from './voice-in.js';
@@ -45,17 +46,22 @@ export const answerStrip = (results, total, current) => h('div', { class: 'answe
     h('i', { class: i < results.length ? (results[i] ? 'right' : 'wrong') : i === current && 'now' })));
 
 // Đáp án để trống (bài nghe chưa trả lời) thì chỉ hiện chữ cái, xếp thành một hàng.
-export const choiceList = (choices, answer, picked, onpick, lang = 'en') => h('div', { class: `choices ${choices.some(Boolean) ? '' : 'letters'}` }, choices.map((text, i) => {
+// Trả lời xong thì đáp án tiếng Anh không còn là nút bấm, để chạm vào từng từ mà tra nghĩa.
+// `how`: xem lookable trong js/view-lookup.js.
+export function choiceList(choices, answer, picked, onpick, lang = 'en', how) {
   const answered = picked !== undefined;
-  const right = answered && i === answer;
-  const wrong = answered && i === picked && !right;
-  return h('button', {
-    type: 'button', disabled: answered, onclick: () => onpick(i),
-    class: `choice ${lang} ${right ? 'right' : ''} ${wrong ? 'wrong' : ''} ${i === picked ? 'picked' : ''}`,
-  },
-  h('span', { class: 'bubble' }, LETTERS[i]), text && h('span', { lang }, text),
-  right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
-}));
+  const list = h('div', { class: `choices ${choices.some(Boolean) ? '' : 'letters'}` }, choices.map((text, i) => {
+    const right = answered && i === answer;
+    const wrong = answered && i === picked && !right;
+    return h(answered ? 'div' : 'button', {
+      ...(!answered && { type: 'button', onclick: () => onpick(i) }),
+      class: `choice ${lang} ${answered ? 'done' : ''} ${right ? 'right' : ''} ${wrong ? 'wrong' : ''} ${i === picked ? 'picked' : ''}`,
+    },
+    h('span', { class: 'bubble' }, LETTERS[i]), text && h('span', { lang }, text),
+    right && h('span', { class: 'verdict' }, 'Đáp án đúng'), wrong && h('span', { class: 'verdict' }, 'Bạn chọn'));
+  }));
+  return answered && lang === 'en' ? lookable(list, how) : list;
+}
 
 /** Tiếng đúng hay sai của câu vừa trả lời, đúng liên tiếp thì tiếng cao dần. `results`: đúng hay sai của các câu đã làm. */
 export function markSound(results) {
@@ -284,40 +290,38 @@ function thumbnail(name) {
   return el;
 }
 
-/** Mẹo và bẫy của dạng câu. */
-const tipLines = ({ tip, trap }) => h('dl', { class: 'tips' }, [['Mẹo', tip], ['Bẫy', trap]].filter(([, text]) => text).map(([name, text]) => h('div', null, h('dt', null, name), h('dd', null, text))));
-/** Mẹo và bẫy gập lại, vì các câu cùng dạng nằm gần nhau thì mẹo hay giống nhau. */
-function foldedTips(q) {
-  const lesson = tipOf(q);
-  return lesson && h('details', { class: 'script' }, h('summary', null, `${lesson.trap ? 'Mẹo và bẫy' : 'Mẹo'}: ${lesson.form}`), tipLines(lesson));
-}
+/** Bẫy riêng của câu, không có thì thôi. */
+const trapLine = (note) => note?.trap && h('p', { class: 'trap' }, h('b', null, 'Bẫy: '), note.trap);
 
 /** Lời chữa hiện ngay sau khi trả lời một câu. `extra`: các dòng thêm ngay dưới kết quả. */
 export function answerNote(q, right, ...extra) {
-  const lesson = tipOf(q);
+  const note = noteOf(q);
   const parts = questionText(q, true);
   const spoken = Array.isArray(parts) && !findBlank(q) && parts.map((part) => part.textContent ?? part).join(' ').replace(/\s+/g, ' ');
   return h('div', { class: `note answer ${right ? 'good' : 'bad'}`, tabindex: '-1' },
     h('b', null, right ? 'Đúng' : `Sai. Đáp án đúng là ${LETTERS[q.answer_index]}`), extra,
-    lesson && h('p', { class: 'small' }, `Dạng câu: ${lesson.form}`),
+    note && h('p', { class: 'small' }, `Dạng câu: ${note.form}`),
     q.explanation_vi && h('p', null, q.explanation_vi),
-    lesson && tipLines(lesson),
+    trapLine(note),
     !right && lessonButton(q),
     q.type === PHONICS ? replay(q) : spoken && h('div', { class: 'row says' }, sayButton(spoken, { label: 'Nghe câu' })));
 }
 /** Lời thoại của bài nghe. Câu sau có thể chung đoạn nghe này, nên chỉ hiện khi bấm xem. */
 export const scriptBox = (q) => q.passage && h('details', { class: 'script' },
-  h('summary', null, 'Xem lời thoại'), h('div', { class: 'passage', lang: 'en' }, q.passage));
+  h('summary', null, 'Xem lời thoại'), lookable(h('div', { class: 'passage', lang: 'en' }, q.passage)));
 
 /** Đề của bài phát âm viết bằng tiếng Việt, đề của các bài khác là tiếng Anh. */
+/** Câu gốc của một từ khi lưu vào sổ: câu có chỗ trống thì điền đáp án đúng. */
+export const sourceOf = (q) => ({ fill: q.choices[q.answer_index], context: /_{2,}/.test(q.question) ? q.question : undefined });
+const look = (q, el) => (q.type === PHONICS ? el : lookable(el, sourceOf(q)));
 const textKind = (q) => (q.type === PHONICS ? { lang: 'vi' } : { class: 'en', lang: 'en' });
-/** Câu đã điền đáp án đúng, kèm lời giải và mẹo. */
+/** Câu đã điền đáp án đúng, kèm lời giải. */
 const solvedLines = (q) => [
-  h('p', textKind(q), solvedText(q)),
-  !Array.isArray(questionText(q, true)) && !findBlank(q) && h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index])),
+  look(q, h('p', textKind(q), solvedText(q))),
+  !Array.isArray(questionText(q, true)) && !findBlank(q) && look(q, h('p', null, `${LETTERS[q.answer_index]}. `, h('b', { class: 'en', lang: 'en' }, q.choices[q.answer_index]))),
   h('p', { class: 'muted small' }, q.explanation_vi),
   q.type === PHONICS && replay(q),
-  foldedTips(q)];
+  trapLine(noteOf(q))];
 const pictureOf = (q) => q.image && store.media.has(q.image) && thumbnail(q.image);
 
 /** Các câu sai kèm đáp án đúng và lời giải, ở cuối trang kết quả. */
@@ -331,8 +335,8 @@ export function wrongItem(q) {
   return h('li', { class: 'item wrong-item' },
     pictureOf(q), askLine(q),
     spoken ? h('p', null, 'Câu nghe, bấm bên dưới để xem lời.') : [
-      h('p', textKind(q), questionText(q, false)),
-      h('ul', { class: 'en picks', lang: 'en' }, q.choices.map((text, i) => h('li', null, `${LETTERS[i]}. ${text}`)))],
+      look(q, h('p', textKind(q), questionText(q, false))),
+      look(q, h('ul', { class: 'en picks', lang: 'en' }, q.choices.map((text, i) => h('li', null, `${LETTERS[i]}. ${text}`))))],
     h('p', { class: 'muted small' }, `Đã sai ${row.attempts - row.correct} lần. Đúng ${leftOf(row)} lần liên tiếp nữa là ra khỏi sổ.`),
     q.type === PHONICS && promptSound(q, store.units.get(q.lesson)?.phonics),
     lessonButton(q),
@@ -443,16 +447,21 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     }, icon('hint'), `Bớt ${extra} đáp án sai`, amount(HINT.coin, HINT.price));
 
     const sounds = q.type === PHONICS;
-    const choices = choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick);
+    const choices = choiceList(hidden ? q.choices.map(() => '') : q.choices, q.answer_index, picked, pick, 'en', sourceOf(q));
     const holds = sounds && q.tts_choices && !answered && canSpeak();
     if (holds) holdToHear(choices, q.choices);
+    // Đang đánh boss thì phải tự làm, trả lời xong mới tra được từ.
+    const looks = !sounds && !hidden && (answered || !dress);
+    const canLook = (el) => (looks ? lookable(el, sourceOf(q)) : el);
+    if (looks && !answered) holdToLook(choices, sourceOf(q));
     root.replaceChildren(
       ...(top ? [band('slim', sessionHead(scope, title, ...top(results, index), exit))] : []),
       h('div', { class: 'wrap fill quiz' },
         q.image && picture(q.image),
-        hear ? hear.player : q.passage && passageBox(q, answered),
+        hear ? hear.player : q.passage && canLook(passageBox(q, answered)),
         askLine(q),
-        h('h2', { class: `question ${sounds ? 'vi' : ''}`, lang: sounds ? 'vi' : 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered)),
+        canLook(h('h2', { class: `question ${sounds ? 'vi' : ''}`, lang: sounds ? 'vi' : 'en', tabindex: '-1' }, hidden ? h('span', { class: 'prompt', lang: 'vi' }, hear.prompt) : questionText(q, answered))),
+        looks && lookHint(!answered),
         sounds && !answered && promptSound(q, store.units.get(q.lesson)?.phonics),
         choices,
         holds && h('p', { class: 'muted small hold-hint' }, 'Nhấn giữ một đáp án để nghe.'),

@@ -12,6 +12,7 @@ import { startSounds } from './sfx.js';
 import { hush, unlockOnTap } from './speech.js';
 import { bookScreen, unitScreen } from './view-book.js';
 import { errorsScreen } from './view-errors.js';
+import { notesScreen } from './view-notes.js';
 import { grammarScreen, lessonScreen } from './view-grammar.js';
 import { phonicsScreen, soundScreen } from './view-phonics.js';
 import { towerScreen } from './view-tower.js';
@@ -62,6 +63,7 @@ const ROUTES = {
   look: { view: lookScreen, tab: '#/' },
   review: { view: reviewScreen, tab: '#/practice' },
   errors: { view: errorsScreen, tab: '#/practice' },
+  notes: { view: notesScreen, tab: '#/practice' },
   mocks: { view: mocksScreen, tab: '#/practice' },
   bosses: { view: bossesScreen, tab: '#/practice', skin: 'game', title: 'Boss Fight' },
   tower: { view: towerScreen, tab: '#/practice', skin: 'game', title: 'Grammar Tower' },
@@ -94,7 +96,7 @@ function parseRoute() {
 }
 
 // Vị trí cuộn của các trang có danh sách dài, để quay lại đúng chỗ sau khi xem một phần.
-const LISTS = ['home', 'book', 'errors', 'grammar', 'tower'];
+const LISTS = ['home', 'book', 'errors', 'notes', 'grammar', 'tower'];
 const DAILY = ['home', 'road', 'review', 'rewards', 'events']; // các trang có số liệu của hôm nay
 const scrolled = new Map();
 let shown = '';

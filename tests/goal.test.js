@@ -8,7 +8,7 @@ import { addDays, newDay, newWallet, openWallet } from '../js/game.js';
 import { focusOn, notebook, redoGoal, redoToday } from '../js/notebook.js';
 import { blocksOf, choosePlan } from '../js/plan.js';
 import { estimate, isCounted, missingFor, neededFor, oldTallies, recentParts, scaled, scoreOf, tally, weakest, weekScores } from '../js/score.js';
-import { tipOf } from '../js/tips.js';
+import { noteOf } from '../js/tips.js';
 import { validateBackup } from '../js/validate.js';
 
 const DAY = 86_400_000;
@@ -39,19 +39,18 @@ test('nhận ra dạng của câu', () => {
   assert.equal(formOf(fake('vocab', 1)), undefined);
 });
 
-test('mẹo và bẫy theo dạng, có bẫy riêng của câu Part 2', () => {
+test('chỉ nêu bẫy thấy được trong chính câu đó', () => {
   for (const [type, forms] of Object.entries(FORMS)) assert.ok(Object.keys(forms).length, type);
-  const yes = tipOf(q('part2', 'Where is the printer?', ['Next to the door.', 'At nine.', 'Yes, it is.']));
+  const yes = noteOf(q('part2', 'Where is the printer?', ['Next to the door.', 'At nine.', 'Yes, it is.']));
   assert.match(yes.trap, /^C mở đầu bằng Yes\. Hỏi Where/);
-  const echo = tipOf(q('part2', 'Did you order the printer?', ['Not yet.', 'Put them in order.', 'He is tall.']));
+  const echo = noteOf(q('part2', 'Did you order the printer?', ['Not yet.', 'Put them in order.', 'He is tall.']));
   assert.equal(echo.trap, 'B lặp lại từ "order" của câu hỏi nhưng trả lời sang chuyện khác.');
   // Câu đúng cũng lặp từ thì không nêu bẫy này.
-  assert.doesNotMatch(tipOf(q('part2', 'Did you order the printer?', ['I will order it now.', 'Put them in order.', 'He is tall.'])).trap, /lặp lại/);
-  // Mẹo về thời gian chỉ dùng khi sau chỗ trống có từ chỉ thời gian.
-  const prep = (text) => tipOf(q('part5', text, ['on', 'at', 'in', 'to'])).tip;
-  assert.match(prep('We open ____ Monday.'), /^Thời gian/);
-  assert.doesNotMatch(prep('It depends ____ the price.'), /^Thời gian/);
-  assert.equal(tipOf(fake('vocab', 1)), null);
+  assert.equal(noteOf(q('part2', 'Did you order the printer?', ['I will order it now.', 'Put them in order.', 'He is tall.'])).trap, undefined);
+  // Lời giải đã nói tới bẫy thì không nêu lần nữa. Các part khác không có mẹo chung chung.
+  assert.equal(noteOf(q('part2', 'Did you order the printer?', ['Not yet.', 'Put them in order.', 'He is tall.'], 0, { explanation_vi: 'Bẫy: "order" là thứ tự.' })).trap, undefined);
+  assert.deepEqual(noteOf(q('part5', 'We open ____ Monday.', ['on', 'at', 'in', 'to'])), { form: 'Giới từ', trap: undefined });
+  assert.equal(noteOf(fake('vocab', 1)), null);
 });
 
 test('sổ lỗi sai gom theo part và dạng, câu làm đúng thì ra khỏi sổ', () => {
