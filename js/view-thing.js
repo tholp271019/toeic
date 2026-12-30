@@ -2,7 +2,7 @@
 import { avatarCard, gearPicture } from './avatar-draw.js';
 import { TREE_LEVELS, ULT } from './config.js';
 import { dealsOf, isDeal, priceToday } from './deals.js';
-import { applyWear, frame } from './decor.js';
+import { applyWear, frame, paper } from './decor.js';
 import { MEDALS } from './feats.js';
 import { FESTIVALS } from './festivals.js';
 import { canPay, dayKey } from './game.js';
@@ -35,7 +35,7 @@ function use({ id, slot }, on) {
 }
 
 /** Một thẻ từ nhỏ, có khung hoặc nền của món đó. */
-const cardPicture = ({ id, slot }) => h('span', { class: 'look-card tiny', 'data-theme': theme(), 'data-font': 'plain', 'data-pattern': slot === 'paper' ? id : 'plain' }, slot === 'card' && frame(id), h('b', null, 'Aa'));
+const cardPicture = ({ id, slot }) => h('span', { class: 'look-card tiny', 'data-theme': theme(), 'data-font': 'plain', 'data-pattern': slot === 'paper' ? id : 'plain' }, slot === 'card' ? frame(id) : paper(id), h('b', null, 'Aa'));
 
 /** Một bong bóng lời thoại nhỏ. */
 const sayPicture = ({ id }) => h('span', { class: 'coach-say mini', 'data-say': id }, h('b', null, 'Hi!'));

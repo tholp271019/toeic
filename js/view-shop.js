@@ -1,7 +1,7 @@
 // Cửa hàng: đổi vàng và kim cương lấy phần thưởng tự đặt, vé, trò chơi và đồ trang trí.
 import { openChests } from './chest-scene.js';
 import { FREEZE, TREE_LEVELS } from './config.js';
-import { applyWear, frame, has, party } from './decor.js';
+import { applyWear, frame, has, paper, party } from './decor.js';
 import { addDays, brokenStreak, canPay, dayKey, isDouble, leaveFrom, newDay } from './game.js';
 import { doubleGold, planting, purchase, repairStreak, seedsFrom, setSeeds, setWear, setWishes, takeLeave } from './progress.js';
 import * as store from './store.js';
@@ -164,7 +164,7 @@ export function shopSide(redraw) {
   const card = (attrs, around) => h('span', { class: 'look-desk', 'data-theme': theme(), 'aria-hidden': 'true' }, h('span', { class: 'look-card', ...attrs }, around, h('b', { class: 'sample-word' }, 'journey')));
   const frames = choices('frame', FRAMES, (item) => card({ 'data-font': 'plain' }, frame(item.id)));
   const fonts = choices('font', FONTS, (item) => card({ 'data-font': item.id }));
-  const patterns = choices('pattern', PATTERNS, (item) => card({ 'data-pattern': item.id, 'data-font': 'plain' }));
+  const patterns = choices('pattern', PATTERNS, (item) => card({ 'data-pattern': item.id, 'data-font': 'plain' }, paper(item.id)));
 
   const badges = h('ul', { class: 'badges' }, BADGES.map((item) => {
     const worn = wallet.wear.badge === item.id;

@@ -2,7 +2,7 @@
 import { gearPicture, townLook } from './avatar-draw.js';
 import { chestReward, markChests, wonChests } from './chest.js';
 import { CHAIN_CHEST, DAY_CHEST, STEP_GOLD, SUNDAY_CHEST } from './config.js';
-import { frame, party } from './decor.js';
+import { frame, paper, party } from './decor.js';
 import { dayKey, daysTo, goldOf, isDouble, questGold } from './game.js';
 import { chain, deckOf, story, today } from './progress.js';
 import { kindOf, minutesOf, weekTotals } from './quests.js';
@@ -73,7 +73,7 @@ export function deck(scope) {
   const [word] = queue;
   return h('a', { class: 'deck', href: `#/cards/${enc(scope)}` },
     queue.length > 2 && h('span', { class: 'peek' }), queue.length > 1 && h('span', { class: 'peek' }),
-    h('span', { class: 'card' }, frame(),
+    h('span', { class: 'card' }, paper(), frame(),
       h('span', { class: 'head' }, bigWord(word.word, true), ipa(word)),
       h('span', { class: 'btn primary' }, `Học ${queue.length} từ`)));
 }

@@ -94,6 +94,9 @@ export function frame(id = store.wallet.wear.frame) {
     id.endsWith('-card') && [h('span', { class: 'glint' }, h('i')), FLECKS.map(([x, y, late], i) => h('i', { class: 'fleck', style: `left:${x}%;top:${y}%;animation-delay:-${late}s`, 'data-odd': i % 2 ? '' : null }))]);
 }
 
+/** Hoa văn của nền thẻ huyền thoại: một lớp riêng dưới chữ, trượt cả lớp bằng `transform` để không giật. Nền thường nằm yên nên không cần, trả về null. */
+export const paper = (id = store.wallet.wear.pattern) => (id?.endsWith('-paper') ? h('span', { class: 'paper-flow', 'aria-hidden': 'true' }, h('span')) : null);
+
 /* ---------- Pháo giấy ---------- */
 
 const PIECES = 110;
