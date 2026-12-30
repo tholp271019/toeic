@@ -191,7 +191,8 @@ export const fx = (kind, how) => cast(STRIKES[kind] ?? OTHERS[kind], how, Boolea
 export function cast([ms, land, draw, , , fine = 1, dense = 1], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom } = {}, hurts = false) {
   if (calm()) return 0;
   const cell = CELL / fine;
-  const [w, tall] = [Math.ceil(innerWidth / cell), Math.ceil(Math.min(innerHeight, bottom || innerHeight) / cell)];
+  const whole = (v) => Math.ceil(v * Math.min(1, dense)) / Math.min(1, dense); // số ô phải chia hết cho điểm canvas
+  const [w, tall] = [whole(innerWidth / cell), whole(Math.min(innerHeight, bottom || innerHeight) / cell)];
   const canvas = h('canvas', { class: 'fx', width: w * dense, height: tall * dense, 'aria-hidden': 'true', style: `width: ${w * cell}px; height: ${tall * cell}px` });
   const pen = canvas.getContext('2d');
   pen.scale(dense, dense);

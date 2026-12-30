@@ -1,47 +1,15 @@
-// Sáu kỹ năng Huyền thoại, dựng từ sáu bức tranh của chủ app. Mỗi bức cắt thành lớp (docs/ve-ky-nang.py); con vật thì gắn xương rồi uốn (js/skill-mesh.js), nên thân trườn, cánh vỗ, đuôi quẫy liền mạch.
-// Số đo ở đây tính theo ô nhỏ, mịn gấp FINE lần các kỹ năng khác; mỗi ô nhỏ chứa DENSE × DENSE điểm canvas. Mỗi bức tranh rộng 160 ô nhỏ. `t` chạy từ 0 tới 1, `now` là số giây.
+// Sáu kỹ năng Huyền thoại, vẽ kiểu game đơn giản: mảng màu phẳng, viền tối, điểm ảnh to bằng điểm ảnh của nhân vật và quái (chủ app chọn). Con vật vẽ theo xương sống (js/skill-bone.js) nên thân trườn, cánh vỗ, đuôi quẫy liền mạch.
+// Số đo ở đây tính theo ô nhỏ, mịn gấp FINE lần các kỹ năng khác; DENSE: mỗi ô nhỏ có mấy điểm canvas, nên hình hiện ra vẫn to bằng ô thường. `t` chạy từ 0 tới 1, `now` là số giây.
 import { burst, chance, clamp, mix, out, ring, stroke } from './boss-fx.js';
-import { ART, SWORDS } from './skill-art.js';
-import { SPLIT, bind, bonesOf, ease, meshOf, onPath, pathOf, raster, trim } from './skill-mesh.js';
+import { bonesOf, ease, onPath, pathOf } from './skill-bone.js';
 import { EARTH, FIRE, INK, LEAF, TAU, WATER, WHITE, bolt, boom, dim, disc, flash, floorOf, oval, shade, span } from './skill-pen.js';
 
-export const [FINE, DENSE] = [2, 2];
+export const [FINE, DENSE] = [2, 0.5];
 const DEG = Math.PI / 180;
 const { sin, cos, min, max, hypot } = Math;
 
-/* ---------- Tranh ---------- */
-
-const sheets = {}; // tên → { image, ready }; chỉ tải khi cần
-function sheetOf(name) {
-  if (typeof Image === 'undefined') return {};
-  if (!sheets[name]) { const image = Object.assign(new Image(), { src: `art/${name}.png` }); sheets[name] = { image, ready: image.decode().then(() => { rigOf(name); }).catch(() => { delete sheets[name]; }) }; }
-  return sheets[name];
-}
-const NAMES = { 'blaze-dragon': 'dragon', 'storm-eagle': 'eagle', 'tide-whale': 'whale', 'grove-fist': 'fist', 'cosmos-nova': 'nova', 'cosmos-myriad': 'myriad' };
-/** Tải sẵn tranh của kỹ năng `id`, trả về lời hứa xong khi tranh đã sẵn sàng. */
-export const artReady = (id) => Promise.resolve(NAMES[id] && sheetOf(NAMES[id]).ready);
-
-/**
- * Đặt lớp `layer` của bức tranh `name`, góc trên trái của cả bức ở (x, y). `size`: cỡ của cả bức. `turn` (độ), `grow`: xoay và phóng quanh điểm `pivot` trong tranh.
- * `wide`: bóp bề ngang, như vật đang quay quanh trục đứng. `floor`: không vẽ phần thấp hơn mức này.
- */
-function layer({ pen, w }, name, part, x, y, { size = 1, alpha = 1, turn = 0, grow = 1, tall = grow, pivot = [80, 80], wide = 1, floor, flip = false } = {}) {
-  const { image } = sheetOf(name);
-  if (!image?.complete || !image.naturalWidth || alpha <= 0 || grow <= 0) return;
-  const [cx, cy, cw, ch, ox, oy] = ART[name][part];
-  pen.save();
-  if (floor !== undefined) { pen.beginPath(); pen.rect(0, 0, w, floor); pen.clip(); }
-  pen.globalAlpha = Math.min(1, alpha);
-  pen.imageSmoothingEnabled = size * grow < 0.9; // thu nhỏ mà bỏ bớt điểm thì nét đen bị đứt
-  pen.translate(x + pivot[0] * size, y + pivot[1] * size);
-  pen.rotate(turn * DEG);
-  pen.scale((flip ? -grow : grow) * wide * size, tall * size);
-  pen.translate(-pivot[0], -pivot[1]);
-  pen.drawImage(image, cx, cy, cw, ch, ox / 2, oy / 2, cw / 2, ch / 2);
-  pen.restore();
-}
 const faded = (at, alpha, draw) => { if (alpha <= 0) return; at.pen.globalAlpha = min(1, alpha); draw(); at.pen.globalAlpha = 1; };
-/** Cỡ tranh vừa với sân: chân tranh ở `foot` (ô trong tranh) chạm sàn. */
+/** Cỡ hình vừa với sân: chân hình ở `foot` (ô, khung rộng 160) chạm sàn. */
 const fit = (at, foot) => min(1, (floorOf(at) + 5) / foot);
 /** Nền màu loang sau lưng cảnh. */
 const glow = (at, x, y, r, colors, alpha) => colors.forEach((color, i) => faded(at, alpha, () => disc(at, x, y, r * (1 - i * 0.24), color)));
@@ -67,14 +35,13 @@ function track(...keys) {
 }
 /** Rung rồi tắt dần, sau lúc va chạm `k` giây. */
 const shake = (k, fast = 42, fade = 7) => (k <= 0 ? 0 : sin(k * fast) * Math.exp(-k * fade));
-const px8 = (points) => points.map(([x, y]) => [x / 7.8375, y / 7.8375]); // tọa độ đo trên tranh gốc 1254 điểm → ô
+const px8 = (points) => points.map(([x, y]) => [x / 7.8375, y / 7.8375]); // tọa độ phác trên khung 1254 điểm → ô
 
-/* ---------- Tấm vẽ mềm: con vật đã uốn và các hạt lửa, nước tô thẳng vào đây ---------- */
+/* ---------- Tấm vẽ mềm: mọi hình tô thẳng từng điểm vào đây, nên mép luôn sắc ---------- */
 
 let soft = null;
-let sharp = DENSE; // mỗi ô nhỏ có mấy điểm trên tấm vẽ mềm; máy vẽ không kịp thì tự hạ xuống 1, giữ cho mượt
 function begin({ w, h }) {
-  const [W, H] = [w * sharp, h * sharp];
+  const [W, H] = [Math.ceil(w * DENSE), Math.ceil(h * DENSE)];
   if (!soft || soft.W !== W || soft.H !== H) {
     const data = typeof document === 'undefined' || !document.createElement ? null : Object.assign(document.createElement('canvas'), { width: W, height: H });
     const pen = data?.getContext('2d');
@@ -91,7 +58,7 @@ function lay({ pen, w, h }, { alpha = 1, floor } = {}) {
   pen.globalAlpha = min(1, alpha);
   pen.imageSmoothingEnabled = false;
   const tall = floor === undefined ? h : max(0, min(h, Math.round(floor)));
-  if (tall) pen.drawImage(soft.data, 0, 0, w * sharp, tall * sharp, 0, 0, w, tall);
+  if (tall) pen.drawImage(soft.data, 0, 0, w * DENSE, tall * DENSE, 0, 0, w, tall);
   pen.globalAlpha = 1;
 }
 const tint = {};
@@ -99,31 +66,10 @@ const colorOf = (hex) => { tint[hex] ??= (0xff000000 | (parseInt(hex.slice(5, 7)
 /** Giọt tròn trên tấm vẽ mềm, (x, y, r) tính bằng ô nhỏ. */
 function dot(x, y, r, hex) {
   const { W, H, px } = soft;
-  const [cx, cy, R] = [x * sharp, y * sharp, r * sharp];
+  const [cx, cy, R] = [x * DENSE, y * DENSE, r * DENSE];
   if (!(R > 0.4)) return;
   const color = colorOf(hex);
   for (let j = max(0, Math.ceil(cy - R)); j <= min(H - 1, cy + R); j++) { const wide = Math.sqrt(R * R - (j - cy) ** 2); const to = min(W, Math.round(cx + wide)); const from = max(0, Math.round(cx - wide)); if (from < to) px.fill(color, j * W + from, j * W + to); }
-}
-/** Tô lưới lên tấm vẽ mềm; `place(nút)` trả về chỗ mới của nút, tính bằng ô nhỏ. `size`: cỡ của con vật, để biết mảnh nào bị kéo rách. */
-function paint(mesh, place, size = 1) {
-  mesh.most = (mesh.step * size * 1.7 * sharp) ** 2;
-  for (let k = 0; k < mesh.n; k++) { const [x, y] = place(k); mesh.px[k] = x * sharp; mesh.py[k] = y * sharp; }
-  raster(soft.px, soft.W, soft.H, mesh);
-}
-function textureOf(image, [x, y, w, h]) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const pen = canvas.getContext('2d', { willReadFrequently: true });
-  pen.drawImage(image, x, y, w, h, 0, 0, w, h);
-  return { w, h, px: new Uint32Array(pen.getImageData(0, 0, w, h).data.buffer) };
-}
-const rigs = {};
-/** Lưới đã gắn xương của một con vật, dựng một lần. Tranh chưa tải xong thì chưa có. */
-function rigOf(name) {
-  if (rigs[name] || !BUILD[name]) return rigs[name];
-  const { image } = sheetOf(name);
-  if (!image?.complete || !image.naturalWidth) return undefined;
-  rigs[name] = BUILD[name]((part, step) => { const cut = ART[name][part]; return meshOf(textureOf(image, cut), cut[4], cut[5], step); });
-  return rigs[name];
 }
 /** Chỗ của điểm gắn vào đốt `s`, lệch `a` dọc và `b` ngang. */
 const joint = ({ x, y, tx, ty, n }, s, a, b) => {
@@ -133,11 +79,142 @@ const joint = ({ x, y, tx, ty, n }, s, a, b) => {
 };
 const turned = (x, y, angle) => [x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle)];
 
-const BUILD = {};
+
+
+/* ---------- Hình khối: đa giác phẳng, viền tối ---------- */
+/** Tô đa giác phẳng lên tấm vẽ mềm. */
+function poly(pts, hex) {
+  const { W, H, px } = soft; const color = colorOf(hex); const P = pts.map(([x, y]) => [x * DENSE, y * DENSE]);
+  const top = max(0, Math.floor(min(...P.map((p) => p[1])))); const low = min(H - 1, Math.ceil(max(...P.map((p) => p[1]))));
+  for (let y = top; y <= low; y++) {
+    const cuts = []; const c = y + 0.5;
+    for (let i = 0; i < P.length; i++) { const [a, b] = [P[i], P[(i + 1) % P.length]]; if ((a[1] <= c) !== (b[1] <= c)) cuts.push(a[0] + ((c - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); }
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < cuts.length; i += 2) { const [u, v] = [max(0, Math.round(cuts[i])), min(W, Math.round(cuts[i + 1]))]; if (u < v) px.fill(color, y * W + u, y * W + v); }
+  }
+}
+const DARK = '#1a0f24';
+/** Viền tối quanh mọi thứ đã vẽ trên tấm. */
+function outline(hex = DARK) {
+  const { W, H, px } = soft; const src = px.slice(); const color = colorOf(hex);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!src[i] && ((x && src[i - 1]) || (x < W - 1 && src[i + 1]) || (y && src[i - W]) || (y < H - 1 && src[i + W]))) px[i] = color; }
+}
+const line = (a, b, wide, hex) => { const d = hypot(b[0] - a[0], b[1] - a[1]) || 1; const [nx, ny] = [(-(b[1] - a[1]) / d) * wide / 2, ((b[0] - a[0]) / d) * wide / 2]; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], hex); };
+/** Ngôi sao nhiều cánh. */
+const star = (x, y, spikes, far, near, turn, hex) => poly(Array.from({ length: spikes * 2 }, (_, i) => { const a = turn + (i / spikes) * Math.PI; const r = i % 2 ? near : far; return [x + cos(a) * r, y + sin(a) * r]; }), hex);
+const [RED, RED2, RED3, BELLY, BELLY2, HORN, FUR] = ['#d9402e', '#a3262b', '#f0693a', '#ffd06a', '#e59a3c', '#fff0c4', '#ff9a2e'];
+/** Thân dài gồm nhiều dải màu chạy dọc xương. */
+function tube(bones, from, to, step, put, radius, bands, each) {
+  for (let s = from; s < to; s += step) {
+    const [r, q] = [radius(s), radius(min(to, s + step))]; const e = min(to, s + step + 0.6);
+    each?.(s, r);
+    for (const [a, b, hex, pad = 0] of bands(s)) poly([put(joint(bones, s, 0, a * r - (a < 0 ? pad : -pad))), put(joint(bones, e, 0, a * q - (a < 0 ? pad : -pad))), put(joint(bones, e, 0, b * q + pad)), put(joint(bones, s, 0, b * r + pad))], hex);
+  }
+}
+function drawDragon(bones, nod, gape, ox, oy, size, now) {
+  const put = ([x, y]) => [ox + x * size, oy + y * size];
+  const radius = (s) => { const u = s / BODY; return 1.5 + 11.5 * ease(u, -0.05, 0.5) - 2.5 * ease(u, 0.8, 1); };
+  const at = (s, a, b) => put(joint(bones, s, a, b));
+  // chòm lửa ở đuôi
+  for (const [a, b, hex] of [[-20, 9, FUR], [-24, -1, BELLY], [-18, -10, FUR]]) poly([at(6, 0, -3), at(0, a + sin(now * 9 + b) * 2, b + sin(now * 11 + a) * 2), at(6, 0, 4)], hex);
+  const leg = (s, front) => {
+    const r = radius(s); const swing = sin(now * 6 + s) * 5;
+    const [hip, knee, foot] = [[0, r * 0.35], [9 + swing * 0.5, r + 7], [-2 + swing, r + 16]];
+    line(at(s, ...hip), at(s, ...knee), 11 * size, DARK); line(at(s, ...knee), at(s, ...foot), 9 * size, DARK);
+    dot(...at(s, ...hip), 7.5 * size, RED); line(at(s, ...hip), at(s, ...knee), 7.5 * size, front ? RED : RED2); dot(...at(s, ...knee), 3.8 * size, RED); line(at(s, ...knee), at(s, ...foot), 5 * size, front ? RED : RED2);
+    for (const c of [-5, 0, 5]) line(at(s, ...foot), at(s, foot[0] + 4 + c * 0.6, foot[1] + 5 - Math.abs(c) * 0.3 + c * 0.5), 2.6 * size, HORN);
+  };
+  const legs = [Math.round(BODY * 0.4), Math.round(BODY * 0.72)];
+  tube(bones, 4, BODY - 2, 4, put, radius, (s) => [[-1, 1, DARK, 2], [-1, -0.45, RED2], [-0.45, 0.35, (s / 4) % 3 < 1 ? RED3 : RED], [0.35, 1, (s / 4) % 2 < 1 ? BELLY : BELLY2]], (s, r) => {
+    if ((s / 4) % 3 === 1 && s > 16) { const tip = 6 + r * 0.35; poly([at(s - 4, 0, -r), at(s - 5, -2, -r - tip - 2), at(s + 6, 0, -r)], DARK); poly([at(s - 2, 0, -r + 1), at(s - 4, 0, -r - tip), at(s + 4, 0, -r + 1)], FUR); }
+  });
+  for (const l of legs) leg(l, true);
+  // đầu
+  const H = (a, b) => { const [x, y] = turned(a * 1.18, b * 1.18, nod); return at(BODY - 4, x, y); };
+  const J = (a, b) => { const [x, y] = turned(a - 8, b - 4, gape + 0.42); return H(x + 8, y + 4); };
+  const part = (pts, hex, how = H) => poly(pts.map(([a, b]) => how(a, b)), hex);
+  const wind = (k) => sin(now * 10 + k) * 2.5;
+  for (const [i, [a, b, w]] of [[-26, -20, 7], [-33, -7, 8], [-30, 7, 7], [-20, 17, 6]].entries()) { part([[2, b * 0.45 - w - 1.5], [a - 3 + wind(i), b + wind(i + 2)], [2, b * 0.45 + w + 1.5]], DARK); part([[2, b * 0.45 - w], [a + wind(i), b + wind(i + 2)], [2, b * 0.45 + w]], i % 2 ? BELLY : FUR); }
+  part([[8, 0], [40, 2], [36, 12], [12, 12]], '#5a1020');
+  part([[4, 0], [14, 7], [40, 6], [43, 11], [34, 17], [12, 17], [0, 10]], DARK, J);
+  part([[4, 1], [14, 8.5], [39, 7.5], [41, 11], [33, 15.5], [12, 15.5], [1, 9]], RED, J); part([[10, 12], [34, 12], [32, 15.5], [12, 15.5]], BELLY, J);
+  for (const a of [20, 27, 34]) part([[a, 8.5], [a + 2, 3], [a + 4, 8.5]], HORN, J);
+  part([[-6, -14], [6, -20], [20, -18], [29, -11], [40, -13], [49, -9], [51, 1], [46, 5], [14, 6], [-6, 9]], DARK);
+  part([[-4, -12], [6, -18], [19, -16], [28, -9], [40, -11], [47, -8], [49, 1], [45, 3], [14, 4], [-4, 7]], RED);
+  part([[-4, -12], [6, -18], [19, -16], [28, -9], [22, -9], [8, -12], [-4, -7]], RED3); part([[14, 1], [45, 0], [45, 3], [14, 4]], RED2);
+  for (const a of [18, 25, 32, 41]) part([[a, 3], [a + 2.4, a > 38 ? 11 : 8.5], [a + 4.8, 3]], HORN);
+  part([[43, -8], [46, -7], [45, -4.5], [42, -5]], DARK);
+  part([[15, -13], [27, -7], [25, -3], [16, -5]], DARK); part([[17, -10], [25, -6.5], [23, -4.5], [17, -6]], '#ffe95a'); part([[21, -8.5], [23.4, -7], [22.4, -4.6], [20.4, -5.4]], DARK);
+  part([[13, -16], [28, -8.5], [27, -6.5], [14, -12]], RED2);
+  for (const [dx, hex] of [[-7, BELLY2], [0, HORN]]) { part([[1 + dx, -16], [-9 + dx, -25], [-20 + dx, -28], [-14 + dx, -20], [-6 + dx, -12]], DARK); part([[0 + dx, -16.5], [-9 + dx, -23.5], [-16 + dx, -26], [-12 + dx, -20.5], [-5 + dx, -13.5]], hex); }
+  let last = H(46, 0); for (let i = 1; i <= 12; i++) { const k = i / 12; const next = H(46 + sin(k * 3) * 9 - k * 30, 0 + k * 26 + sin(now * 7 - k * 5) * 4 * k); line(last, next, 2.4 * size, FUR); last = next; }
+  outline();
+}
+const [BL, BL2, BL3, SKY] = ['#3466d6', '#23419c', '#5fa4f5', '#a8e0ff'];
+/** Đại bàng bay ngang, đầu hướng phải. */
+function drawEagle(cx, cy, scale, tilt, beat, power, grab, now) {
+  const heave = -sin(beat - 0.5) * 3.4 * power;
+  const E = (x, y) => { const [a, b] = turned(x * scale, (y + heave) * scale, tilt); return [cx + a, cy + b]; };
+  const part = (pts, hex) => poly(pts.map(([x, y]) => E(x, y)), hex);
+  const wing = (sx, sy, near) => {
+    const lift = (lag) => cos(beat - lag); // 1: cánh giơ cao
+    const go = (p, angle, d) => [p[0] + cos(angle) * d, p[1] + sin(angle) * d];
+    const spread = (lag) => (60 - 36 * lift(lag) * power - (1 - power) * 8) * DEG; // góc cánh mở so với phương thẳng đứng
+    const side = near ? -1 : 1; const a1 = -Math.PI / 2 + side * spread(0) * (near ? 1 : 0.86); const a2 = -Math.PI / 2 + side * (spread(0.75) * (near ? 1.22 : 1.05) - 0.12);
+    const e = go([sx, sy], a1, 26); const w = go(e, a2, 24);
+    const back = near ? -1 : 1; const [c1, c2, c3] = near ? [BL, BL3, SKY] : [BL2, BL, BL3];
+    const F = []; for (let i = 0; i < 9; i++) { const k = i / 8; const root = k < 0.5 ? [mix(sx, e[0], k * 2), mix(sy, e[1], k * 2)] : [mix(e[0], w[0], k * 2 - 1), mix(e[1], w[1], k * 2 - 1)]; const fan = a2 + back * (1.75 - k * 1.6) + back * 0.2 * power * sin(beat - 1.1 - k); F.push([root, fan, 26 + k * 13]); }
+    const feather = ([root, fan, long], hex, tip, pad) => { const end = go(root, fan, long + pad); const [n, m] = [go(root, fan + 1.57, 6 + pad), go(root, fan - 1.57, 6 + pad)]; const [p, q] = [go(go(root, fan, long * 0.75), fan + 1.57, 5 + pad), go(go(root, fan, long * 0.75), fan - 1.57, 5 + pad)]; part([n, p, end, q, m], hex); if (tip) part([p, end, q], tip); };
+    for (const f of F) { feather(f, DARK, null, 1.7); feather(f, c1, c3, 0); }
+    for (const f of F) feather([f[0], f[1], f[2] * 0.5], c2, null, 0);
+    line(E(sx, sy), E(...e), 12 * scale, DARK); line(E(...e), E(...w), 10 * scale, DARK); line(E(sx, sy), E(...e), 8 * scale, c1); line(E(...e), E(...w), 6.5 * scale, c1);
+  };
+  wing(8, -6, false);
+  const sway = sin(beat * 0.5) * 3;
+  for (const [x, y, hex] of [[-46, 16 + sway, BL2], [-50, 25 + sway, BL], [-44, 33 + sway, BL2]]) { part([[-12, 2], [x - 2, y - 5], [x - 2, y + 5], [-8, 18]], DARK); part([[-13, 5], [x, y - 3], [x, y + 3], [-10, 15]], hex); part([[x + 8, y - 4], [x, y - 3], [x, y + 3], [x + 8, y + 2]], SKY); }
+  for (const [x, hex] of [[6, '#d98a1f'], [-3, '#f7b733']]) { const [fx, fy] = [x + mix(-10, 12, grab), mix(20, 36, grab)]; line(E(x, 12), E(fx, fy), 9 * scale, DARK); line(E(x, 12), E(fx, fy), 5.5 * scale, hex); for (const c of [-8, 0, 8]) { const [tx, ty] = [fx + c + 3 * grab, fy + mix(3, 9, grab) - Math.abs(c) * 0.2]; line(E(fx, fy), E(tx, ty), 6 * scale, DARK); line(E(fx, fy), E(tx, ty), 3.4 * scale, hex); line(E(tx, ty), E(tx + 1.5, ty + 4), 2.6 * scale, WHITE); } }
+  part([[-18, 0], [-6, -13], [12, -17], [24, -12], [24, 2], [12, 15], [-4, 20], [-16, 14]], DARK);
+  part([[-16, 1], [-5, -11], [12, -15], [22, -11], [22, 1], [11, 13], [-4, 18], [-14, 12]], BL); part([[-6, 10], [10, 0], [22, -4], [20, 4], [11, 13], [-4, 18]], BL3);
+  for (const [x, y] of [[0, 9], [8, 5], [6, 12]]) part([[x - 3, y], [x + 3, y - 1], [x, y + 4]], BL);
+  part([[8, -13], [14, -27], [27, -33], [39, -28], [41, -19], [33, -10], [25, -3], [19, -7], [13, -2]], DARK);
+  part([[10, -13], [15, -25.5], [27, -31], [37, -27], [39, -19], [32, -11.5], [25, -5.5], [19, -9.5], [14, -5]], '#f4f8ff'); part([[10, -13], [15, -25.5], [18, -20], [17, -10], [14, -5]], '#bcd0f0');
+  part([[36, -28], [46, -26], [51, -18], [48, -10], [44, -16], [36, -16]], DARK); part([[37, -26], [45, -24.5], [49, -18], [48, -13], [44, -18], [37, -18]], '#f7b733'); part([[37, -20], [44, -19], [44, -17], [37, -16]], '#d98a1f');
+  part([[27, -28], [37, -24], [36, -22], [27, -24]], DARK); part([[30, -24.4], [35, -22.6], [34, -20], [30, -21]], '#ffd23a'); part([[32.4, -23.4], [34.4, -22.6], [33.8, -20.4], [32, -21]], DARK);
+  wing(-2, -6, true);
+  outline();
+}
+const [W1, W2, W3, CREAMY] = ['#2f74c9', '#20509c', '#5ba6ea', '#eef7ff'];
+function drawWhale(bones, ox, oy, size, now) {
+  const at = (s, a, b) => { const [x, y] = joint(bones, s, a, b); return [ox + x * size, oy + y * size]; };
+  const put = ([x, y]) => [ox + x * size, oy + y * size];
+  const radius = (s) => { const u = s / LONG; return u < 0.55 ? 5 + 22 * ease(u, 0, 0.62) : 5 + 22 * ease(u, 0, 0.62) - 1 - 22 * max(0, (u - 0.72) / 0.28) ** 2.6; };
+  const fan = sin(now * 6.2) * 6;
+  for (const side of [-1, 1]) { const f = [[6, 0], [-4, side * 9], [-14 + fan, side * 27], [-25 + fan, side * 35], [-22 + fan * 0.6, side * 20], [-13, side * 4], [-12, 0]]; poly(f.map(([a, b]) => at(2, a * 1.06 + 1, b * 1.08)), DARK); poly(f.map(([a, b]) => at(2, a, b)), side > 0 ? W1 : W2); poly([[-13, 5], [-22, 20], [-25, 35], [-18, 25], [-8, 7]].map(([a, b]) => at(2, a + (b > 10 ? fan : 0), side * b)), W3); }
+  tube(bones, 0, LONG + 3, 3, put, radius, (s) => [[-1, 1, DARK, 2], [-1, -0.55, W2], [-0.55, 0.3, W1], [0.3, 1, s > LONG * 0.3 ? CREAMY : W1]], (s, r) => { if (Math.abs(s - Math.round(LONG * 0.36 / 3) * 3) < 1) { poly([at(s - 8, 0, -r + 2), at(s - 12, 0, -r - 11), at(s + 10, 0, -r + 2)], DARK); poly([at(s - 6, 0, -r + 3), at(s - 10, 0, -r - 8), at(s + 7, 0, -r + 3)], W2); } });
+  for (const b of [0.5, 0.7, 0.88]) for (let s = LONG * 0.52; s < LONG * 0.93; s += 3) line(at(s, 0, b * radius(s)), at(s + 3.4, 0, b * radius(s + 3.4)), 1.8 * size, '#a9c4e6'); // nếp bụng
+  for (let s = LONG * 0.62; s < LONG; s += 3) line(at(s, 0, 0.3 * radius(s)), at(s + 3.4, 0, 0.3 * radius(s + 3.4)), 2 * size, DARK); // miệng
+  const eye = LONG * 0.68; dot(...at(eye, 0, 1.5), 4.6 * size, DARK); dot(...at(eye + 0.6, 0, 1.2), 3 * size, WHITE); dot(...at(eye + 1.4, 0, 1.6), 1.8 * size, DARK);
+  for (const [s, b] of [[0.45, -0.62], [0.53, -0.35], [0.6, -0.68], [0.75, -0.5], [0.83, -0.7], [0.4, -0.2]]) dot(...at(LONG * s, 0, b * radius(LONG * s)), 1.9 * size, W3);
+  const flap = sin(now * 5.4) * 0.3; const fin = [[0, -5], [-14, 0], [-30, 12], [-38, 24], [-24, 21], [-6, 11], [4, 5]].map(([a, b]) => turned(a, b, flap));
+  const rootAt = LONG * 0.55; poly(fin.map(([a, b]) => at(rootAt, a * 1.1 + 1, b * 1.12 + 8)), DARK); poly(fin.map(([a, b]) => at(rootAt, a, b + 9)), W2); poly([[-14, 2], [-30, 13], [-37, 23], [-26, 16], [-10, 7]].map(([a, b]) => turned(a, b, flap)).map(([a, b]) => at(rootAt, a, b + 9)), W3);
+  outline();
+}
+/** Mây giông tròn trịa. */
+function drawCloud(at, x, y, lit) { begin(at); for (const [r, hex] of [[2.5, DARK], [0, lit > 0.85 ? '#8f9af0' : '#4a55b0']]) for (const [a, b, R] of [[-44, 4, 13], [-26, -2, 18], [-4, -6, 22], [20, -2, 19], [40, 4, 13]]) dot(x + a, y + b, R + r, hex); for (const [a, b, R] of [[-28, -8, 11], [-6, -13, 14], [18, -8, 11]]) dot(x + a, y + b, R, '#7d88dc'); lay(at); }
+/** Cột nước tóe hai bên chỗ đâm xuống. */
+function drawSplash(at, x, y, surge, now) {
+  if (surge < 0.03) return;
+  const crest = []; for (let c = -96; c <= 96; c += 3) { const k = Math.abs(c); const high = surge * (46 * Math.exp(-(((k - 50) / 19) ** 2)) + 16 * Math.exp(-(((k - 14) / 20) ** 2)) + 12 * Math.exp(-(((k - 80) / 14) ** 2)) + sin(c * 0.16 + now * 11) * 3) * max(0, 1 - (k / 98) ** 8); crest.push([x + c + Math.sign(c) * high * 0.34, high]); }
+  for (const [part, hex] of [[1, WHITE], [0.86, '#9fdcf5'], [0.66, '#4fa8e0'], [0.4, '#2f74c9']]) poly([...crest.map(([X, high]) => [X, y - high * part]), [x + 98, y + 8], [x - 98, y + 8]], hex);
+  crest.forEach(([X, high], i) => { if (high > 8) dot(X + sin(now * 9 + i) * 1.5, y - high + 1, (2.2 + chance(i, 3) * 3) * surge, WHITE); if (high > 30 && i % 2) dot(X + Math.sign(X - x) * 8, y - high + 9 + chance(i, 5) * 8, 2.6, '#dff6ff'); });
+}
+
+/** Nền của hình nhỏ: hai mảng màu. */
+const sky = (at, top, low) => { at.box(0, 0, at.w, at.h, top); at.box(0, at.h * 0.72, at.w, at.h * 0.28, low); };
 
 /* ---------- Hỏa long ---------- */
 
-// Xương sống từ đuôi tới gáy trong tranh. Rồng bay vào theo đường IN, nhập vào khúc thân từ mốc JOIN, bay đi theo đường nối tiếp từ gáy.
+// Xương sống từ đuôi tới gáy. Rồng bay vào theo đường IN, nhập vào khúc thân từ mốc JOIN, bay đi theo đường nối tiếp từ gáy.
 const SPINE = px8([[150, 1225], [75, 1195], [62, 1120], [115, 1055], [200, 1050], [290, 1110], [400, 1165], [540, 1190], [680, 1150], [775, 1060], [790, 960], [720, 860], [600, 790], [470, 745], [340, 700], [230, 620], [175, 510], [190, 400], [250, 320], [340, 275], [440, 285], [560, 320]]);
 const AWAY = px8([[900, 430], [1300, 380], [1700, 60], [1950, -500], [2050, -1300], [2100, -2600], [2100, -4200]]);
 const COME = px8([[-3600, 700], [-2900, 1050], [-2200, 800], [-1500, 1100], [-900, 880], [-350, 1120], [100, 1230]]);
@@ -146,34 +223,19 @@ const BODY = REST.marks[SPINE.length - 1]; // thân dài mấy ô
 const JOIN = 7; // mốc thứ mấy của SPINE là chỗ đường bay vào nhập vào thân
 const ARRIVE = pathOf([...COME, ...SPINE.slice(JOIN), ...AWAY]);
 const SHIFT = ARRIVE.marks[COME.length] - REST.marks[JOIN]; // cùng một chỗ trên thân, hai đường lệch nhau chừng này ô
-/** Xương sống lúc đầu rồng còn cách chỗ nghỉ `go` ô, `settle`: đuôi đã cuộn về dáng trong tranh tới đâu. */
+/** Xương sống lúc đầu rồng còn cách chỗ nghỉ `go` ô, `settle`: đuôi đã cuộn về dáng nghỉ tới đâu. */
 const slither = (go, settle, now, swing) => bonesOf(BODY, (s) => {
   const a = onPath(REST, s + go);
   const p = settle >= 1 ? a : (() => { const b = onPath(ARRIVE, s + go + SHIFT); return [mix(b[0], a[0], settle), mix(b[1], a[1], settle)]; })();
   const wave = swing * sin(s * 0.062 - now * 7.4) * (0.35 + 0.65 * (1 - s / BODY)); // sóng chạy dọc thân, về phía đầu thì nhỏ dần
   return [p[0] + wave * 0.45, p[1] + wave];
 });
-const HINGE = [800 / 7.8375, 492 / 7.8375]; // khớp hàm
-BUILD.dragon = (load) => {
-  const mesh = load('dragon', 8);
-  const rest = bonesOf(BODY, (s) => onPath(REST, s));
-  const tie = bind(mesh, rest, (k, i) => (mesh.x[k] > 72 && mesh.y[k] < 88 && i < BODY - 40 ? 60 : 0)); // cả cái đầu gắn vào gáy
-  trim(mesh, (p, q) => Math.abs(tie.s[p] - tie.s[q]) > SPLIT, (k) => tie.s[k]);
-  const jaw = new Float32Array(mesh.n);
-  for (let k = 0; k < mesh.n; k++) { const [dx, dy] = [mesh.x[k] - HINGE[0], mesh.y[k] - HINGE[1]]; const angle = Math.atan2(dy, dx) / DEG; const far = hypot(dx, dy); jaw[k] = ease(angle, 14, 52) * (1 - ease(angle, 92, 140)) * ease(far, 1, 8) * (1 - ease(far, 40, 56)); }
-  mesh.firm = Uint8Array.from({ length: mesh.n }, (_, k) => (Math.abs(tie.b[k]) < 17 ? 1 : 0)); // thân gập thì kéo giãn chứ không hở
-  return { mesh, tie, jaw };
-};
-/** Đầu rồng nằm trong khung của đốt gáy: điểm (x, y) của tranh lệch bao nhiêu so với đốt cuối. */
-const neckFrame = bonesOf(BODY, (s) => onPath(REST, s));
-const inNeck = (x, y) => { const i = BODY; const [dx, dy] = [x - neckFrame.x[i], y - neckFrame.y[i]]; return [dx * neckFrame.tx[i] + dy * neckFrame.ty[i], -dx * neckFrame.ty[i] + dy * neckFrame.tx[i]]; };
-const [HINGE_A, HINGE_B] = inNeck(...HINGE);
-const [MAW_A, MAW_B] = inNeck(116, 71);
+const [MAW_A, MAW_B] = [40, 9];
 const dragonGo = track([0, -BODY - 70], [0.33, -4], [0.37, -9], [0.42, 6], [0.56, 4], [0.76, 1], [1, BODY + 190]);
 const dragonNod = track([0, 0], [0.24, 6], [0.33, -10], [0.37, -17], [0.42, 6], [0.5, 1], [0.6, 8], [0.7, 0], [0.8, -8], [1, 0]); // độ
 const dragonJaw = track([0, -34], [0.28, -34], [0.35, -18], [0.41, 6], [0.72, 4], [0.8, -32], [1, -34]);
 const dragon = [2500, 0.42, (at, t) => {
-  dim(at, t, 0.7, '#12040c');
+  dim(at, t, 0.5, '#12040c');
   const now = t * 2.5;
   const [x, y] = at.to;
   const size = fit(at, 150);
@@ -186,19 +248,8 @@ const dragon = [2500, 0.42, (at, t) => {
   const [ma, mb] = turned(MAW_A, MAW_B, nod);
   const [mx, my] = joint(bones, BODY, ma, mb).map((v, i) => v * size + [ox, oy][i]);
   shadow(at, ox + 82 * size, 70 * size, 0.4 * ease(t, 0.1, 0.32) * (1 - ease(t, 0.8, 0.95)));
-  if (fire > 0) glow(at, x, y, 92 * size, ['#7a1a08', '#b8380c'], 0.16 * fire * (0.8 + 0.2 * sin(now * 40)));
-  layer(at, 'dragon', 'aura', ox, oy, { size, turn: -now * 46, grow: 0.9 + 0.14 * ease(t, 0.1, 0.4), alpha: 0.85 * ease(t, 0.12, 0.34) * (1 - ease(t, 0.76, 0.88)) });
-  const rig = rigOf('dragon');
   begin(at);
-  if (rig) paint(rig.mesh, (k) => {
-    const s = rig.tie.s[k]; let [a, b] = [rig.tie.a[k], rig.tie.b[k]];
-    if (rig.jaw[k]) { const [da, db] = turned(a - HINGE_A, b - HINGE_B, gape * rig.jaw[k]); a = HINGE_A + da; b = HINGE_B + db; }
-    const loose = ease(Math.abs(b), 11, 26); // bờm và vây lửa ở ngoài thân thì phất phơ
-    if (loose) { const wind = now * 15 - s * 0.16 + a * 0.13; a -= loose * (1.4 + 1.6 * sin(wind)); b += loose * 1.9 * sin(wind * 0.83 + b * 0.09); }
-    if (s >= BODY - 1) [a, b] = turned(a, b, nod * ease(a, -14, 12));
-    const [X, Y] = joint(bones, s, a, b);
-    return [ox + X * size, oy + Y * size];
-  }, size);
+  drawDragon(bones, nod, gape, ox, oy, size, now);
   // Luồng lửa: hạt rời miệng, nở ra, chậm lại và bốc lên. Lớp ngoài đỏ, trong cùng gần trắng.
   if (t > 0.38 && t < 0.86) {
     const aim = Math.atan2(y + 8 - my, x + 6 - mx) + sin(now * 5) * 0.07;
@@ -232,50 +283,15 @@ const dragon = [2500, 0.42, (at, t) => {
   }
   burst(at, x, y, span(t, 0.42, 0.95), 44 + at.power * 2, 110, FIRE.slice(1), 3, 3);
   flash(at, span(t, 0.42, 0.5), 0.4, FIRE[3]);
-}, 0.56, (at) => picture(at, 'dragon', ['aura', 'dragon', 'fire'], '#07061c'), FINE, DENSE];
+}, 0.56, (at) => { sky(at, '#3a1626', '#5c2028'); begin(at); const bones = slither(0, 1, 0.3, 0); drawDragon(bones, 0.04, 0.1, 2, 6, 0.74, 0.3); lay(at); }, FINE, DENSE];
 
 /* ---------- Đại bàng sấm ---------- */
 
 const [VIOLET, ZAP] = ['#6a2be0', '#31c8ff'];
-const [LEFT, RIGHT, HIP_L, HIP_R, NECK, RUMP] = [[56, 71], [112, 64], [55, 100], [101, 100], [86, 74], [72, 100]]; // vai, hông, cổ, gốc đuôi trong tranh
-BUILD.eagle = (load) => {
-  const mesh = load('bird', 8);
-  const parts = Array.from({ length: mesh.n }, (_, k) => {
-    const [x, y] = [mesh.x[k], mesh.y[k]];
-    const wingL = -(x - LEFT[0]) * 0.85 - (y - LEFT[1]) * 0.5; const wingR = (x - RIGHT[0]) * 0.85 - (y - RIGHT[1]) * 0.5;
-    const foot = ease(y, 99, 109);
-    return { l: ease(wingL, 0, 16) * (1 - ease(y, 100, 106)), r: ease(wingR, 0, 16) * (1 - ease(y, 100, 106)), far: max(0, wingL, wingR), legL: foot * (1 - ease(x, 58, 65)), legR: foot * ease(x, 88, 95), tail: foot * ease(x, 58, 66) * (1 - ease(x, 86, 94)), head: 1 - ease(hypot(x - 88, y - 60), 16, 31) };
-  });
-  trim(mesh, () => false, (k) => (parts[k].l || parts[k].r ? 0 : 1)); // cánh vẽ trước, thân đè lên
-  return { mesh, parts };
-};
-/** Chỗ của nút `k` trong tranh khi cánh ở nhịp `beat` (radian), vỗ mạnh `power`, cánh xếp `lift` độ, chân duỗi `grab` (0: co, 1: vươn vuốt). */
-function wingPose({ mesh, parts }, { beat, power, lift, grab, now }) {
-  const heave = -sin(beat - 0.5) * 3.4 * power; // cánh đập xuống thì thân nhô lên
-  return (k) => {
-    let [x, y] = [mesh.x[k], mesh.y[k]];
-    const p = parts[k];
-    for (const [w, [sx, sy], side] of [[p.l, LEFT, -1], [p.r, RIGHT, 1]]) if (w) {
-      const down = 0.5 - 0.5 * cos(beat - p.far * 0.021); // 0: cánh giơ cao, 1: cánh hạ hết; đầu cánh trễ hơn gốc cánh
-      const angle = (lift + down * 58 * power) * (0.62 + 0.38 * ease(p.far, 0, 60)) * w * DEG * side;
-      const slim = 1 - w * power * 0.2 * sin(beat) ** 2; // cánh hướng về phía người xem thì trông ngắn lại
-      const [dx, dy] = turned((x - sx) * slim, (y - sy) * slim, angle);
-      x = sx + dx; y = sy + dy + w * sin(p.far * 0.3 - now * 16) * p.far * 0.012;
-    }
-    for (const [w, [sx, sy], side] of [[p.legL, HIP_L, 1], [p.legR, HIP_R, -1]]) if (w) { // co chân lên, hay vươn vuốt ra
-      const [dx, dy] = turned((x - sx) * (0.72 + 0.4 * grab), (y - sy) * (0.5 + 0.66 * grab), ((1 - grab) * 26 + sin(beat) * 5) * DEG * side);
-      x = mix(x, sx + dx, w); y = mix(y, sy + dy, w);
-    }
-    if (p.tail) { const [dx, dy] = turned(x - RUMP[0], (y - RUMP[1]) * (1 + 0.08 * sin(beat)), sin(beat * 0.5 + 1) * 9 * DEG); x = mix(x, RUMP[0] + dx, p.tail); y = mix(y, RUMP[1] + dy, p.tail); }
-    if (p.head) { const [dx, dy] = turned(x - NECK[0], y - NECK[1], (sin(beat * 0.5) * 5 + grab * 6) * DEG * p.head); x = NECK[0] + dx; y = NECK[1] + dy - heave * 0.6 * p.head; } // đầu giữ yên hơn thân
-    return [x, y + heave];
-  };
-}
 const eagleWay = (at, x, y, size) => track([0, -70, 20, 0.34, 0.9], [0.14, at.w * 0.22, 74 * size, 0.46, 1], [0.27, at.w * 0.44, 38 * size, 0.6, 1], [0.34, at.w * 0.56, 26 * size, 0.7, 0.45], [0.42, min(x, at.w - 62 * size), y - 34 * size, 1.04, 0.35], [0.5, min(x, at.w - 64 * size), y - 32 * size, 1, 1], [0.7, min(x, at.w - 64 * size), y - 42 * size, 1, 1], [0.84, at.w - 40, y - 90 * size, 1.05, 1.1], [1, at.w + 60, -150, 1.1, 1.1]);
-const eagleLift = track([0, 2], [0.24, 0], [0.34, -14], [0.4, -20], [0.46, 14], [0.56, 0], [1, 0]); // cánh dựng lên lúc bổ xuống, xòe ra lúc hãm lại
 const eagleGrab = track([0, 0], [0.3, 0], [0.41, 1.12], [0.5, 1], [0.7, 1], [0.86, 0.2], [1, 0]);
 const eagle = [2400, 0.42, (at, t) => {
-  dim(at, t, 0.7, '#04031c');
+  dim(at, t, 0.5, '#04031c');
   const now = t * 2.4;
   const [x, y] = at.to;
   const size = fit(at, 150);
@@ -284,31 +300,27 @@ const eagle = [2400, 0.42, (at, t) => {
   const storm = ease(t, 0, 0.16) * (1 - ease(t, 0.8, 0.98));
   const sky = min(x - 78 * size, at.w - 130 * size);
   const lit = 0.72 + 0.28 * max(0, sin(now * 9) * sin(now * 23));
-  layer(at, 'eagle', 'cloud', sky + (1 - storm) * 80 - now * 5, -10, { size: size * 1.12, alpha: storm * lit });
-  layer(at, 'eagle', 'cloud', sky - 118 * size - (1 - storm) * 80 + now * 5, -16, { size, alpha: storm * (1.5 - lit) * 0.9, flip: true });
+  drawCloud(at, sky + 90, 14 - (1 - storm) * 60, lit); drawCloud(at, sky - 40, 8 - (1 - storm) * 60, 0);
   const hit = span(t, 0.42, 1);
   const beatNo = Math.floor(now * 11);
   const strikes = ease(t, 0.415, 0.43) * (1 - ease(t, 0.66, 0.74));
   if (strikes > 0) {
     const [a, b] = [x - 77 * size, floorOf(at) - 146 * size];
-    layer(at, 'eagle', 'bolts', a, b, { size, flip: beatNo % 2 === 1, grow: 1.15, pivot: [77, 146], alpha: strikes * (1 - ((now * 11) % 1) * 0.6) }); // mỗi tia lóe rồi tắt dần
     for (let i = 0; i < 2; i++) faded(at, strikes * (1 - ((now * 11) % 1)), () => bolt(at, x + (chance(i, beatNo) - 0.5) * 120, 4, x + (i - 0.5) * 40, floorOf(at), i + beatNo * 2, 2, i % 2 ? VIOLET : ZAP, 36));
   }
   boom(at, x, y, hit, 88, [ZAP, WHITE, '#8f7bff']);
-  layer(at, 'eagle', 'aura', x - 80 * size, y - 112 * size, { size, alpha: strikes * (0.6 + 0.4 * sin(now * 26)), grow: 1 + hit * 0.14 });
-  const rig = rigOf('eagle');
   const fly = (when, alpha) => {
     const sec = when * 2.4;
     const [cx, cy, big, power] = way(when);
     const [bx, by] = way(when - 0.012);
     const tilt = max(-0.5, min(0.5, (cx - bx) * 0.05)) * (1 - ease(when, 0.36, 0.42)); // nghiêng theo hướng bay
-    const pose = wingPose(rig, { beat: sec * 17.5, power, lift: eagleLift(when)[0], grab: eagleGrab(when)[0], now: sec });
+    const grab = eagleGrab(when)[0];
     const scale = big * size;
     begin(at);
-    paint(rig.mesh, (k) => { const [X, Y] = pose(k); const [dx, dy] = turned((X - 80) * scale, (Y - 78) * scale, tilt); return [cx + dx, cy + dy + shake((when - 0.42) * 2.4) * 3]; }, scale);
+    drawEagle(cx, cy + shake((when - 0.42) * 2.4) * 3, scale, tilt, sec * 17.5, power, grab, sec); 
     lay(at, { alpha });
   };
-  if (rig) {
+  {
     const [cx, , big] = way(t);
     shadow(at, cx, 52 * big * size, 0.4 * big);
     if (t > 0.35 && t < 0.44) for (let j = 2; j > 0; j--) fly(t - j * 0.011, 0.3 / j); // bổ nhanh quá thì nhòe
@@ -316,7 +328,7 @@ const eagle = [2400, 0.42, (at, t) => {
   }
   for (let i = 0; i < 16; i++) { const p = span(hit, chance(i, 6) * 0.3, 1); if (p > 0 && p < 1) { const swing = sin(p * 9 + i); const [fx, fy] = [x + (chance(i, 7) - 0.5) * 180 + swing * 11, y - 84 * chance(i, 8) + p * p * 100]; faded(at, 1 - ease(p, 0.8, 1), () => { stroke(at, fx, fy, fx + 9, fy - 5 * swing, 3, i % 2 ? '#2b32d8' : VIOLET); stroke(at, fx + 4, fy - 2 * swing, fx + 10, fy - 6 * swing, 1, ZAP); }); } } // lông vũ lượn xuống
   flash(at, span(t, 0.42, 0.52), 0.65, '#dff6ff');
-}, 0.6, (at) => picture(at, 'eagle', ['cloud', 'bolts', 'aura', 'bird'], '#05031a'), FINE, DENSE];
+}, 0.6, (at) => { sky(at, '#1b1f55', '#2c3480'); drawCloud(at, 26, 12, 1); drawCloud(at, 108, 6, 0); begin(at); drawEagle(60, 78, 0.92, 0, 0.75, 1, 1, 0); lay(at); }, FINE, DENSE];
 
 /* ---------- Cá voi giáng thế ---------- */
 
@@ -328,18 +340,10 @@ const WHALE_REST = pathOf([...KEEL, ...SOUND]);
 const LONG = WHALE_REST.marks[KEEL.length - 1];
 const WHALE_IN = pathOf([...LEAP, ...KEEL.slice(4), ...SOUND]);
 const WHALE_SHIFT = WHALE_IN.marks[LEAP.length] - WHALE_REST.marks[4];
-const [FIN, FIN_X, FIN_Y] = [[74, 97], -0.876, -0.482]; // gốc vây ngực và hướng của vây
-BUILD.whale = (load) => {
-  const mesh = load('whale', 8);
-  const tie = bind(mesh, bonesOf(LONG, (s) => onPath(WHALE_REST, s)));
-  const fin = Float32Array.from({ length: mesh.n }, (_, k) => { const [dx, dy] = [mesh.x[k] - FIN[0], mesh.y[k] - FIN[1]]; return ease(dx * FIN_X + dy * FIN_Y, 20, 52) * (1 - ease(Math.abs(dx * FIN_Y - dy * FIN_X), 13, 20)); });
-  trim(mesh, (p, q) => Math.abs(tie.s[p] - tie.s[q]) > SPLIT, (k) => fin[k]);
-  return { mesh, tie, fin, wave: load('wave', 10) };
-};
 const whaleGo = track([0.02, -LONG - 190], [0.3, -46], [0.42, 0], [0.56, 24], [0.74, 78], [0.94, LONG + 110]);
 const swellOf = track([0, 0], [0.36, 0], [0.41, 0.06], [0.47, 1.12], [0.54, 0.96], [0.62, 1.04], [0.78, 0.9], [0.95, 0], [1, 0]);
 const whale = [2700, 0.42, (at, t) => {
-  dim(at, t, 0.7, '#020a24');
+  dim(at, t, 0.5, '#020a24');
   const now = t * 2.7;
   const [x, y] = [at.to[0], floorOf(at)];
   const size = fit(at, 142);
@@ -347,7 +351,6 @@ const whale = [2700, 0.42, (at, t) => {
   const sea = ease(t, 0, 0.16) * (1 - ease(t, 0.88, 1));
   const hit = span(t, 0.42, 1);
   const surge = max(0, swellOf(t)[0]);
-  layer(at, 'whale', 'aura', ox, oy, { size, alpha: 0.85 * ease(t, 0.3, 0.44) * (1 - ease(t, 0.7, 0.88)) });
   for (let i = 0; i < 30; i++) { const p = (now * (1.1 + chance(i, 4) * 0.5) + chance(i, 2)) % 1; const rx = chance(i, 3) * at.w * 1.2 - 20; faded(at, 0.5 * sea, () => stroke(at, rx + p * 30, p * (y + 10) - 10, rx + p * 30 + 3, p * (y + 10) + 1, 1, i % 3 ? '#1f7fc0' : TEAL)); } // mưa
   const top = (c) => y + 8 - sea * 10 - sin(c * 0.045 + now * 5) * 2.4 - sin(c * 0.021 - now * 3.1) * 3.4 - surge * 7;
   const [go] = whaleGo(t);
@@ -357,30 +360,16 @@ const whale = [2700, 0.42, (at, t) => {
     const wave = sin(s * 0.05 - now * 6.2) * 3.2 * (1 - s / LONG) ** 1.2; // quẫy từ đuôi
     return [mix(a[0], b[0], settle) + wave, mix(a[1], b[1], settle) + wave * 0.35];
   });
-  const rig = rigOf('whale');
   begin(at);
-  if (rig) {
-    const flap = sin(now * 5.4 + 0.6) * 15 * DEG;
-    paint(rig.mesh, (k) => {
-      const s = rig.tie.s[k]; let [a, b] = [rig.tie.a[k], rig.tie.b[k]];
-      if (s < 22) { const w = 1 - ease(s, 4, 22); b *= 1 - w * 0.22 * (1 + sin(now * 6.2 - 1)); a += w * Math.abs(b) * 0.24 * sin(now * 6.2); } // hai thùy đuôi quạt nước
-      let [X, Y] = joint(bones, s, a, b);
-      if (rig.fin[k]) { const [rx, ry] = joint(bones, LONG * 0.55, -4, 12); const [dx, dy] = turned(X - rx, Y - ry, flap * rig.fin[k]); X = rx + dx; Y = ry + dy; }
-      return [ox + X * size, oy + Y * size];
-    }, size);
+  {
+    drawWhale(bones, ox, oy, size, now);
     const wet = ease(t, 0.12, 0.2) * (1 - ease(t, 0.5, 0.62)); // nước rơi khỏi thân
     if (wet > 0) for (let i = 0; i < 44; i++) { const p = (now * 1.9 + chance(i, 2)) % 1; const [a, b] = joint(bones, chance(i, 3) * LONG, 0, (chance(i, 4) - 0.35) * 34); dot(ox + a * size - p * 12, oy + b * size + p * p * 60, (2.6 - p * 1.6) * wet, i % 3 ? WATER[3] : FOAM); }
   }
   lay(at, { floor: y + 15 });
   // Chỗ cá voi trồi lên và chỗ nó đâm xuống đều tóe nước, từng giọt bay theo đường ném.
   begin(at);
-  if (rig && surge > 0) for (const flip of [true, false]) paint(rig.wave, (k) => {
-    const up = 160 - rig.wave.y[k];
-    const X = flip ? 160 - rig.wave.x[k] - 156 : rig.wave.x[k]; // đo theo sân, nên hai ngọn sóng kề nhau cùng dập dềnh
-    const roll = now * 4.6 - X * 0.05;
-    const [a, b] = [X + up * 0.07 * sin(roll) + sin(roll * 1.3 + up * 0.08) * 0.9, 160 - up * surge * (1 + 0.07 * sin(roll + 1)) + sin(X * 0.11 + now * 7) * 0.8];
-    return [ox + a * size, oy + b * size];
-  });
+  if (surge > 0) drawSplash(at, x - 4, y + 4, surge, now);
   const drops = (cx, start, n, high, wide, seed) => { for (let i = 0; i < n; i++) { const [life, born] = [0.7 + chance(i, seed) * 0.5, start + chance(i, seed + 1) * 0.16]; const p = (now - born) / life; if (p <= 0 || p >= 1) continue; const [vx, vy] = [(chance(i, seed + 2) - 0.5) * wide, high * (0.35 + chance(i, seed + 3) * 0.75)]; dot(cx + vx * p, y + 4 - 4 * vy * p * (1 - p), (0.8 + chance(i, seed + 4) ** 2 * 3) * (1 - p * 0.55), [WATER[2], TEAL, FOAM, WATER[3]][i % 4]); } };
   drops(ox - 116 * size, 0.2, 40, 74 * size, 110, 40);
   drops(x, 0.42 * 2.7, 130, 128 * size, 230, 50);
@@ -388,7 +377,7 @@ const whale = [2700, 0.42, (at, t) => {
   if (sea > 0) for (let c = 0; c < at.w; c += 2) { const h = top(c); faded(at, 1 - surge * 0.75, () => { at.box(c, h, 2, at.h - h + 2, SEA); at.box(c, h + 9, 2, at.h - h, DEEP); at.box(c, h, 2, 2, FOAM); at.box(c, h + 3, 2, 1, TEAL); }); }
   for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.1, 0.5 + i * 0.1); if (p > 0 && p < 1) oval(at, x, y + 4, 24 + out(p) * 150, 0.16, 3 * (1 - p) + 1, i % 2 ? FOAM : TEAL); }
   flash(at, span(t, 0.42, 0.52), 0.45, '#c9fbff');
-}, 0.52, (at) => picture(at, 'whale', ['aura', 'whale', 'wave'], '#03051c'), FINE, DENSE];
+}, 0.52, (at) => { sky(at, '#0f2f66', '#1c4f8f'); begin(at); drawWhale(bonesOf(LONG, (s) => onPath(WHALE_REST, s)), 6, 4, 0.72, 0.2); lay(at); begin(at); drawSplash(at, 66, 116, 0.55, 0); lay(at); }, FINE, DENSE];
 
 /* ---------- Nắm đấm thần rừng ---------- */
 
@@ -396,16 +385,33 @@ const [LIME, MOSS] = ['#b8f52e', '#2c6b46'];
 const ARM = px8([[250, 1254], [370, 1050], [500, 850], [620, 680], [720, 500]]); // từ gốc tới cổ tay
 const ARM_PATH = pathOf(ARM);
 const REACH = ARM_PATH.n - 1;
-const AIM = -61; // cổ tay trong tranh hướng về góc này (độ)
-BUILD.fist = (load) => {
-  const mesh = load('fist', 8);
-  const tie = bind(mesh, bonesOf(REACH, (s) => onPath(ARM_PATH, s)), (k, i) => ((mesh.x[k] - 80) * 0.485 - (mesh.y[k] - 86) * 0.875 > 0 && i < REACH - 2 ? 90 : 0), 8); // cả nắm đấm là một khối gắn vào cổ tay
-  return { mesh: trim(mesh, () => false, (k) => tie.s[k] + tie.a[k]), tie };
-};
+const [WOOD, WOOD2, WOOD3, MOSS2, MOSS3] = ['#a5683c', '#74422a', '#cf9358', '#3f8a3a', '#86cc46'];
+/** Cánh tay gỗ theo xương, nắm đấm ở cuối. `grip(a)`: kéo dài hay bẹp nắm đấm theo chiều dọc. */
+function drawFist(bones, ox, oy, size, now, long = 1, wide = 1) {
+  const at = (s, a, b) => { const [x, y] = joint(bones, s, a, b); return [ox + x * size, oy + y * size]; };
+  const put = ([x, y]) => [ox + x * size, oy + y * size];
+  const radius = (s) => 21 - 8 * ease(s / REACH, 0, 0.9);
+  const leaf = (s, side, big) => { const sway = sin(now * 8 + s) * 2; const r = radius(s) * side; const L = (a, b) => at(s, a * big, r + b * side * big); poly([L(-5, -3), L(-1 + sway, 9), L(8 + sway, 17), L(8, 5), L(4, -3)], DARK); poly([L(-3, -2), L(0 + sway, 8), L(6 + sway, 14), L(6, 5), L(2, -2)], MOSS3); line(L(0, 0), L(5 + sway, 11), 1.8 * size, MOSS2); };
+  for (const [k, side] of [[0.3, 1], [0.42, -1], [0.66, 1], [0.78, -1]]) leaf(REACH * k, side, 1.1);
+  tube(bones, 0, REACH + 6, 4, put, radius, () => [[-1, 1, DARK, 2.4], [-1, -0.42, WOOD2], [-0.42, 0.4, WOOD], [0.4, 1, WOOD3]]);
+  for (const b of [-0.42, 0.4]) for (let s = 4; s < REACH; s += 9) line(at(s, 0, b * radius(s)), at(s + 5, 0, (b + 0.12) * radius(s)), 2 * size, WOOD2); // thớ gỗ
+  for (const shift of [0, Math.PI]) for (let s = 0; s < REACH; s += 2) { const turn = s * 0.09 + shift; if (cos(turn) > -0.15) { dot(...at(s, 0, sin(turn) * radius(s)), 3.4 * size, DARK); } }
+  for (const shift of [0, Math.PI]) for (let s = 0; s < REACH; s += 2) { const turn = s * 0.09 + shift; if (cos(turn) > -0.15) dot(...at(s, 0, sin(turn) * radius(s)), 2.2 * size, MOSS2); } // dây leo quấn quanh
+  const gem = REACH * 0.5; for (const [r, hex] of [[9.5, DARK], [7.5, '#2fae6a'], [4, '#a8ffc8']]) poly([[-r * 1.3, 0], [0, -r * 0.8], [r * 1.3, 0], [0, r * 0.8]].map(([a, b]) => at(gem, a, b)), hex);
+  // nắm đấm: mu bàn tay, bốn ngón gập, ngón cái vắt ngang
+  const F = (a, b) => at(REACH, a * long * 1.1, b * wide * 1.1); const slab = (a0, b0, a1, b1, c, hex) => poly([[a0 + c, b0], [a1 - c, b0], [a1, b0 + c], [a1, b1 - c], [a1 - c, b1], [a0 + c, b1], [a0, b1 - c], [a0, b0 + c]].map((p) => F(...p)), hex);
+  slab(-6, -27, 42, 29, 9, DARK); slab(-4, -25, 40, 27, 8, WOOD); slab(-4, -25, 40, -16, 6, WOOD3); slab(-4, 18, 40, 27, 6, WOOD2);
+  for (let i = 0; i < 4; i++) { const b = -29 + i * 14.6; const out2 = [0, 3, 2, -2][i]; slab(25, b - 1.5, 56 + out2, b + 15.5, 5, DARK); slab(27, b, 54 + out2, b + 13.5, 4, WOOD); slab(27, b, 54 + out2, b + 5, 2.4, WOOD3); slab(48 + out2, b + 1, 54 + out2, b + 13, 2.4, WOOD2); line(F(38, b + 1), F(38, b + 12), 1.8 * size, WOOD2); }
+  const thumb = [[4, 22], [20, 17], [37, 5]]; for (const [r, hex] of [[9, DARK], [7, WOOD]]) { line(F(...thumb[0]), F(...thumb[1]), r * 2 * size, hex); line(F(...thumb[1]), F(...thumb[2]), r * 1.8 * size, hex); for (const [i, p] of thumb.entries()) dot(...F(...p), r * (i ? 0.92 : 1) * size, hex); }
+  line(F(6, 17), F(21, 12), 3 * size, WOOD3); line(F(21, 12), F(34, 2), 3 * size, WOOD3); poly([F(35, 0), F(42, 1), F(41, 7), F(35, 8)], '#f0c088');
+  const moss = [[-9, -12], [-7, -29], [4, -35], [16, -33], [28, -36], [40, -32], [42, -23], [35, -20], [31, -13], [25, -21], [18, -11], [11, -21], [4, -9], [-2, -19]]; // mảng rêu phủ lưng tay, mép rủ xuống
+  poly(moss.map(([a, b]) => F(16 + (a - 16) * 1.12, -22 + (b + 22) * 1.2)), DARK); poly(moss.map((q) => F(...q)), MOSS2); poly([[-5, -27], [4, -33], [16, -31], [28, -34], [38, -30], [30, -27], [18, -26], [8, -28]].map((q) => F(...q)), MOSS3);
+}
+
 // Cổ tay ở đâu (ô trong tranh), hướng về góc nào, gốc cánh tay chìm bao sâu.
 const punch = track([0.06, 40, 250, -88, 110], [0.2, 50, 78, -92, 10], [0.27, 26, 74, -118, 0], [0.325, 14, 84, -134, 0], [0.38, 62, 74, 16, 0], [0.44, 66, 80, 22, 0], [0.56, 58, 68, 4, 0], [0.7, 58, 58, -50, 0], [0.78, 56, 64, -68, 4], [0.97, 44, 250, -88, 110]);
 const fist = [2400, 0.38, (at, t) => {
-  dim(at, t, 0.6, '#04100c');
+  dim(at, t, 0.45, '#04100c');
   const now = t * 2.4;
   const y = floorOf(at);
   const size = fit(at, 142);
@@ -428,27 +434,15 @@ const fist = [2400, 0.38, (at, t) => {
   const front = joint(bones, REACH, 58, 4).map((v, i) => v * size + [ox, oy][i]);
   const up = ease(t, 0.14, 0.24) * (1 - ease(t, 0.82, 0.92));
   shadow(at, middle[0], 50 * size, 0.45 * up);
-  layer(at, 'fist', 'aura', ox, oy, { size, turn: -now * 34 + 20, grow: 0.86 + 0.2 * ease(t, 0.14, 0.5), alpha: up * (1 - ease(t, 0.72, 0.86)) });
   if (hit > 0) {
-    layer(at, 'fist', 'burst', middle[0] - 97 * size, middle[1] - 44 * size, { size, pivot: [97, 44], turn: angle - AIM, grow: 0.75 + out(clamp(hit * 2.2)) * 0.6, alpha: 1 - ease(hit, 0.16, 0.46) });
     for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.05, 0.4 + i * 0.06); if (p > 0 && p < 1) ring(at, ...front, 12 + out(p) * 130 * size, 4 * (1 - p) + 1, i % 2 ? WHITE : LIME, i); }
   }
-  const rig = rigOf('fist');
   begin(at);
-  if (rig) {
-    const clench = 1 + 0.13 * ease(t, 0.16, 0.26) * (1 - ease(t, 0.29, 0.35)); // ngón tay hơi mở ra rồi siết lại trước khi đấm
-    const squash = 1 - 0.2 * max(0, 1 - Math.abs(since - 0.03) / 0.07) + 0.12 * ease(t, 0.345, 0.375) * (1 - ease(t, 0.38, 0.39)); // vươn dài lúc lao tới, bẹp lại lúc va
-    paint(rig.mesh, (k) => {
-      const s = rig.tie.s[k]; let [a, b] = [rig.tie.a[k], rig.tie.b[k]];
-      const finger = ease(a, 22, 46);
-      a *= mix(1, clench * squash, ease(a, 0, 20)); b *= 1 + (1 - squash) * 0.6 * ease(a, 0, 20) + (clench - 1) * finger;
-      const loose = ease(Math.abs(b), 24, 38); // lá và rêu rung
-      if (loose) { a += loose * sin(now * 13 + b * 0.2) * 1.3; b += loose * sin(now * 10 + s * 0.1) * 1.3; }
-      const [X, Y] = joint(bones, s, a, b);
-      return [ox + X * size, oy + Y * size];
-    });
-  }
+  const clench = 1 + 0.1 * ease(t, 0.16, 0.26) * (1 - ease(t, 0.29, 0.35)); // nắm tay nở ra rồi siết lại trước khi đấm
+  const squash = 1 - 0.2 * max(0, 1 - Math.abs(since - 0.03) / 0.07) + 0.12 * ease(t, 0.345, 0.375) * (1 - ease(t, 0.38, 0.39)); // vươn dài lúc lao tới, bẹp lại lúc va
+  drawFist(bones, ox, oy, size, now, clench * squash, clench * (1 + (1 - squash) * 0.6));
   lay(at, { floor: y + 7 });
+  if (hit > 0 && hit < 0.34) { const k = out(clamp(hit * 6)) * (1 - ease(hit, 0.16, 0.34)); begin(at); for (const [far, near, hex] of [[62, 28, DARK], [58, 25, LIME], [42, 18, '#f4ffd0'], [24, 11, WHITE]]) star(front[0], front[1], 9, far * k * size, near * k * size, 0.2, hex); lay(at); } // tóe sao chỗ trúng
   begin(at);
   const mound = ease(t, 0.1, 0.22) * gone;
   if (mound > 0) for (let i = 0; i < 17; i++) dot(root + (i - 8) * 8 * size, y + 7 - (8 - Math.abs(i - 8)) * 0.8 * mound, (3 + chance(i, 5) * 6) * mound, EARTH[i % 3]); // đất đùn quanh cánh tay
@@ -461,26 +455,32 @@ const fist = [2400, 0.38, (at, t) => {
     burst(at, ...front, hit, 50 + at.power * 2, 140, [LIME, LEAF[3], WHITE], 3);
   }
   flash(at, span(t, 0.38, 0.47), 0.5, LEAF[3]);
-}, 0.46, (at) => picture(at, 'fist', ['aura', 'burst', 'fist'], '#030a1c'), FINE, DENSE];
+}, 0.46, (at) => { sky(at, '#143a2c', '#1f5a3a'); begin(at); drawFist(bonesOf(REACH, (s) => onPath(ARM_PATH, s)), -2, 14, 0.74, 0); lay(at); }, FINE, DENSE];
 
 /* ---------- Siêu tân tinh ---------- */
 
 const [HOT, ROSE, HAZE] = ['#ff0aa0', '#ff8ae6', '#7a08c8'];
-const HEART = [82, 77]; // tâm vụ nổ trong tranh
-BUILD.nova = (load) => {
-  const mesh = load('nova', 10);
-  const [far, angle] = [new Float32Array(mesh.n), new Float32Array(mesh.n)];
-  for (let k = 0; k < mesh.n; k++) { far[k] = hypot(mesh.x[k] - HEART[0], mesh.y[k] - HEART[1]); angle[k] = Math.atan2(mesh.y[k] - HEART[1], mesh.x[k] - HEART[0]); }
-  trim(mesh, (k) => Math.abs(mesh.x[k] - HEART[0] + (mesh.y[k] - HEART[1]) * 0.335) < 17 && Math.abs(mesh.y[k] - HEART[1]) > 46); // tia sáng trong tranh cụt hai đầu, vẽ riêng cho dài hết sân
-  return { mesh, far, angle };
-};
+const [PLUM, GRAPE, LILAC, SUN] = ['#4a1f8a', '#7d3ac0', '#c078ec', '#ffe45c'];
+/** Ngôi sao tròn có tia. */
+function drawSun(x, y, r, turn) { if (r < 1) return; star(x, y, 9, r * 1.55 + 2, r + 2, turn, DARK); star(x, y, 9, r * 1.5, r, turn, FIRE[2]); dot(x, y, r, FIRE[3]); dot(x, y, r * 0.72, FIRE[4]); dot(x - r * 0.12, y - r * 0.12, r * 0.42, WHITE); }
+/** Vụ nổ: mây cuộn phía sau, vành đai nghiêng, sao nổ nhiều cánh. `open`: nở tới đâu, `keep`: còn lại bao nhiêu. */
+function drawNova(x, y, size, open, keep, now) {
+  const puffs = Array.from({ length: 26 }, (_, i) => { const a = i * 2.4; const far = (34 + (i / 26) * 40) * open * (0.55 + 0.45 * keep); const roll = sin(now * 3 + i) * 2; return [x + cos(a) * (far * 1.15 + roll) * size, y + sin(a) * (far * 0.9 + roll) * size, (17 + chance(i, 4) * 9) * min(1, open * 1.4) * keep * size]; });
+  for (const [grow, up, hex] of [[2.4, 0, DARK], [0, 0, PLUM], [-4.5, 3, GRAPE], [-13, 7, LILAC]]) for (const [a, b, r] of puffs) if (r > 3) dot(a - up * 0.6, b - up, r + grow * (grow > 0 ? 1 : r / 20), hex); // mỗi màu tô hết mọi cụm rồi mới tới màu sau, nên mây liền thành khối
+  const orbit = (front) => { for (const [r, hex] of [[4.4, DARK], [2.8, ROSE], [1.2, WHITE]]) for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU; if ((sin(a) > 0) !== front) continue; const [u, v] = turned(cos(a) * 92 * open * keep, sin(a) * 26 * open * keep, -0.36); dot(x + u * size, y + v * size, r * keep * size, hex); } };
+  orbit(false);
+  const beat = 1 + sin(now * 17) * 0.05; const R = open * keep * beat * size;
+  for (const [n, far, near, turn, hex] of [[12, 70, 32, 0.1, HOT], [12, 55, 26, 0.36, '#ff6ac0'], [10, 42, 20, 0.2, SUN]]) { star(x, y, n, far * R + 2.4, near * R + 2.4, turn + now * 0.25, hex === HOT ? DARK : hex); star(x, y, n, far * R, near * R, turn + now * 0.25, hex); }
+  dot(x, y, 19 * R, '#fff6b8'); dot(x, y, 13 * R, WHITE);
+  orbit(true);
+}
+
 const starSize = track([0, 0.04], [0.16, 0.34], [0.26, 0.6], [0.33, 0.7], [0.4, 0.06], [0.42, 0]);
 const nova = [2400, 0.42, (at, t) => {
-  dim(at, t, 0.84, '#04031a');
+  dim(at, t, 0.7, '#04031a');
   const now = t * 2.4;
   const [x, y] = at.to;
   const size = fit(at, 146);
-  const [ox, oy] = [x - HEART[0] * size, y - HEART[1] * size];
   const night = ease(t, 0, 0.1) * (1 - ease(t, 0.85, 1));
   for (let i = 0; i < 80; i++) faded(at, night * (0.45 + 0.55 * sin(now * (3 + chance(i, 6) * 5) + i)), () => at.box(chance(i, 2) * at.w, chance(i, 3) * at.h, i % 7 ? 1 : 2, i % 7 ? 1 : 2, i % 4 ? WHITE : ROSE));
   if (t < 0.42) { // vật chất xoáy vào ngày một nhanh, ngôi sao phình lên rồi sụp lại
@@ -491,60 +491,58 @@ const nova = [2400, 0.42, (at, t) => {
       const r = (1 - p) ** 1.2 * 125 * size + 5; const a = (i / 150) * TAU * 7 + 150 / (r + 16) + now * 1.4;
       for (let j = 0; j < 4; j++) dot(x + cos(a - j * 0.05) * (r + j * 1.5), y + sin(a - j * 0.05) * (r + j * 1.5) * 0.5, (0.8 + p * 1.6) * (1 - j * 0.2) * ease(t, 0, 0.08), [HOT, ROSE, HAZE, '#ffe98a'][i % 4]);
     }
+    drawSun(x, y, 42 * starSize(t)[0] * (1 + sin(now * 24) * 0.05) * size, now);
     lay(at);
-    layer(at, 'nova', 'core', ox, oy, { size, pivot: HEART, grow: starSize(t)[0] * (1 + sin(now * 24) * 0.05), turn: now * 60 });
     return;
   }
   const hit = span(t, 0.42, 1);
   const since = (t - 0.42) * 2.4;
-  const fade = 1 - ease(t, 0.8, 1);
   const beam = ease(since, 0, 0.06) * (1 - ease(since, 0.75, 1.3));
   if (beam > 0) for (const [wide, color] of [[30, HOT], [20, ROSE], [10, WHITE]]) for (let row = 0; row < at.h; row += 1) { const off = (y - row) * 0.335; const w = wide * beam * size * (0.4 + min(1, Math.abs(row - y) / 80)) * (1 + sin(row * 0.09 - now * 26) * 0.07); at.box(x + off - w / 2, row, w, 1, color); }
-  const rig = rigOf('nova');
   begin(at);
-  if (rig) paint(rig.mesh, (k) => { // mỗi vòng nở ra trễ hơn vòng trong một chút, xoáy rồi duỗi thẳng, mây cuộn chậm
-    const [far, angle] = [rig.far[k], rig.angle[k]];
-    const s = max(0, since - far * 0.0016);
-    const open = 1 - Math.exp(-s * 10) * cos(s * 8);
-    const r = far * open * (1 + since * 0.13) + far * 0.035 * sin(angle * 4 + now * 3.4 + far * 0.09);
-    const a = angle - 2 * Math.exp(-s * 9) + 0.03 * sin(far * 0.12 - now * 4);
-    return [x + cos(a) * r * size, y + sin(a) * r * size];
-  });
-  lay(at, { alpha: fade });
-  layer(at, 'nova', 'aura', ox, oy, { size, pivot: HEART, grow: 0.35 + (1 - Math.exp(-since * 2.6)) * 1.15, turn: since * 9, alpha: 1 - ease(hit, 0.6, 1) });
-  layer(at, 'nova', 'core', ox, oy, { size, pivot: HEART, grow: (1 - Math.exp(-since * 14)) * (1 + sin(now * 19) * 0.06) * (1 - ease(t, 0.72, 0.98)), alpha: fade });
+  drawNova(x, y, size, 1 - Math.exp(-since * 7) * cos(since * 9), 1 - ease(t, 0.76, 0.98), now);
+  lay(at);
   for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.08, 0.5 + i * 0.12); if (p > 0 && p < 1) ring(at, x, y, 20 + out(p) * 200, 4 * (1 - p) + 1, [WHITE, HOT, ROSE][i], i); }
   burst(at, x, y, hit, 50 + at.power * 2, 170, [HOT, ROSE, WHITE, '#ffe98a', HAZE], 3);
   flash(at, span(t, 0.42, 0.54), 0.9);
-}, 0.6, (at) => picture(at, 'nova', ['aura', 'nova'], '#05031a'), FINE, DENSE];
+}, 0.6, (at) => { sky(at, '#160f3c', '#160f3c'); for (let i = 0; i < 22; i++) at.box(chance(i, 2) * at.w, chance(i, 3) * at.h, 2, 2, i % 4 ? WHITE : ROSE); begin(at); drawNova(at.w / 2, at.h / 2, 0.66, 1, 1, 0); lay(at); }, FINE, DENSE];
 
 /* ---------- Vạn Kiếm Quy Tông ---------- */
 
 const [STEEL, CREAM, GOLD, AMBER] = ['#c9d2ee', '#fff3c4', '#ffc62e', '#c97a12'];
-/** Một thanh kiếm nhỏ, tâm ở (x, y), mũi quay về góc `turn` (radian), dài `long` ô. */
-function blade({ pen }, x, y, turn, long, alpha = 1) {
-  const { image } = sheetOf('myriad');
-  if (!image?.complete || !image.naturalWidth || alpha <= 0) return;
-  const [cx, cy, w, tall] = ART.myriad.sword;
-  pen.save();
-  pen.globalAlpha = Math.min(1, alpha);
-  pen.imageSmoothingEnabled = long < 36;
-  pen.translate(x, y);
-  pen.rotate(turn);
-  pen.scale(long / w, long / w);
-  pen.drawImage(image, cx, cy, w, tall, -w / 2, -tall / 2, w, tall);
-  pen.restore();
+const TIP = [80, 142]; // mũi cự kiếm
+// Chỗ đứng của các thanh kiếm nhỏ trong thế trận rộng 160 ô: x, y, góc (độ), chiều dài.
+const SWORDS = [[11.2, 53, 65, 46], [148.2, 53, 115, 46], [56.8, 109.8, 62, 38], [102.8, 109.8, 118, 38], [25.2, 63, 66, 37], [134.2, 63, 114, 37], [9.8, 76.8, 62, 36], [149.8, 76.8, 118, 36], [23.5, 87.5, 63, 32], [136, 87.5, 117, 32], [35.2, 95, 63, 32], [124.2, 95, 117, 32], [123.5, 71.8, 111, 31], [46, 101.5, 62, 30], [113.5, 101.5, 118, 30], [9.2, 97, 60, 27], [150.2, 97, 120, 27], [44.5, 78.2, 69, 26], [115, 78.2, 111, 26], [36, 75, 63, 25], [20, 103.5, 58, 23], [139.5, 103.5, 122, 23], [30.2, 109.8, 57, 22], [129.2, 109.5, 124, 21], [51.5, 83.5, 69, 20], [108, 83.5, 111, 20], [39.8, 115, 54, 20], [120.2, 114.8, 127, 20], [48.5, 120.2, 55, 20], [111, 120.2, 125, 20], [57.2, 125.5, 55, 19], [102.8, 125.2, 126, 19], [59.8, 106.5, 65, 18], [99.8, 106.5, 115, 18], [57.5, 87.5, 69, 15], [102.2, 87.5, 113, 15]];
+/** Một thanh kiếm nhỏ trên tấm vẽ mềm: tâm (x, y), mũi quay về góc `turn` (radian), dài `long` ô. */
+function blade(x, y, turn, long) {
+  const [ux, uy] = [cos(turn), sin(turn)]; const P = (a, b) => [x + ux * a * long - uy * b, y + uy * a * long + ux * b]; const w = max(1.9, long * 0.085); const guard = max(3.4, long * 0.15);
+  line(P(-0.55, 0), P(0.4, 0), w * 2 + 3.6, DARK); poly([P(0.38, -w - 1.8), P(0.56, 0), P(0.38, w + 1.8)], DARK); line(P(-0.22, -guard - 1.6), P(-0.22, guard + 1.6), max(5.2, long * 0.1 + 3), DARK);
+  line(P(-0.5, 0), P(-0.2, 0), max(2, w), '#a3262b'); poly([P(-0.2, -w), P(0.36, -w), P(0.5, 0), P(-0.2, 0)], '#f2f6ff'); poly([P(-0.2, 0), P(0.5, 0), P(0.36, w), P(-0.2, w)], '#9fb0dc');
+  line(P(-0.22, -guard), P(-0.22, guard), max(2.2, long * 0.07), GOLD);
 }
-const [TIP, GEM] = [[80, 142], [80, 40]]; // mũi cự kiếm và viên ngọc trên chuôi, trong tranh
+/** Cự kiếm, đo trong khung 160 ô: chuôi ở trên, mũi ở (80, 142). `wide`: bóp bề ngang khi kiếm xoay. */
+function great(at, x, y, { size = 1, alpha = 1, wide = 1, turn = 0, pivot = [80, 80] } = {}, now = 0) {
+  if (alpha <= 0) return;
+  const P = (a, b) => { const [u, v] = turned((80 + (a - 80) * wide - pivot[0]) * size, (b - pivot[1]) * size, turn * DEG); return [x + pivot[0] * size + u, y + pivot[1] * size + v]; };
+  const part = (pts, hex) => poly(pts.map((p) => P(...p)), hex); const both = (pts, hex, hex2 = hex) => { part(pts, hex); part(pts.map(([a, b]) => [160 - a, b]), hex2); };
+  begin(at);
+  const sway = sin(now * 5) * 3; line(P(80, 8), P(92, 14 + sway), 3.4 * size, '#d9402e'); poly([P(90, 12 + sway), P(97, 14 + sway), P(98 + sway * 0.5, 34), P(92 + sway * 0.5, 30), P(88 + sway * 0.5, 33)], '#d9402e'); // tua đỏ
+  part([[74, 12], [86, 12], [85, 40], [75, 40]], '#5b3a96'); for (const b of [17, 23, 29]) part([[74.6, b], [85.4, b + 2], [85.4, b + 4], [74.6, b + 2]], '#8f6ad0');
+  dot(...P(80, 9), 6 * size, GOLD); dot(...P(79, 8), 2.6 * size, CREAM);
+  both([[80, 46], [68, 46], [68, 128], [80, 142]], '#f4f7ff', '#a9b8e2'); both([[80, 52], [76, 52], [76, 118], [80, 126]], '#c6d0ee', '#8795c6');
+  both([[80, 34], [66, 36], [50, 26], [40, 30], [44, 42], [58, 50], [70, 50], [80, 58]], GOLD, GOLD); both([[80, 47], [68, 45], [56, 45], [44, 41], [58, 50], [70, 50], [80, 58]], AMBER); both([[66, 37], [51, 28], [44, 31], [54, 35], [66, 41]], CREAM);
+  outline(); dot(...P(80, 44), 7 * size, DARK); dot(...P(80, 44), 5.2 * size, '#e0402a'); dot(...P(78.6, 42.4), 2 * size, '#ffc0b0');
+  lay(at, { alpha });
+}
 /** Chùm sáng ở mũi cự kiếm. */
-const starAt = (at, x, y, size, t, alpha = 1) => { for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + t * 3; const long = (26 + (i % 2) * 22) * size * (1 + Math.sin(t * 40 + i) * 0.15); faded(at, alpha * 0.7, () => stroke(at, x, y, x + Math.cos(a) * long, y + Math.sin(a) * long * 0.7, 2, i % 2 ? GOLD : CREAM)); } layer(at, 'myriad', 'star', x - TIP[0] * size, y - 145 * size, { size, pivot: [80, 145], grow: 1 + Math.sin(t * 45) * 0.06, alpha }); };
+function starAt(at, x, y, size, t, k = 1) { if (k <= 0) return; begin(at); const R = size * k * (1 + sin(t * 45) * 0.08); star(x, y, 8, 34 * R, 9 * R, t * 2, AMBER); star(x, y, 4, 44 * R, 8 * R, Math.PI / 2 + 0.785, GOLD); star(x, y, 4, 36 * R, 6 * R, 0, CREAM); dot(x, y, 8 * R, WHITE); lay(at); }
 const [LET_GO, FLY] = [0.36, 0.085]; // lúc thanh đầu tiên rời hàng, và mỗi thanh bay bao lâu
 const spinTo = (from, to, k) => { let gap = (to - from) % TAU; if (gap > Math.PI) gap -= TAU; if (gap < -Math.PI) gap += TAU; return from + gap * k; };
 /** Điểm và hướng trên đường cong bậc ba. */
 const bezier = (p, q, r, s, k) => { const m = 1 - k; const spot = [0, 1].map((i) => m ** 3 * p[i] + 3 * m * m * k * q[i] + 3 * m * k * k * r[i] + k ** 3 * s[i]); const go = [0, 1].map((i) => m * m * (q[i] - p[i]) + 2 * m * k * (r[i] - q[i]) + k * k * (s[i] - r[i])); return [...spot, Math.atan2(go[1], go[0])]; };
 const greatRise = track([0.06, -46], [0.24, 0], [0.4, 2], [0.45, 9], [0.56, -250]); // hạ xuống, nhún, rồi vút lên
 const myriad = [3300, 0.62, (at, t) => {
-  dim(at, t, 0.86, '#03021a');
+  dim(at, t, 0.62, '#03021a');
   const now = t * 3.3;
   const [x, y] = at.to;
   const floor = floorOf(at);
@@ -553,11 +551,12 @@ const myriad = [3300, 0.62, (at, t) => {
   const open = ease(t, 0.01, 0.2);
   const calm = 1 - ease(t, 0.46, 0.55);
   glow(at, px + 80 * size, py + 78 * size, 84 * size * open, ['#3a2208', '#5e3a0c'], 0.3 * calm);
-  layer(at, 'myriad', 'aura', px, py, { size, alpha: open * calm, grow: 0.6 + open * 0.4 + sin(now * 5) * 0.015, turn: (1 - open) * 120 + sin(now * 2) * 2 });
+  for (const [r, wide, gap, spin] of [[74, 3, 2, 0.6], [62, 2, 3, -0.9]]) faded(at, open * calm, () => oval(at, px + 80 * size, py + 76 * size, r * open * size, 1, wide, wide > 2 ? GOLD : AMBER, now * spin, gap)); // hai vòng trận pháp quay ngược nhau
   for (let i = 0; i < 26; i++) { const p = (now * 1.3 + chance(i, 2)) % 1; faded(at, calm * open * (1 - p), () => at.box(at.w * chance(i, 3), floor - p * 130, 1, 9, i % 3 ? GOLD : CREAM)); } // kiếm khí bốc lên
 
   // Kiếm lượn từ hai bên vào thế trận như trong tranh, bập bềnh, ngả mũi ngắm con quái, rồi lần lượt lao tới.
   const flying = [];
+  begin(at);
   SWORDS.forEach(([ax, ay, deg, long], i) => {
     const side = ax < 80 ? -1 : 1;
     const start = 0.02 + chance(i, 1) * 0.12;
@@ -573,10 +572,10 @@ const myriad = [3300, 0.62, (at, t) => {
       const e = 1 - (1 - come) ** 3;
       const [a, b, way] = bezier([slot[0] + side * 210, slot[1] - 90], [slot[0] + side * 130, slot[1] + 60], [slot[0] + side * 30 - cos(base) * 26, slot[1] - 40], slot, e);
       const lean = ease(t, go - 0.05, go) * 0.4; // ngắm trước khi bay
-      blade(at, a, b, spinTo(spinTo(way, base, ease(come, 0.45, 1)), Math.atan2(goal[1] - b, goal[0] - a), lean), max(9, long) * size, ease(come, 0, 0.3));
+      blade(a, b, spinTo(spinTo(way, base, ease(come, 0.45, 1)), Math.atan2(goal[1] - b, goal[0] - a), lean), max(20, long) * size);
       return;
     }
-    flying.push([slot, goal, base, k, max(14, long) * size, side]);
+    flying.push([slot, goal, base, k, max(22, long) * size, side]);
   });
   for (const [slot, goal, base, k, long, side] of flying) {
     const first = spinTo(base, Math.atan2(goal[1] - slot[1], goal[0] - slot[0]), 0.4);
@@ -585,7 +584,7 @@ const myriad = [3300, 0.62, (at, t) => {
     const e = k * k * (1.6 - 0.6 * k); // nhanh dần
     for (let j = 1; j < 6; j++) { const [a, b] = [path(e - j * 0.05), path(e - (j - 1) * 0.05)]; faded(at, (0.9 - j * 0.15) * ease(k, 0.1, 0.4), () => stroke(at, a[0], a[1], b[0], b[1], max(1, 3 - j * 0.5), j < 3 ? GOLD : AMBER)); }
     const [a, b, way] = path(e);
-    blade(at, a, b, spinTo(first, way, ease(k, 0, 0.3)), long);
+    blade(a, b, spinTo(first, way, ease(k, 0, 0.3)), long);
   }
   // Kiếm từ bốn phương cùng quy về một chỗ.
   for (let i = 0; i < 40; i++) {
@@ -596,8 +595,9 @@ const myriad = [3300, 0.62, (at, t) => {
     const far = (1 - k ** 1.8) * 215;
     const [sx, sy] = [x + (chance(i, 12) - 0.5) * 40 + cos(a) * far, y + (chance(i, 13) - 0.5) * 40 + sin(a) * far];
     faded(at, 0.8, () => stroke(at, sx + cos(a) * 46, sy + sin(a) * 46, sx, sy, 2, i % 3 ? AMBER : GOLD));
-    blade(at, sx, sy, a + Math.PI, (22 + chance(i, 14) * 18) * size);
+    blade(sx, sy, a + Math.PI, (24 + chance(i, 14) * 18) * size);
   }
+  lay(at);
   if (t > 0.42 && t < 0.62) for (let i = 0; i < 2; i++) { const p = (now * 3 + i / 2) % 1; faded(at, 1 - p, () => ring(at, x, y, 14 + out(p) * 46, 2, i ? AMBER : CREAM)); }
 
   // Cự kiếm: hiện ra giữa trận, xoay một vòng rồi vút lên, giáng xuống đầu con quái và rung bần bật.
@@ -606,9 +606,9 @@ const myriad = [3300, 0.62, (at, t) => {
     const birth = ease(t, 0.06, 0.2);
     const [gx, gy] = [px, py + greatRise(t)[0] * size + sin(now * 3.4) * 1.6];
     const face = cos(ease(t, 0.44, 0.56) * TAU); // xoay quanh trục đứng
-    layer(at, 'myriad', 'great', gx, gy, { size, alpha: birth, wide: Math.abs(face) < 0.08 ? 0.08 : face });
+    great(at, gx, gy, { size, alpha: birth, wide: Math.abs(face) < 0.12 ? 0.12 : face }, now);
     starAt(at, gx + TIP[0] * size, gy + TIP[1] * size, size, now / 3, ease(t, 0.22, 0.32) * (1 - ease(t, 0.44, 0.5)));
-    if (birth > 0 && birth < 1) ring(at, gx + GEM[0] * size, gy + GEM[1] * size, 60 * (1 - birth) + 6, 2, GOLD, now * 3);
+    if (birth > 0 && birth < 1) ring(at, gx + 80 * size, gy + 44 * size, 60 * (1 - birth) + 6, 2, GOLD, now * 3);
   } else if (fade > 0) {
     const fall = span(t, 0.555, 0.62) ** 2.4;
     const big = min(1, (floor - 4) / 118); // chuôi vẫn nằm trong sân lúc kiếm cắm xuống
@@ -616,20 +616,22 @@ const myriad = [3300, 0.62, (at, t) => {
     const wide = 36 * ease(t, 0.55, 0.61) * (1 - ease(t, 0.66, 0.84));
     faded(at, 0.4, () => at.box(x - wide, 0, wide * 2, floor, AMBER)); faded(at, 0.55, () => at.box(x - wide * 0.5, 0, wide, floor, CREAM));
     const [gx, gy] = [x - 80 * big, mix(-190, floor + 6 - TIP[1] * big, fall)];
-    if (fall > 0.05 && fall < 1) for (let j = 3; j > 0; j--) layer(at, 'myriad', 'great', gx, gy - j * 16 * fall, { size: big, alpha: 0.3 - j * 0.07 });
-    layer(at, 'myriad', 'great', gx, gy, { size: big, alpha: fade, turn: shake(since, 58, 4) * 3.2, pivot: TIP });
+    if (fall > 0.05 && fall < 1) for (let j = 3; j > 0; j--) great(at, gx, gy - j * 16 * fall, { size: big, alpha: 0.3 - j * 0.07 });
+    great(at, gx, gy, { size: big, alpha: fade, turn: shake(since, 58, 4) * 3.2, pivot: TIP }, now);
     if (fall === 1) disc(at, x, floor + 5, 20, '#1d1634', 0.22);
   }
   const hit = span(t, 0.62, 1);
   if (hit > 0) {
     for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.07, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 170, 0.2, 5 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
+    begin(at);
     for (let i = 0; i < 9; i++) { // kiếm nhỏ cắm quanh cự kiếm
       const from = Math.abs(i - 4);
       if (!from) continue;
       const drop = span(hit, 0.03 + from * 0.035, 0.12 + from * 0.035);
       const wobble = shake((hit - 0.12 - from * 0.035) * 1.25, 50, 6) * 0.12;
-      if (drop > 0) blade(at, x + (i - 4) * 23, mix(-60, floor - 14 + (i % 2) * 5, drop ** 2), Math.PI / 2 + (4 - i) * 0.1 + wobble, 40 * size, fade);
+      if (drop > 0) blade(x + (i - 4) * 23, mix(-60, floor - 14 + (i % 2) * 5, drop ** 2), Math.PI / 2 + (4 - i) * 0.1 + wobble, 42 * size);
     }
+    lay(at, { alpha: fade });
     starAt(at, x, floor, size * 1.3, now / 3, 1 - ease(hit, 0.3, 0.6));
     for (let i = 0; i < 34; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) faded(at, 1 - p, () => at.box(x + (chance(i, 22) - 0.5) * 180 + sin(p * 6 + i) * 4, floor - p * 140 * (0.4 + chance(i, 23)), 2, 6, i % 3 ? GOLD : STEEL)); } // kiếm khí tan dần
     burst(at, x, floor - 20, hit, 56 + at.power * 2, 160, [CREAM, WHITE, GOLD, AMBER], 3);
@@ -637,24 +639,15 @@ const myriad = [3300, 0.62, (at, t) => {
   }
   flash(at, span(t, 0.62, 0.72), 0.85, '#fff8dc');
 }, 0.33, (at) => {
-  picture(at, 'myriad', ['aura'], '#04021a');
+  sky(at, '#2a1c3e', '#3d2a4e');
   const size = at.w / 160;
-  for (const [x, y, deg, long] of SWORDS) blade(at, x * size, y * size, deg * DEG, long * size);
-  layer(at, 'myriad', 'great', 0, 0, { size });
-  layer(at, 'myriad', 'star', 0, 0, { size, grow: 1.1, pivot: [80, 145] });
+  oval(at, 62, 58, 54, 1, 3, AMBER, 0, 2);
+  begin(at);
+  for (const [x, y, deg, long] of SWORDS) if (long > 24) blade(x * size, y * size, deg * DEG, long * 1.1 * size);
+  lay(at);
+  great(at, 0, 0, { size });
+  starAt(at, 80 * size, 142 * size, size * 0.6, 0);
 }, FINE, DENSE];
-
-/** Cả bức tranh, thu vừa khung vuông: hình nhỏ của kỹ năng. */
-function picture(at, name, parts, color) {
-  shade(at, 1, color);
-  for (const part of parts) layer(at, name, part, 0, 0, { size: at.w / 160 });
-}
 
 /** [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất, hàm vẽ hình nhỏ trên khung vuông, độ mịn của nét, số điểm trong mỗi ô nhỏ]. */
 export const LEGENDS = { 'blaze-dragon': dragon, 'storm-eagle': eagle, 'tide-whale': whale, 'grove-fist': fist, 'cosmos-nova': nova, 'cosmos-myriad': myriad };
-
-const TOO_SLOW = 11; // mili giây trung bình cho một khung; quá mức này thì hụt nhịp 60 khung mỗi giây
-let pace = 0;
-/** Ghi lại một khung vẽ mất `ms`; chậm kéo dài thì hạ độ nét. Trả về độ nét đang dùng. */
-export function keepPace(ms) { pace += (ms - pace) * 0.08; if (pace > TOO_SLOW && sharp > 1) { sharp = 1; pace = 0; } return sharp; }
-for (const legend of Object.values(LEGENDS)) { const draw = legend[2]; legend[2] = (at, t) => { const start = performance.now(); draw(at, t); keepPace(performance.now() - start); }; }

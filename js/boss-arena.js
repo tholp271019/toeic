@@ -12,7 +12,6 @@ import { musicOn, play, setMusic, silence } from './sfx.js';
 import * as store from './store.js';
 import { isUlt } from './fight.js';
 import { landOf, useSkill } from './skill-fx.js';
-import { artReady } from './skill-legend.js';
 import { h, icon } from './ui.js';
 import { sessionHead } from './view-session.js';
 
@@ -100,7 +99,6 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
   const foe = fighter(art, { act: 'idle' });
   const hero = heroFigure();
   const { skill, ult } = avatarOf(store.wallet);
-  for (const id of [skill, ult]) artReady(id); // tranh của kỹ năng Huyền thoại tải sẵn, tới lúc tung là có
   const power = ult && ultBar();
   const [lag, bar, count, hearts] = [h('i', { class: 'lag' }), h('i', { class: 'now' }), h('b', { class: 'latin' }), h('span', { class: 'arena-hearts' })];
   const track = h('span', { class: 'foe-bar', role: 'img' }, lag, bar);

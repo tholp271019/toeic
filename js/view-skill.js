@@ -4,7 +4,6 @@ import { boxer } from './boss-fx.js';
 import { bugArt } from './bosses.js';
 import { animate, isCalm } from './motion.js';
 import { denseOf, drawSkill, faceOf, fineOf, landOf, lengthOfSkill, peakOf } from './skill-fx.js';
-import { artReady } from './skill-legend.js';
 import { h } from './ui.js';
 
 const FACE = 62; // cạnh của hình nhỏ, tính bằng ô
@@ -16,11 +15,9 @@ const sheet = (w, tall, name, dense = 1) => { const el = h('canvas', { class: na
 /** Khung hình đẹp nhất của kỹ năng. */
 export function skillPicture({ id }) {
   const face = faceOf(id);
-  if (face) { // kỹ năng Huyền thoại có hình nhỏ riêng, vẽ khi tấm hình đã nạp xong
+  if (face) { // kỹ năng Huyền thoại có hình nhỏ riêng
     const { el, at } = sheet(FACE * 2, FACE * 2, 'skill-face', denseOf(id));
-    const draw = () => { at.box(0, 0, FACE * 2, FACE * 2, '#262d66'); face(at); };
-    draw();
-    artReady(id).then(draw);
+    face(at);
     return el;
   }
   const { el, at } = sheet(FACE, FACE, 'skill-face');
@@ -37,7 +34,6 @@ export function skillStage(id) {
   const { el: canvas, at } = sheet(W * fine, H * fine, 'skill-play', denseOf(id));
   const spots = { ...at, fine, from: [26 * fine, 56 * fine], to: [101 * fine, 57 * fine] };
   const [long, land] = [lengthOfSkill(id), landOf(id)];
-  artReady(id);
   let begin = null;
   let beat = -1; // đang diễn lần thứ mấy, và đã tới đâu
   animate(canvas, (now) => {
