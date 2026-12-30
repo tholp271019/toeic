@@ -1,7 +1,7 @@
 // Sự kiện vào các ngày lễ trong năm, theo lịch Việt Nam: ngày nào, nhiệm vụ gì, trao quà ra sao. Danh sách món quà ở js/gear.js, trang sự kiện ở js/view-festival.js. Không đụng tới DOM hay bộ nhớ.
 import { FEST } from './config.js';
 import { addDays, chest, daysTo } from './game.js';
-import { FESTIVE, giveGear, ownsGear } from './gear.js';
+import { FESTIVE, countSet, giveGear, ownsGear } from './gear.js';
 import { fromLunar } from './lunar.js';
 
 /**
@@ -59,6 +59,8 @@ export function comingFests(day) {
   const list = near(day).filter(({ end }) => end >= day).sort(byStart);
   return list.filter((fest, i) => list.findIndex(({ id }) => id === fest.id) === i);
 }
+/** Quà của từng ngày lễ, cùng dạng với một bộ trong setsOf ở js/gear.js, kèm `fest` là lần gần nhất của ngày lễ đó. Ngày lễ gần nhất xếp trước. */
+export const festSets = (wallet, day) => comingFests(day).map((fest) => countSet(wallet, { id: fest.id, title: fest.title, en: fest.en, fest }, itemsOf(fest)));
 /** Các sự kiện có ít nhất một ngày từ `from` tới `to`, xếp theo ngày. */
 export const festsIn = (from, to) => [...new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4)), Number(to.slice(0, 4)) + 1])]
   .flatMap((year) => FESTIVALS.map((fest) => inYear(fest, year))).filter(({ start, end }) => start <= to && end >= from).sort(byStart);

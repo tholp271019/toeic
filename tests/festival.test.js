@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FEST } from '../js/config.js';
 import { AIRS, drawAir, halo, makeWake, swarm } from '../js/effects.js';
-import { FESTIVALS, addMonths, comingFests, festOf, festsIn, festsOn, itemsOf, monthDays, payFests, progressOf, stepsOf } from '../js/festivals.js';
+import { FESTIVALS, addMonths, comingFests, festOf, festSets, festsIn, festsOn, itemsOf, monthDays, payFests, progressOf, stepsOf } from '../js/festivals.js';
 import { addDays, newDay, newWallet, openWallet } from '../js/game.js';
 import { FESTIVE, GEAR, PERFECT_SET, SETS, SLOTS, avatarOf, fxOf, giveGear, ownsGear } from '../js/gear.js';
 import { fromLunar, toLunar } from '../js/lunar.js';
@@ -125,4 +125,14 @@ test('mọi hiệu ứng vẽ được ở mọi lúc, với số hợp lệ', (
   }
   for (const kind of AIRS) for (let t = 0; t < 9; t += 0.31) drawAir(R, kind, t, { x: -20, y: 300 }, 190, 340);
   assert.ok(count > 10000);
+});
+
+test('sưu tập: đủ quà của 13 ngày lễ, ngày lễ gần nhất đứng đầu, đếm đúng món đã có', () => {
+  const wallet = itemsOf({ id: 'noel' }).reduce(giveGear, newWallet());
+  const sets = festSets(wallet, '2026-12-30');
+  assert.equal(sets.length, FESTIVALS.length);
+  assert.equal(new Set(sets.flatMap((set) => set.items)).size, FESTIVE.length);
+  assert.deepEqual([sets[0].id, sets[0].have, sets[0].full], ['newyear', 0, false]);
+  const noel = sets.find((set) => set.id === 'noel');
+  assert.deepEqual([noel.have, noel.full, noel.fest.main], [4, true, '2027-12-25']);
 });

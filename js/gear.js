@@ -300,7 +300,7 @@ export function giveGear(wallet, { id, slot }) {
 }
 
 /** Các bộ sưu tập: [{ id, title, en, epic, style, legend, items, have, full }]. */
-const countSet = (wallet, set, items) => {
+export const countSet = (wallet, set, items) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };
 };

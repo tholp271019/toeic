@@ -4,12 +4,15 @@ import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
 import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
 import { bestTier, legendLeft, pityLeft, setChest } from './gacha.js';
-import { ALL_GEAR, GEAR, HAIRS, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
+import { festSets } from './festivals.js';
+import { dayKey } from './game.js';
+import { ALL_GEAR, GEAR, HAIRS, PERFECT_SET, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import * as store from './store.js';
 import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
+import { span, waitText } from './view-calendar.js';
 import { remindersOn, setReminders } from './view-coach.js';
-import { gotCard, isHidden, pictureOf, showThing, tierTag } from './view-thing.js';
+import { gotCard, isHidden, pictureOf, showThing, thingTile, tierTag } from './view-thing.js';
 import { wardrobeSide } from './view-wardrobe.js';
 import { kitOf } from './wares.js';
 
@@ -112,7 +115,7 @@ function luckBox() {
     h('div', { class: 'item-head' }, tierTag('legend'), h('b', { class: 'count' }, `${LEGEND_PITY - left}/${LEGEND_PITY}`)),
     meter(LEGEND_PITY - left, LEGEND_PITY),
     h('p', { class: 'small' }, done ? 'Bạn đã có đủ cả năm bộ Huyền thoại.' : left <= 1 ? 'Lần quay tới chắc chắn ra một món Huyền thoại.' : `Chậm nhất ${left} lần quay nữa chắc chắn ra một món Huyền thoại.`),
-    h('div', { class: 'legends' }, sets.map((set) => h('a', { href: '#/me/sets', 'aria-label': `Bộ ${set.title}, có ${set.have} trên ${set.items.length} món`, 'data-tier': 'legend' }, h('span', { class: 'got-face' }, pictureOf(set.items[0])), `${set.have}/${set.items.length}`))));
+    h('div', { class: 'legends' }, sets.map((set) => h('a', { href: '#/me/sets', onclick: () => { opened.add('group-legend').add(set.id); }, 'aria-label': `Bộ ${set.title}, có ${set.have} trên ${set.items.length} món`, 'data-tier': 'legend' }, h('span', { class: 'got-face' }, pictureOf(set.items[0])), `${set.have}/${set.items.length}`))));
 }
 
 function pullSide(redraw) {
@@ -145,39 +148,69 @@ function pullSide(redraw) {
 
 /* ---------- Bộ sưu tập ---------- */
 
-const setPanel = (redraw) => (set) => h('section', { class: 'panel' },
-  h('div', { class: 'item-head' }, h('h2', null, set.title, h('small', { class: 'latin set-en', lang: 'en' }, set.en)), h('b', { class: 'count' }, `${set.have}/${set.items.length}`)),
-  h('ul', { class: 'album' }, set.items.map((item) => {
+const opened = new Set(); // nhóm và bộ đang mở, để xem một món hoặc sang trang khác rồi quay lại thì vẫn mở như cũ
+/** Một mục mở ra, thu gọn được. `body` chỉ dựng khi mở lần đầu, vì cả trang có mấy trăm hình. */
+function fold(key, kind, head, body) {
+  const open = opened.has(key);
+  let built = false;
+  const build = (el) => { if (!built) { built = true; el.append(h('div', { class: 'fold-body' }, body())); } };
+  const el = h('details', { class: kind, open, 'data-fold': key, ontoggle: () => { if (el.open) { opened.add(key); build(el); } else opened.delete(key); } }, h('summary', null, head, icon('next')));
+  if (open) build(el);
+  return el;
+}
+
+function album(set, redraw) {
+  if (set.fest) return h('ul', { class: 'album' }, set.items.map((item) => thingTile(item, redraw)));
+  return h('ul', { class: 'album' }, set.items.map((item) => {
     const owned = ownsGear(store.wallet, item);
     return h('li', null, h('button', { type: 'button', 'data-tier': item.tier, class: isHidden(item) ? 'unseen' : '', 'aria-label': `${item.title}, ${TIERS[item.tier].toLowerCase()}, ${owned ? 'đã có' : 'chưa có'}`, onclick: () => showThing(item, redraw) },
-      h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), (set.legend || set.id === 'perfect') && owned && h('b', { class: 'state-done small' }, 'Đã có')));
-  })),
-  set.id === 'perfect' ? h('p', { class: 'muted small' }, set.full ? 'Bạn đã đạt 990 điểm và có cả bộ.' : 'Không quay được. Thi cả đề 120 phút đạt 990 điểm thì được cả bộ.')
-    : store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(setChest(set))));
+      h('span', { class: 'got-face' }, pictureOf(item)), h('small', null, item.title), (set.legend || set.id === PERFECT_SET.id) && owned && h('b', { class: 'state-done small' }, 'Đã có')));
+  }));
+}
+function setNote(set) {
+  if (set.fest) return h('p', { class: 'muted small' }, `${set.full ? 'Bạn đã có đủ quà của ngày lễ này.' : 'Không quay được. Học trong ngày lễ và qua các mốc thì được.'} ${waitText(set.fest, dayKey())}, ${span(set.fest)}.`);
+  if (set.id === PERFECT_SET.id) return h('p', { class: 'muted small' }, set.full ? 'Bạn đã đạt 990 điểm và có cả bộ.' : 'Không quay được. Thi cả đề 120 phút đạt 990 điểm thì được cả bộ.');
+  return store.wallet.sets.includes(set.id) ? h('p', { class: 'muted small' }, 'Đã đủ bộ và đã nhận rương thưởng.') : h('p', { class: 'set-prize small' }, 'Đủ bộ được', chestReward(setChest(set)));
+}
+/** Một bộ: thu gọn thì thấy một món làm mẫu, tên bộ và số món đã có. */
+function setFold(set, redraw, kind = 'set-row') {
+  const face = set.items.find((item) => ownsGear(store.wallet, item)) ?? set.items[0];
+  const count = `${set.have}/${set.items.length}`;
+  return fold(`${set.fest ? 'fest-' : ''}${set.id}`, kind, [
+    h('span', { class: `got-face ${isHidden(face) ? 'unseen' : ''}`, 'aria-hidden': 'true' }, pictureOf(face)),
+    h('span', { class: 'fold-name' }, h('b', null, set.title), h('small', { class: 'latin', lang: 'en' }, set.en)),
+    set.full ? h('span', { class: 'state-done count' }, icon('check'), count) : h('b', { class: 'count' }, count)], () => [album(set, redraw), setNote(set)]);
+}
 
-const GROUPS = [['Bộ thường', ({ epic, legend, style }) => !epic && !legend && !style], ['Phong cách', ({ style }) => style], ['Bộ Sử thi', ({ epic }) => epic], ['Bộ Huyền thoại', ({ legend }) => legend]];
+const GROUPS = [
+  ['plain', 'Bộ thường', ({ epic, legend, style, fest }) => !epic && !legend && !style && !fest],
+  ['style', 'Phong cách', ({ style }) => style, 'Tóc, màu nhuộm, nét mặt và bong bóng lời thoại đổi ở Tủ đồ. Tường và sàn đổi ở phòng riêng. Thú cưng đi theo bạn trong TOEIC Town.'],
+  ['epic', 'Bộ Sử thi', ({ epic }) => epic, 'Mỗi bộ là một bộ hóa trang năm món, món nào cũng mặc hoặc mang theo được.'],
+  ['legend', 'Bộ Huyền thoại', ({ legend }) => legend, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`],
+  ['fest', 'Quà ngày lễ', ({ fest }) => fest, 'Chỉ nhận được trong ngày lễ, năm nào cũng có lại. Ngày lễ gần nhất xếp trước.'],
+];
+
+function groupFold([id, title, test, about], sets, redraw) {
+  const list = sets.filter(test);
+  return fold(`group-${id}`, 'panel set-group', [
+    h('span', { class: 'fold-name' }, h('h2', null, title), h('small', null, `Đủ ${list.filter((set) => set.full).length}/${list.length} bộ, có ${list.reduce((n, set) => n + set.have, 0)}/${list.reduce((n, set) => n + set.items.length, 0)} món`))], () => {
+    const rows = list.map((set) => setFold(set, redraw));
+    const all = button('', () => { const open = rows.some((row) => !row.open); for (const row of rows) row.open = open; }, 'compact');
+    const label = () => { all.textContent = rows.some((row) => !row.open) ? 'Mở hết các bộ' : 'Thu gọn các bộ'; };
+    for (const row of rows) row.addEventListener('toggle', label);
+    label();
+    return [about && h('p', { class: 'muted small' }, about),
+      h('div', { class: 'row' }, all, id === 'legend' && linkButton([icon('star'), 'Xem hiệu ứng'], '#/show', 'compact'), id === 'fest' && linkButton('Lịch sự kiện', '#/events', 'compact')),
+      h('div', null, rows)];
+  });
+}
 
 function setsSide(redraw) {
-  const sets = setsOf(store.wallet);
-  const [plain, styles, epics] = GROUPS.map(([, test]) => sets.filter(test));
-  const jump = (i) => document.querySelectorAll('.sets-title')[i].scrollIntoView({ block: 'start' });
+  const sets = [...setsOf(store.wallet), ...festSets(store.wallet, dayKey())];
   return [
-    h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Chạm vào để nghe và xem phiên âm.'),
-    h('div', { class: 'jumps' }, GROUPS.map(([title, test], i) => h('button', { type: 'button', onclick: () => jump(i) }, title, h('small', null, `đủ ${sets.filter((set) => test(set) && set.full).length}/${sets.filter(test).length}`)))),
-    h('h2', { class: 'sets-title' }, 'Bộ thường'),
-    plain.map(setPanel(redraw)),
-    h('h2', { class: 'sets-title' }, 'Phong cách'),
-    h('p', { class: 'muted small' }, 'Tóc, màu nhuộm, nét mặt và bong bóng lời thoại đổi ở Tủ đồ. Tường và sàn đổi ở phòng riêng. Thú cưng đi theo bạn trong TOEIC Town.'),
-    styles.map(setPanel(redraw)),
-    h('h2', { class: 'sets-title' }, 'Mười bộ Sử thi'),
-    h('p', { class: 'muted small' }, 'Mỗi bộ là một bộ hóa trang năm món, món nào cũng mặc hoặc mang theo được.'),
-    epics.map(setPanel(redraw)),
-    h('h2', { class: 'sets-title' }, 'Năm bộ Huyền thoại'),
-    h('p', { class: 'muted small' }, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`),
-    linkButton([icon('star'), 'Xem hiệu ứng của từng bộ'], '#/show', 'primary'),
-    sets.filter((set) => set.legend).map(setPanel(redraw)),
-    h('h2', { class: 'sets-title' }, 'Bộ của điểm tuyệt đối'),
-    setPanel(redraw)(perfectOf(store.wallet))];
+    h('p', { class: 'muted small' }, 'Mỗi món là một từ tiếng Anh. Mở một bộ rồi chạm vào món để nghe và xem phiên âm.'),
+    GROUPS.map((group) => groupFold(group, sets, redraw)),
+    setFold(perfectOf(store.wallet), redraw, 'panel set-row alone')];
 }
 
 export function meScreen(side = '') {
