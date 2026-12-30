@@ -353,7 +353,7 @@ export function townScreen(trying) {
     view.dpr = Math.min(devicePixelRatio || 1, 3);
     // Một ô rộng khoảng 1/9,5 màn hình dọc, và luôn là số nguyên điểm ảnh để nét vẽ không bị nhòe.
     const tile = Math.min(56, Math.max(30, Math.min(w / 9.5, hgt / 10)));
-    view.scale = Math.max(1, Math.round((tile * view.dpr) / TILE));
+    view.scale = 2 * Math.max(1, Math.round((tile * view.dpr) / TILE / 2)); // số chẵn, vì cảnh có nét rộng nửa đơn vị
     [canvas.width, canvas.height] = [Math.round(w * view.dpr), Math.round(hgt * view.dpr)];
     view.pads = [top.getBoundingClientRect().height, w < 700 ? root.getBoundingClientRect().bottom - pad.getBoundingClientRect().top + 12 : 0].map((px) => (px * view.dpr) / view.scale);
     draw(performance.now());

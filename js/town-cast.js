@@ -31,7 +31,7 @@ export const PEOPLE = [
   {
     id: 'linda', name: 'Linda', role: 'Quản lý văn phòng', zone: 'office',
     topics: ['office*', 'compan*', 'business', 'contract*', 'correspondence', 'meeting*', 'committee*', 'department*', 'e-mail*', 'email*', 'letter*', 'memo*', 'computer*', 'electronic*', 'technolog*', 'công ty', 'văn phòng', 'công việc', 'hợp đồng', 'thư tín', 'cuộc họp', 'máy tính', 'công nghệ'],
-    look: { skin: '#f0c8a0', hair: '#5a3a22', shirt: '#1f7a8c', pants: '#2d3a4a', long: true },
+    look: { skin: '#f0c8a0', hair: '#5a3a22', shirt: '#1f7a8c', pants: '#2d3a4a', long: true, wear: 'blazer' },
     hello: [
       { en: "Good morning! I'm getting the files ready for today. Could you help me with this part?", vi: 'Chào buổi sáng! Mình đang chuẩn bị hồ sơ cho hôm nay. Bạn giúp mình phần này nhé?' },
       { en: 'Our meeting starts soon, and I still need to check these. Do you have a minute?', vi: 'Sắp họp rồi mà mình còn phải kiểm tra mấy mục này. Bạn có rảnh một chút không?' }],
@@ -40,7 +40,7 @@ export const PEOPLE = [
   {
     id: 'daniel', name: 'Daniel', role: 'Phòng nhân sự', zone: 'office',
     topics: ['job*', 'recruit*', 'hiring', 'interview*', 'applying', 'salar*', 'benefit*', 'promotion*', 'pension*', 'training', 'personnel', 'career*', 'tuyển dụng', 'phỏng vấn', 'nhân sự', 'tiền lương', 'nghề nghiệp', 'đào tạo', 'xin việc'],
-    look: { skin: '#e2b088', hair: '#22242c', shirt: '#6a5acd', pants: '#30364a' },
+    look: { skin: '#e2b088', hair: '#22242c', shirt: '#6a5acd', pants: '#30364a', wear: 'tie' },
     hello: [
       { en: 'We have several new employees this week. Can you look over the training notes with me?', vi: 'Tuần này có mấy nhân viên mới. Bạn xem lại tài liệu đào tạo cùng tôi được không?' },
       { en: 'Before the interviews begin, I want to be sure these are correct. Could you check them?', vi: 'Trước khi phỏng vấn, tôi muốn chắc là mấy mục này đều đúng. Bạn kiểm tra giúp nhé?' }],
@@ -67,7 +67,7 @@ export const PEOPLE = [
   {
     id: 'rosa', name: 'Rosa', role: 'Chủ nhà hàng', zone: 'food',
     topics: ['restaurant*', 'eating', 'lunch*', 'dinner*', 'breakfast*', 'food*', 'cook*', 'menu*', 'meal*', 'kitchen*', 'nhà hàng', 'ăn uống', 'món ăn', 'nấu ăn', 'đồ uống', 'bữa ăn'],
-    look: { skin: '#edbf98', hair: '#8c3b22', shirt: '#f4f1ea', pants: '#7a2f2a', long: true, cap: '#ffffff' },
+    look: { skin: '#edbf98', hair: '#8c3b22', shirt: '#f4f1ea', pants: '#7a2f2a', long: true, cap: '#ffffff', tall: true, wear: 'apron' },
     hello: [
       { en: 'Welcome! A large group is coming tonight. Could you help me get everything ready?', vi: 'Chào bạn! Tối nay có một đoàn khách đông. Bạn giúp tôi chuẩn bị nhé?' },
       { en: "The kitchen is busy, and I can't leave. Would you take care of this for me?", vi: 'Bếp đang bận nên tôi không rời ra được. Bạn lo giúp tôi việc này nhé?' }],
@@ -76,7 +76,7 @@ export const PEOPLE = [
   {
     id: 'ken', name: 'Ken', role: 'Quản lý cửa hàng', zone: 'food',
     topics: ['shop*', 'store*', 'ordering', 'suppl*', 'inventor*', 'shipping', 'retail*', 'customer*', 'clothes', 'clothing', 'mua sắm', 'cửa hàng', 'đặt hàng', 'kho hàng', 'giao hàng', 'quần áo'],
-    look: { skin: '#f3d0a8', hair: '#2a2320', shirt: '#2e8b57', pants: '#394049', cap: '#2e8b57' },
+    look: { skin: '#f3d0a8', hair: '#2a2320', shirt: '#2e8b57', pants: '#394049', cap: '#2e8b57', wear: 'badge' },
     hello: [
       { en: 'A big delivery has just arrived. Can you help me check the list?', vi: 'Vừa có một chuyến hàng lớn tới. Bạn kiểm tra danh sách giúp tôi nhé?' },
       { en: "We're running low on a few items. Let's go over the order form together.", vi: 'Vài mặt hàng sắp hết. Mình cùng xem lại phiếu đặt hàng nhé.' }],
@@ -85,7 +85,7 @@ export const PEOPLE = [
   {
     id: 'hana', name: 'Hana', role: 'Nhà thuốc đầu phố', zone: 'food',
     topics: ['health*', 'doctor*', 'dentist*', 'dental', 'hospital*', 'pharmac*', 'medic*', 'sức khỏe', 'bác sĩ', 'nha khoa', 'bệnh viện', 'nhà thuốc', 'y tế'],
-    look: { skin: '#f6d6b8', hair: '#3a2a4a', shirt: '#ffffff', pants: '#7fa8b8', long: true },
+    look: { skin: '#f6d6b8', hair: '#3a2a4a', shirt: '#6fb7c9', pants: '#7fa8b8', long: true, wear: 'coat' },
     hello: [
       { en: 'Hello! These instructions must be clear for every patient. Can you help me check them?', vi: 'Chào bạn! Hướng dẫn này phải thật rõ cho mọi bệnh nhân. Bạn kiểm tra giúp mình nhé?' },
       { en: "It's been a busy morning at the pharmacy. Could you give me a hand?", vi: 'Sáng nay nhà thuốc đông quá. Bạn giúp mình một tay được không?' }],
@@ -94,7 +94,7 @@ export const PEOPLE = [
   {
     id: 'marco', name: 'Marco', role: 'Quầy dịch vụ sân bay', zone: 'airport',
     topics: ['airline*', 'airport*', 'flight*', 'travel*', 'sân bay', 'chuyến bay', 'du lịch', 'hàng không'],
-    look: { skin: '#c99368', hair: '#1e1a17', shirt: '#2b6cb0', pants: '#2d3a4a', cap: '#2b4c7e' },
+    look: { skin: '#c99368', hair: '#1e1a17', shirt: '#2b6cb0', pants: '#2d3a4a', cap: '#2b4c7e', wear: 'badge' },
     hello: [
       { en: 'Boarding begins in twenty minutes. Could you help me with these passengers?', vi: 'Hai mươi phút nữa là lên máy bay. Bạn giúp tôi lo cho nhóm hành khách này nhé?' },
       { en: 'The departures board was just updated. Can you check the announcement with me?', vi: 'Bảng giờ khởi hành vừa cập nhật. Bạn kiểm tra thông báo cùng tôi được không?' }],
@@ -103,7 +103,7 @@ export const PEOPLE = [
   {
     id: 'nina', name: 'Nina', role: 'Bến tàu xe', zone: 'airport',
     topics: ['train', 'trains', 'transport*', 'traffic', 'car rental*', 'bus', 'buses', 'taxi*', 'street*', 'road*', 'subway*', 'tàu', 'xe', 'đường phố', 'giao thông'],
-    look: { skin: '#e8b78f', hair: '#c9932f', shirt: '#b23a48', pants: '#2f3440', long: true },
+    look: { skin: '#e8b78f', hair: '#c9932f', shirt: '#b23a48', pants: '#2f3440', long: true, wear: 'scarf' },
     hello: [
       { en: 'The schedule has changed again. Could you help me update these signs?', vi: 'Lịch chạy lại đổi rồi. Bạn giúp mình cập nhật mấy tấm biển này nhé?' },
       { en: 'Many visitors are asking for directions today. Can you help me answer them?', vi: 'Hôm nay nhiều khách hỏi đường quá. Bạn trả lời giúp mình được không?' }],
@@ -121,7 +121,7 @@ export const PEOPLE = [
   {
     id: 'grace', name: 'Grace', role: 'Lễ tân khách sạn', zone: 'hotel',
     topics: ['hotel*', 'reservation*', 'renting', 'rent', 'leas*', 'property', 'housing', 'apartment*', 'real estate', 'khách sạn', 'đặt phòng', 'thuê nhà', 'nhà ở', 'bất động sản'],
-    look: { skin: '#f1cda6', hair: '#2b2b2b', shirt: '#2f7f73', pants: '#1f2f33', long: true },
+    look: { skin: '#f1cda6', hair: '#2b2b2b', shirt: '#2f7f73', pants: '#1f2f33', long: true, wear: 'vest' },
     hello: [
       { en: 'Welcome to the Harbor Hotel. Our guests have a few requests. Could you help me?', vi: 'Chào mừng đến khách sạn Harbor. Khách đang có vài yêu cầu, bạn giúp mình nhé?' },
       { en: "I'm preparing a notice for our guests. Can you check it for me?", vi: 'Mình đang soạn thông báo cho khách. Bạn xem lại giúp mình được không?' }],
@@ -130,7 +130,7 @@ export const PEOPLE = [
   {
     id: 'victor', name: 'Victor', role: 'Tổ chức sự kiện', zone: 'hotel',
     topics: ['event*', 'conference*', 'convention*', 'exhibit*', 'party', 'ceremon*', 'award*', 'sự kiện', 'hội nghị', 'hội thảo', 'triển lãm', 'tiệc'],
-    look: { skin: '#8d5a3a', hair: '#14100e', shirt: '#2a2f45', pants: '#1d2030' },
+    look: { skin: '#8d5a3a', hair: '#14100e', shirt: '#4a527a', pants: '#1d2030', wear: 'tie' },
     hello: [
       { en: 'The conference opens tomorrow, and the program is not finished. Can you help?', vi: 'Mai hội nghị khai mạc mà chương trình vẫn chưa xong. Bạn giúp tôi được không?' },
       { en: 'Two hundred people have registered. Let me show you what still needs to be done.', vi: 'Có hai trăm người đăng ký rồi. Để tôi cho bạn xem những việc còn lại.' }],

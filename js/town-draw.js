@@ -1,17 +1,18 @@
-// Vẽ TOEIC Town trên canvas bằng các hình chữ nhật, một đơn vị là một điểm ảnh của tranh. Không có file hình, nên chạy được khi mất mạng.
+// Vẽ từng khung hình của TOEIC Town trên canvas bằng các hình chữ nhật. Không có file hình, nên chạy được khi mất mạng.
+// Một ô là 16 đơn vị. Cảnh đứng yên (js/town-paint.js) và người (js/town-people.js) vẽ ở nửa đơn vị, nên `scale` luôn là số chẵn để nét không nhòe.
 import { BUILDINGS, GATES, PROPS, SIZE, ground, placeOf, trees } from './town-map.js';
 import { BOARDS, SPOTS } from './town-cast.js';
 import { drawAir } from './effects.js';
 import { STAND } from './poses.js';
-import { HATS, dressGround, dressTown, drawBright, drawBulbs, drawFest } from './town-fest-draw.js';
+import { brightOf, bulbsOf, dressGround, dressTown, drawBright, drawBulbs, drawFest, hasSnow, treeOf } from './town-fest-draw.js';
+import { FINE, LINE, PAINT_PROP, hasBoard, oval, paintBoard, paintFences, paintGround, paintHouse, paintRoads, paintShades, paintTree, pill, smooth } from './town-paint.js';
+import { faceOf, paintPerson } from './town-people.js';
 
 export const TILE = 16;
 const [W, H] = [SIZE.w * TILE, SIZE.h * TILE];
 const WATERS = ground.flatMap((row, y) => row.flatMap((kind, x) => (kind === 'water' ? [{ x, y }] : [])));
 const PLAIN = 'ui-monospace, Menlo, Consolas, monospace';
 const PIXEL = '"Toeic Pixel"'; // không có dấu tiếng Việt, xem fonts/make-pixel.mjs
-const [INK, GOLD_FLAG] = ['#1f2421', '#f2b632'];
-const BASE = { grass: '#74b94f', garden: '#84c65b', road: '#7c828b', plaza: '#e3d6b8', tarmac: '#9aa6b2', water: '#3b8fd1' };
 
 const themeIsDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches;
 const KEY_CLOCK = 'toeic.town.clock';
@@ -25,8 +26,6 @@ export const isDark = (hour = hourNow()) => (clockOn() ? hour >= 18.5 || hour < 
 export const isDusk = (hour = hourNow()) => clockOn() && ((hour >= 17.25 && hour < 18.5) || (hour >= 5.5 && hour < 6.5));
 /** Trả về hàm tô một hình chữ nhật: (x, y, rộng, cao, màu). */
 export const brush = (ctx) => (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-// Số cố định cho mỗi ô, để cỏ và hoa rải đều mà lần nào vẽ cũng như nhau.
-const noise = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 export function disc(R, cx, cy, r, color) {
   for (let dy = -r; dy <= r; dy++) {
     const half = Math.round(Math.sqrt(r * r - dy * dy));
@@ -34,152 +33,7 @@ export function disc(R, cx, cy, r, color) {
   }
 }
 
-/* ---------- Phần đứng yên: vẽ một lần vào canvas nhỏ, rồi phóng to ---------- */
-
-const kindAt = (x, y) => ground[y]?.[x];
-function under(x, y) {
-  const kind = kindAt(x, y);
-  if (kind === 'gate') return 'road';
-  if (kind !== 'fence') return kind;
-  return y > 12 && x === 12 ? 'tarmac' : 'grass';
-}
-
-function paintTile(R, x, y) {
-  const kind = under(x, y);
-  const [px, py, n] = [x * TILE, y * TILE, noise(x, y)];
-  R(px, py, TILE, TILE, BASE[kind]);
-  if (kind === 'grass') {
-    if ((x + y) % 2) R(px, py, TILE, TILE, '#70b44c');
-    if (n % 4 === 0) for (const [i, j] of [[n % 11, n % 13], [(n % 7) + 5, (n % 9) + 4]]) { R(px + i, py + j, 1, 2, '#5f9f3d'); R(px + i + 1, py + j + 1, 1, 1, '#5f9f3d'); }
-  }
-  if (kind === 'garden' && n % 5 === 0) {
-    const [i, j, petal] = [(n % 9) + 3, (n % 8) + 4, ['#f19ac0', '#fff3b0', '#ffffff'][n % 3]];
-    R(px + i - 1, py + j, 3, 1, petal); R(px + i, py + j - 1, 1, 3, petal); R(px + i, py + j, 1, 1, '#e2902c');
-  }
-  if (kind === 'plaza') { R(px, py + 15, TILE, 1, '#d1c29f'); R(px + (y % 2 ? 7 : 15), py, 1, TILE, '#d1c29f'); }
-  if ((kind === 'road' || kind === 'tarmac') && n % 5 === 0) R(px + (n % 12), py + (n % 13), 2, 1, kind === 'road' ? '#70767e' : '#8e99a5');
-  if (kind === 'water' && kindAt(x, y - 1) !== 'water') R(px, py, TILE, 3, '#2c6fa6');
-}
-
-function paintRoads(R) {
-  for (let y = 1; y < 21; y++) if (y % 2 && (y < 9 || y > 12)) R(14 * TILE - 1, y * TILE + 4, 2, 8, '#e9e3c9');
-  for (let x = 1; x < 41; x++) if (x % 2 && (x < 12 || x > 15)) R(x * TILE + 4, 11 * TILE - 1, 8, 2, '#e9e3c9');
-  // Vạch qua đường ở bốn phía ngã tư.
-  for (let i = 0; i < 5; i++) {
-    R(13 * TILE + 2 + i * 6, 9 * TILE + 4, 3, 9, '#eef0f2'); R(13 * TILE + 2 + i * 6, 12 * TILE + 3, 3, 9, '#eef0f2');
-    R(12 * TILE + 3, 10 * TILE + 2 + i * 6, 9, 3, '#eef0f2'); R(15 * TILE + 4, 10 * TILE + 2 + i * 6, 9, 3, '#eef0f2');
-  }
-}
-
-function paintFence(R, x, y) {
-  const [px, py] = [x * TILE, y * TILE];
-  const joins = (i, j) => ['fence', 'gate'].includes(kindAt(i, j));
-  if (joins(x - 1, y) || joins(x + 1, y)) { R(px, py + 6, TILE, 2, '#9b6a3a'); R(px, py + 11, TILE, 2, '#9b6a3a'); for (const i of [2, 11]) R(px + i, py + 4, 2, 11, '#7a4f26'); }
-  if (joins(x, y - 1) || joins(x, y + 1)) { R(px + 7, py, 2, TILE, '#9b6a3a'); R(px + 9, py, 1, TILE, '#6d4522'); for (const j of [1, 9]) { R(px + 6, py + j, 4, 5, '#7a4f26'); R(px + 6, py + j, 4, 1, '#b07d48'); } }
-}
-
-function paintTree(R, x, y) {
-  const [px, py] = [x * TILE, y * TILE];
-  R(px + 3, py + 14, 10, 2, 'rgba(0,0,0,.16)');
-  R(px + 6, py + 10, 4, 6, '#6b4423'); R(px + 6, py + 10, 1, 6, '#83562f');
-  disc(R, px + 8, py + 6, 7, '#2e7a33'); disc(R, px + 7, py + 5, 5, '#3a8f3c'); disc(R, px + 6, py + 3, 2, '#5bb04f');
-}
-
-const windowsOf = ({ x, y, w, h }) => {
-  const top = y * TILE + Math.round(h * TILE * 0.42) + 5;
-  return Array.from({ length: w }, (_, i) => i).filter((i) => Math.abs(i - (w - 1) / 2) >= 1).map((i) => [x * TILE + i * TILE + 4, top]);
-};
-/** Tháp ngữ pháp: thân hẹp mà cao, mái có răng cưa, cửa sổ xếp dọc. */
-function paintTower(R, b) {
-  const [px, py, w, h] = [b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE];
-  R(px - 1, py + h, w + 2, 3, 'rgba(0,0,0,.2)');
-  R(px + 2, py, w - 4, h, b.wall); R(px + w - 7, py, 5, h, 'rgba(0,0,0,.1)');
-  for (let j = 22; j < h - 4; j += 7) for (let i = j % 2 ? 4 : 9; i < w - 8; i += 11) R(px + i, py + j, 5, 1, 'rgba(0,0,0,.1)');
-  R(px - 1, py + 2, w + 2, 16, b.roof); R(px - 1, py + 2, w + 2, 2, 'rgba(255,255,255,.25)'); R(px - 1, py + 16, w + 2, 3, 'rgba(0,0,0,.25)');
-  for (let i = -1; i < w; i += 7) R(px + i, py - 3, 5, 6, b.roof);
-  R(px + w / 2 - 1, py - 15, 2, 13, '#3d434b'); R(px + w / 2 + 1, py - 15, 9, 6, '#ffc93c');
-  R(px + w / 2 - 5, py + 21, 10, 11, '#4a4a4a'); R(px + w / 2 - 4, py + 22, 8, 9, '#ffe9a3'); R(px + w / 2 - 1, py + 22, 2, 9, '#4a4a4a');
-  const [dx, dy] = [px + w / 2 - 6, py + h - 16];
-  R(dx - 1, dy - 1, 14, 17, '#3a3a3a'); R(dx, dy, 12, 16, b.door); R(dx + 9, dy + 8, 1, 2, '#f2d675');
-}
-function paintBuilding(R, b) {
-  if (b.id === 'tower') return paintTower(R, b);
-  const [px, py, w, h] = [b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE];
-  const roof = Math.round(h * 0.42);
-  R(px - 1, py + h, w + 2, 3, 'rgba(0,0,0,.18)');
-  R(px, py, w, h, b.wall); R(px, py + h - 3, w, 3, 'rgba(0,0,0,.14)');
-  R(px - 2, py - 2, w + 4, roof + 2, b.roof);
-  for (let j = 3; j < roof - 2; j += 5) R(px - 2, py + j, w + 4, 1, 'rgba(255,255,255,.13)');
-  R(px - 2, py - 2, w + 4, 2, 'rgba(255,255,255,.25)'); R(px - 2, py + roof - 2, w + 4, 3, 'rgba(0,0,0,.25)');
-  for (const [i, j] of windowsOf(b)) { R(i - 1, j - 1, 10, 9, '#4a4a4a'); R(i, j, 8, 7, '#bfe3f5'); R(i, j, 3, 3, '#e8f6fd'); R(i - 1, j + 8, 10, 1, '#ffffff'); }
-  const [dx, dy] = [px + w / 2 - 7, py + h - 13];
-  R(dx - 1, dy - 1, 16, 14, '#3a3a3a'); R(dx, dy, 14, 13, b.door); R(dx + 6, dy, 2, 13, '#3a3a3a');
-  R(dx + 4, dy + 6, 1, 2, '#f2d675'); R(dx + 9, dy + 6, 1, 2, '#f2d675');
-}
-
-const PAINT_PROP = {
-  plane(R, x, y) {
-    R(x + 8, y + 24, 66, 3, 'rgba(0,0,0,.16)');
-    R(x + 10, y + 9, 60, 12, '#f7f9fb'); R(x + 70, y + 11, 5, 9, '#f7f9fb'); R(x + 75, y + 13, 2, 5, '#dbe2e8'); R(x + 10, y + 18, 62, 3, '#cfd8e0');
-    R(x + 4, y + 1, 8, 13, '#2b6cb0'); R(x + 2, y + 9, 10, 4, '#2b6cb0'); R(x + 10, y + 15, 60, 2, '#2b6cb0');
-    for (let i = 0; i < 9; i++) R(x + 18 + i * 5, y + 11, 3, 3, '#5d7f9c');
-    R(x + 69, y + 11, 4, 3, '#35506a'); R(x + 34, y + 18, 18, 8, '#b9c5cf'); R(x + 30, y + 24, 14, 3, '#a4b2bd');
-  },
-  table(R, x, y) {
-    R(x + 2, y + 13, 12, 2, 'rgba(0,0,0,.18)'); R(x + 7, y + 3, 2, 11, '#8a8f96');
-    disc(R, x + 8, y + 4, 7, '#d8443a'); for (const i of [3, 7, 11]) R(x + i, y - 1, 2, 10, '#fbf3e4'); R(x + 7, y - 3, 2, 2, '#8a8f96');
-  },
-  bench(R, x, y) {
-    R(x + 2, y + 13, 28, 2, 'rgba(0,0,0,.18)'); for (const j of [3, 6]) R(x + 2, y + j, 28, 2, '#a9713d');
-    R(x + 1, y + 9, 30, 3, '#8a5a2b'); for (const i of [3, 27]) R(x + i, y + 4, 2, 10, '#4a4f57');
-  },
-  lamp(R, x, y) {
-    R(x + 4, y + 14, 8, 2, 'rgba(0,0,0,.2)'); R(x + 7, y - 6, 2, 20, '#3d434b'); R(x + 5, y + 12, 6, 2, '#3d434b');
-    R(x + 4, y - 11, 8, 6, '#3d434b'); R(x + 5, y - 10, 6, 4, '#ffe9a3');
-  },
-};
-
-// Đài phun nước: phần đá. Nước vẽ lại từng khung, xem paintWater.
-PAINT_PROP.fountain = (R, x, y) => {
-  R(x + 2, y + 30, 28, 2, 'rgba(0,0,0,.2)'); R(x, y + 12, 32, 17, '#7f8b99'); R(x + 1, y + 11, 30, 16, '#c9d2da'); R(x + 3, y + 13, 26, 11, '#3b8fd1'); R(x + 1, y + 25, 30, 3, '#a4b0be');
-  R(x + 13, y + 2, 6, 15, '#a4b0be'); R(x + 14, y + 2, 2, 15, '#dfe5ef'); R(x + 9, y, 14, 4, '#c9d2da'); R(x + 9, y + 3, 14, 1, '#7f8b99'); R(x + 14, y - 5, 4, 5, '#c9d2da');
-};
-function paintWater(R, x, y, t) {
-  R(x + 15, y - 9 - (Math.floor(t * 6) % 2), 2, 5, '#d8f3ff');
-  for (let i = 0; i < 5; i++) { const k = (t * 1.1 + i / 5) % 1; for (const side of [-1, 1]) R(Math.round(x + 15 + side * (2 + k * 11)), Math.round(y - 6 + k * k * 24), 2, 2, i % 2 ? '#8fcaf2' : '#e6f7ff'); }
-  const shift = Math.floor(t * 3) % 5;
-  for (const [i, j] of [[4, 16], [20, 17], [9, 21], [21, 22]]) R(x + i + shift, y + j, 4, 1, '#8fcaf2');
-  for (const [i, j] of [[8, 19], [22, 20], [12, 22]]) R(x + i, y + j, 2, 1, '#ffd23f'); // những đồng xu người ta đã ném
-}
-
-const PAINT_BOARD = {
-  daily(R, x, y) {
-    R(x, y - 5, 16, 14, '#5a3fb0'); R(x + 1, y - 4, 14, 12, '#fff6dc'); R(x + 1, y - 4, 14, 3, '#d1453b'); for (const i of [4, 10]) R(x + i, y - 6, 2, 3, INK);
-    R(x + 6, y, 4, 1, INK); R(x + 9, y + 1, 1, 2, INK); R(x + 7, y + 3, 2, 1, INK); R(x + 7, y + 4, 1, 1, INK); R(x + 7, y + 6, 1, 1, INK);
-  },
-  mail(R, x, y) { R(x + 1, y - 7, 14, 17, INK); R(x + 2, y - 6, 12, 15, '#d1453b'); R(x + 2, y - 6, 12, 3, '#ee6a5e'); R(x + 4, y - 1, 8, 2, INK); R(x + 4, y + 3, 8, 5, '#fff6dc'); R(x + 5, y + 4, 2, 1, '#d1453b'); R(x + 9, y + 4, 2, 1, '#d1453b'); R(x + 7, y + 5, 2, 1, '#d1453b'); R(x + 15, y - 4, 2, 5, GOLD_FLAG); },
-  bulletin(R, x, y) {
-    R(x, y - 3, 16, 12, '#7a4f26'); R(x + 1, y - 2, 14, 10, '#d9b67c');
-    for (const [i, j, w, h, c] of [[2, -1, 5, 5, '#fff'], [9, -1, 5, 4, '#ffe58a'], [3, 5, 4, 2, '#bfe3f5'], [9, 4, 5, 3, '#fff']]) R(x + i, y + j, w, h, c);
-  },
-  menu(R, x, y) {
-    R(x + 1, y - 3, 14, 13, '#6b4423'); R(x + 2, y - 2, 12, 11, '#2d3b33');
-    for (const [j, w, c] of [[0, 7, '#fff'], [2, 5, '#f2b632'], [4, 8, '#fff'], [6, 6, '#f2b632']]) R(x + 4, y + j, w, 1, c);
-  },
-  flights(R, x, y) {
-    R(x, y - 5, 16, 14, '#333'); R(x + 1, y - 4, 14, 12, '#111');
-    for (let i = 0; i < 4; i++) { R(x + 2, y - 3 + i * 3, 7, 1, '#f2b632'); R(x + 11, y - 3 + i * 3, 3, 1, i ? '#4fd08a' : '#ff5a4e'); }
-  },
-  notice(R, x, y) {
-    R(x + 1, y - 3, 14, 13, '#8a5a2b'); R(x + 2, y - 2, 12, 11, '#c9a46a');
-    R(x + 3, y - 1, 5, 8, '#fff'); R(x + 9, y, 4, 6, '#fffbe6'); R(x + 4, y + 1, 3, 1, '#8b949e'); R(x + 4, y + 3, 3, 1, '#8b949e'); R(x + 5, y - 1, 1, 1, '#d23b2f');
-  },
-};
-function paintBoard(R, id, x, y) {
-  R(x + 2, y + 14, 12, 2, 'rgba(0,0,0,.2)');
-  for (const i of [4, 10]) R(x + i, y + 8, 2, 8, '#6b4423');
-  PAINT_BOARD[id](R, x, y);
-}
+/* ---------- Phần đứng yên: vẽ một lần rồi giữ ---------- */
 
 /** Món đồ ai đó đánh rơi, vẽ trong một ô. */
 const PAINT_THING = {
@@ -194,9 +48,12 @@ const PAINT_THING = {
   folder(R, x, y) { R(x + 2, y + 3, 6, 3, '#d99a2b'); R(x + 2, y + 5, 12, 9, '#f0b544'); R(x + 4, y + 2, 9, 5, '#fff'); R(x + 5, y + 3, 6, 1, '#9aa5b0'); R(x + 2, y + 7, 12, 7, '#f7c767'); R(x + 5, y + 9, 6, 2, '#fff'); },
   recipe(R, x, y) { R(x + 3, y + 2, 10, 13, '#fff6dc'); R(x + 3, y + 2, 10, 1, '#e4d5a5'); R(x + 5, y + 4, 6, 1, '#c0452f'); for (const j of [7, 9, 11]) R(x + 5, y + j, j === 11 ? 4 : 6, 1, '#8b8468'); disc(R, x + 11, y + 12, 1, '#d8443a'); },
 };
-function paintThing(R, id, x, y) {
-  R(x + 2, y + 14, 12, 2, 'rgba(0,0,0,.2)');
-  PAINT_THING[id](R, x, y);
+const things = new Map();
+function paintThing(ctx, id, x, y) {
+  if (!things.has(id)) { const el = canvas(TILE, TILE); PAINT_THING[id](brush(el.getContext('2d')), 0, 0); things.set(id, smooth(el)); }
+  ctx.fillStyle = 'rgba(20,26,74,.25)';
+  ctx.fillRect(x + 2, y + 14, 12, 2);
+  ctx.drawImage(things.get(id), x, y, TILE, TILE);
 }
 
 function canvas(w, h) {
@@ -206,78 +63,74 @@ function canvas(w, h) {
   return el;
 }
 let painted;
+const HEAD = 8; // chừa trên đầu bản đồ cho ngọn của hàng cây trên cùng
 /**
- * Cả thị trấn, trừ người, cổng và chữ. `woods`: một ô rừng, lặp lại ở ngoài rìa bản đồ.
- * `fest`: { id, main } ngày lễ đang trang trí, khi đó có thêm `fest` và `bulbs`, xem js/town-fest-draw.js. Chỉ giữ bản vẽ gần nhất.
+ * Cả thị trấn, trừ người, cổng và chữ. `town`: bản đồ, mỗi đơn vị `fine` điểm ảnh, phía trên thừa ra `head` đơn vị. `woods`: một ô rừng, lặp lại ở ngoài rìa bản đồ.
+ * `panes`: các ô kính sáng đèn ban đêm, `signs`: chỗ của các biển tên.
+ * `fest`: { id, main } ngày lễ đang trang trí, khi đó có thêm `fest`, `bulbs` và `bright`, xem js/town-fest-draw.js. Chỉ giữ bản vẽ gần nhất.
  */
 export function paintTown(fest) {
   const key = fest?.key ?? '';
   if (painted?.key === key) return painted;
-  const woods = canvas(TILE, TILE);
-  const leaf = brush(woods.getContext('2d'));
-  leaf(0, 0, TILE, TILE, '#5b9f43');
-  paintTree(leaf, 0, 0);
-  const el = canvas(W, H);
-  const R = brush(el.getContext('2d'));
-  for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) paintTile(R, x, y);
-  if (fest) dressGround(R, fest.id);
-  paintRoads(R);
-  for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) if (kindAt(x, y) === 'fence') paintFence(R, x, y);
-  for (const [x, y] of [...trees].sort((a, b) => a[1] - b[1])) paintTree(R, x, y);
-  for (const b of BUILDINGS) paintBuilding(R, b);
-  for (const p of PROPS) PAINT_PROP[p.kind](R, p.x * TILE, p.y * TILE);
-  for (const { id } of [...BOARDS, ...SPOTS].filter((board) => PAINT_BOARD[board.id])) { const { x, y } = placeOf(id); paintBoard(R, id, x * TILE, y * TILE); }
+  const snow = hasSnow(fest?.id);
   const year = fest?.main.slice(0, 4);
-  const bulbs = fest ? dressTown(R, leaf, fest.id, year) : [];
-  painted = { key, town: el, woods, fest: fest?.id, year, bulbs };
+  const [bulbs, bulb] = bulbsOf();
+  const el = canvas(SIZE.w * FINE, (SIZE.h * TILE + HEAD) * 2);
+  const ctx = el.getContext('2d');
+  ctx.translate(0, HEAD * 2);
+  const P = brush(ctx);
+  /** Vẽ ở cỡ bản đồ trên một lớp trong suốt, làm mịn, rồi đặt lên. */
+  const layer = (paint) => { const one = canvas(W, H); paint(brush(one.getContext('2d'))); ctx.drawImage(smooth(one), 0, 0); };
+  paintGround(P, { snow });
+  if (fest) layer((R) => dressGround(R, fest.id));
+  paintRoads(P);
+  const spots = [...BOARDS, ...SPOTS].filter(({ id }) => hasBoard(id)).map(({ id }) => ({ id, ...placeOf(id) }));
+  // Rừng ngoài rìa mọc tiếp một hàng ở trên và ở dưới, để ngọn cây ở mép bản đồ không bị cắt ngang.
+  const edge = Array.from({ length: SIZE.w }, (_, x) => [x, SIZE.h]);
+  const grown = [...trees, ...edge].map(([x, y], n) => ({ x, y, spec: fest ? treeOf(fest.id, x, y, n) : {} })).filter(({ spec }) => spec);
+  const shade = canvas(W * 2, H * 2);
+  paintShades(brush(shade.getContext('2d')), { buildings: BUILDINGS, props: PROPS, trees: grown.map(({ x, y }) => [x, y]), spots });
+  ctx.globalAlpha = 0.2; ctx.drawImage(shade, 0, 0); ctx.globalAlpha = 1;
+  paintFences(P, snow);
+  const into = { panes: [], signs: [], snow };
+  // Vẽ từ xa tới gần, để thứ ở phía dưới che thứ ở phía trên.
+  const inPark = (x, y) => ground[y + 1]?.[x] === 'garden' || ground[y][x] === 'garden';
+  const all = [
+    ...grown.map(({ x, y, spec }) => [y + 1, () => paintTree(P, x * FINE + 16, y * FINE + 31, { ...spec, round: !snow && Boolean(spec.leaf || spec.dots || (y < SIZE.h && y > 0 && y < SIZE.h - 1 && x > 0 && x < SIZE.w - 1 && inPark(x, y))) }, bulb)]),
+    ...BUILDINGS.map((b) => [b.y + b.h, () => paintHouse(P, b, into)]),
+    ...PROPS.map((p) => [p.y + p.h, () => PAINT_PROP[p.kind](P, p.x * FINE, p.y * FINE)]),
+    ...spots.map(({ id, x, y }) => [y + 1, () => paintBoard(P, id, x * FINE, y * FINE)]),
+  ];
+  for (const [, paint] of all.sort((a, b) => a[0] - b[0])) paint();
+  if (fest) layer((R) => dressTown(R, fest.id, year, bulb));
+
+  const woods = canvas(FINE, FINE);
+  const leaf = brush(woods.getContext('2d'));
+  leaf(0, 0, FINE, FINE, snow ? '#dfeaf2' : '#6cc163');
+  const spec = fest ? { ...treeOf(fest.id, 0, 0, 0), n: 0 } : {};
+  for (const y of [-1, 31, 63]) paintTree(leaf, 16, y, { ...spec, round: !snow && Boolean(spec.leaf || spec.dots) });
+  painted = { key, town: el, fine: 2, head: HEAD, woods, panes: into.panes.map((box) => box.map((v) => v / 2)), signs: into.signs, fest: fest?.id, year, bulbs, bright: fest ? brightOf(fest.id, year) : [] };
   return painted;
 }
 
 /* ---------- Phần đổi theo thời gian ---------- */
 
-/**
- * Một người trong thị trấn. Mũ `cap`: `flat` thì không có lưỡi trai, `tall` thì cao như mũ đầu bếp.
- * `pose`: { bob: 1 là đang thở ra, blink, wave: 0 hoặc 1 là hai nhịp vẫy tay, walk: khung bước chân từ 0 tới 7 }.
- */
-export function paintPerson(R, x, top, look, dir, { bob = 0, blink = false, wave = -1, walk = -1 } = {}) {
-  const feet = top - 3;
-  const dark = 'rgba(0,0,0,.16)';
-  const beat = walk < 0 ? 0 : Math.sin((walk / 8) * 2 * Math.PI);
-  const sweep = walk < 0 ? 0 : Math.round(Math.cos((walk / 8) * 2 * Math.PI) * 1.6);
-  const side = dir === 'left' || dir === 'right';
-  const y = feet + (walk < 0 ? bob : Math.abs(beat) > 0.8 ? -1 : 0);
-  R(x + 3, top + 14, 10, 2, 'rgba(0,0,0,.22)');
-  // Đi ngang thì hai chân sải trước sau, đi dọc thì thay nhau nhấc lên.
-  for (const [i, one] of [[5, 1], [9, -1]]) { const up = Math.max(0, Math.round(beat * one * (side ? 1.2 : 2))); R(x + i + (side ? sweep * one - (one < 0 ? 1 : -1) : 0), feet + 13, 2, 4 - up, look.pants); }
-  R(x + 4, y + 8, 8, 6 - (y - feet), look.shirt); R(x + 4, feet + 12, 8, 2, dark);
-  const swing = side || walk < 0 ? 0 : Math.round(beat);
-  R(x + 3 - (side ? sweep : 0), y + 9 + Math.max(0, -swing), 1, 4, look.skin);
-  if (wave < 0) R(x + 12 + (side ? sweep : 0), y + 9 + Math.max(0, swing), 1, 4, look.skin);
-  R(x + 4, y + 1, 8, 8, look.skin); R(x + 4, y + 8, 8, 1, dark);
-  R(x + 4, y, 8, 3, look.hair); R(x + 3, y + 1, 1, 3, look.hair); R(x + 12, y + 1, 1, 3, look.hair);
-  if (dir === 'up') R(x + 4, y, 8, look.long ? 11 : 8, look.hair);
-  if (dir === 'down') { R(x + 4, y + 3, 1, look.long ? 8 : 2, look.hair); R(x + 11, y + 3, 1, look.long ? 8 : 2, look.hair); }
-  if (dir === 'left') R(x + 9, y + 1, 3, look.long ? 10 : 6, look.hair);
-  if (dir === 'right') R(x + 4, y + 1, 3, look.long ? 10 : 6, look.hair);
-  const eyes = { down: [6, 9], left: [5], right: [10], up: [] }[dir];
-  for (const i of eyes) R(x + i, y + (blink ? 6 : 5), 1, blink ? 1 : 2, '#1b1b1b');
-  if (look.beard && dir !== 'up') R(x + (dir === 'right' ? 7 : 4), y + 7, dir === 'down' ? 8 : 5, 2, look.hair);
-  if (look.cap) {
-    R(x + 3, y - 1, 10, 3, look.cap);
-    if (look.tall) { R(x + 2, y - 5, 12, 5, look.cap); R(x + 2, y - 1, 12, 1, dark); }
-    if (dir !== 'up' && !look.flat) R(x + { down: 4, left: 1, right: 11 }[dir], y + 2, dir === 'down' ? 8 : 4, 1, look.cap);
-    if (look.wide) R(x + 1, y + 1, 14, 2, look.cap);
-    R(x + 3, y + 1, 10, 1, dark);
-  }
-  if (look.fest) HATS[look.fest](R, x, y, look.nth ?? 0);
-  if (wave >= 0) { R(x + 12, y + 7, 2, 3, look.shirt); R(x + 13 + wave, y + 3, 1, 5, look.skin); R(x + 13 + wave, y + 2, 2, 2, look.skin); }
+/** Bóng dưới chân. */
+const shadeOf = (ctx, x, y, w) => { ctx.fillStyle = 'rgba(20,26,74,.24)'; ctx.fillRect(x + 1, y, w - 2, 2); ctx.fillRect(x, y + 0.5, w, 1); };
+/** Vẽ ở nửa đơn vị. */
+const finely = (R) => (x, y, w, h, c) => R(x / 2, y / 2, w / 2, h / 2, c);
+function paintWater(R, x, y, t) {
+  R(x + 15, y - 9 - (Math.floor(t * 6) % 2), 2, 5, '#e6f7ff');
+  for (let i = 0; i < 5; i++) { const k = (t * 1.1 + i / 5) % 1; for (const side of [-1, 1]) R(Math.round((x + 15 + side * (2 + k * 10)) * 2) / 2, Math.round((y - 6 + k * k * 24) * 2) / 2, 1.5, 2, i % 2 ? '#b8e4fb' : '#ffffff'); }
+  const shift = Math.floor(t * 3) % 5;
+  for (const [i, j] of [[5, 16], [19, 17], [9, 21], [19, 21]]) R(x + i + shift, y + j, 4, 1, '#c9ecff');
+  for (const [i, j] of [[8, 19], [22, 19], [12, 20]]) R(x + i, y + j, 1.5, 1.5, '#ffd23f'); // những đồng xu người ta đã ném
 }
 
 /** Người học, vẽ từ chính hình ở trang Nhân vật. `look`: xem townLook trong js/avatar-draw.js, `pose`: dáng của khung này, xem js/poses.js. Nhảy lên thì bóng nhỏ lại. */
 export function paintPlayer(ctx, x, top, look, dir, { pose = STAND, time = 0, scale, mood } = {}) {
   const small = Math.min(3, pose.lift / 3);
-  ctx.fillStyle = 'rgba(0,0,0,.22)';
-  if (!pose.sit) ctx.fillRect(x + 3 + small, top + 14, 10 - small * 2, 2);
+  if (!pose.sit) shadeOf(ctx, x + 3 + small, top + 14, 10 - small * 2);
   look.walk(ctx, x, top, dir, pose, time, scale, mood);
 }
 
@@ -298,18 +151,71 @@ export function paintMate(ctx, sprite, x, y, scale, { hop = 0, squash = 0, left 
 }
 
 function paintGate(R, { x, y }, open) {
-  const [px, py] = [x * TILE, y * TILE];
-  if (open) { R(px + 3, py - 1, 3, 3, '#d23b2f'); R(px + 3, py + 14, 3, 3, '#d23b2f'); return; }
-  R(px + 5, py - 1, 6, 18, '#6b3a34');
-  for (let i = 0; i < 4; i++) R(px + 6, py + i * 4, 4, 4, i % 2 ? '#fff' : '#d23b2f');
-  R(px + 4, py + 6, 8, 7, INK); R(px + 5, py + 7, 6, 5, '#f2b632'); R(px + 6, py + 3, 1, 3, INK); R(px + 9, py + 3, 1, 3, INK); R(px + 6, py + 2, 4, 1, INK); R(px + 7, py + 9, 2, 2, INK);
+  const P = finely(R);
+  const [px, py] = [x * FINE, y * FINE];
+  const post = (j) => { pill(P, px + 5, py + j, 9, 9, 3, LINE); pill(P, px + 7, py + j + 2, 5, 5, 2, '#f0584a'); };
+  if (open) { post(-3); post(27); return; }
+  pill(P, px + 11, py - 2, 11, 36, 4, LINE);
+  for (let i = 0; i < 4; i++) P(px + 13, py + i * 8, 7, 8, i % 2 ? '#ffffff' : '#f0584a');
+  P(px + 11, py + 3, 10, 12, LINE); P(px + 13, py + 5, 6, 10, '#ffffff'); pill(P, px + 7, py + 11, 19, 16, 4, LINE); pill(P, px + 9, py + 13, 15, 12, 3, '#ffd23f'); P(px + 15, py + 16, 3, 6, LINE);
 }
 
 function paintBubble(R, x, y, kind) {
+  const P = finely(R);
   const color = { next: '#ffd23f', work: '#ffffff', side: '#8fe0ff', story: '#ffb3d1', event: '#b9f08a' }[kind];
-  R(x + 4, y, 8, 11, INK); R(x + 3, y + 1, 10, 9, INK); R(x + 4, y + 1, 8, 9, color); R(x + 7, y + 11, 2, 2, INK);
-  if (kind === 'story') for (const i of [4, 7, 10]) R(x + i, y + 5, 2, 2, INK);
-  else if (kind === 'side') { R(x + 6, y + 2, 4, 1, INK); R(x + 9, y + 3, 1, 2, INK); R(x + 7, y + 5, 2, 1, INK); R(x + 7, y + 6, 1, 1, INK); R(x + 7, y + 8, 1, 1, INK); } else { R(x + 7, y + 2, 2, 4, INK); R(x + 7, y + 7, 2, 2, INK); }
+  const [px, py] = [Math.round(x * 2), Math.round(y * 2)];
+  pill(P, px + 5, py, 22, 22, 6, LINE); P(px + 13, py + 22, 6, 2, LINE); P(px + 14, py + 24, 4, 2, LINE); pill(P, px + 7, py + 2, 18, 18, 4, color); P(px + 14, py + 19, 4, 3, color); P(px + 10, py + 4, 5, 2, 'rgba(255,255,255,.7)');
+  if (kind === 'story') for (const i of [10, 14, 18]) P(px + i, py + 10, 3, 3, LINE);
+  else if (kind === 'side') { P(px + 12, py + 5, 8, 2, LINE); P(px + 18, py + 7, 3, 4, LINE); P(px + 14, py + 11, 5, 2, LINE); P(px + 14, py + 12, 3, 2, LINE); P(px + 14, py + 16, 3, 3, LINE); } else { P(px + 14, py + 5, 4, 8, LINE); P(px + 14, py + 15, 4, 3, LINE); }
+}
+
+/** Biển tên trên mái nhà. */
+function plate(ctx, { text, x, y }) {
+  ctx.font = `700 6.5px ${PIXEL}, ${PLAIN}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = Math.ceil(ctx.measureText(text).width) + 7;
+  const P = finely(brush(ctx));
+  const [px, py] = [Math.round(x * 2 - w), Math.round(y * 2)];
+  pill(P, px, py, w * 2, 20, 3, LINE); P(px + 2, py + 2, w * 2 - 4, 16, '#f0b840'); P(px + 3, py + 3, w * 2 - 6, 14, '#fff8e0');
+  ctx.fillStyle = LINE;
+  ctx.fillText(text, px / 2 + w / 2, py / 2 + 5.3);
+}
+
+/* ---------- Ánh đèn ban đêm ---------- */
+
+const glows = new Map();
+/** Quầng sáng bốn nấc, vẽ một lần rồi giữ. `r`: bán kính theo đơn vị. */
+function glow(ctx, x, y, r, color, strength) {
+  const key = `${r} ${color}`;
+  if (!glows.has(key)) {
+    const el = canvas(r * 4, r * 4);
+    const P = brush(el.getContext('2d'));
+    for (const k of [1, 0.78, 0.56, 0.34]) oval(P, r * 2, r * 2, Math.round(r * 2 * k), Math.round(r * 1.72 * k), `rgba(${color},${strength})`);
+    glows.set(key, el);
+  }
+  ctx.drawImage(glows.get(key), Math.round(x * 2) / 2 - r, Math.round(y * 2) / 2 - r, r * 2, r * 2);
+}
+/** Trời tối: cả cảnh ngả xanh tím, rồi đèn đường và cửa sổ sáng lên. */
+function drawNight(ctx, base, cam, vw, vh, near, time) {
+  const R = brush(ctx);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, '#808bd6');
+  ctx.globalCompositeOperation = 'screen';
+  const lamps = PROPS.filter((p) => p.kind === 'lamp' && near(p.x * TILE, p.y * TILE));
+  const panes = base.panes.filter(([x, y]) => near(x, y));
+  for (const { x, y } of lamps) { glow(ctx, x * TILE + 8, y * TILE + 1, 39, '255,196,110', 0.1); glow(ctx, x * TILE + 8, y * TILE - 8, 8, '255,196,110', 0.26); }
+  for (const [x, y, w, h] of panes) glow(ctx, x + w / 2, y + h / 2 + 4, 13, '255,190,110', 0.075);
+  ctx.restore();
+  for (const [x, y, w, h] of panes) { R(x, y, w, h, '#ffe09a'); R(x, y, w, Math.round(h * 0.8) / 2, '#fff2c8'); R(x + Math.floor(w) / 2 - 0.5, y, 1, h, '#7a5648'); }
+  // Đom đóm trên cỏ, thay nhau sáng.
+  for (let i = 0; i < 60; i++) {
+    const [x, y] = [(i * 131.7) % W, (i * 57.3 + 20) % H];
+    if (!near(x, y) || !['grass', 'garden'].includes(ground[Math.floor(y / TILE)]?.[Math.floor(x / TILE)]) || Math.sin(time * 1.3 + i) < -0.2) continue;
+    const [fx, fy] = [Math.round((x + Math.sin(time * 0.6 + i) * 4) * 2) / 2, Math.round((y + Math.cos(time * 0.5 + i * 2) * 3) * 2) / 2];
+    R(fx - 0.5, fy - 0.5, 2, 2, 'rgba(226,255,140,.35)'); R(fx, fy, 1, 1, '#f4ffb0');
+  }
 }
 
 function label(ctx, text, x, y, size, back, color) {
@@ -334,42 +240,40 @@ function label(ctx, text, x, y, size, back, color) {
 export function drawTown(ctx, { base, scale, cam, people, boards, player, mate, room = false, isOpen, target, time, dark, dusk, still, thing, rain, air, wake, lively, sign }) {
   const { width, height } = ctx.canvas;
   const [vw, vh] = [width / scale, height / scale];
+  const { fine, head = 0 } = base;
   ctx.setTransform(scale, 0, 0, scale, Math.round(-cam.x * scale), Math.round(-cam.y * scale));
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = room ? '#1b1f2e' : ctx.createPattern(base.woods, 'repeat');
+  if (room) ctx.fillStyle = '#1b1f2e';
+  else { const woods = ctx.createPattern(base.woods, 'repeat'); woods.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0])); ctx.fillStyle = woods; }
   ctx.fillRect(cam.x - 1, cam.y - 1, vw + 2, vh + 2);
   // Chỉ vẽ phần nằm trong màn hình.
-  const [left, top] = [Math.max(0, Math.floor(cam.x)), Math.max(0, Math.floor(cam.y))];
-  const [w, h] = [Math.min(base.town.width - left, Math.ceil(vw) + 2), Math.min(base.town.height - top, Math.ceil(vh) + 2)];
-  if (w > 0 && h > 0) ctx.drawImage(base.town, left, top, w, h, left, top, w, h);
+  const [left, top] = [Math.max(0, Math.floor(cam.x)), Math.max(-head, Math.floor(cam.y))];
+  const [w, h] = [Math.min(base.town.width / fine - left, Math.ceil(vw) + 2), Math.min(base.town.height / fine - head - top, Math.ceil(vh) + 2)];
+  if (w > 0 && h > 0) ctx.drawImage(base.town, left * fine, (top + head) * fine, w * fine, h * fine, left, top, w, h);
   const R = brush(ctx);
   const seen = ({ x, y }) => x * TILE > cam.x - 40 && x * TILE < cam.x + vw + 24 && y * TILE > cam.y - 40 && y * TILE < cam.y + vh + 40;
   const near = (x, y) => x > cam.x - 40 && x < cam.x + vw + 40 && y > cam.y - 20 && y < cam.y + vh + 80;
   const pulse = still || !lively ? 0.6 : time;
 
   if (!room) {
-    for (const { x, y } of WATERS) if (seen({ x, y })) { const shift = Math.floor(time * 2 + x + y) % 4; R(x * TILE + 2 + shift, y * TILE + 6, 4, 1, '#8fcaf2'); R(x * TILE + 9 - shift, y * TILE + 12, 4, 1, '#8fcaf2'); }
+    for (const { x, y } of WATERS) if (seen({ x, y })) { const shift = Math.floor(time * 2 + x + y) % 4; R(x * TILE + 3 + shift, y * TILE + 6, 4, 1, '#c9ecff'); R(x * TILE + 9 - shift, y * TILE + 11, 3, 1, '#c9ecff'); }
     for (const prop of PROPS) if (prop.kind === 'fountain' && seen(prop)) paintWater(R, prop.x * TILE, prop.y * TILE, still ? 0.6 : time);
     for (const gate of GATES) paintGate(R, gate, isOpen(gate.zone));
   }
   if (target) { const [x, y] = [target.x * TILE, target.y * TILE]; for (const [i, j] of [[2, 2], [10, 2], [2, 13], [10, 13]]) R(x + i, y + j, 4, 1, '#fff'); for (const [i, j] of [[2, 2], [13, 2], [2, 10], [13, 10]]) R(x + i, y + j, 1, 4, '#fff'); }
   if (base.fest) drawFest(R, base.fest, pulse, near);
-  if (thing) paintThing(R, thing.id, thing.x * TILE, thing.y * TILE);
+  if (thing) paintThing(ctx, thing.id, thing.x * TILE, thing.y * TILE);
   const cast = [...people, player, ...(mate ? [{ ...mate, pet: true }] : [])].filter(seen).sort((a, b) => a.y - b.y);
   wake?.under(R, time);
   for (const p of cast) {
     if (p.pet) paintMate(ctx, player.look.mate, p.x * TILE + 3, p.y * TILE + 5, scale, { hop: p.hop, squash: p.squash, left: p.dir === 'left' });
     else if (p.look.walk) paintPlayer(ctx, p.x * TILE, p.y * TILE, p.look, p.dir, { pose: p.pose, time, scale, mood: p.mood });
-    else paintPerson(R, Math.round(p.x * TILE), Math.round(p.y * TILE), p.look, p.dir, p.pose);
+    else paintPerson(ctx, Math.round(p.x * TILE * 2) / 2, Math.round(p.y * TILE * 2) / 2, p.look, p.dir, p.pose, scale);
   }
 
   if (!room && dusk && !dark) R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, 'rgba(255,140,60,.16)');
-  if (!room && dark) {
-    R(cam.x - 1, cam.y - 1, vw + 2, vh + 2, 'rgba(14,18,58,.42)');
-    for (const b of BUILDINGS) for (const [i, j] of windowsOf(b)) R(i, j, 8, 7, '#ffd98a');
-    for (const p of PROPS) if (p.kind === 'lamp') { R(p.x * TILE + 5, p.y * TILE - 10, 6, 4, '#fff0b8'); disc(R, p.x * TILE + 8, p.y * TILE - 2, 13, 'rgba(255,221,130,.16)'); }
-  }
-  if (base.fest) { if (dark) drawBright(R, base.fest, base.year, near); drawBulbs(R, base.bulbs, pulse, dark, near); }
+  if (!room && dark) drawNight(ctx, base, cam, vw, vh, near, still ? 0.6 : time);
+  if (base.fest) { if (dark) drawBright(ctx, base.bright, near); drawBulbs(R, base.bulbs, pulse, dark, near); }
   wake?.over(R, time);
   if (!room && air && !still) drawAir(R, air, time, cam, vw, vh);
   if (!room && rain) {
@@ -377,8 +281,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, mate, 
     const fall = still ? 0 : time * 190;
     for (let i = 0; i < (vw * vh) / 420; i++) R(cam.x + ((i * 61 + Math.floor(fall / 9)) % vw), cam.y + ((i * 97 + fall * (1 + (i % 3) / 6)) % (vh + 8)) - 8, 1, 5, 'rgba(214,232,255,.6)');
   }
-  if (!room) for (const b of BUILDINGS) if (seen(b) || seen({ x: b.x + b.w, y: b.y + 2 })) label(ctx, b.label, (b.x + b.w / 2) * TILE, b.y * TILE + (b.id === 'tower' ? 35 : // mái tháp hay bị các bảng ở đầu màn hình che, nên tên nằm ngay trên cửa
-     Math.round(b.h * TILE * 0.42) - 9), 7, INK, '#fff');
+  if (!room) for (const one of base.signs) if (one.x > cam.x - 50 && one.x < cam.x + vw + 50 && near(cam.x, one.y)) plate(ctx, one);
   if (!room && sign) { const [x, y] = [14 * TILE, 8 * TILE - 4]; for (const i of [-24, 24]) R(x + i - 1, y, 2, 10, '#3b4046'); label(ctx, sign.text, x, y, sign.text.length > 15 ? 5.5 : 6.5, sign.back, '#fff'); }
   for (const p of cast) if (p.name) label(ctx, p.name, p.x * TILE + 8, p.y * TILE + 20, 5.5, 'rgba(20,24,40,.78)', '#fff');
   for (const p of [...people, ...boards, ...(thing ? [thing] : [])].filter((x) => x.bubble && seen(x))) {
@@ -388,7 +291,7 @@ export function drawTown(ctx, { base, scale, cam, people, boards, player, mate, 
 }
 
 /** Một góc thị trấn, làm hình cho thẻ mở trò chơi và để xem trước đồ trang trí. `people`: như trong drawTown, `look`: nhân vật của người học, `fest`: như trong paintTown. */
-export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 60 }, player = { x: 6, y: 7, dir: 'left' }, scale = 4, width = 896, height = 304 } = {}) {
+export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 68 }, player = { x: 6, y: 7, dir: 'left' }, scale = 4, width = 896, height = 304 } = {}) {
   const base = paintTown(fest);
   const el = canvas(width, height);
   el.setAttribute('aria-hidden', 'true');
@@ -401,15 +304,16 @@ export function postcard(people, dark, look, { fest, sign, cam = { x: 18, y: 60 
 
 /** Hình nhỏ của một người, một món đồ rơi (`thing`) hoặc bảng tin, đặt trong hộp thoại. */
 export function portrait(who) {
-  const wide = who.id === 'wish' ? 2 : 1; // đài phun nước to gấp đôi một ô
-  const el = canvas(TILE * wide, TILE * wide);
+  const size = who.id === 'wish' ? 80 : 48; // đài phun nước to gấp đôi một ô
+  const el = canvas(size, size);
   el.className = 'town-face';
   el.setAttribute('aria-hidden', 'true');
-  const R = brush(el.getContext('2d'));
-  R(0, 0, TILE * wide, TILE * wide, '#a9d3e8');
-  if (wide > 1) { PAINT_PROP.fountain(R, 0, 6); paintWater(R, 0, 6, 0.6); }
-  else if (who.look) paintPerson(R, 0, 5, who.look, 'down');
-  else if (who.thing) PAINT_THING[who.thing](R, 0, 0);
-  else paintBoard(R, who.id, 0, 5);
+  const ctx = el.getContext('2d');
+  const P = brush(ctx);
+  P(0, 0, size, size, '#bfe6fa');
+  if (who.id === 'wish') { PAINT_PROP.fountain(P, 8, 16); paintWater((x, y, w, h, c) => P(x * 2, y * 2, w * 2, h * 2, c), 4, 8, 0.6); }
+  else if (who.look) faceOf(ctx, who.look);
+  else if (who.thing) { ctx.scale(2.5, 2.5); PAINT_THING[who.thing](P, 1.6, 1.2); }
+  else paintBoard(P, who.id, 8, 18);
   return el;
 }

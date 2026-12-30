@@ -1,5 +1,6 @@
 // Hình của những nơi vào được ở TOEIC Town: sàn, tường và đồ đạc bên trong, cùng cỡ điểm ảnh với bản đồ. Danh sách nằm trong js/town-places.js.
 import { TILE, brush, disc } from './town-draw.js';
+import { smooth } from './town-paint.js';
 import { ROOM_SIZE } from './town-places.js';
 
 const T = TILE;
@@ -55,7 +56,7 @@ const THINGS = {
 };
 
 const kept = new Map();
-/** Cả căn phòng, vẽ một lần rồi giữ. Trả về như paintTown: { town }. */
+/** Cả căn phòng, vẽ một lần rồi giữ. Trả về như paintTown: { town, fine }. */
 export function paintPlace(place) {
   if (kept.has(place.id)) return kept.get(place.id);
   const el = Object.assign(document.createElement('canvas'), { width: W, height: H + 6 });
@@ -66,7 +67,7 @@ export function paintPlace(place) {
   const door = Math.floor(ROOM_SIZE.w / 2) * T;
   R(door - 3, H - T + 2, T + 6, T - 2, '#7a2f2a'); R(door - 1, H - T + 4, T + 2, T - 6, '#b5432f'); R(door - 3, H, T + 6, 6, '#3a2a24'); for (let i = 0; i < 4; i++) R(door + 8 - 4 + i, H - 8 + i, 8 - i * 2, 1, '#ffe9c9');
   for (const [kind, x, y] of [...place.things].sort((a, b) => a[2] - b[2])) THINGS[kind](R, x * T, y * T);
-  kept.set(place.id, { town: el });
+  kept.set(place.id, { town: smooth(el), fine: 2 });
   return kept.get(place.id);
 }
 export const hasThing = (kind) => Boolean(THINGS[kind]);

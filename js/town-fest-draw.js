@@ -1,7 +1,8 @@
 // Hình trang trí ngày lễ ở TOEIC Town, vẽ bằng hình chữ nhật như js/town-draw.js. Mỗi ngày lễ một bộ trong ART; ngày treo và lời chào ở js/town-fest.js.
-// Phần đứng yên vẽ một lần lên bản đồ. Phần cử động (`live`) và đèn (`bulb`) vẽ lại từng khung, chỉ những thứ đang nằm trong màn hình.
+// Phần đứng yên vẽ một lần lên một lớp riêng, js/town-draw.js làm mịn lớp đó rồi đặt lên bản đồ. Phần cử động (`live`) và đèn (`bulb`) vẽ lại từng khung, chỉ những thứ đang nằm trong màn hình.
 import { digits } from './effects.js';
-import { BUILDINGS, FEST_SPOTS, PROPS, SIZE, ground, trees } from './town-map.js';
+import { BUILDINGS, FEST_SPOTS, PROPS, SIZE, ground } from './town-map.js';
+import { eaveOf, smooth } from './town-paint.js';
 
 const T = 16;
 const { round, floor, sin, cos, PI, abs } = Math;
@@ -257,17 +258,15 @@ export const ART = {
 const foot = ([x, y, w = 1, h = 1]) => [x * T + (w * T) / 2, (y + h) * T];
 const PLACES = Object.entries(FEST_SPOTS).flatMap(([name, box]) => (name === 'pots' ? box.map((spot, i) => ['pot', ...foot(spot), i]) : [[name, ...foot(box), 0]]));
 
-function paintTree(R, [x, y], n, { leaf = ['#2e7a33', '#3a8f3c', '#5bb04f'], dots, bulbs, snow }, bulb) {
-  const [px, py] = [x * T, y * T];
-  disc(R, px + 8, py + 6, 7, leaf[0]); disc(R, px + 7, py + 5, 5, leaf[1]); disc(R, px + 6, py + 3, 2, leaf[2]);
-  if (snow) { R(px + 4, py - 1, 8, 2, WHITE); R(px + 2, py + 1, 6, 2, WHITE); R(px + 10, py + 2, 3, 1, WHITE); R(px + 1, py + 6, 4, 1, WHITE); }
-  const spots = [[4, 2], [10, 1], [7, 5], [12, 6], [3, 8], [9, 9], [6, 11], [13, 9], [1, 5]];
-  if (dots) spots.forEach(([i, j], k) => { R(px + i, py + j, 2, 2, dots[(k + n) % dots.length]); if (k % 3 === 0) R(px + i + 3, py + j + 1, 1, 1, dots[(k + 1) % dots.length]); });
-  if (bulbs) spots.filter((_, k) => (k + n) % 2).forEach(([i, j], k) => { R(px + i, py + j, 1, 1, bulbs[k % bulbs.length]); bulb(px + i, py + j, bulbs[k % bulbs.length]); });
+/** Cây thứ `n` ở ô (x, y) trong ngày lễ `id`: màu lá, hoa, đèn, xem paintTree trong js/town-paint.js. Cây ở chỗ bày món lớn thì nhổ tạm, khi đó trả về null. */
+export function treeOf(id, x, y, n) {
+  const [nx, ny, w, h] = FEST_SPOTS.north;
+  return x >= nx && x < nx + w && y >= ny && y < ny + h ? null : { ...ART[id].tree(n), n };
 }
+export const hasSnow = (id) => Boolean(ART[id]?.snow);
 
 /**
- * Phần đất của bộ `id`: tuyết phủ, hoa và giấy màu rơi. Vẽ trước hàng rào, cây và nhà để không đè lên chúng.
+ * Phần đất của bộ `id`: đám tuyết trên sân, hoa và giấy màu rơi. Vẽ trước hàng rào, cây và nhà để không đè lên chúng.
  */
 export function dressGround(R, id) {
   const art = ART[id];
@@ -275,37 +274,31 @@ export function dressGround(R, id) {
     for (let x = 0; x < SIZE.w; x++) {
       const [px, py, kind, n] = [x * T, y * T, ground[y][x], noise(x + 3, y + 7)];
       const soft = ['grass', 'garden', 'fence', 'gate'].includes(kind);
-      if (art.snow && soft) { R(px, py, T, T, (x + y) % 2 ? '#eaf2f8' : '#f3f8fc'); if (n % 3 === 0) R(px + (n % 11), py + (n % 13), 4, 1, '#d3e2ee'); if (n % 5 === 0) R(px + (n % 9) + 3, py + (n % 7) + 5, 2, 2, WHITE); }
       if (art.snow && kind === 'plaza' && n % 3 === 0) { R(px + (n % 8), py + (n % 10), 7, 3, '#f3f8fc'); R(px + (n % 8) + 1, py + (n % 10) - 1, 4, 1, '#f3f8fc'); }
       if (art.ground && ['grass', 'plaza', 'garden', 'road'].includes(kind) && n % 3) for (let k = 0; k < (soft ? 2 : 1); k++) { const m = noise(x + k * 31, y + k * 17); R(px + (m % 14), py + ((m >>> 4) % 14), m % 2 ? 2 : 1, m % 2 ? 1 : 2, art.ground[(m >>> 8) % art.ground.length]); }
     }
   }
 }
 /**
- * Vẽ phần đứng yên của bộ `id` đè lên bản đồ đã vẽ sẵn. `year`: năm của sự kiện, để ghi lên đồng hồ. Trả về các bóng đèn: [{ x, y, c, r, glow, n }].
- * `leaf`: hàm tô của ô rừng ngoài rìa bản đồ, để cả rừng cũng đổi theo.
+ * Vẽ phần đứng yên của bộ `id` đè lên bản đồ đã vẽ sẵn. `year`: năm của sự kiện, để ghi lên đồng hồ.
+ * `bulb`: nhận một bóng đèn, xem bulbsOf.
  */
-export function dressTown(R, leaf, id, year) {
+export function dressTown(R, id, year, bulb) {
   const art = ART[id];
-  const bulbs = [];
-  const bulb = (x, y, c, r = 0, glow = 0) => bulbs.push({ x, y, c, r, glow, n: bulbs.length });
-  // Trời tuyết thì trên thanh rào cũng đọng tuyết.
-  if (art.snow) for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) if (ground[y][x] === 'fence') { const [px, py] = [x * T, y * T]; if (ground[y][x - 1] === 'fence' || ground[y][x + 1] === 'fence') R(px, py + 4, T, 2, WHITE); else R(px + 6, py, 4, 2, WHITE); }
-  const [nx, ny, nw, nh] = FEST_SPOTS.north;
-  for (const [x, y] of trees) if (x >= nx && x < nx + nw && y >= ny && y < ny + nh) for (const [i, c] of [[0, art.snow ? '#eaf2f8' : '#74b94f']]) R(x * T, y * T - 2, T, T + 2 + i, c); // cây ở chỗ bày món lớn thì nhổ tạm
-  trees.forEach(([x, y], n) => { if (!(x >= nx && x < nx + nw && y >= ny && y < ny + nh)) { if (art.snow) R(x * T + 2, y * T + 14, 12, 2, '#d3e2ee'); paintTree(R, [x, y], n, art.tree(n), bulb); } });
-  if (leaf) { if (art.snow) leaf(0, 0, T, T, '#dfeaf2'); leaf(6, 10, 4, 6, '#6b4423'); paintTree(leaf, [0, 0], 0, art.tree(0), () => {}); }
   for (const b of BUILDINGS) {
     const [px, py, w, h] = [b.x * T, b.y * T, b.w * T, b.h * T];
-    const eave = b.id === 'tower' ? py + 19 : py + round(h * 0.42);
-    if (art.snow) { R(px - 2, py - 4, w + 4, 5, WHITE); for (let i = 0; i < w + 2; i += 7) R(px - 2 + i, py + 1, 4 + (noise(i, b.x) % 3), 1 + (noise(i, b.y) % 3), WHITE); R(px - 2, eave - 1, w + 4, 2, '#e3eef6'); }
+    const eave = round(eaveOf(b));
     hang(R, art.rope, px - 2, eave + 1, w + 4, 2, bulb);
     if (art.door === 'scroll' && b.id !== 'tower') for (const x of [px + w / 2 - 15, px + w / 2 + 10]) scroll(R, x, py + h - 16, 14);
   }
   for (const [x, w] of [[1, 12], [15, 12]]) hang(R, art.rope, x * T, 12 * T + 3, w * T, 2, bulb);
   for (const p of PROPS) if (p.kind === 'lamp') art.lamp(R, p.x * T + 8, p.y * T - 3, bulb);
   for (const [name, cx, by, i] of PLACES) art[name]?.(R, cx, by, bulb, i, { year });
-  return bulbs;
+}
+/** Danh sách bóng đèn { x, y, c, r, glow, n } và hàm ghi thêm một bóng. */
+export function bulbsOf() {
+  const bulbs = [];
+  return [bulbs, (x, y, c, r = 0, glow = 0) => bulbs.push({ x: round(x), y: round(y), c, r, glow, n: bulbs.length })];
 }
 
 const POND = [[23, 18.6], [24.4, 19.3], [22.6, 19.4]];
@@ -315,10 +308,19 @@ export function drawFest(R, id, t, seen) {
   for (const [name, cx, by, i] of PLACES) if (live[name] && seen(cx, by)) live[name](R, cx, by, name === 'pot' ? t + i * 0.7 : t);
   if (water) POND.forEach(([x, y], i) => { const [cx, cy] = [round(x * T + sin(t * 0.5 + i * 2) * 4), round(y * T + sin(t * 1.3 + i) * 1)]; if (!seen(cx, cy)) return; disc(R, cx, cy, 8, 'rgba(255,190,90,.2)'); R(cx - 4, cy + 2, 9, 2, '#3f9f6b'); lotus(R, cx, cy + 3, 0.6); R(cx, cy - 2, 1, 2, '#fff3b8'); });
 }
-/** Ban đêm các món tự sáng (`bright`) được vẽ lại trên lớp tối, trừ phần chân, vì có thể có người đứng trước. */
-export function drawBright(R, id, year, seen) {
-  const { bright = [] } = ART[id];
-  for (const [name, cx, by, i] of PLACES) if (bright.includes(name) && seen(cx, by)) ART[id][name]((x, y, w, h, c) => y + h < by - 8 && R(x, y, w, h, c), cx, by, () => {}, i, { year });
+/** Hình riêng của các món tự sáng (`bright`), trừ phần chân vì có thể có người đứng trước: [{ el, cx, by }]. Vẽ một lần. */
+export function brightOf(id, year) {
+  return PLACES.filter(([name]) => ART[id].bright?.includes(name)).map(([name, cx, by, i]) => {
+    const el = Object.assign(document.createElement('canvas'), { width: LIT.w, height: LIT.h });
+    const ctx = el.getContext('2d');
+    ART[id][name]((x, y, w, h, c) => { if (y + h < LIT.h - 8) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); } }, LIT.w / 2, LIT.h, () => {}, i, { year });
+    return { el: smooth(el), cx, by };
+  });
+}
+const LIT = { w: 64, h: 96 };
+/** Ban đêm các món tự sáng được đặt lại trên lớp tối. */
+export function drawBright(ctx, bright, seen) {
+  for (const { el, cx, by } of bright) if (seen(cx, by)) ctx.drawImage(el, cx - LIT.w / 2, by - LIT.h, LIT.w, LIT.h);
 }
 /** Đèn, vẽ sau lớp tối của ban đêm. Đèn dây thay nhau sáng, đèn lớn thì thở nhẹ. */
 export function drawBulbs(R, bulbs, t, dark, seen) {
@@ -338,7 +340,7 @@ export function drawBulbs(R, bulbs, t, dark, seen) {
 /** Dáng của người thứ `n` khi đội mũ của bộ `id`. */
 export const withHat = (look, id, n) => (id ? { ...look, fest: ART[id].hat, nth: n } : look);
 
-/** Đầu của một người nằm ở x + 4…11, y…y + 8, xem paintPerson trong js/town-draw.js. */
+/** Đầu của một người nằm ở x + 4…11, y…y + 8, trên lưới to gấp đôi, xem festHat trong js/town-people.js. */
 export const HATS = {
   santa: (R, x, y) => { R(x + 3, y + 1, 10, 2, WHITE); R(x + 4, y - 2, 8, 3, RED); R(x + 6, y - 4, 5, 2, RED); R(x + 11, y - 3, 2, 3, RED); R(x + 12, y, 2, 2, WHITE); },
   party: (R, x, y, n) => { const c = PARTY[n % 5]; for (let i = 0; i < 7; i++) R(x + 8 - ((i + 2) >> 1), y - 5 + i, 1 + ((i + 1) >> 1) * 2, 1, i % 3 === 1 ? WHITE : c); R(x + 7, y - 7, 3, 2, GOLD); },

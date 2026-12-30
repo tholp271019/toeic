@@ -6,9 +6,10 @@ import { addDays } from '../js/game.js';
 import { TUNES } from '../js/music.js';
 import { BOARDS, PEOPLE } from '../js/town-cast.js';
 import { TOWN_FESTS, decorFor, decorOn, decorSpan, festOn, greetingOf, setFestOn, townFest } from '../js/town-fest.js';
-import { ART, HATS, drawBright, drawBulbs, drawFest, dressGround, dressTown, withHat } from '../js/town-fest-draw.js';
+import { ART, HATS, bulbsOf, drawBulbs, drawFest, dressGround, dressTown, hasSnow, treeOf, withHat } from '../js/town-fest-draw.js';
 import { SPOTS } from '../js/town-life.js';
-import { DOORS, FEST_SPOTS, GATES, START, around, decorate, findPath, isFree, placeOf } from '../js/town-map.js';
+import { BUILDINGS, DOORS, FEST_SPOTS, GATES, PROPS, SIZE, START, around, decorate, findPath, isFree, placeOf, trees } from '../js/town-map.js';
+import { PAINT_PROP, eaveOf, hasBoard, paintBoard, paintFences, paintGround, paintHouse, paintRoads, paintShades, paintTree } from '../js/town-paint.js';
 
 const saved = new Map();
 globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) };
@@ -47,19 +48,41 @@ test('mỗi ngày lễ có đủ băng rôn, lời chào, từ kèm phiên âm, 
   assert.equal(decorFor('khong-co', '2026-12-27'), undefined);
 });
 
+const R = (x, y, w, h, c) => { assert.ok([x, y, w, h].every(Number.isFinite) && w >= 0 && h >= 0 && /^(#[0-9a-f]{6}([0-9a-f]{2})?|rgba\([\d., ]+\))$/.test(c), `${x} ${y} ${w} ${h} ${c}`); };
 test('hình của bộ nào cũng vẽ được, mọi ô tô đều có số và màu hợp lệ', () => {
-  const R = (x, y, w, h, c) => { assert.ok([x, y, w, h].every(Number.isFinite) && w >= 0 && h >= 0 && /^(#[0-9a-f]{6}([0-9a-f]{2})?|rgba\([\d., ]+\))$/.test(c), `${x} ${y} ${w} ${h} ${c}`); };
   for (const id of Object.keys(ART)) {
     dressGround(R, id);
-    const bulbs = dressTown(R, R, id, '2027');
+    const [bulbs, bulb] = bulbsOf();
+    dressTown(R, id, '2027', bulb);
+    trees.forEach(([x, y], n) => { const spec = treeOf(id, x, y, n); if (spec) paintTree(R, x * 32 + 16, y * 32 + 31, spec, bulb); });
+    assert.ok(bulbs.every((one) => Number.isInteger(one.x) && Number.isInteger(one.y)), id);
+    assert.ok((ART[id].bright ?? []).every((name) => ART[id][name]), id);
     for (const t of [0, 0.7, 3.3, 9.1]) { drawFest(R, id, t, () => true); drawBulbs(R, bulbs, t, true, () => true); }
-    drawBright(R, id, '2027', () => true);
     for (let n = 0; n < 6; n++) HATS[ART[id].hat](R, 0, 0, n);
     for (const name of ['west', 'north', 'stage', 'side', 'pot']) assert.ok(ART[id][name] || ART[id].live?.[name], `${id}: chỗ ${name} còn trống`);
   }
   const look = { shirt: '#ffffff' };
   assert.equal(withHat(look, undefined, 1), look);
   assert.equal(withHat(look, 'noel', 1).fest, 'santa');
+});
+
+test('cảnh thị trấn vẽ được cả khi có tuyết, nhà nào cũng có biển tên, cửa sổ sáng đèn và mép mái nằm trên tường', () => {
+  for (const snow of [false, true]) {
+    const into = { panes: [], signs: [], snow };
+    paintGround(R, { snow }); paintRoads(R); paintFences(R, snow);
+    paintShades(R, { buildings: BUILDINGS, props: PROPS, trees, spots: [{ x: 1, y: 1 }] });
+    for (const b of BUILDINGS) {
+      const before = into.panes.length;
+      paintHouse(R, b, into);
+      assert.ok(into.panes.length > before, `${b.id}: không có cửa sổ`);
+      assert.ok(into.panes.slice(before).every(([x, , w]) => x >= b.x * 32 && x + w <= (b.x + b.w) * 32), `${b.id}: cửa sổ lọt ra ngoài tường`);
+      assert.ok(eaveOf(b) > b.y * 16 && eaveOf(b) < (b.y + b.h) * 16 - 16, b.id);
+    }
+    assert.deepEqual(into.signs.map((one) => one.text), BUILDINGS.map((b) => b.label));
+  }
+  for (const { kind, x, y } of PROPS) PAINT_PROP[kind](R, x * 32, y * 32);
+  for (const id of ['bulletin', 'menu', 'flights', 'notice', 'daily', 'mail']) { assert.ok(hasBoard(id), id); paintBoard(R, id, 0, 0); }
+  for (const round of [false, true]) paintTree(R, SIZE.w, SIZE.h, { round });
 });
 
 test('bày đồ rồi vẫn tới được mọi người, mọi cửa và mọi chỗ có chuyện bất ngờ', () => {
