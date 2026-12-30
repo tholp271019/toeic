@@ -18,7 +18,7 @@ const KEY_CLOCK = 'toeic.town.clock';
 /** Ngày đêm theo giờ thật (mặc định), hoặc theo giao diện sáng tối của app. */
 export const clockOn = () => { try { return localStorage.getItem(KEY_CLOCK) !== 'off'; } catch { return true; } };
 export const setClockOn = (on) => { try { localStorage.setItem(KEY_CLOCK, on ? 'on' : 'off'); } catch { /* bộ nhớ đầy thì giữ như cũ */ } };
-const hourNow = () => { const now = new Date(); return now.getHours() + now.getMinutes() / 60; };
+export const hourNow = () => { const now = new Date(); return now.getHours() + now.getMinutes() / 60; };
 /** Trời đang tối: từ 18 giờ 30 tới 5 giờ 30. */
 export const isDark = (hour = hourNow()) => (clockOn() ? hour >= 18.5 || hour < 5.5 : themeIsDark());
 /** Rạng đông hoặc hoàng hôn, trời ánh cam. */

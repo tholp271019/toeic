@@ -3,40 +3,28 @@ import { digits, swarm } from './effects.js';
 import { STILL, animate, canMove } from './motion.js';
 import { STAND, idlePose, matePose } from './poses.js';
 import { PEOPLE } from './town-cast.js';
+import { NOON, SIGHTS, VIEWS, daylight } from './outdoors.js';
 import { TILE, brush, disc, paintMate, paintPlayer } from './town-draw.js';
-import { ROOM, decorOf } from './town-room.js';
+import { ROOM, decorOf, sizeOf } from './town-room.js';
+import { paintTurned } from './town-room-turn.js';
 
 const [W, H, WALL] = [ROOM.w * TILE, ROOM.h * TILE, ROOM.wall * TILE];
 const SHADE = 'rgba(0,0,0,.2)';
 const motes = (R, set, t, x, y, w, h, n, more) => swarm((i, j, a, b, c) => R(x + i, y + j, a, b, c), set, t, w, h, { n, ...more });
 
+/** Tường vẽ một lần là xong. Tường nhìn ra ngoài trời nằm ở VIEWS trong js/outdoors.js. */
 const PAPERS = {
   'paper-cream': (R) => R(0, 0, W, WALL, '#f3e7cf'),
   'paper-mint': (R) => { R(0, 0, W, WALL, '#cfe9dc'); for (let y = 6; y < WALL; y += 12) for (let x = (y % 24 ? 4 : 12); x < W; x += 16) R(x, y, 2, 2, '#b2dac8'); },
   'paper-sky': (R) => { R(0, 0, W, WALL, '#bfe0f5'); for (const [x, y] of [[14, 10], [70, 20], [122, 8]]) { R(x, y + 2, 18, 4, '#eaf6fd'); R(x + 4, y, 9, 3, '#eaf6fd'); } },
   'paper-line': (R) => { R(0, 0, W, WALL, '#f6d9d2'); for (let x = 0; x < W; x += 12) R(x, 0, 6, WALL, '#f0c4ba'); },
   'paper-brick': (R) => { R(0, 0, W, WALL, '#8e4a38'); for (let y = 0; y < WALL; y += 6) for (let x = (y % 12 ? -6 : 0); x < W; x += 12) R(x + 1, y + 1, 11, 5, (x + y) % 5 ? '#b5644c' : '#c1755b'); },
-  'paper-night': (R) => { R(0, 0, W, WALL, '#28305e'); for (let i = 0; i < 34; i++) R((i * 47) % W, (i * 29) % (WALL - 6), i % 5 ? 1 : 2, i % 5 ? 1 : 2, i % 3 ? '#fff4c2' : '#9fb0ff'); disc(R, 140, 13, 6, '#ffe9a3'); disc(R, 143, 11, 5, '#28305e'); },
   'paper-wood': (R) => { R(0, 0, W, WALL, '#b98350'); for (let x = 0; x < W; x += 10) { R(x, 0, 1, WALL, '#8f5f35'); R(x + 1, 0, 1, WALL, '#cf9d6a'); R(x + 5, (x * 7) % 30, 1, 9, '#a87443'); } R(0, 30, W, 2, '#8f5f35'); R(0, 32, W, 1, '#cf9d6a'); },
-  'paper-city': (R) => {
-    R(0, 0, W, WALL, '#8fb8f0'); R(0, 0, W, 14, '#6f97dd'); R(0, 26, W, 10, '#f6cfa8'); disc(R, 118, 24, 7, '#ffe9a3');
-    const high = [14, 24, 18, 32, 20, 27, 15, 36, 22, 29, 17, 25, 34, 19, 28, 16];
-    high.forEach((n, i) => { R(i * 10, WALL - n, 9, n, i % 2 ? '#3a4a78' : '#4c5f95'); for (let y = WALL - n + 3; y < WALL - 5; y += 4) for (const x of [2, 5]) R(i * 10 + x, y, 2, 2, (y + i + x) % 3 ? '#ffe08a' : '#2b3862'); });
-    for (let x = 0; x < W; x += 40) R(x, 0, 2, WALL, '#e8edf5'); R(0, 0, W, 2, '#e8edf5');
-  },
   'room-plaid': (R) => { R(0, 0, W, WALL, '#f4ead9'); for (let x = 2; x < W; x += 16) R(x, 0, 7, WALL, 'rgba(196,72,72,.28)'); for (let y = 2; y < WALL; y += 16) R(0, y, W, 7, 'rgba(196,72,72,.28)'); for (let x = 13; x < W; x += 16) R(x, 0, 1, WALL, '#6f8f7a'); for (let y = 13; y < WALL; y += 16) R(0, y, W, 1, '#6f8f7a'); },
   'room-leaf': (R) => { R(0, 0, W, WALL, '#2f6b52'); for (let y = 0, i = 0; y < WALL; y += 9, i++) for (let x = i % 2 ? -6 : 0; x < W; x += 13) { const c = (x + i * 3) % 4 ? '#4c9670' : '#79bd86'; R(x + 1, y + 2, 9, 3, c); R(x + 3, y + 1, 5, 5, c); R(x + 1, y + 3, 9, 1, '#25573f'); } },
-  'room-sea': (R) => {
-    R(0, 0, W, WALL, '#9fd8f2'); R(0, 0, W, 10, '#7cc4ea'); disc(R, 34, 13, 6, '#fff0b0'); R(0, 25, W, 12, '#2f8fc4'); R(0, 25, W, 1, '#d8f3ff'); R(0, 37, W, WALL - 37, '#f2dba6');
-    for (let i = 0; i < 16; i++) R((i * 43) % W, 28 + ((i * 5) % 8), 7, 1, '#7cc9ec');
-    R(92, 23, 14, 3, '#b8433a'); R(94, 26, 10, 1, '#8a2f28'); R(98, 11, 1, 12, '#5a3a22'); for (let i = 0; i < 9; i++) R(99, 13 + i, 1 + i, 1, '#ffffff'); for (const [x, y] of [[62, 9], [70, 13], [130, 10]]) { R(x, y, 3, 1, '#ffffff'); R(x + 3, y + 1, 2, 1, '#ffffff'); R(x + 5, y, 3, 1, '#ffffff'); }
-    for (let x = 0; x < W; x += 52) R(x, 0, 3, WALL, '#f7f8fc'); R(0, 0, W, 2, '#f7f8fc');
-  },
-  'room-ship': (R) => {
-    R(0, 0, W, WALL, '#aeb9d0'); for (let x = 0; x < W; x += 32) { R(x, 0, 1, WALL, '#7f8cab'); R(x + 1, 0, 1, WALL, '#cfd8ea'); } R(0, 36, W, 3, '#5b6b94'); for (let x = 4; x < W; x += 10) R(x, 37, 4, 1, (x / 10 | 0) % 3 ? '#27d3e8' : '#ff8a3c');
-    for (const [x, c] of [[24, '#f2b45a'], [80, '#5fb0ea'], [136, '#c7adf5']]) { disc(R, x, 18, 14, '#5b6b94'); disc(R, x, 18, 12, '#141833'); for (let i = 0; i < 7; i++) R(x - 8 + ((i * 7) % 17), 11 + ((i * 5) % 14), 1, 1, '#ffffff'); disc(R, x + 3, 20, 4, c); R(x - 3, 20, 13, 1, 'rgba(255,255,255,.55)'); R(x - 9, 12, 3, 1, '#8fe0f7'); }
-  },
 };
+/** Vẽ bức tường `id` ở giây `t`, trời như `air`. */
+const paintWall = (R, id, t, air) => (VIEWS[id] ? VIEWS[id](R, W, WALL, t, air) : PAPERS[id](R));
 const planks = (R, base, line) => { R(0, WALL, W, H - WALL, base); for (let y = WALL, i = 0; y < H; y += 8, i++) { R(0, y + 7, W, 1, line); for (let x = (i % 2 ? 24 : 0); x < W; x += 48) R(x, y, 1, 7, line); } };
 const GROUNDS = {
   'room-hex': (R) => { R(0, WALL, W, H - WALL, '#dfe7ea'); for (let y = WALL, i = 0; y < H; y += 9, i++) for (let x = i % 2 ? -8 : 0; x < W; x += 16) { const c = ['#8fc4c0', '#f3f6f7', '#e9b98f'][(((x + 8) >> 4) + i * 2) % 3]; R(x + 4, y, 7, 11, c); R(x + 2, y + 2, 11, 7, c); R(x + 1, y + 4, 13, 3, c); } },
@@ -94,7 +82,7 @@ const PAINT = {
   'rug-runway'(R, x, y) { R(x + 1, y + 2, 46, 28, '#4a5060'); R(x + 1, y + 4, 46, 1, '#fff'); R(x + 1, y + 27, 46, 1, '#fff'); for (let i = 12; i < 46; i += 9) R(x + i, y + 15, 5, 2, '#fff'); for (const j of [7, 10, 13, 17, 20, 23]) R(x + 3, y + j, 6, 2, '#fff'); for (let i = 3; i < 47; i += 6) { R(x + i, y + 2, 2, 1, '#ffd23f'); R(x + i, y + 29, 2, 1, '#6be38f'); } R(x + 26, y + 9, 2, 14, '#cfe0f5'); R(x + 21, y + 14, 14, 3, '#fff'); R(x + 34, y + 15, 3, 1, '#fff'); R(x + 20, y + 12, 2, 7, '#cfe0f5'); },
   calendar(R, x, y) { R(x + 3, y + 15, 11, 1, SHADE); R(x + 2, y + 2, 12, 13, '#fff'); R(x + 2, y + 2, 12, 4, '#d1453b'); R(x + 5, y + 1, 1, 3, '#3a4157'); R(x + 10, y + 1, 1, 3, '#3a4157'); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) R(x + 4 + i * 2 + (i > 1 ? 1 : 0), y + 7 + j * 2 + (j > 1 ? 1 : 0), 1, 1, i === 2 && j === 1 ? '#d1453b' : '#8b949e'); R(x + 8, y + 8, 3, 3, 'rgba(209,69,59,.35)'); },
   lantern(R, x, y) { R(x + 7, y, 2, 6, '#8a5a2b'); R(x + 5, y + 5, 6, 2, '#ffc93c'); for (const [j, w] of [[7, 8], [8, 11], [9, 13], [10, 14], [15, 14], [16, 13], [17, 11], [18, 8]]) R(x + 8 - Math.floor(w / 2), y + j, w, 1, '#d1303b'); R(x + 1, y + 10, 14, 6, '#d1303b'); for (const i of [4, 8, 11]) R(x + i, y + 7, 1, 12, '#a81f2b'); R(x + 5, y + 9, 2, 7, '#f0646e'); R(x + 5, y + 19, 6, 2, '#ffc93c'); for (const i of [5, 7, 9]) R(x + i, y + 21, 1, 6, '#ffc93c'); R(x + 8, y + 21, 1, 8, '#d9951c'); },
-  skyline(R, x, y) { poster(R, x + 1, y + 2, 30, 27, '#2b3566'); R(x + 3, y + 4, 26, 6, '#4a3f80'); disc(R, x + 24, y + 9, 3, '#ffe9a3'); for (const [i, n, w, c] of [[4, 11, 4, '#5b6aa8'], [8, 16, 5, '#43508a'], [13, 9, 4, '#5b6aa8'], [17, 19, 4, '#6f7fc0'], [21, 12, 4, '#43508a'], [25, 8, 4, '#5b6aa8']]) { R(x + i, y + 27 - n, w, n, c); for (let j = 28 - n; j < 25; j += 3) R(x + i + 1 + (j % 2), y + j + 1, 1, 1, '#ffd98a'); } R(x + 18, y + 5, 1, 3, '#d1453b'); },
+  skyline(R, x, y, t) { poster(R, x + 1, y + 2, 30, 27, '#2b3566'); SIGHTS.skyline(R, x, y, t); },
   departures(R, x, y) { R(x + 1, y + 15, 46, 1, SHADE); R(x + 1, y + 1, 46, 14, '#22262f'); R(x + 1, y + 1, 46, 3, '#ffc93c'); R(x + 4, y + 2, 7, 1, '#22262f'); R(x + 40, y + 2, 4, 1, '#22262f'); [[6, '#6be38f'], [9, '#6be38f'], [12, '#ff7a6e']].forEach(([j, c], k) => { R(x + 4, y + j, 5, 1, '#ffe08a'); R(x + 12, y + j, 13 - k * 3, 1, '#fff'); R(x + 29, y + j, 4, 1, '#ffe08a'); R(x + 37, y + j, 7, 1, c); }); },
   chandelier(R, x, y) { R(x + 15, y, 2, 8, '#d9a520'); R(x + 13, y, 6, 1, '#d9a520'); R(x + 14, y + 7, 4, 9, '#ffc93c'); for (const [i, j, w] of [[4, 17, 24], [3, 15, 2], [27, 15, 2], [9, 13, 2], [21, 13, 2]]) R(x + i, y + j, w, 2, '#d9a520'); for (const [i, j] of [[3, 9], [27, 9], [9, 7], [21, 7]]) { R(x + i, y + j + 3, 2, 3, '#fff'); R(x + i, y + j, 2, 3, '#ffb23f'); R(x + i, y + j, 1, 2, '#fff3b0'); } for (const [i, n] of [[5, 5], [10, 7], [15, 10], [20, 7], [25, 5]]) { R(x + i, y + 19, 2, n, '#bfe3f5'); R(x + i, y + 19, 1, n - 1, '#fff'); } },
   chair(R, x, y) { R(x + 3, y + 14, 10, 2, SHADE); R(x + 3, y - 5, 10, 11, '#2f7f73'); R(x + 4, y - 4, 8, 9, '#45a394'); R(x + 3, y + 6, 10, 4, '#2f7f73'); R(x + 4, y + 10, 2, 5, '#4a4f57'); R(x + 10, y + 10, 2, 5, '#4a4f57'); },
@@ -130,10 +118,10 @@ const PAINT = {
   rack(R, x, y) { R(x + 1, y + 11, 30, 3, '#8a5a2b'); R(x + 1, y + 14, 30, 1, SHADE); R(x + 4, y + 4, 3, 7, '#d8443a'); R(x + 8, y + 5, 3, 6, '#3f6fb5'); R(x + 12, y + 3, 3, 8, '#f2b632'); R(x + 20, y + 7, 7, 4, '#e8e4da'); disc(R, x + 23, y + 4, 3, '#4fa34a'); },
   cork(R, x, y) { R(x + 1, y + 1, 30, 14, '#7a4f26'); R(x + 3, y + 3, 26, 10, '#d9b67c'); R(x + 5, y + 4, 6, 6, '#ffe58a'); R(x + 13, y + 5, 6, 6, '#fff'); R(x + 21, y + 4, 6, 5, '#bfe3f5'); for (const i of [7, 15, 23]) R(x + i, y + 4, 1, 1, '#d23b2f'); R(x + 14, y + 7, 4, 1, '#8b949e'); R(x + 14, y + 9, 3, 1, '#8b949e'); },
   lights(R, x, y) { const c = ['#ff6b5e', '#ffd23f', '#6fd08a', '#6cc7ea', '#d78bf0']; for (let i = 0; i < 48; i++) R(x + i, y + 3 + Math.round(4 * Math.sin((Math.PI * (i % 16)) / 16)), 1, 1, '#3a3f49'); for (let i = 0; i < 9; i++) { const at = 3 + i * 5; const drop = y + 4 + Math.round(4 * Math.sin((Math.PI * (at % 16)) / 16)); R(x + at - 1, drop, 3, 4, c[i % 5]); R(x + at, drop + 1, 1, 1, '#fff'); } },
-  window(R, x, y) { R(x + 1, y + 1, 30, 27, '#fff'); R(x + 3, y + 3, 26, 23, '#9fd6f5'); R(x + 3, y + 18, 26, 8, '#3b8fd1'); R(x + 6, y + 20, 5, 1, '#8fcaf2'); R(x + 18, y + 23, 6, 1, '#8fcaf2'); disc(R, x + 23, y + 8, 3, '#ffe17a'); R(x + 7, y + 7, 8, 3, '#fff'); R(x + 15, y + 3, 2, 23, '#fff'); R(x + 3, y + 14, 26, 2, '#fff'); R(x - 1, y + 28, 34, 3, '#e3dccb'); },
+  window: SIGHTS.window,
   map(R, x, y) { poster(R, x + 1, y + 3, 46, 25, '#a9d7ee'); for (const [i, j, w, h] of [[6, 7, 9, 6], [9, 13, 4, 3], [12, 16, 5, 7], [22, 7, 6, 5], [22, 12, 7, 9], [28, 6, 13, 8], [33, 14, 4, 3], [38, 19, 5, 4]]) R(x + i, y + j, w, h, '#62ab5c'); R(x + 36, y + 9, 2, 2, '#d23b2f'); },
-  'poster-lighthouse'(R, x, y) { poster(R, x + 2, y + 1, 28, 29, '#f6b98a'); R(x + 4, y + 3, 24, 8, '#8e7cc3'); R(x + 4, y + 11, 24, 5, '#d98fa8'); R(x + 4, y + 21, 24, 7, '#2c6fa6'); R(x + 8, y + 23, 5, 1, '#8fcaf2'); R(x + 14, y + 19, 12, 6, '#4b4f57'); R(x + 17, y + 9, 6, 12, '#fff'); R(x + 17, y + 12, 6, 2, '#d23b2f'); R(x + 17, y + 16, 6, 2, '#d23b2f'); R(x + 16, y + 6, 8, 3, '#ffe17a'); R(x + 17, y + 4, 6, 2, '#d23b2f'); R(x + 5, y + 7, 11, 1, '#fff0b8'); },
-  'poster-festival'(R, x, y) { poster(R, x + 2, y + 1, 28, 29, '#274b7a'); const u = (i, j, c) => { R(x + i + 2, y + j, 5, 1, c); R(x + i, y + j + 1, 9, 3, c); R(x + i + 4, y + j + 4, 1, 4, '#f4f1ea'); }; u(5, 5, '#ff6b5e'); u(17, 7, '#ffd23f'); u(10, 14, '#6fd08a'); u(19, 17, '#d78bf0'); R(x + 6, y + 25, 20, 2, '#f4f1ea'); for (const [i, j] of [[16, 5], [6, 16], [26, 14]]) R(x + i, y + j, 1, 1, '#fff'); },
+  'poster-lighthouse'(R, x, y, t) { poster(R, x + 2, y + 1, 28, 29, '#f6b98a'); SIGHTS['poster-lighthouse'](R, x, y, t); },
+  'poster-festival'(R, x, y, t) { poster(R, x + 2, y + 1, 28, 29, '#274b7a'); SIGHTS['poster-festival'](R, x, y, t); },
   // Năm món huyền thoại nhận thêm giây `t` để cử động.
   'dragon-statue'(R, x, y, t) {
     R(x + 1, y + 15, 14, 1, SHADE); R(x + 1, y + 6, 14, 9, '#5c1420'); R(x + 2, y + 7, 12, 7, '#a82436'); R(x + 1, y + 6, 14, 2, '#ffc93c'); R(x + 2, y + 13, 12, 1, '#d9951c'); R(x + 6, y + 9, 4, 3, '#ffc93c'); R(x + 7, y + 10, 2, 1, '#a82436');
@@ -199,43 +187,52 @@ function paintPhoto(R, x, y, look) {
   R(x + 4, y + 11, 8, 3, look.shirt); R(x + 5, y + 4, 6, 7, look.skin); R(x + 5, y + 3, 6, 2, look.cap ?? look.hair); R(x + 4, y + 4, 1, look.long ? 8 : 3, look.hair); R(x + 11, y + 4, 1, look.long ? 8 : 3, look.hair);
   R(x + 6, y + 7, 1, 1, '#1b1b1b'); R(x + 9, y + 7, 1, 1, '#1b1b1b'); if (look.beard) R(x + 5, y + 9, 6, 2, look.hair);
 }
-function paintDecor(R, id, x, y, t = STILL) {
-  if (PAINT[id]) return PAINT[id](R, x, y, t);
+function paintDecor(R, id, x, y, t = STILL, r = 0, air = NOON) {
+  if (PAINT[id]) return paintTurned(R, id, x, y, r, t, (...at) => PAINT[id](...at, air));
   paintPhoto(R, x, y, PEOPLE.find((person) => `photo-${person.id}` === id).look);
 }
 
 const LIVELY = ['dragon-statue', 'phoenix-torch', 'galaxy-orrery', 'ocean-pearl', 'fairy-fountain', 'perfect-podium'];
+const GLASS = { 'paper-city': 40, 'room-sea': 52 }; // bề rộng mỗi ô kính
 const LAYERS = ['wall', 'rug', 'floor'];
 const GLOW = { lamp: [8, -8], lights: [24, 8], tv: [16, -5], fish: [16, -2], fireplace: [16, 6], arcade: [8, -4], vending: [6, -3], lantern: [8, 13], chandelier: [16, 11], 'dragon-statue': [8, -4], 'phoenix-torch': [8, -6], 'galaxy-orrery': [16, -3], 'ocean-pearl': [16, 2], 'fairy-fountain': [16, -2], 'perfect-podium': [16, -10] };
 /**
  * Vẽ cả phòng lên canvas rộng ROOM.w × ROOM.h ô. `room`: xem roomOf trong js/town-room.js. `picked`: món đang chọn, được viền vàng.
- * `t`: giây, cho những món cử động. Trả về chính canvas đó.
+ * `t`: giây, cho những món cử động. `air`: trời ngoài cửa sổ, xem js/outdoors.js. Trả về chính canvas đó.
  */
-export function drawRoom(canvas, room, { picked, dark, look, scale = 4, t = STILL } = {}) {
+export function drawRoom(canvas, room, { picked, dark, look, scale = 4, t = STILL, air = NOON } = {}) {
   if (canvas.width !== W * scale) [canvas.width, canvas.height] = [W * scale, H * scale];
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const R = brush(ctx);
   GROUNDS[room.ground](R);
-  PAPERS[room.paper](R);
+  const now = canMove() ? t : STILL;
+  paintWall(R, room.paper, t, air);
   R(0, WALL - 4, W, 4, '#fbf7ee'); R(0, WALL, W, 2, SHADE);
+  if (GLASS[room.paper]) for (let x = 3; x < W; x += GLASS[room.paper]) daylight(R, x, WALL + 2, GLASS[room.paper] - 6, air);
+  for (const { id, x } of room.put) if (id === 'window') daylight(R, x * TILE + 2, WALL + 2, 26, air);
   if (picked) for (let y = 0; y < ROOM.h; y++) for (let x = 0; x < ROOM.w; x++) if ((decorOf(picked).on === 'wall') === (y < ROOM.wall)) R(x * TILE + 7, y * TILE + 7, 2, 2, 'rgba(255,255,255,.65)');
-  const list = [...room.put, { id: 'me', x: 4, y: ROOM.h - 1 }].map((p) => ({ ...p, layer: p.id === 'me' ? 2 : LAYERS.indexOf(decorOf(p.id).on), foot: p.y + (decorOf(p.id)?.h ?? 1) }));
+  const list = [...room.put, { id: 'me', x: 4, y: ROOM.h - 1 }].map((p) => ({ ...p, layer: p.id === 'me' ? 2 : LAYERS.indexOf(decorOf(p.id).on), foot: p.y + (p.id === 'me' ? 1 : sizeOf(p.id, p.r).h) }));
   for (const p of list.sort((a, b) => a.layer - b.layer || a.foot - b.foot)) {
     if (p.id === 'me') {
       paintPlayer(ctx, p.x * TILE, p.y * TILE, look, 'down', { pose: t === STILL ? STAND : idlePose(t), time: t, scale });
       if (look.mate) paintMate(ctx, look.mate, p.x * TILE + 17, p.y * TILE + 5, scale, matePose(t, 0, false, look.lively));
     }
-    else paintDecor(R, p.id, p.x * TILE, p.y * TILE, canMove() ? t : STILL);
+    else paintDecor(R, p.id, p.x * TILE, p.y * TILE, p.id in SIGHTS ? t : now, p.r, air);
   }
   if (dark) {
-    R(0, 0, W, H, 'rgba(14,18,58,.36)');
-    for (const { id, x, y } of room.put) if (GLOW[id]) for (const r of [22, 14]) disc(R, x * TILE + GLOW[id][0], y * TILE + GLOW[id][1], r, 'rgba(255,221,130,.14)');
+    const top = room.paper in VIEWS ? WALL - 4 : 0; // cảnh ngoài trời đã có màu đêm của nó
+    R(0, top, W, H - top, 'rgba(14,18,58,.36)');
+    for (const { id, x, y, r: turn } of room.put) {
+      if (!GLOW[id]) continue;
+      const [i, j] = turn ? [sizeOf(id, turn).w * 8, sizeOf(id, turn).h * 8 - 8] : GLOW[id];
+      for (const r of [22, 14]) disc(R, x * TILE + i, y * TILE + j, r, 'rgba(255,221,130,.14)');
+    }
   }
   if (look.wake?.glow) motes(R, look.wake.set, t, 4 * TILE - 5, (ROOM.h - 1) * TILE - 11, 26, 28, 6, { edge: true });
   const mark = room.put.find((p) => p.id === picked);
   if (mark) {
-    const { w, h, up } = decorOf(picked);
+    const [{ up }, { w, h }] = [decorOf(picked), sizeOf(picked, mark.r)];
     const [x, y, wide, high] = [mark.x * TILE, mark.y * TILE - up, w * TILE, h * TILE + up];
     for (const [i, j, a, b] of [[0, 0, wide, 1], [0, high - 1, wide, 1], [0, 0, 1, high], [wide - 1, 0, 1, high]]) R(x + i, y + j, a, b, '#ffd23f');
   }
@@ -255,8 +252,8 @@ export function decorPicture(thing) {
   if (on === 'ground') ctx.translate(0, -WALL);
   else if (on !== 'paper') ctx.translate(2, 2 + up);
   const R = brush(ctx);
-  if (on === 'paper') PAPERS[id](R);
+  if (on === 'paper') animate(el, (t) => paintWall(R, id, t, NOON), { on: id in VIEWS });
   else if (on === 'ground') GROUNDS[id](R);
-  else animate(el, (t) => { wash(); paintDecor(R, id, 0, 0, t); }, { on: LIVELY.includes(id) });
+  else animate(el, (t) => { wash(); paintDecor(R, id, 0, 0, t); }, { on: LIVELY.includes(id) || id in SIGHTS });
   return el;
 }

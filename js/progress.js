@@ -24,7 +24,7 @@ import * as store from './store.js';
 import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, rowKind, wordKey } from './study.js';
 import { befriend, endChapter, endChat, endEvent, giftsOf, openChapters, pickUp, storyOf } from './town-life.js';
 import { payJob } from './town-places.js';
-import { decorOf, giveDecor, ownsDecor, putAway, putDecor, usePaint } from './town-room.js';
+import { decorOf, giveDecor, goRoom, isRoomOpen, openRoom, ownsDecor, putAway, putDecor, roomNamed, turnDecor, usePaint } from './town-room.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
 const { cards, answers, days, units } = store;
@@ -334,7 +334,15 @@ export const buyGear = (id) => inTurn(async () => {
   if (next) await store.saveProgress({ wallet: dress(giveGear(next, thing), thing.slot, id) });
   return Boolean(next);
 });
-export const placeDecor = (id, x, y) => changeWallet((wallet) => putDecor(wallet, id, x, y));
+/** Mở thêm một phòng trong nhà. Trả về false khi không đủ tiền hoặc đã mở. */
+export const buyRoom = (id) => inTurn(async () => {
+  const next = !isRoomOpen(store.wallet, id) && buy(store.wallet, roomNamed(id));
+  if (next) await store.saveProgress({ wallet: openRoom(next, id) });
+  return Boolean(next);
+});
+export const enterRoomAt = (id) => changeWallet((wallet) => goRoom(wallet, id));
+export const placeDecor = (id, x, y, r) => changeWallet((wallet) => putDecor(wallet, id, x, y, r));
+export const rotateDecor = (id) => changeWallet((wallet) => turnDecor(wallet, id));
 export const storeDecor = (id) => changeWallet((wallet) => putAway(wallet, id));
 export const paintRoom = (id) => changeWallet((wallet) => usePaint(wallet, id));
 

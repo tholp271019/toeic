@@ -1314,6 +1314,14 @@ details.panel > .list { margin: 8px -8px 0; border-radius: 0; background: none; 
 .room-map { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
 .room-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; padding: 10px 12px 10px 18px; }
 .room-hint { flex: 1 1 150px; line-height: 1.4; }
+.room-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 15px; }
+.room-name .ipa { white-space: nowrap; }
+.room-doors { display: flex; gap: 3px; padding: 6px; }
+.room-doors button { flex: 1 1 auto; white-space: nowrap; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: 48px; padding: 4px 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.room-doors button[aria-current] { background: var(--tint); }
+.room-doors button:active { filter: brightness(.94); }
+.room-doors .amount { gap: 3px; font-size: 13px; }
+.room-doors .icon { width: 16px; height: 16px; }
 .room-tools { display: flex; gap: 8px; }
 .town-round:active, .town-goal:active, .town-news:active { filter: brightness(.9); }
 .town :focus-visible { outline-color: var(--marker); }

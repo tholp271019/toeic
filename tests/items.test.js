@@ -29,9 +29,9 @@ test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, v�
 });
 
 test('món nào cũng có hình', () => {
-  const [avatar, room, icons, pixels, css] = [['avatar', 'festive', 'everyday', 'epic', 'style'].map((name) => read(`js/${name}-draw.js`)).join(''), read('js/town-room-draw.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
+  const [avatar, room, icons, pixels, css] = [['avatar', 'festive', 'everyday', 'epic', 'style'].map((name) => read(`js/${name}-draw.js`)).join(''), read('js/town-room-draw.js') + read('js/outdoors.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
   for (const { id, slot } of ALL_GEAR) if (slot === 'say') assert.ok(css.includes(`[data-say="${id}"]`), id); else if (SLOTS[slot] ?? LOOKS[slot]) assert.ok([": {", ': (', ": '#", ': rows('].some((start) => avatar.includes(` '${id}'${start}`)), id);
-  for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R)`, 'm').test(room), id);
+  for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R|: SIGHTS)`, 'm').test(room), id);
   for (const { id } of wares.BADGES) for (const file of [icons, pixels]) assert.match(file, new RegExp(`^  ${id}: '`, 'm'));
   for (const { id } of wares.FRAMES.slice(1)) assert.ok(css.includes(`[data-frame="${id}"]`), id);
   for (const { id } of wares.PATTERNS.slice(1)) assert.ok(css.includes(`[data-pattern="${id}"]`), id);

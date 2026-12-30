@@ -1,6 +1,6 @@
 // Kiểm tra dữ liệu trước khi lưu. Mọi hàm trả về mảng lỗi; mảng rỗng nghĩa là hợp lệ.
 
-import { decorOf } from './town-room.js';
+import { decorOf, roomNamed } from './town-room.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isFilled = (v) => typeof v === 'string' && v.trim() !== '';
@@ -161,8 +161,9 @@ const isTown = ({ story, friends, talked, event, held, jobs } = {}) => (jobs ===
   && (friends === undefined || (isObject(friends) && Object.values(friends).every(isCount)))
   && (talked === undefined || (isObject(talked) && isFilled(talked.day) && Array.isArray(talked.ids)))
   && [event, held].every((day) => day === undefined || isFilled(day));
-const isRoom = ({ own, put, paper, ground } = {}) => (own === undefined || (Array.isArray(own) && own.every(isFilled)))
-  && (put === undefined || (Array.isArray(put) && put.every((p) => isObject(p) && Boolean(decorOf(p.id)?.w) && isCount(p.x) && isCount(p.y))))
+const isRoom = ({ own, put, paper, ground, at, more } = {}) => (at === undefined || isFilled(at)) && (more === undefined || (isObject(more) && Object.entries(more).every(([id, room]) => Boolean(roomNamed(id)) && isObject(room) && isRoom({ put: room.put, paper: room.paper, ground: room.ground }))))
+  && (own === undefined || (Array.isArray(own) && own.every(isFilled)))
+  && (put === undefined || (Array.isArray(put) && put.every((p) => isObject(p) && Boolean(decorOf(p.id)?.w) && isCount(p.x) && isCount(p.y) && [undefined, 0, 1, 2, 3].includes(p.r))))
   && [paper, ground].every((id) => id === undefined || Boolean(decorOf(id)));
 
 const isRoad = ({ stage, since, cleared = {}, skips = [], stages = {} }) => (stage === undefined || (isCount(stage) && Number.isFinite(since)))
