@@ -31,6 +31,20 @@
         "fest-reindeer"
       ],
       "until": "2027-01-01"
+    },
+    {
+      "code": "UPDATESKILL",
+      "title": "TẠO HỆ THỐNG KỸ NĂNG",
+      "gold": 500,
+      "gems": 20,
+      "tickets": 20,
+      "items": [
+        "fest-santa-hat",
+        "fest-sack",
+        "fest-santa-suit",
+        "fest-reindeer"
+      ],
+      "until": "2027-01-01"
     }
   ]
 }
