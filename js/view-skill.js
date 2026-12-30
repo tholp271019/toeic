@@ -11,7 +11,7 @@ const FACE = 62; // cạnh của hình nhỏ, tính bằng ô
 const [W, H] = [140, 84]; // sân diễn thử; chỗ đứng của hai bên khớp với .skill-stage trong css/style.css
 const REST = 800; // nghỉ chừng này mili giây rồi diễn lại
 
-const sheet = (w, tall, name, dense = 1) => { const el = h('canvas', { class: name, width: w * dense, height: tall * dense, 'aria-hidden': 'true' }); const pen = el.getContext('2d'); pen.scale(dense, dense); return { el, at: { w, h: tall, pen, box: boxer(pen), power: 2, colors: ['#ffd24a'] } }; };
+const sheet = (w, tall, name, dense = 1) => { const el = h('canvas', { class: name, width: w * dense, height: tall * dense, 'aria-hidden': 'true' }); const pen = el.getContext('2d'); pen.scale(dense, dense); return { el, at: { w, h: tall, pen, box: boxer(pen, dense), power: 2, colors: ['#ffd24a'] } }; };
 
 /** Khung hình đẹp nhất của kỹ năng. */
 export function skillPicture({ id }) {

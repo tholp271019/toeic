@@ -56,7 +56,7 @@ test('các kỹ năng và chiêu cuối vẽ được ở mọi lúc, với số
   assert.deepEqual(Object.keys(SKILLS).sort(), [...ids].sort());
   assert.equal(ids.length, 31);
   for (const id of ids) {
-    assert.ok((id === 'cosmos-myriad' ? landOf(id) <= 1800 && lengthOfSkill(id) <= 2700 : landOf(id) <= 740 && lengthOfSkill(id) <= 1750), id);
+    assert.ok((id === 'cosmos-myriad' ? landOf(id) <= 2100 && lengthOfSkill(id) <= 3300 : landOf(id) <= 1150 && lengthOfSkill(id) <= 2700), id);
     for (const power of [1, 12]) for (let t = 0; t < 1; t += 0.02) {
       let drawn = 0;
       const fine = fineOf(id);

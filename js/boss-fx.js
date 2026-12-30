@@ -179,8 +179,8 @@ export const STRIKE_KINDS = Object.keys(STRIKES);
 /** Nhát chém mặc định, khi nhân vật chưa mang kỹ năng nào. */
 export const SLASH = OTHERS.slash;
 
-/** Bút vẽ ô vuông trên canvas có `pen`. */
-export const boxer = (pen) => (x, y, a, b, color) => { pen.fillStyle = color; pen.fillRect(Math.round(x), Math.round(y), Math.max(0, Math.round(a)), Math.max(0, Math.round(b))); };
+/** Bút vẽ ô vuông trên canvas có `pen`. `dense`: mỗi ô chứa mấy điểm canvas, chỗ đặt làm tròn theo điểm nên vật trôi mượt hơn. */
+export const boxer = (pen, dense = 1) => (x, y, a, b, color) => { const snap = (v) => Math.round(v * dense) / dense; pen.fillStyle = color; pen.fillRect(snap(x), snap(y), Math.max(0, snap(a)), Math.max(0, snap(b))); };
 
 /**
  * Chạy một hiệu ứng. `from`, `to`: hai điểm trên màn hình. `power`: sức mạnh, từ 1. `colors`: màu riêng. `text`: chữ boss ném ra.
@@ -195,7 +195,7 @@ export function cast([ms, land, draw, , , fine = 1, dense = 1], { from = [0, 0],
   const canvas = h('canvas', { class: 'fx', width: w * dense, height: tall * dense, 'aria-hidden': 'true', style: `width: ${w * cell}px; height: ${tall * cell}px` });
   const pen = canvas.getContext('2d');
   pen.scale(dense, dense);
-  const at = { w, h: tall, pen, box: boxer(pen), power, colors, text, fine, from: from.map((v) => v / cell), to: to.map((v) => v / cell) };
+  const at = { w, h: tall, pen, box: boxer(pen, dense), power, colors, text, fine, from: from.map((v) => v / cell), to: to.map((v) => v / cell) };
   document.body.append(canvas);
   const begin = performance.now();
   const step = (now) => {
