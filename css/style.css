@@ -160,7 +160,7 @@ body[data-skin="game"], dialog[data-skin="game"] {
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; } /* chỉ cuộn, không phóng to: chụm hai ngón và chạm đúp đều bị tắt ở mọi trang */
 body {
   margin: 0;
   background: var(--bg);

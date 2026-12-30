@@ -139,6 +139,8 @@ addEventListener('hashchange', () => {
   const into = skin === 'game';
   cross({ into, title: into ? title : ROUTES[document.body.dataset.screen]?.title, swap: open });
 });
+// Safari trên iPhone có thể bỏ qua cài đặt trong index.html, nên chặn thêm thao tác chụm hai ngón để phóng to.
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 // Mở lại app sau một thời gian: cập nhật số thẻ đến hạn.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return hush(); // file nghe của sách vẫn phát tiếp khi khóa màn hình
