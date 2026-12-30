@@ -187,13 +187,14 @@ export const boxer = (pen) => (x, y, a, b, color) => { pen.fillStyle = color; pe
  * Trả về số mili giây tới lúc trúng đích, 0 khi máy đang tắt chuyển động.
  */
 export const fx = (kind, how) => cast(STRIKES[kind] ?? OTHERS[kind], how, Boolean(STRIKES[kind]));
-/** Như fx, với một hiệu ứng [mili giây, lúc trúng đích, hàm vẽ]. `bottom`: chỉ vẽ từ mép trên màn hình xuống tới đây, để không che chữ đang đọc. `hurts`: mép màn hình lóe đỏ lúc trúng, dùng cho đòn của boss. */
-export function cast([ms, land, draw], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom } = {}, hurts = false) {
+/** Như fx, với một hiệu ứng [mili giây, lúc trúng đích, hàm vẽ]; phần tử thứ sáu, nếu có, là tranh mịn gấp mấy lần, khi đó `at` tính theo ô nhỏ. `bottom`: chỉ vẽ từ mép trên màn hình xuống tới đây, để không che chữ đang đọc. `hurts`: mép màn hình lóe đỏ lúc trúng, dùng cho đòn của boss. */
+export function cast([ms, land, draw, , , fine = 1], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom } = {}, hurts = false) {
   if (calm()) return 0;
-  const [w, tall] = [Math.ceil(innerWidth / CELL), Math.ceil(Math.min(innerHeight, bottom || innerHeight) / CELL)];
-  const canvas = h('canvas', { class: 'fx', width: w, height: tall, 'aria-hidden': 'true', style: `width: ${w * CELL}px; height: ${tall * CELL}px` });
+  const cell = CELL / fine;
+  const [w, tall] = [Math.ceil(innerWidth / cell), Math.ceil(Math.min(innerHeight, bottom || innerHeight) / cell)];
+  const canvas = h('canvas', { class: 'fx', width: w, height: tall, 'aria-hidden': 'true', style: `width: ${w * cell}px; height: ${tall * cell}px` });
   const pen = canvas.getContext('2d');
-  const at = { w, h: tall, pen, box: boxer(pen), power, colors, text, from: from.map((v) => v / CELL), to: to.map((v) => v / CELL) };
+  const at = { w, h: tall, pen, box: boxer(pen), power, colors, text, fine, from: from.map((v) => v / cell), to: to.map((v) => v / cell) };
   document.body.append(canvas);
   const begin = performance.now();
   const step = (now) => {

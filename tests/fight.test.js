@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { BOSSES, WEEK_BOSSES } from '../js/bosses.js';
 import { BOSS } from '../js/config.js';
 import { EXAM_PARTS } from '../js/exam.js';
-import { HEARTS, endFight, fightOf, hitOf, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from '../js/fight.js';
+import { HEARTS, endFight, fightOf, hitOf, isUlt, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from '../js/fight.js';
 import { addDays, buy, newWallet, openWallet } from '../js/game.js';
-import { recordAnswer } from '../js/study.js';
+import { recordAnswer, leftOf } from '../js/study.js';
 import { validateBackup } from '../js/validate.js';
 import { KIT } from '../js/wares.js';
 
@@ -110,4 +110,26 @@ test('mỗi boss có một chiêu, vật phẩm mua được tới mức tối �
   assert.deepEqual(openWallet(old).kit, kit);
   const save = (w) => validateBackup({ app: 'toeic-pwa', version: 1, units: [], cards: [], answers: [], days: [], wallet: [w] });
   assert.deepEqual([save(wallet).length, save({ ...wallet, kit: { shield: -1 } }).length], [0, 1]);
+});
+
+test('chiêu cuối: cứ năm câu đúng liên tiếp thì tung một lần, sát thương gấp đôi; sai thì đếm lại', () => {
+  const rules = rulesOf({ hard: true, ult: true });
+  const run = (...results) => fightOf(results, rules);
+  const five = Array(5).fill(true);
+  assert.deepEqual([run(...five.slice(1)).ult, run(...five).ult, run(...five, true).ult], [false, true, false]);
+  assert.equal(run(...five).hit, hitOf(5) * 2);
+  assert.equal(run(...five).life, rules.life - [1, 2, 3, 4].reduce((sum, n) => sum + hitOf(n), 0) - hitOf(5) * 2);
+  assert.deepEqual([run(true, true, true, false, true, true).ult, run(...five, false).ult, run(true, false, ...five).ult], [false, false, true]);
+  assert.equal(fightOf(five, rulesOf({ hard: true })).hit, hitOf(5)); // chưa có chiêu cuối thì như cũ
+  assert.equal(isUlt(0), false);
+  assert.equal(isUlt(10), true);
+});
+
+test('chiêu cuối trong sổ lỗi sai: một câu đúng tính bằng hai lần trúng, dùng gợi ý thì không', () => {
+  const wrong = recordAnswer(undefined, 'q', false, 1);
+  assert.equal(leftOf(recordAnswer(wrong, 'q', true, 2, false, 2)), 1);
+  assert.equal(leftOf(recordAnswer(recordAnswer(wrong, 'q', true, 2), 'q', true, 3, false, 2)), 0);
+  assert.equal(leftOf(recordAnswer(recordAnswer(recordAnswer(wrong, 'q', true, 2), 'q', true, 3), 'q', true, 4, false, 2)), 0); // không âm
+  assert.equal(leftOf(recordAnswer(wrong, 'q', true, 2, true, 2)), 3);
+  assert.equal(leftOf(recordAnswer(wrong, 'q', false, 2, false, 2)), 3);
 });

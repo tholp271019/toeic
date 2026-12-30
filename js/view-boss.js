@@ -1,10 +1,11 @@
 // Đánh boss: bảy màn ứng với bảy part, chế độ khó, boss tuần dựng từ câu từng sai, và boss của từng bài ngữ pháp ở Tháp Ngữ pháp. Từng câu được chữa ngay và tính như làm quiz.
+import { avatarOf } from './gear.js';
 import { PARTS, shortPart } from './books.js';
 import { cutIn, endScene, fighter, makeArena } from './boss-arena.js';
 import { calm, clearFx } from './boss-fx.js';
 import { BOSSES, WEEK_BOSSES, bossArt, bossPicture, lessonArt, lessonBoss, lessonStrike } from './bosses.js';
 import { chestReward } from './chest.js';
-import { BOSS, CANDY_TURNS, LESSON_BOSS } from './config.js';
+import { BOSS, CANDY_TURNS, LESSON_BOSS, ULT } from './config.js';
 import { buildExam } from './exam.js';
 import { HEARTS, fightOf, isWeekDone, rulesOf, stagesOf, weekKey, weekList, weekTurn } from './fight.js';
 import { dayKey } from './game.js';
@@ -203,7 +204,7 @@ export function bossScreen(id, mode) {
 
   async function begin() {
     unlockAudio();
-    const rules = rulesOf({ hard, shield: bag.has('shield') });
+    const rules = rulesOf({ hard, shield: bag.has('shield'), ult: Boolean(avatarOf(store.wallet).ult) });
     const list = foe.list(rules.size);
     const start = mark();
     const fight = (results) => fightOf(results, rules);
@@ -238,13 +239,14 @@ export function bossScreen(id, mode) {
       const over = now.won || now.lost;
       if (over) saved = finishFight(id, now, foe.how).catch(() => toast('Chưa lưu được kết quả trận này.'));
       const wait = results.at(-1) ? arena.hit(now) : arena.strike(now);
-      if (now.won) arena.fall();
+      const late = now.won && !calm() ? Math.max(0, wait - 520) : 0; // đòn cuối trúng rồi boss mới ngã
+      if (now.won) arena.fall(late);
       if (over) stopMusic();
       const news = !over && now.rage && !before.rage;
       if (!over && !news) return;
       const here = () => root.isConnected && field.querySelector('.note'); // vẫn còn ở câu này, chưa bấm sang câu sau
       const note = here();
-      await nap(over ? (now.won ? 1900 : 2000) : wait + 150);
+      await nap(over ? (now.won ? 1900 + late : 2000) : wait + 150);
       if (here() !== note) return;
       if (news) {
         arena.rage(now);
@@ -291,7 +293,7 @@ export function bossScreen(id, mode) {
       over: (results) => { const { won, lost } = fight(results); return won || lost; },
       comment: (results, late) => {
         const now = fight(results);
-        const text = results.at(-1) ? `${now.run > 1 ? `Đòn liên tiếp thứ ${now.run}, trừ` : 'Trừ'} ${now.hit} máu. ${now.won ? `${name} gục rồi.` : `${name} còn ${now.life} máu.`}`
+        const text = results.at(-1) ? `${now.ult ? `Chiêu cuối! Sát thương x${ULT.force}, trừ` : now.run > 1 ? `Đòn liên tiếp thứ ${now.run}, trừ` : 'Trừ'} ${now.hit} máu. ${now.won ? `${name} gục rồi.` : `${name} còn ${now.life} máu.`}`
           : `${late ? 'Hết giờ. ' : ''}${name} tung "${strike.title}". ${now.blocked ? 'Khiên đã đỡ giúp bạn, không mất tim.' : now.lost ? 'Bạn hết tim, trận này thua.' : `Bạn còn ${now.hearts} tim.`}`;
         return h('p', { class: 'small' }, text);
       },

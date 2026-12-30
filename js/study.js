@@ -97,9 +97,9 @@ export function pickQuestions(questions, answers, mode) {
 export const rowKind = (id) => /^(practice|word|quest|talk):/.exec(id)?.[1];
 export const wordKey = (word) => `word:${word.id}`;
 
-/** `hinted`: có dùng gợi ý thì đúng cũng không tính là một lần trúng. */
-export function recordAnswer(prev, id, correct, now = Date.now(), hinted = false) {
-  const left = correct ? Math.max(0, leftOf(prev) - (hinted ? 0 : 1)) : HITS;
+/** `hinted`: có dùng gợi ý thì đúng cũng không tính là một lần trúng. `force`: câu này tính bằng mấy lần trúng, chiêu cuối thì hơn một. */
+export function recordAnswer(prev, id, correct, now = Date.now(), hinted = false, force = 1) {
+  const left = correct ? Math.max(0, leftOf(prev) - (hinted ? 0 : force)) : HITS;
   return {
     id,
     attempts: (prev?.attempts ?? 0) + 1,

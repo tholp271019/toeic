@@ -1,6 +1,6 @@
 // Luật đánh boss: máu, đòn liên tiếp, chiêu, vật phẩm, chế độ khó và boss tuần. Không đụng tới DOM hay bộ nhớ.
 import { shortPart } from './books.js';
-import { BOSS } from './config.js';
+import { BOSS, ULT } from './config.js';
 import { EXAM_PARTS, isReal } from './exam.js';
 import { chest, daysTo, weekOf } from './game.js';
 import { isWrong, shuffle } from './study.js';
@@ -10,28 +10,32 @@ export const HEARTS = BOSS.hearts;
 export const weekKey = (day) => weekOf(day)[0];
 
 /**
- * Luật của một trận. `hard`: chế độ khó, `shield`: có mang khiên.
+ * Luật của một trận. `hard`: chế độ khó, `shield`: có mang khiên, `ult`: có mang chiêu cuối.
  * `size` vừa đủ để trận nào cũng phân thắng bại: trừ các câu được phép sai, số câu còn lại đúng kiểu gì cũng đủ hạ boss.
  */
-export function rulesOf({ hard = false, shield = false } = {}) {
+export function rulesOf({ hard = false, shield = false, ult = false } = {}) {
   const { size, life } = hard ? BOSS.hard : BOSS;
-  return { life, hearts: HEARTS, shield, size: size + (shield ? BOSS.shieldSize : 0), rage: hard ? 1 : BOSS.rage };
+  return { life, hearts: HEARTS, shield, size: size + (shield ? BOSS.shieldSize : 0), rage: hard ? 1 : BOSS.rage, ult };
 }
 
 /** Sát thương của câu đúng thứ `run` trong một chuỗi đúng liên tiếp. */
 export const hitOf = (run) => (run > 0 ? BOSS.hits[Math.min(run, BOSS.hits.length) - 1] : 0);
 
+/** Câu đúng thứ `run` trong chuỗi có tung chiêu cuối không. */
+export const isUlt = (run) => run > 0 && run % ULT.every === 0;
+
 /**
  * Trận đấu sau các câu đã trả lời: { life, hearts, run, best, hit, shield, blocked, missed, rage, won, lost }.
- * `run`: số câu đang đúng liên tiếp, `best`: chuỗi dài nhất, `hit`: sát thương của câu vừa rồi, `shield`: khiên còn không,
+ * `run`: số câu đang đúng liên tiếp, `best`: chuỗi dài nhất, `hit`: sát thương của câu vừa rồi, `ult`: câu vừa rồi có tung chiêu cuối, `shield`: khiên còn không,
  * `blocked`: câu vừa rồi sai nhưng khiên đỡ, `rage`: boss đang dùng chiêu.
  */
 export function fightOf(results, rules = rulesOf()) {
-  const at = { life: rules.life, hearts: rules.hearts, run: 0, best: 0, hit: 0, shield: rules.shield, blocked: false, missed: 0 };
+  const at = { life: rules.life, hearts: rules.hearts, run: 0, best: 0, hit: 0, ult: false, shield: rules.shield, blocked: false, missed: 0 };
   for (const right of results) {
     at.run = right ? at.run + 1 : 0;
     at.best = Math.max(at.best, at.run);
-    at.hit = hitOf(at.run);
+    at.ult = Boolean(rules.ult) && isUlt(at.run);
+    at.hit = hitOf(at.run) * (at.ult ? ULT.force : 1);
     at.life = Math.max(0, at.life - at.hit);
     at.blocked = !right && at.shield;
     if (right) continue;

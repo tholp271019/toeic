@@ -3,7 +3,8 @@ import { fighter, heroFigure } from './boss-arena.js';
 import { boxer } from './boss-fx.js';
 import { bugArt } from './bosses.js';
 import { animate, isCalm } from './motion.js';
-import { drawSkill, landOf, lengthOfSkill, peakOf } from './skill-fx.js';
+import { drawSkill, faceOf, fineOf, landOf, lengthOfSkill, peakOf } from './skill-fx.js';
+import { artReady } from './skill-legend.js';
 import { h } from './ui.js';
 
 const FACE = 62; // cạnh của hình nhỏ, tính bằng ô
@@ -14,6 +15,14 @@ const sheet = (w, tall, name) => { const el = h('canvas', { class: name, width: 
 
 /** Khung hình đẹp nhất của kỹ năng. */
 export function skillPicture({ id }) {
+  const face = faceOf(id);
+  if (face) { // kỹ năng Huyền thoại có hình nhỏ riêng, vẽ khi tấm hình đã nạp xong
+    const { el, at } = sheet(FACE * 2, FACE * 2, 'skill-face');
+    const draw = () => { at.box(0, 0, FACE * 2, FACE * 2, '#262d66'); face(at); };
+    draw();
+    artReady.then(draw);
+    return el;
+  }
   const { el, at } = sheet(FACE, FACE, 'skill-face');
   at.box(0, 0, FACE, FACE, '#262d66');
   at.box(0, 50, FACE, 12, '#3a4292');
@@ -24,13 +33,14 @@ export function skillPicture({ id }) {
 /** Sân nhỏ: nhân vật của bạn tung kỹ năng `id` vào một con quái, diễn đi diễn lại. Bỏ trống `id` thì là nhát chém. */
 export function skillStage(id) {
   const [hero, foe] = [heroFigure(), fighter(bugArt(0))];
-  const { el: canvas, at } = sheet(W, H, 'skill-play');
-  const spots = { ...at, from: [26, 56], to: [101, 57] };
+  const fine = fineOf(id);
+  const { el: canvas, at } = sheet(W * fine, H * fine, 'skill-play');
+  const spots = { ...at, fine, from: [26 * fine, 56 * fine], to: [101 * fine, 57 * fine] };
   const [long, land] = [lengthOfSkill(id), landOf(id)];
   let begin = null;
   let beat = -1; // đang diễn lần thứ mấy, và đã tới đâu
   animate(canvas, (now) => {
-    at.pen.clearRect(0, 0, W, H);
+    at.pen.clearRect(0, 0, at.w, at.h);
     if (isCalm()) return drawSkill(id, spots, peakOf(id));
     begin ??= now;
     const ms = (now - begin) * 1000;

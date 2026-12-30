@@ -79,6 +79,12 @@ export const SOUNDS = {
     return [...fly, ...thud(late, 0.44 + Math.min(power, 5) * 0.03, 250), hiss(late, 0.26, { blaze: 1500, tide: 3000, storm: 6000, grove: 800, cosmos: 4200 }[set], { to: 220, vol: 0.42 })];
   },
 
+  // Vạn Kiếm Quy Tông: kiếm rút khỏi vỏ hàng loạt, vun vút bay đi, rồi cự kiếm giáng xuống ở giây `late`.
+  ult: ({ late = 1.7 } = {}) => [
+    ...tune(0.05, late / 13, [62, 69, 74, 77, 81, 86], { vol: 0.1, type: 'triangle', last: 0.5 }), ...Array.from({ length: 6 }, (_, i) => tone(0.1 + i * 0.07, 0.16, 2100 + (i % 3) * 420, { to: 2600 + (i % 3) * 420, vol: 0.06 })),
+    ...Array.from({ length: 11 }, (_, i) => hiss(late * 0.5 + i * late * 0.04, 0.09, 5200 - (i % 4) * 700, { to: 1500, vol: 0.32 })), tone(late * 0.82, late * 0.18, 1500, { to: 180, vol: 0.14, type: 'sawtooth' }),
+    ...thud(late, 0.6, 190), hiss(late, 0.7, 5200, { to: 160, vol: 0.55 }), ...[50, 57, 62, 69].map((note) => tone(late + 0.03, 0.8, hz(note), { vol: 0.13, type: 'triangle' }))],
+
   /* Mở rương */
   shake: () => Array.from({ length: 9 }, (_, i) => [hiss(i * 0.11, 0.045, 1500 + (i % 2) * 700, { vol: 0.42 }), tone(i * 0.11, 0.05, 200 + i * 28, { vol: 0.13 })]).flat(),
   open: () => [...thud(0, 0.3, 260), ...tune(0.04, 0.055, [72, 76, 79, 84, 88, 91], { vol: 0.09, last: 0.5 }), ...tune(0.04, 0.055, [60, 64, 67, 72, 76, 79], { vol: 0.15, type: 'triangle', last: 0.6 })],

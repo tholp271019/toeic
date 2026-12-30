@@ -2,13 +2,15 @@
 // Luật đấu ở js/fight.js, hình boss ở js/bosses.js, hiệu ứng bay trên màn hình ở js/boss-fx.js. Chuyển động nằm trong css/style.css, theo `data-act` và `data-tone`.
 import { avatarBody, matePicture } from './avatar-draw.js';
 import { calm, clearFx, fx } from './boss-fx.js';
+import { ULT } from './config.js';
 import { MOODS } from './bosses.js';
 import { shine } from './chest-scene.js';
-import { avatarOf } from './gear.js';
+import { GEAR, avatarOf } from './gear.js';
 import { pixelated } from './pixels.js';
 import { bits } from './scene.js';
 import { musicOn, play, setMusic, silence } from './sfx.js';
 import * as store from './store.js';
+import { isUlt } from './fight.js';
 import { landOf, useSkill } from './skill-fx.js';
 import { h, icon } from './ui.js';
 import { sessionHead } from './view-session.js';
@@ -58,6 +60,32 @@ export function heroFigure(act = 'idle') {
   return { el, ...mover(el, HERO_FACES, act) };
 }
 
+/** Tên của một món, để hô khi tung chiêu cuối. */
+export const nameOf = (id) => GEAR.find((thing) => thing.id === id)?.title;
+/** Chữ của chiêu cuối, nằm trên cả lớp hiệu ứng. `kind`: 'name' hoặc 'number', (x, y): chỗ đặt trên màn hình. */
+export function overFx(kind, text, [x, y], ms) {
+  const word = h('b', { class: `over-fx ${kind}`, 'aria-hidden': 'true', style: `left: ${x}px; top: ${y}px` }, text);
+  document.body.append(word);
+  setTimeout(() => word.remove(), ms);
+}
+/** Thanh nạp chiêu cuối: mỗi câu đúng liên tiếp sáng thêm một nấc. Trả về { el, set(run) }. */
+export function ultBar() {
+  const marks = Array.from({ length: ULT.every }, () => h('i'));
+  const text = h('small');
+  const el = h('div', { class: 'ult-bar', role: 'img' }, h('span', null, marks), text);
+  const set = (run) => {
+    const full = run > 0 && isUlt(run); // vừa tung xong
+    const have = run % ULT.every;
+    marks.forEach((mark, i) => mark.classList.toggle('on', i < have));
+    const ready = have === ULT.every - 1;
+    el.classList.toggle('ready', ready);
+    text.textContent = ready ? 'Câu sau: chiêu cuối' : 'Chiêu cuối';
+    el.setAttribute('aria-label', ready ? 'Đúng thêm một câu là tung chiêu cuối' : `Chiêu cuối: ${full ? 0 : have} trên ${ULT.every} câu đúng liên tiếp`);
+  };
+  set(0);
+  return { el, set };
+}
+
 /* ---------- Trong trận ---------- */
 
 const TIMES = { hit: 520, cast: 900, fall: 1700, enter: 700 };
@@ -70,12 +98,13 @@ const HIT_AT = 150; // nhân vật lao tới, chừng này mili giây sau thì n
 export function makeArena({ name, art, strike, rules, status, music, title, exit }) {
   const foe = fighter(art, { act: 'idle' });
   const hero = heroFigure();
-  const { skill } = avatarOf(store.wallet);
+  const { skill, ult } = avatarOf(store.wallet);
+  const power = ult && ultBar();
   const [lag, bar, count, hearts] = [h('i', { class: 'lag' }), h('i', { class: 'now' }), h('b', { class: 'latin' }), h('span', { class: 'arena-hearts' })];
   const track = h('span', { class: 'foe-bar', role: 'img' }, lag, bar);
   const clock = h('div', { class: 'arena-clock' });
   const note = music && h('button', { type: 'button', class: 'arena-music', 'aria-label': 'Nhạc nền', 'aria-pressed': String(musicOn()), onclick: () => { setMusic(!musicOn()); note.setAttribute('aria-pressed', String(musicOn())); } }, icon('music'));
-  const field = h('div', { class: 'arena-field' }, hero.el, foe.el, note);
+  const field = h('div', { class: 'arena-field' }, hero.el, foe.el, note, power?.el);
   const el = h('header', { class: 'arena', style: `--glow: ${art.glow}` }, h('div', { class: 'wrap' },
     sessionHead('*', title, h('span', { class: 'foe-line' }, h('span', null, h('b', null, name), count), track), hearts, exit), field, clock));
 
@@ -101,27 +130,30 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
     /** Sân thấp lại khi câu có đoạn văn hoặc hình, để nhường chỗ đọc. */
     low(on) { el.classList.toggle('low', Boolean(on)); },
     /** Hiện đúng tình hình hiện tại, không diễn gì. `asleep`: boss đang ngủ vì kẹo. */
-    show(fight, asleep = false) { turn++; life(fight); mood(fight); hearts.replaceChildren(status(fight)); foe.rest(asleep ? 'sleep' : 'idle'); if (fight.hearts === 1) play('heart'); },
+    show(fight, asleep = false) { turn++; clearFx(); power?.set(fight.run); life(fight); mood(fight); hearts.replaceChildren(status(fight)); foe.rest(asleep ? 'sleep' : 'idle'); if (fight.hearts === 1) play('heart'); },
     /** Đặt đồng hồ đếm ngược vào sân, hoặc bỏ đi. */
     clock(node) { clock.replaceChildren(...(node ? [node] : [])); },
     /** Boss rơi xuống sân. */
     enter() { foe.act('enter', TIMES.enter); later(calm() ? 0 : 380, () => { fx('dust', { to: middle(foe.el, 0, 0.42) }); play('enter'); quake(true); }); },
     /** Boss niệm chiêu `text` của nó. */
     cast(text) { foe.act('cast', TIMES.cast); shout('call', text, field, 1500); play('spell'); fx('spell', { from: middle(foe.el) }); },
-    /** Người học trả lời đúng: tung kỹ năng đang mang, hoặc chém một nhát. Trả về số mili giây tới lúc xong. */
+    /** Người học trả lời đúng: tung kỹ năng đang mang, hoặc chém một nhát. Đủ chuỗi thì tung chiêu cuối. Trả về số mili giây tới lúc xong. */
     hit(fight) {
       const mine = ++turn;
+      const move = fight.ult ? ult : skill;
       hero.act('attack', 420);
+      if (fight.ult) overFx('name', nameOf(ult), middle(field, 0, -0.12), 2000);
       later(calm() ? 0 : HIT_AT, () => {
-        const land = useSkill(skill, { from: middle(hero.el, 0.3), to: middle(foe.body, 0, 0.05), power: fight.run, bottom: skill && el.getBoundingClientRect().bottom });
+        const land = useSkill(move, { from: middle(hero.el, 0.3), to: middle(foe.body, 0, 0.05), power: fight.run, bottom: move && el.getBoundingClientRect().bottom });
         later(land, () => {
           foe.act(fight.won ? 'fall' : 'hit', fight.won ? 0 : TIMES.hit);
-          shout(`damage ${fight.run > 3 ? 'big' : ''}`, `-${fight.hit}`, foe.el, 1100);
+          power?.set(fight.run);
+          if (fight.ult) overFx('number', `-${fight.hit}`, middle(foe.el, 0, -0.2), 1300); else shout(`damage ${fight.run > 3 ? 'big' : ''}`, `-${fight.hit}`, foe.el, 1100);
           if (mine === turn) { life(fight); hearts.replaceChildren(status(fight)); }
-          if (fight.run > 3 || fight.won) quake(fight.won);
+          if (fight.run > 3 || fight.won) quake(fight.won || fight.ult);
         });
       });
-      return HIT_AT + landOf(skill) + TIMES.hit;
+      return HIT_AT + landOf(move) + TIMES.hit;
     },
     /** Người học trả lời sai: boss đánh trả, khiên có thể đỡ. */
     strike(fight) {
@@ -132,6 +164,7 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
         play(strike.kind);
         const land = fx(strike.kind, { from: middle(foe.body, -0.12, 0.08), to: middle(hero.el, 0, -0.05), colors: [art.glow], text: art.sign, power: fight.rage ? 2 : 1 });
         later(land, () => {
+          power?.set(fight.run);
           play(fight.blocked ? 'guard' : 'hurt');
           if (fight.blocked) { fx('guard', { to: middle(hero.el) }); hero.act('guard', 500); } else { hero.act(fight.lost ? 'lost' : 'hurt', fight.lost ? 0 : 700); quake(fight.rage); }
           if (mine === turn) hearts.replaceChildren(status(fight, !fight.blocked));
@@ -141,11 +174,10 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
       return 1100;
     },
     rage: mood,
-    /** Boss gục: nổ liên tiếp rồi ngã. */
-    fall() {
-      hero.rest('cheer');
-      play('fall');
-      for (const [ms, dx, dy] of [[260, -0.25, -0.2], [520, 0.25, 0.1], [780, -0.1, 0.2], [1040, 0.1, -0.1]]) later(ms, () => { fx('burst', { to: middle(foe.el, dx, dy), colors: [art.glow], power: ms }); play('burst'); quake(ms > 900); });
+    /** Boss gục: nổ liên tiếp rồi ngã, bắt đầu sau `wait` mili giây, lúc đòn cuối vừa trúng. */
+    fall(wait = 0) {
+      later(wait, () => { hero.rest('cheer'); play('fall'); });
+      for (const [ms, dx, dy] of [[260, -0.25, -0.2], [520, 0.25, 0.1], [780, -0.1, 0.2], [1040, 0.1, -0.1]]) later(wait + ms, () => { fx('burst', { to: middle(foe.el, dx, dy), colors: [art.glow], power: ms }); play('burst'); quake(ms > 900); });
     },
   };
 }

@@ -371,11 +371,11 @@ function listFor(mode, pool) {
 }
 
 /** Câu trong sổ lỗi sai vừa trúng đòn, vừa bị diệt, hay hồi lại. `before`, `now`: số lần đúng còn thiếu, trước và sau khi trả lời.
- * `bug`: vẽ kèm con quái, cho những lượt làm bài không có sân săn quái. */
-function huntLine(before, now, right, bug) {
+ * `bug`: vẽ kèm con quái, cho những lượt làm bài không có sân săn quái. `force`: câu này tính bằng mấy lần trúng. */
+function huntLine(before, now, right, bug, force = 1) {
   if (!before) return null;
   const text = !right ? `${before < HITS ? 'Quái hồi đủ máu' : 'Quái còn nguyên máu'}, cần đúng ${HITS} lần liên tiếp.` : !now ? 'Đã diệt, câu này ra khỏi sổ lỗi sai.'
-    : now < before ? `Trúng đòn. Đúng ${now} lần liên tiếp nữa là diệt.` : 'Dùng gợi ý nên không tính là trúng đòn.';
+    : now < before ? `${force > 1 ? 'Chiêu cuối trúng gấp đôi.' : 'Trúng đòn.'} Đúng ${now} lần liên tiếp nữa là diệt.` : 'Dùng gợi ý nên không tính là trúng đòn.';
   return h('p', { class: 'hunt' }, bug && h('span', { class: 'hunt-bug' }, bossPicture('bug', now ? '' : 'down')), h('span', { class: 'hits', 'aria-hidden': 'true' }, Array.from({ length: HITS }, (_, i) => h('i', { class: i < HITS - now && 'on' }))), text);
 }
 
@@ -385,15 +385,18 @@ function huntLine(before, now, right, bug) {
  * `over(results)`: đã phân thắng bại thì dừng sớm. `comment(results, late)`: lời thêm dưới lời chữa. `finish(results)`: gọi khi hết câu.
  * `play(q, results)`: cách phát của câu nghe, xem listening. `dress(view, results)`: thêm thắt cho màn hình của một câu, xem js/view-boss.js;
  * `view`: { q, index, answered, dim, expire, again, end }, `dim()` bớt đáp án sai, `expire()` là hết giờ mà chưa chọn, `again()` hỏi lại câu này từ đầu, `end()` sang phần kết quả.
- * `scene(view, results)`: diễn trên sân săn quái, xem js/hunt-arena.js; `view`: { q, index, answered, right, before, now }.
+ * `scene(view, results)`: diễn trên sân săn quái, xem js/hunt-arena.js; `view`: { q, index, answered, right, before, now, run, force }.
+ * `strength(run)`: câu đúng thứ `run` liên tiếp mà không dùng gợi ý thì tính bằng mấy lần trúng, xem js/hunt-arena.js.
  * Không có `top` thì phần đầu trang do nơi gọi tự lo.
  */
-export function askAll(root, { scope, title, list, exit, top, over = () => false, comment, hints = true, play = () => undefined, dress, scene, finish }) {
+export function askAll(root, { scope, title, list, exit, top, over = () => false, comment, hints = true, play = () => undefined, dress, scene, strength = () => 1, finish }) {
   const picks = []; // chỉ số đáp án đã chọn, theo thứ tự câu
   const results = [];
   const lefts = list.map((q) => leftOf(answers.get(q.id)));
   const hinted = new Set(); // các câu đã dùng gợi ý
   const dimmed = new Map(); // câu → các đáp án sai đã bớt
+  const runs = []; // sau từng câu, đang đúng liên tiếp mấy câu; câu đúng nhờ gợi ý thì không cộng, cũng không làm đứt
+  const forces = []; // từng câu tính bằng mấy lần trúng
   const gains = []; // điểm kinh nghiệm của từng câu
   const plays = []; // cách phát của từng câu, giữ nguyên khi vẽ lại câu đó
 
@@ -418,9 +421,14 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
       if (busy) return;
       busy = true;
       const before = xpNow();
+      const own = i === q.answer_index && !hinted.has(q);
+      const run = i === q.answer_index ? (runs.at(-1) ?? 0) + (own ? 1 : 0) : 0;
+      const force = own ? strength(run) : 1;
       try {
-        await answerQuestion(q, i === q.answer_index, { hinted: hinted.has(q), listened: Boolean(hear), rushed: i < 0 });
+        await answerQuestion(q, i === q.answer_index, { force, hinted: hinted.has(q), listened: Boolean(hear), rushed: i < 0 });
         picks.push(i);
+        runs.push(run);
+        forces.push(force);
         results.push(i === q.answer_index);
         gains.push(xpNow() - before);
         show(index);
@@ -473,7 +481,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
         holds && h('p', { class: 'muted small hold-hint' }, 'Nhấn giữ một đáp án để nghe.'),
         hintButton,
         hints && !answered && lefts[index] > 0 && lessonButton(q), // câu đang nằm trong sổ lỗi sai thì được xem lại bài trước khi làm
-        answered && answerNote(q, right, right && gains[index] > 0 && h('span', { class: 'gain' }, amount('xp', gains[index], '+')), comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right, !dress && !scene)),
+        answered && answerNote(q, right, right && gains[index] > 0 && h('span', { class: 'gain' }, amount('xp', gains[index], '+')), comment?.(results, picked < 0), huntLine(lefts[index], leftOf(answers.get(q.id)), right, !dress && !scene, forces[index])),
         answered && hear && scriptBox(q),
         answered && h('div', { class: 'session-foot' },
           button(last ? 'Xem kết quả' : 'Câu tiếp theo', () => (last ? end() : show(index + 1)), 'primary'))));
@@ -481,7 +489,7 @@ export function askAll(root, { scope, title, list, exit, top, over = () => false
     if (samePassage) root.querySelector('.passage').scrollTop = readTo;
     if (!answered && dimmed.has(q)) dim(); // vẽ lại câu thì các đáp án đã bớt vẫn mờ
     dress?.({ q, index, answered, dim, expire: () => pick(-1), again: () => show(index), end }, results);
-    scene?.({ q, index, answered, right, before: lefts[index], now: leftOf(answers.get(q.id)) }, results);
+    scene?.({ q, index, answered, right, before: lefts[index], now: leftOf(answers.get(q.id)), run: runs.at(-1) ?? 0, force: forces[index] }, results);
     if (answered) root.querySelector('.note').focus();
     else {
       root.querySelector('.question').focus({ preventScroll: true });
@@ -560,7 +568,7 @@ export function quizScreen(scope, mode, anyway) {
     const body = h('div', { class: 'fight-body' });
     root.className = 'session fight';
     root.replaceChildren(hunt.el, body);
-    askAll(body, { scope, title, list, exit, scene: hunt.scene, finish });
+    askAll(body, { scope, title, list, exit, scene: hunt.scene, strength: hunt.strength, finish });
   } else askAll(root, { scope, title, list, exit, top, finish });
   return [root];
 }

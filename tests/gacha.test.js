@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EPIC_PITY, EVENT_CHEST, EXAM, FEST, FIRST_TICKETS, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PITY, SET_CHEST, SKILL_CHEST, SPARE, SUNDAY_CHEST, WEEK_CHEST } from '../js/config.js';
 import { BOOSTED, bestTier, epicLeft, legendLeft, oddsOn, pityLeft, pull, setChest, tierOf } from '../js/gacha.js';
 import { chest, newWallet, openChest, openWallet } from '../js/game.js';
-import { GEAR, LOOKS, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf } from '../js/gear.js';
+import { GEAR, LOOKS, PLACES, SETS, SLOTS, TIERS, avatarOf, dress, gearOf, giveGear, ownsGear, setsOf, isMove } from '../js/gear.js';
 import { DECOR, decorOf } from '../js/town-room.js';
 import { validateBackup } from '../js/validate.js';
 import { KIT } from '../js/wares.js';
@@ -24,8 +24,8 @@ test('danh sách món quay được: mười bảy bộ thường sáu món, b�
     // Bộ phong cách: mỗi bộ một loại, từ món thường trở lên, không có món huyền thoại.
     if (set.style) { assert.ok(new Set(items.map((g) => g.slot)).size === 1 && items.length >= 4 && items.some((g) => g.tier === 'common') && items.every((g) => g.tier !== 'legend'), set.id); continue; }
     // Bộ kỹ năng: đủ cả bốn bậc, món nào cũng vừa quay được vừa bán.
-    if (set.skill) assert.ok(items.every((g) => g.slot === 'skill' && g.price > 0 && ['gold', 'gem'].includes(g.coin)), set.id); else assert.ok(items.every((g) => !g.price), set.id);
-    assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.skill ? [2, 2, 1, 1] : set.legend ? [0, 0, 0, 5] : set.epic ? [0, 0, 5, 0] : [3, 2, 1, 0], set.id);
+    if (set.skill) assert.ok(items.every((g) => isMove(g) && g.price > 0 && ['gold', 'gem'].includes(g.coin)), set.id); else assert.ok(items.every((g) => !g.price), set.id);
+    assert.deepEqual(['common', 'rare', 'epic', 'legend'].map((tier) => items.filter((g) => g.tier === tier).length), set.skill ? [2, 2, 1, set.id === 'cosmos' ? 2 : 1] : set.legend ? [0, 0, 0, 5] : set.epic ? [0, 0, 5, 0] : [3, 2, 1, 0], set.id);
     // Bộ sử thi mặc được cả bộ cùng lúc: năm món ở năm chỗ khác nhau.
     if (set.epic) assert.equal(new Set(items.map((g) => SLOTS[g.slot] && g.slot)).size, 5, set.id);
     // Bộ huyền thoại nào cũng đủ phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây.

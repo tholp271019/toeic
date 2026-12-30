@@ -1,86 +1,13 @@
-// Ba mươi kỹ năng đánh quái: hiệu ứng điểm ảnh của từng món slot 'skill' trong js/gear.js. Sát thương không đổi, chỉ khác hình.
+// Kỹ năng đánh quái: hiệu ứng điểm ảnh của từng món slot 'skill' và 'ult' trong js/gear.js. Riêng chiêu cuối ('ult') thì đòn mạnh gấp đôi, xem js/fight.js.
 // Mỗi kỹ năng là [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất để làm hình nhỏ]. Nét vẽ và `at` xem js/boss-fx.js.
 import { SLASH, burst, cast, chance, clamp, mix, out, ring, stroke, volley } from './boss-fx.js';
+import { LEGENDS } from './skill-legend.js';
+import { WHITE, INK, FIRE, WATER, ICE, SPARK, WIND, LEAF, EARTH, STAR, TAU, span, floorOf, disc, orb, oval, sprite, dim, flash, boom, flame, bolt, along } from './skill-pen.js';
 import { play } from './sfx.js';
 
-const [WHITE, INK] = ['#ffffff', '#0c0e1f'];
-const FIRE = ['#8f2a1b', '#ff3b30', '#ff8a2a', '#ffd24a', '#fff3a8'];
-const WATER = ['#123f8a', '#2a78d6', '#4fb4f2', '#a9e6ff', WHITE];
-const ICE = ['#3f7fc4', '#7cc4f2', '#c4ecff', WHITE];
-const SPARK = ['#4a3bb5', '#8f7bff', '#ffe45c', WHITE];
-const WIND = ['#3fa89a', '#8fe6d2', '#dcfff4'];
-const LEAF = ['#1f6b3a', '#3fa35a', '#7fd06a', '#d8f59a'];
-const EARTH = ['#3f2a1e', '#6e4a30', '#a5764a', '#d9b27c'];
-const STAR = ['#5a3fc0', '#b06bff', '#ff8fd6', '#ffe45c', WHITE];
-const TAU = Math.PI * 2;
-const FEET = 17; // từ tâm con quái xuống tới sàn, tính bằng ô
-
-/* ---------- Nét vẽ dùng chung ---------- */
-
-/** Phần của `t` nằm từ `a` tới `b`, đổi thành 0 tới 1. */
-const span = (t, a, b) => clamp((t - a) / (b - a));
-const floorOf = ({ to }) => to[1] + FEET;
-function disc({ box }, x, y, r, color, flat = 1) {
-  const tall = r * flat;
-  for (let row = -Math.floor(tall); row <= tall; row++) { const wide = Math.sqrt(Math.max(0, 1 - (row / Math.max(tall, 1)) ** 2)) * r; box(x - wide, y + row, wide * 2, 1, color); }
-}
-/** Quả cầu nhiều lớp, màu ngoài cùng đứng trước. */
-const orb = (at, x, y, r, colors) => colors.forEach((color, i) => disc(at, x, y, r * (1 - i / colors.length), color));
-function oval({ box }, x, y, r, flat, size, color, turn = 0, gap = 1) {
-  const n = Math.max(12, Math.round((r * 4.6) / size));
-  for (let i = 0; i < n; i += gap) { const a = (i / n) * TAU + turn; box(x + Math.cos(a) * r - size / 2, y + Math.sin(a) * r * flat - size / 2, size, size, color); }
-}
-/** Hình từ các hàng chữ, mỗi chữ một màu trong `colors`, dấu chấm là trống. (x, y) là tâm. */
-function sprite({ box }, rows, colors, x, y, size = 1) {
-  const [left, top] = [x - (rows[0].length * size) / 2, y - (rows.length * size) / 2];
-  const cut = (from, i) => Math.round(from + i * size); // mép ô làm tròn trước, để cỡ lẻ không hở khe
-  rows.forEach((row, j) => [...row].forEach((key, i) => { const [a, b] = [cut(left, i), cut(top, j)]; if (key !== '.') box(a, b, cut(left, i + 1) - a, cut(top, j + 1) - b, colors[key]); }));
-}
-/** Phủ tối cả màn hình cho kỹ năng lớn. */
-function shade({ pen, w, h }, alpha, color = '#0b0a24') {
-  if (alpha <= 0) return;
-  pen.globalAlpha = alpha;
-  pen.fillStyle = color;
-  pen.fillRect(0, 0, w, h);
-  pen.globalAlpha = 1;
-}
-/** Tối dần lúc đầu, sáng lại lúc cuối. */
-const dim = (at, t, most, color) => shade(at, most * Math.min(span(t, 0, 0.1), 1 - span(t, 0.78, 1)), color);
-/** Lóe trắng cả màn hình trong chốc lát. */
-const flash = (at, t, most = 0.7, color = WHITE) => { if (t > 0 && t < 1) shade(at, most * (1 - t), color); };
-function boom(at, x, y, t, size, colors) {
-  if (t <= 0 || t >= 1) return;
-  if (t < 0.26) { disc(at, x, y, size * (0.2 + t * 1.2), colors[0]); disc(at, x, y, size * (0.13 + t * 0.9), WHITE); }
-  ring(at, x, y, out(t) * size, Math.max(1, 5 * (1 - t)), colors[0]);
-  burst(at, x, y, t, 10 + at.power * 2 + Math.round(size / 3), size, colors, 3, 4);
-}
-/** Ngọn lửa nhỏ, chân ở (x, y), cao `tall`. */
-function flame({ box }, x, y, tall, beat, colors = FIRE) {
-  for (let i = 0; i < 4; i++) {
-    const high = tall * (1 - i * 0.22);
-    const wide = Math.max(1, tall * 0.55 * (1 - i * 0.24));
-    for (let row = 0; row < high; row += 2) { const k = row / high; const w = wide * Math.sin((0.25 + k * 0.75) * Math.PI); box(x - w / 2 + Math.sin(beat + row * 0.5) * k * 2, y - row - 2, w + 1, 2, colors[Math.min(i + 1, colors.length - 1)]); }
-  }
-}
-/** Tia sét gãy khúc. */
-function bolt(at, x0, y0, x1, y1, seed, size, color, bend = 14) {
-  const n = 7;
-  let [px, py] = [x0, y0];
-  const points = [];
-  for (let i = 1; i <= n; i++) { const off = i === n ? 0 : (chance(i, seed) - 0.5) * bend; const next = [mix(x0, x1, i / n) + off, mix(y0, y1, i / n) + off * 0.3]; points.push([px, py, ...next]); [px, py] = next; }
-  for (const p of points) stroke(at, ...p, size + 3, color);
-  for (const p of points) stroke(at, ...p, Math.max(1, size - 1), WHITE);
-}
-/** Điểm trên đường bay từ nhân vật tới quái. */
-const along = ({ from, to }, k, lift = 0) => [mix(from[0], to[0], k), mix(from[1], to[1], k) - Math.sin(k * Math.PI) * lift];
-
 const STAR_ROWS = ['...s...', '..sss..', 'sssssss', '.sssss.', '..sss..', '.ss.ss.', '.s...s.'];
-const DRAGON = [
-  '.hh...hh........', '..hh...hh.......', '...hhmmmhhm.....', '..mmmmmmmmmm....', 'mmmmmmmwwkmmmm..', 'mmmmmmmwwkmmmmmm', 'gmmmmmmmmmmmmnmm', 'ggmmmmmmmmmmmmmm', '.ggmmmmmtwtwtwt.', '..ggmmmoooooo...', '...ggmmmmtwtwt..', '....ggmmmmmmm...'];
 const WHALE = [
   'bb..........bbbbbb......', 'bbbb......bbbbbbbbbbb...', '.bbbb...bbbbbbbbbbbbbb..', '..bbbbbbbbbllbbbbbbbbbb.', '...bbbbbbbbbbbbbbbbwkbbb', '..bbbbbbbbbbbbbbbbbkkbbb', '.bbbb.bbbbbbbbbbbbbbbbbb', 'bbbb...bbbbbbbbddddddddd', 'bb......wbbbbbwwwwwwwww.', '..........wbbdwwwwwww...', '...........bbbd.........', '............bbb.........'];
-const EAGLE = [
-  'y.........................y', 'yy.......................yy', 'yyy.........www.........yyy', 'yyyy.......wwwww.......yyyy', 'yyyyy......wkwkw......yyyyy', 'yyyyyyy....wwoww....yyyyyyy', '.yyyyyyyy..wwoww..yyyyyyyy.', '.dyyyyyyyyyyyoyyyyyyyyyyyd.', '..dyyyyyyyyyyyyyyyyyyyyyd..', '..d.dyyyyyydyyydyyyyyyd.d..', '....d.dyyyydyyydyyyyd.d....', '......d.dyyydydyyyd.d......', '..........dyyyyyd..........', '.........oo.ddd.oo.........', '.........o.ddddd.o.........', '..........wwwwwww..........'];
 
 /* ---------- Lửa ---------- */
 
@@ -145,29 +72,6 @@ const BLAZE = {
       boom(at, x, y, span(t, start + 0.32, start + 0.62), r * 3.4, FIRE.slice(1));
     }
   }, 0.42],
-  'blaze-dragon': [1400, 0.34, (at, t) => {
-    dim(at, t, 0.62, '#1d0710');
-    const [x, y] = at.to;
-    // Bay từ nhân vật tới quái, quấn quanh hai vòng rồi vút lên.
-    const path = (k) => {
-      if (k < 0.34) { const p = k / 0.34; return [mix(at.from[0], x - 26, p), mix(at.from[1], y, p) - Math.sin(p * Math.PI) * 26]; }
-      const p = (k - 0.34) / 0.5;
-      const a = Math.PI + p * TAU * 1.5;
-      return [x + Math.cos(a) * 26, y + Math.sin(a) * 15 - Math.max(0, p - 0.7) * 190];
-    };
-    const k = t * 0.98;
-    for (let j = 26; j > 0; j--) {
-      const p = k - j * 0.0125;
-      if (p <= 0) continue;
-      const [a, b] = path(p);
-      const r = 7.5 * (1 - j / 34);
-      disc(at, a, b, r + 1.5, FIRE[1]); disc(at, a, b, r, FIRE[2]); disc(at, a, b - 1, r * 0.5, FIRE[3]);
-      if (j % 4 === 0) flame(at, a, b - r + 2, 8, t * 40 + j);
-    }
-    if (k < 0.9) sprite(at, DRAGON, { h: '#fff3a8', m: '#ff5a2a', g: '#c22a1d', w: WHITE, k: INK, n: '#8f2a1b', t: '#ffb0a0', o: '#5a0f16' }, ...path(k), 1.8);
-    flash(at, span(t, 0.34, 0.46), 0.5, FIRE[3]);
-    for (let i = 0; i < 4; i++) boom(at, x + (chance(i, 2) - 0.5) * 34, y + (chance(i, 3) - 0.5) * 28, span(t, 0.34 + i * 0.12, 0.62 + i * 0.12), 34, FIRE.slice(1));
-  }, 0.72],
 };
 
 /* ---------- Nước và băng ---------- */
@@ -312,24 +216,6 @@ const STORM = {
     for (let i = 0; i < 26 && t > 0.2 && t < 0.9; i++) { const k = (t * 5 + chance(i, 2)) % 1; at.box(x + (chance(i, 3) - 0.5) * 76 - k * 5, mix(sky + 8, y, k), 1, 5, '#8fb4e8'); }
     flash(at, span(t, 0.3, 0.38), 0.45); flash(at, span(t, 0.64, 0.7), 0.3);
   }, 0.33],
-  'storm-eagle': [1350, 0.36, (at, t) => {
-    dim(at, t, 0.6);
-    const [x, y] = at.to;
-    const k = span(t, 0.06, 0.36);
-    const spot = (p) => [mix(at.from[0] - 10, x, p), mix(y - 84, y - 8, p ** 1.5)];
-    if (k > 0 && k < 1) {
-      for (let j = 10; j > 0; j--) for (const wing of [-26, 0, 26]) { const [a, b] = spot(Math.max(0, k - j * 0.03)); at.box(a + wing, b - (wing ? 14 : 0), 4, 6, j > 6 ? SPARK[0] : j > 3 ? SPARK[1] : SPARK[2]); }
-      for (let i = 0; i < 3; i++) { const [a, b] = spot(k); bolt(at, a, b - 8, a - 34 + i * 34, b - 36 + chance(i, Math.floor(t * 30)) * 16, i + Math.floor(t * 30), 1, SPARK[1], 10); }
-      sprite(at, EAGLE, { w: WHITE, y: Math.floor(t * 40) % 2 ? '#ffd24a' : '#ffe98a', d: '#c9811f', k: INK, o: '#ff6a2a' }, ...spot(k), 2.4);
-    }
-    const hit = span(t, 0.36, 1);
-    if (hit > 0) {
-      if (hit < 0.6) for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; const r = 26 + out(hit) * 34; bolt(at, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, i + Math.floor(t * 20) * 2, 3 * (1 - hit), i % 2 ? SPARK[1] : SPARK[2], 14); }
-      for (let i = 0; i < 16; i++) { const p = span(hit, chance(i, 6) * 0.25, 1); if (p > 0 && p < 1) { const [a, b] = [x + (chance(i, 7) - 0.5) * 100 + Math.sin(p * 9 + i) * 5, y - 46 * out(p) * chance(i, 8) + p * p * 40]; stroke(at, a, b, a + 7, b - 4, 3, i % 3 ? SPARK[2] : WHITE); } } // lông vũ rơi
-      boom(at, x, y, hit, 44, [SPARK[2], WHITE, SPARK[1]]);
-    }
-    flash(at, span(t, 0.36, 0.47), 0.6);
-  }, 0.35],
 };
 
 /* ---------- Đất và cây ---------- */
@@ -396,34 +282,6 @@ const GROVE = {
     for (let i = 0; i < 16; i++) { const p = span(t, 0.3 + chance(i, 5) * 0.2, 0.9); if (p > 0 && p < 1) { const s = 4.5 * (1 - p) + 1; at.box(x + (chance(i, 3) - 0.5) * 90 * (0.5 + p * 0.5), y - Math.sin(p * Math.PI) * (30 + chance(i, 4) * 40), s, s, EARTH[1 + (i % 3)]); } }
     burst(at, x, y - 12, span(t, 0.32, 0.9), 16 + at.power * 2, 38, [EARTH[3], EARTH[2], WHITE], 4);
   }, 0.52],
-  'grove-fist': [1400, 0.32, (at, t) => {
-    dim(at, t, 0.55, '#07190f');
-    const [x, y] = [at.to[0], floorOf(at)];
-    const fall = span(t, 0.1, 0.32) ** 2;
-    const up = span(t, 0.74, 0.95);
-    const low = mix(-10, y, fall) - up * (y + 40); // mặt dưới của nắm đấm
-    if (t < 0.12) oval(at, x, y, 34 * span(t, 0, 0.12), 0.24, 3, LEAF[2], t * 9);
-    if (t > 0.08) {
-      const { box } = at;
-      box(x - 13, 0, 26, Math.max(0, low - 28), INK); box(x - 11, 0, 22, Math.max(0, low - 28), EARTH[1]); box(x - 11, 0, 6, Math.max(0, low - 28), EARTH[2]);
-      for (let b = low - 40; b > 0; b -= 13) { box(x - 13, b, 26, 4, LEAF[1]); box(x - 9, b - 2, 8, 3, LEAF[2]); }
-      box(x - 23, low - 32, 46, 32, INK); box(x - 21, low - 30, 42, 28, EARTH[1]); box(x - 21, low - 30, 42, 8, EARTH[2]);
-      for (let i = 0; i < 4; i++) { box(x - 21 + i * 11, low - 15, 9, 13, EARTH[2]); box(x - 21 + i * 11, low - 15, 9, 3, EARTH[3]); box(x - 12 + i * 11, low - 15, 2, 13, EARTH[0]); }
-      box(x - 27, low - 26, 7, 15, EARTH[1]); box(x - 27, low - 26, 7, 4, EARTH[3]);
-      for (let i = 0; i < 9; i++) box(x - 22 + i * 5, low - 33 - (i % 2) * 2, 6, 5, LEAF[1 + (i % 2)]); // rêu
-      box(x - 5, low - 27, 10, 6, LEAF[3]); box(x - 3, low - 25, 6, 2, WHITE); // ấn cổ phát sáng
-    }
-    const hit = span(t, 0.32, 1);
-    for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.1, 0.55 + i * 0.1); if (p > 0 && p < 1) oval(at, x, y, 20 + out(p) * 62, 0.22, 5 * (1 - p) + 1, i % 2 ? WHITE : LEAF[2]); }
-    for (let i = 0; i < 11 && hit > 0; i++) { // cây và hoa mọc lên quanh chỗ đấm
-      const [dx, high] = [(i - 5) * 12, (12 + chance(i, 2) * 14) * out(span(hit, 0.16 + chance(i, 3) * 0.2, 0.55)) * (1 - span(hit, 0.85, 1))];
-      if (high < 1) continue;
-      at.box(x + dx, y - high, 2, high, LEAF[1]);
-      disc(at, x + dx + 1, y - high, 4, ['#ff8fb8', '#ffe45c', WHITE][i % 3]); at.box(x + dx, y - high - 1, 2, 2, '#ff8a2a');
-    }
-    burst(at, x, y - 6, hit, 30 + at.power * 2, 60, [LEAF[2], LEAF[3], EARTH[3], WHITE], 5);
-    flash(at, span(t, 0.32, 0.42), 0.45, LEAF[3]);
-  }, 0.31],
 };
 
 /* ---------- Ánh sáng ---------- */
@@ -509,7 +367,8 @@ const COSMOS = {
 };
 
 /** Kỹ năng theo id. Chưa mang kỹ năng nào thì là nhát chém. */
-export const SKILLS = { ...BLAZE, ...TIDE, ...STORM, ...GROVE, ...COSMOS };
+export const SKILLS = { ...BLAZE, ...TIDE, ...STORM, ...GROVE, ...COSMOS, ...LEGENDS };
+const MYRIAD = 'cosmos-myriad';
 const effectOf = (id) => SKILLS[id] ?? SLASH;
 /** Lúc đẹp nhất để làm hình nhỏ. */
 export const peakOf = (id) => effectOf(id)[3] ?? 0.32;
@@ -517,10 +376,14 @@ export const peakOf = (id) => effectOf(id)[3] ?? 0.32;
 export const lengthOfSkill = (id) => effectOf(id)[0];
 /** Bao nhiêu mili giây thì trúng đích, để máu trừ đúng lúc. */
 export const landOf = (id) => effectOf(id)[0] * effectOf(id)[1];
+/** Tranh mịn gấp mấy lần bình thường. Vẽ vào `at` nào thì các số đo của `at` cũng phải nhân lên chừng ấy. */
+export const fineOf = (id) => effectOf(id)[5] ?? 1;
+/** Hàm vẽ hình nhỏ riêng, nếu có. */
+export const faceOf = (id) => effectOf(id)[4];
 /** Vẽ một khung của kỹ năng lên `at`. */
 export const drawSkill = (id, at, t) => effectOf(id)[2](at, t);
 /** Tung kỹ năng trong trận: vẽ, phát tiếng. Trả về số mili giây tới lúc trúng, 0 khi máy đang tắt chuyển động. */
 export function useSkill(id, how) {
-  if (SKILLS[id]) play('skill', { set: id.split('-')[0], late: landOf(id) / 1000, power: how.power }); else play('slash', { power: how.power });
+  if (id === MYRIAD) play('ult', { late: landOf(id) / 1000 }); else if (SKILLS[id]) play('skill', { set: id.split('-')[0], late: landOf(id) / 1000, power: how.power }); else play('slash', { power: how.power });
   return cast(effectOf(id), how);
 }

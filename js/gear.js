@@ -1,5 +1,5 @@
 // Nhân vật của người học: các lựa chọn có sẵn, món quay được, món bán ở tiệm phụ kiện, món tặng kèm huy hiệu và món của các ngày lễ. Hình vẽ ở js/avatar-draw.js, luật quay ở js/gacha.js. Không đụng tới DOM hay bộ nhớ.
-import { SKILL_PRICES } from './config.js';
+import { SKILL_PRICES, ULT } from './config.js';
 import { giveDecor, ownsDecor } from './town-room.js';
 
 /* ---------- Có sẵn, đổi lúc nào cũng được ---------- */
@@ -14,7 +14,9 @@ const FIRST = { skin: 1, hair: 'short', tint: 0, shirt: 0 };
 
 export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại', perfect: 'Điểm tuyệt đối' };
 /** Chỗ mặc trên nhân vật. */
-export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành', face: 'Nét mặt', say: 'Bong bóng lời thoại', skill: 'Kỹ năng' };
+export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành', face: 'Nét mặt', say: 'Bong bóng lời thoại', skill: 'Kỹ năng', ult: 'Chiêu cuối' };
+/** Đòn đánh quái, không phải đồ mặc: kỹ năng, và chiêu cuối. */
+export const isMove = ({ slot }) => slot === 'skill' || slot === 'ult';
 /** Đổi hẳn dáng vẻ, nên lúc nào cũng có một: quay được thì thêm lựa chọn, không tự đổi. Cùng tên với mục trong `avatar` của ví. */
 export const LOOKS = { hair: 'Kiểu tóc', tint: 'Màu tóc' };
 /** Tên chỗ dùng của một món. */
@@ -40,6 +42,8 @@ const [C, R, E, L] = ['common', 'rare', 'epic', 'legend'];
 const item = (id, slot, tier, title, en, ipa) => ({ id, set: id.split('-')[0], slot, tier, title, en, ipa });
 /** Kỹ năng đánh quái: vừa quay được, vừa bán. Sát thương như nhau, chỉ khác hiệu ứng, vẽ ở js/skill-fx.js. */
 const skill = (id, tier, title, en, ipa) => ({ ...item(id, 'skill', tier, title, en, ipa), price: SKILL_PRICES[tier][0], coin: SKILL_PRICES[tier][1] });
+/** Chiêu cuối: tung khi đủ chuỗi câu đúng, sát thương gấp đôi, xem ULT trong js/config.js. */
+const ultimate = (id, title, en, ipa) => ({ ...item(id, 'ult', L, title, en, ipa), price: ULT.price[0], coin: ULT.price[1] });
 /** Mỗi món là một từ tiếng Anh: `en` và `ipa`. Món 'decor' có cùng `id` trong js/town-room.js. */
 export const GEAR = [
   item('office-shirt', 'outfit', C, 'Sơ mi thắt cà vạt', 'dress shirt', '/ˈdres ʃɜːrt/'), item('office-glasses', 'acc', C, 'Kính gọng đen', 'glasses', '/ˈɡlæsɪz/'),
@@ -196,7 +200,7 @@ export const GEAR = [
   item('fairy-wreath', 'hat', L, 'Vòng hoa tiên', 'wreath', '/riːθ/'), item('fairy-fountain', 'decor', L, 'Đài phun nước tiên', 'fountain', '/ˈfaʊntn/'), item('fairy-card', 'card', L, 'Khung đom đóm', 'firefly', '/ˈfaɪərflaɪ/'),
   item('fairy-paper', 'paper', L, 'Nền tán lá', 'foliage', '/ˈfoʊliɪdʒ/'), item('fairy-tree', 'seed', L, 'Cây thần tiên', 'miracle', '/ˈmɪrəkl/'),
 
-  // Năm bộ kỹ năng: mỗi bộ hai món thường, hai món hiếm, một sử thi, một huyền thoại.
+  // Năm bộ kỹ năng: mỗi bộ hai món thường, hai món hiếm, một sử thi, một huyền thoại. Bộ Ánh sáng có thêm chiêu cuối.
   skill('blaze-ball', C, 'Cầu lửa', 'fireball', '/ˈfaɪərbɔːl/'), skill('blaze-ring', C, 'Vòng lửa', 'ignite', '/ɪɡˈnaɪt/'), skill('blaze-pillar', R, 'Cột lửa', 'pillar', '/ˈpɪlər/'),
   skill('blaze-lava', R, 'Dung nham', 'lava', '/ˈlɑːvə/'), skill('blaze-rocks', E, 'Mưa thiên thạch', 'asteroid', '/ˈæstərɔɪd/'), skill('blaze-dragon', L, 'Hỏa long', 'inferno', '/ɪnˈfɜːrnoʊ/'),
 
@@ -211,6 +215,7 @@ export const GEAR = [
 
   skill('cosmos-stars', C, 'Phi tinh', 'stardust', '/ˈstɑːrdʌst/'), skill('cosmos-laser', C, 'Tia sáng', 'laser', '/ˈleɪzər/'), skill('cosmos-swords', R, 'Mưa kiếm sáng', 'radiance', '/ˈreɪdiəns/'),
   skill('cosmos-portal', R, 'Vòng ma pháp', 'portal', '/ˈpɔːrtl/'), skill('cosmos-hole', E, 'Hố đen', 'black hole', '/ˌblæk ˈhoʊl/'), skill('cosmos-nova', L, 'Siêu tân tinh', 'supernova', '/ˌsuːpərˈnoʊvə/'),
+  ultimate('cosmos-myriad', 'Vạn Kiếm Quy Tông', 'ultimate', '/ˈʌltɪmət/'),
 ];
 
 /* ---------- Bán ở tiệm phụ kiện, không nằm trong lượt quay ---------- */

@@ -185,7 +185,7 @@ function answerMove(before, right, { hinted, listened }, counted) {
 }
 /**
  * Ghi một câu vào nhật ký ngày và ví: { day, wallet, row }, `row` là dòng kết quả của câu đó.
- * `how.rushed`: trả lời trong trò chơi tính giờ, nên không tính vào điểm ước tính. `how.fast`: câu nghe ở tốc độ nhanh, tính vào huy hiệu.
+ * `how.rushed`: trả lời trong trò chơi tính giờ, nên không tính vào điểm ước tính. `how.fast`: câu nghe ở tốc độ nhanh, tính vào huy hiệu. `how.force`: xem recordAnswer.
  */
 function answered(q, right, how, day, wallet, now) {
   const before = answers.get(q.id);
@@ -193,7 +193,7 @@ function answered(q, right, how, day, wallet, now) {
   const made = play(days, wallet, day, answerMove(before, right, how, counted));
   if (!how.hinted && !how.rushed && isCounted(q, before, now)) made.day.parts = tally(made.day.parts, q.type, right);
   if (how.fast && counted) made.wallet = { ...made.wallet, fast: right ? made.wallet.fast + 1 : 0 };
-  return { ...made, row: recordAnswer(before, q.id, right, now, how.hinted) };
+  return { ...made, row: recordAnswer(before, q.id, right, now, how.hinted, how.force) };
 }
 /** Trả lời một câu quiz. */
 export const answerQuestion = (q, right, how = {}) => inTurn(async () => {

@@ -1,12 +1,12 @@
 // Một món đồ, của nhân vật (js/gear.js), của phòng riêng (js/town-room.js), hoặc của thẻ từ và khu rừng (js/wares.js): hình, từ tiếng Anh, giá hôm nay, và hộp thoại để nghe, mặc thử, mua hoặc dùng.
 import { avatarCard, gearPicture } from './avatar-draw.js';
-import { TREE_LEVELS } from './config.js';
+import { TREE_LEVELS, ULT } from './config.js';
 import { dealsOf, isDeal, priceToday } from './deals.js';
 import { applyWear, frame } from './decor.js';
 import { MEDALS } from './feats.js';
 import { FESTIVALS } from './festivals.js';
 import { canPay, dayKey } from './game.js';
-import { GEAR, LOOKS, PERFECT_SET, SLOTS, TIERS, avatarOf, ownsGear, perfectOf, slotName, wearsOf } from './gear.js';
+import { GEAR, LOOKS, PERFECT_SET, SLOTS, TIERS, avatarOf, ownsGear, perfectOf, slotName, wearsOf, isMove } from './gear.js';
 import { buyDecor, buyGear, feats, planting, setAvatar, setSeeds, setWear } from './progress.js';
 import { sayButton } from './speech.js';
 import * as store from './store.js';
@@ -42,7 +42,7 @@ const sayPicture = ({ id }) => h('span', { class: 'coach-say mini', 'data-say': 
 
 export function pictureOf(thing) {
   if (thing.slot === 'say') return sayPicture(thing);
-  if (thing.slot === 'skill') return skillPicture(thing);
+  if (isMove(thing)) return skillPicture(thing);
   if (WEAR[thing.slot]) return cardPicture(thing);
   if (thing.slot === 'seed') return treePicture(thing.id, TREE_LEVELS);
   if (!inRoom(thing)) return gearPicture(thing, avatarOf(store.wallet));
@@ -83,6 +83,7 @@ function about(thing) {
   if (thing.fest) return `${kind}. Quà của ngày lễ ${FESTIVALS.find((fest) => fest.id === thing.fest).title}, năm nào cũng có lại.`;
   if (thing.medal) return `${kind}. Tặng kèm huy hiệu ${medalOf(thing).title}: ${medalOf(thing).detail.toLowerCase()}.`;
   if (thing.tier === PERFECT_SET.id) return `${kind}. Chỉ có khi thi cả đề 120 phút đạt 990 điểm.`;
+  if (thing.slot === 'ult') return `${kind}. Quay được hoặc mua. Cứ ${ULT.every} câu đúng liên tiếp thì tung một lần, sát thương gấp đôi. Dùng được cùng lúc với kỹ năng đang mang.`;
   if (thing.slot === 'skill') return `${kind}. Quay được hoặc mua. Sát thương như mọi đòn khác, chỉ khác hiệu ứng.`;
   if (thing.tier) return `${kind}. Bạn chưa có món này.`;
   return isDeal(thing, dayKey()) ? `${kind}. Hôm nay giảm ${Math.round((1 - SALE) * 100)}%.` : kind;
@@ -91,6 +92,7 @@ function about(thing) {
 /** Mua xong thì mặc luôn, hoặc bày luôn vào phòng nếu còn chỗ. Trả về lời báo, hoặc null khi không mua được. */
 async function buyThing(thing) {
   if (!await (inRoom(thing) ? buyDecor : buyGear)(thing.id)) return null;
+  if (thing.slot === 'ult') return `Đã mua ${thing.title}. Đúng ${ULT.every} câu liên tiếp là tung ra.`;
   if (thing.slot === 'skill') return `Đã mua ${thing.title}. Lần đánh quái tới sẽ dùng kỹ năng này.`;
   if (!inRoom(thing)) return `Đã mua ${thing.title} và mặc cho nhân vật.`;
   return !thing.w || roomOf(store.wallet).put.some((p) => p.id === thing.id) ? `Đã mua ${thing.title} và bày vào phòng.` : `Đã mua ${thing.title}. Phòng đang chật, hãy cất bớt đồ rồi đặt vào.`;
@@ -118,11 +120,11 @@ export function showThing(thing, redraw, { here = false } = {}) {
     : price ? h('button', { type: 'button', class: 'btn primary', disabled: !canPay(wallet, { ...thing, price }), 'aria-label': `Mua ${thing.title}, giá ${price} ${COINS[thing.coin]}`, onclick: () => finish(buyThing(thing)) }, 'Mua', amount(thing.coin, price)) : null;
   // Món quay chưa có thì chỉ hiện bóng, riêng món huyền thoại và món của mốc 990 thì cho xem trước. Món mặc được thì mặc thử luôn lên nhân vật.
   const hidden = isHidden(thing);
-  const picture = thing.slot === 'skill' ? skillStage(thing.id) : !(SLOTS[thing.slot] ?? LOOKS[thing.slot]) || thing.slot === 'say' || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
+  const picture = isMove(thing) ? skillStage(thing.id) : !(SLOTS[thing.slot] ?? LOOKS[thing.slot]) || thing.slot === 'say' || hidden ? pictureOf(thing) : avatarCard({ ...avatarOf(wallet), [thing.slot]: thing.id }, 'happy');
   const medal = thing.medal && !owned && medalOf(thing);
   const [have, need] = medal ? medal.at(feats()) : [];
   const dialog = h('dialog', { 'aria-label': thing.title }, h('div', { class: 'stack item-card' },
-    h('span', { class: `got-face ${hidden ? 'unseen' : ''} ${thing.slot === 'skill' ? 'wide' : ''}` }, picture),
+    h('span', { class: `got-face ${hidden ? 'unseen' : ''} ${isMove(thing) ? 'wide' : ''}` }, picture),
     thing.tier ? tierTag(thing.tier) : thing.medal ? h('span', { class: 'tier', 'data-tier': 'epic' }, 'Thành tích') : !owned && price < thing.price && h('span', { class: 'cost' }, priceTag(thing)),
     h('div', null, h('h2', null, thing.title), h('p', { class: 'muted small' }, about(thing))),
     medal && h('div', { class: 'goal' }, meter(have, need), h('small', { class: 'muted' }, `${have.toLocaleString('vi-VN')}/${need.toLocaleString('vi-VN')}`)),
@@ -147,10 +149,10 @@ export function thingTile(thing, redraw) {
     owned ? h('b', { class: 'state-done small' }, state) : medal ? h('span', { class: 'need' }, icon('lock'), medal.title) : thing.fest ? h('small', { class: 'muted' }, 'Chưa có') : h('span', { class: 'cost' }, priceTag(thing))));
 }
 
-/** Ba mươi kỹ năng đánh quái, xếp theo bậc. */
-export const skillShelf = (redraw) => [h('p', { class: 'muted small' }, 'Mua ở đây hoặc quay ra. Kỹ năng nào cũng gây sát thương như nhau, chỉ khác hiệu ứng khi đánh boss và săn quái lỗi sai. Chạm vào để xem thử.'),
+/** Các kỹ năng đánh quái, xếp theo bậc. */
+export const skillShelf = (redraw) => [h('p', { class: 'muted small' }, 'Mua ở đây hoặc quay ra. Kỹ năng nào cũng gây sát thương như nhau, chỉ khác hiệu ứng khi đánh boss và săn quái lỗi sai. Riêng chiêu cuối Vạn Kiếm Quy Tông có sát thương gấp đôi. Chạm vào để xem thử.'),
   ['common', 'rare', 'epic', 'legend'].map((tier) => {
-    const list = GEAR.filter((thing) => thing.slot === 'skill' && thing.tier === tier);
+    const list = GEAR.filter((thing) => isMove(thing) && thing.tier === tier);
     return [h('div', { class: 'item-head' }, tierTag(tier), h('b', { class: 'count' }, `${list.filter(owns).length}/${list.length}`)), h('ul', { class: 'album' }, list.map((thing) => thingTile(thing, redraw)))];
   })];
 

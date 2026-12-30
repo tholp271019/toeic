@@ -2,11 +2,11 @@
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EPIC_PITY, EVENT_CHEST, EVENT_ODDS, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EPIC_PITY, EVENT_CHEST, EVENT_ODDS, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS, ULT } from './config.js';
 import { BOOSTED, bestTier, epicLeft, legendLeft, oddsOn, pityLeft, setChest } from './gacha.js';
 import { comingFests, festSets, festsOn } from './festivals.js';
 import { dayKey } from './game.js';
-import { ALL_GEAR, GEAR, HAIRS, PERFECT_SET, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
+import { ALL_GEAR, GEAR, HAIRS, PERFECT_SET, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf, isMove } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import * as store from './store.js';
 import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
@@ -47,9 +47,12 @@ function closetSide() {
   function skillPanel(avatar) {
     const all = GEAR.filter((item) => item.slot === 'skill');
     const mine = rolled('skill');
+    const ults = rolled('ult');
     return h('section', { class: 'panel' }, h('h2', null, 'Kỹ năng đánh quái'), skillStage(avatar.skill),
       mine.length ? chooser(mine.length < all.length ? `Còn ${all.length - mine.length} kỹ năng chưa có` : 'Đã có đủ', 'skill', avatar.skill ?? null, [[null, 'Chém', skillPicture({})], ...mine], wear('skill'), 'gear')
         : h('p', { class: 'muted small' }, 'Bạn đang dùng nhát chém. Quay hoặc mua kỹ năng để đổi hiệu ứng khi đánh boss và săn quái lỗi sai.'),
+      ults.length ? chooser(`Chiêu cuối: tung khi đúng ${ULT.every} câu liên tiếp, sát thương gấp đôi`, 'ult', avatar.ult ?? null, [[null, 'Không dùng', nobody()], ...ults], wear('ult'), 'gear')
+        : h('p', { class: 'muted small' }, `Chiêu cuối: chưa có. Có Vạn Kiếm Quy Tông thì cứ đúng ${ULT.every} câu liên tiếp là tung một lần, sát thương gấp đôi.`),
       linkButton([icon('bag'), 'Mua kỹ năng'], '#/rewards/shop/skills', 'compact'));
   }
   function draw() {
@@ -65,7 +68,7 @@ function closetSide() {
         chooser('Màu tóc', 'tint', avatar.tint, TINTS.map((color, i) => [i, `Màu tóc ${i + 1}`, swatch(color)]).concat(rolled('tint')), wear('tint'), 'color'),
         chooser('Màu áo', 'shirt', avatar.shirt, SHIRTS.map((color, i) => [i, `Màu áo ${i + 1}`, swatch(color)]), wear('shirt'), 'color')),
       h('section', { class: 'panel' }, h('h2', null, 'Đồ của bạn'),
-        Object.entries(SLOTS).filter(([slot]) => slot !== 'skill').map(([slot, title]) => {
+        Object.entries(SLOTS).filter(([slot]) => !isMove({ slot })).map(([slot, title]) => {
           const all = ALL_GEAR.filter((item) => item.slot === slot);
           const mine = all.filter((item) => ownsGear(wallet, item));
           const left = all.length - mine.length;
@@ -112,7 +115,7 @@ async function pullScene(n) {
 function oddsTable(odds) {
   const note = {
     common: 'Trang phục, phụ kiện, kiểu tóc, thú cưng, kỹ năng', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ trong phòng, tóc, thú cưng và kỹ năng hiếm', epic: 'Mười bộ hóa trang, bạn đồng hành, kỹ năng lớn',
-    legend: 'Món của năm bộ Huyền thoại và năm kỹ năng Huyền thoại',
+    legend: 'Món của năm bộ Huyền thoại và sáu kỹ năng Huyền thoại',
   };
   return h('ul', { class: 'odds' }, Object.entries(odds).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]),
     h('b', { class: `count ${percent > ODDS[tier] ? 'boosted' : ''}` }, percent !== ODDS[tier] && h('s', null, h('span', { class: 'sr-only' }, 'Ngày thường '), `${ODDS[tier]}%`), `${percent}%`))));

@@ -2229,3 +2229,19 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 .odds .boosted { color: var(--accent); }
 @media (max-width: 360px) { .odds .count:has(s) { display: grid; justify-items: end; } }
 a.fest-day { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; text-decoration: none; color: inherit; }
+/* Chiêu cuối: thanh nạp năm nấc dưới chân nhân vật, và tên chiêu chạy ngang sân. */
+.ult-bar { position: absolute; left: max(4px, 50% - 250px); bottom: 3px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 2px 6px; background: rgb(12 14 31 / .72); }
+.ult-bar span { display: grid; grid-template-columns: repeat(5, 9px); gap: 2px; }
+.ult-bar i { height: 9px; background: #3a4170; }
+.ult-bar .on { background: linear-gradient(#fff3a8 0 35%, #ffc93c 35%); }
+.ult-bar small { color: #cfd6ff; font-size: 12px; line-height: 1.2; }
+.ult-bar.ready small { color: #ffd95a; font-weight: 700; }
+.over-fx { position: fixed; z-index: 21; white-space: nowrap; pointer-events: none; font-weight: 800; line-height: 1.2; translate: -50% -50%; text-shadow: 3px 0 0 #0c0e1f, -3px 0 0 #0c0e1f, 0 3px 0 #0c0e1f, 0 -3px 0 #0c0e1f, 3px 3px 0 #0c0e1f; }
+.over-fx.name { color: #ffe98a; font-size: clamp(24px, 7.6vw, 36px); letter-spacing: .02em; }
+.over-fx.number { color: #d6f4ff; font-size: 50px; }
+@media (prefers-reduced-motion: no-preference) {
+  .over-fx.name { animation: final-name 2s both; }
+  .over-fx.number { animation: final-number 1.3s ease-out both; }
+}
+@keyframes final-name { 0% { transform: scale(2.4); opacity: 0; } 12%, 72% { transform: none; opacity: 1; } 100% { transform: scale(1.06); opacity: 0; } }
+@keyframes final-number { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.35); opacity: 1; } 34%, 74% { transform: none; opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
