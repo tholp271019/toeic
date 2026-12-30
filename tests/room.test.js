@@ -12,7 +12,7 @@ const full = () => DECOR.reduce((wallet, thing) => giveDecor(wallet, thing.id), 
 
 test('xoay: đủ vòng thì về chỗ cũ, món dài đổi bề ngang với bề sâu', () => {
   assert.deepEqual(turnsOf('sofa'), [0, 1, 2, 3]);
-  assert.deepEqual([turnsOf('window'), turnsOf('lamp'), turnsOf('rug-line')], [[0], [0], [0, 1]]);
+  assert.deepEqual(['window', 'clock', 'photo-linda', 'lamp', 'rug-line'].map(turnsOf), [[0, 2], [0, 2], [0], [0], [0, 1]]);
   assert.deepEqual([sizeOf('sofa', 1), sizeOf('sofa', 2)], [{ w: 1, h: 3 }, { w: 3, h: 1 }]);
   let wallet = putAway(newWallet(), 'desk');
   const seen = [];

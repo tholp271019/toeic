@@ -107,13 +107,14 @@ export const priceOf = (thing, sale) => (sale ? Math.round(thing.price * SALE) :
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 // Món nhìn từ phía nào cũng như nhau, hoặc có chữ không lật được: không cần xoay. Thảm thì xoay ngang hoặc dọc. Món chỉ có hai hướng thì lật trái phải.
-const ROUND = new Set(['lamp', 'palm', 'plant', 'tet-kumquat', 'phoenix-torch', 'galaxy-orrery', 'fairy-fountain', 'perfect-podium']);
+const ROUND = new Set(['chandelier', 'lamp', 'palm', 'plant', 'tet-kumquat', 'phoenix-torch', 'galaxy-orrery', 'fairy-fountain', 'perfect-podium']);
 const FLIPS = new Set(['peach', 'globe', 'telescope', 'dragon-statue', 'ocean-pearl']);
-/** Các hướng của một món: 0 quay ra trước, 1 sang trái, 2 vào trong, 3 sang phải. Đồ treo tường luôn quay ra trước. */
+/** Các hướng của một món: 0 quay ra trước, 1 sang trái, 2 vào trong, 3 sang phải. Đồ treo tường thì lật trái phải. */
 export function turnsOf(id) {
   const { on } = decorOf(id);
   if (on === 'rug') return [0, 1];
-  return on !== 'floor' || ROUND.has(id) ? [0] : FLIPS.has(id) ? [0, 2] : [0, 1, 2, 3];
+  if (ROUND.has(id) || id.startsWith('photo-')) return [0];
+  return on === 'wall' || FLIPS.has(id) ? [0, 2] : [0, 1, 2, 3];
 }
 /** Số ô một món chiếm khi đã xoay `r` lần. */
 export function sizeOf(id, r = 0) {

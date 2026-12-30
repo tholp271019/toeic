@@ -188,8 +188,8 @@ function paintPhoto(R, x, y, look) {
   R(x + 6, y + 7, 1, 1, '#1b1b1b'); R(x + 9, y + 7, 1, 1, '#1b1b1b'); if (look.beard) R(x + 5, y + 9, 6, 2, look.hair);
 }
 function paintDecor(R, id, x, y, t = STILL, r = 0, air = NOON) {
-  if (PAINT[id]) return paintTurned(R, id, x, y, r, t, (...at) => PAINT[id](...at, air));
-  paintPhoto(R, x, y, PEOPLE.find((person) => `photo-${person.id}` === id).look);
+  const front = PAINT[id] ?? ((B, i, j) => paintPhoto(B, i, j, PEOPLE.find((person) => `photo-${person.id}` === id).look));
+  paintTurned(R, id, x, y, r, t, (...at) => front(...at, air));
 }
 
 const LIVELY = ['dragon-statue', 'phoenix-torch', 'galaxy-orrery', 'ocean-pearl', 'fairy-fountain', 'perfect-podium'];
