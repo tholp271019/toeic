@@ -1,7 +1,7 @@
 // Trang Sự kiện: ngày lễ đang diễn ra, các mốc và quà của nó, rồi lịch tháng và các ngày lễ sắp tới. Luật ở js/festivals.js.
 import { gearPicture } from './avatar-draw.js';
 import { chestReward } from './chest.js';
-import { DAY_MOVES, FEST } from './config.js';
+import { DAY_MOVES, EVENT_ODDS, FEST } from './config.js';
 import { comingFests, festsOn, itemsOf, progressOf } from './festivals.js';
 import { dayKey, daysTo } from './game.js';
 import { ALL_GEAR, avatarOf, ownsGear } from './gear.js';
@@ -63,7 +63,8 @@ function festPanel(fest, redraw) {
         !got && [meter(Math.min(day.moves, DAY_MOVES), DAY_MOVES), h('small', null, `${Math.min(day.moves, DAY_MOVES)}/${DAY_MOVES}`)]), chestReward(FEST.day)),
       h('h3', null, 'Các mốc của sự kiện'),
       h('ol', { class: 'fest-steps' }, steps.map((step) => stepRow(step, redraw))),
-      h('div', { class: 'fest-day' }, icon(done ? 'check' : 'gift'), h('b', null, done ? 'Đã nhận rương lớn' : `Qua cả ${steps.length} mốc`), chestReward(FEST.chest))));
+      h('div', { class: 'fest-day' }, icon(done ? 'check' : 'gift'), h('b', null, done ? 'Đã nhận rương lớn' : `Qua cả ${steps.length} mốc`), chestReward(FEST.chest)),
+      h('a', { class: 'fest-day', href: '#/me/pull' }, icon('ticket'), h('b', null, `Quay thưởng: Sử thi x${EVENT_ODDS.epic}, Huyền thoại x${EVENT_ODDS.legend}`), icon('next'))));
 }
 
 /** TOEIC Town khi trang trí cho ngày lễ này: hình xem trước, ngày treo, các từ tiếng Anh và lối vào dạo thử. */

@@ -34,7 +34,7 @@ export function examDay(key) {
  * `medals`: huy hiệu đã đạt và ngày đạt. `marked`: mốc cấp cao nhất đã trao rương. `bosses`: kết quả từng màn.
  * `fast`: số câu nghe nhanh đang đúng liên tiếp. Bốn mục này xem js/feats.js và js/fight.js. `passes`: thẻ mở khu ở TOEIC Town.
  * `town`: truyện, tình bạn và chuyện hôm nay ở TOEIC Town, xem js/town-life.js. `room`: phòng riêng, xem js/town-room.js.
- * `tickets`: vé quay thưởng, `pity` và `luck`: số lần quay liền nhau chưa có món hiếm, chưa có món huyền thoại, `gear`: các món quay được, `avatar`: nhân vật đang mặc gì, `sets`: các bộ đã đủ. Xem js/gear.js và js/gacha.js.
+ * `tickets`: vé quay thưởng, `pity`, `dry` và `luck`: số lần quay liền nhau chưa có món hiếm, chưa có món sử thi, chưa có món huyền thoại, `gear`: các món quay được, `avatar`: nhân vật đang mặc gì, `sets`: các bộ đã đủ. Xem js/gear.js và js/gacha.js.
  * `fests`: quà đã nhận trong từng sự kiện ngày lễ, xem js/festivals.js. `fx`: hiệu ứng của bộ huyền thoại đang dùng và các công tắc, xem fxOf trong js/gear.js.
  * `road`: đang ở chặng nào, màn nào của lộ trình, xem js/road.js. `codes`: { giftcode đã nhận: ngày nhận }, xem js/giftcode.js.
  * `chain`: chuỗi nhiệm vụ của tuần gần nhất, xem js/quests.js. `kit`: số vật phẩm đánh boss đang có, ai cũng được tặng sẵn mỗi loại một món.
@@ -42,7 +42,7 @@ export function examDay(key) {
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
   looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], peaks: {}, medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
-  tickets: FIRST_TICKETS, pity: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {}, road: {}, codes: {},
+  tickets: FIRST_TICKETS, pity: 0, dry: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {}, road: {}, codes: {},
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */

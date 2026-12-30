@@ -8,7 +8,7 @@ import * as store from './store.js';
 import { LOOKS, lookSample, owns, setTheme, theme } from './view-look.js';
 import { seedName, treePicture } from './trees.js';
 import { COINS, amount, ask, askChoices, button, h, icon, linkButton, longList, toast } from './ui.js';
-import { dealShelf, tierTag } from './view-thing.js';
+import { dealShelf, skillShelf, tierTag } from './view-thing.js';
 import { BADGES, CROSS, DOUBLE, FONTS, FRAMES, HINT, KIT, LEAVE, PARTY, PATTERNS, REPAIR, SEEDS, SPRINT, SWAP } from './wares.js';
 
 const IDEAS = [['Xem một tập phim', 300, 'gold'], ['Một ly trà sữa', 500, 'gold'], ['Đi ăn món mình thích', 1200, 'gold'], ['Mua một món đồ nhỏ', 30, 'gem']];
@@ -194,7 +194,7 @@ export function shopSide(redraw) {
   const wardrobe = h('ul', { class: 'list' }, ware('bag', 'Tiệm phụ kiện', 'Ba lô, áo choàng, mũ, đồ cầm tay, hào quang… cho nhân vật của bạn.', linkButton('Xem', '#/me/shop', 'compact')));
 
   const shelves = [
-    ['Ưu đãi hôm nay', 'Ưu đãi', dealShelf(redraw), 'deals'], ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games], ['Vật phẩm đánh boss', 'Vật phẩm', kit, 'kit'], ['Phụ kiện cho nhân vật', 'Phụ kiện', wardrobe], ['Đồ cho phòng riêng', 'Phòng riêng', room],
+    ['Ưu đãi hôm nay', 'Ưu đãi', dealShelf(redraw), 'deals'], ['Kỹ năng đánh quái', 'Kỹ năng', h('div', { class: 'panel' }, skillShelf(redraw)), 'skills'], ['Phần thưởng của bạn', 'Phần thưởng', wishes], ['Giữ nhịp học', 'Giữ nhịp', tickets], ['Trò chơi và gợi ý', 'Trò chơi', games], ['Vật phẩm đánh boss', 'Vật phẩm', kit, 'kit'], ['Phụ kiện cho nhân vật', 'Phụ kiện', wardrobe], ['Đồ cho phòng riêng', 'Phòng riêng', room],
     ['Giống cây', 'Giống cây', seeds, 'seeds'],
     ['Khung thẻ', 'Khung thẻ', frames], ['Kiểu chữ trên thẻ', 'Kiểu chữ', fonts], ['Nền thẻ', 'Nền thẻ', patterns], ['Hình đeo cạnh chuỗi ngày', 'Hình đeo', badges],
     ['Hiệu ứng', 'Hiệu ứng', extras], ['Giao diện màu', 'Màu', colors], ['Đã đổi', 'Đã đổi', history],

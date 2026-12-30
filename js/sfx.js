@@ -67,6 +67,17 @@ export const SOUNDS = {
   books: () => [0, 0.13, 0.26].flatMap((at, i) => [hiss(at, 0.13, 700, { to: 1700, vol: 0.24 }), ...thud(at + 0.17, 0.3, 230 - i * 25)]),
   claws: () => [0, 0.07, 0.14].map((at) => hiss(at, 0.12, 6500, { to: 1400, vol: 0.55 })),
   words: () => [76, 72, 74, 69, 71, 67].map((note, i) => tone(i * 0.075, 0.06, hz(note), { to: hz(note - 5), vol: 0.2 })),
+  // Kỹ năng của người chơi: mỗi hệ một tiếng bay tới, `late` giây sau thì tiếng trúng đích. Xem js/skill-fx.js.
+  skill({ set = 'blaze', late = 0.3, power = 1 } = {}) {
+    const fly = {
+      blaze: [hiss(0, late + 0.1, 500, { to: 1900, vol: 0.42, type: 'lowpass' }), tone(0, late + 0.06, 130, { to: 330, vol: 0.1, type: 'sawtooth' })],
+      tide: [hiss(0, late + 0.12, 900, { to: 2600, vol: 0.34 }), ...[0, 1, 2].map((i) => tone((late * i) / 3, 0.09, 420 + i * 130, { to: 760 + i * 160, vol: 0.14, type: 'triangle' }))],
+      storm: [hiss(0, late + 0.05, 5200, { to: 2200, vol: 0.24 }), ...[0, 1, 2, 3].map((i) => tone((late * i) / 4, 0.04, 1300 - (i % 2) * 500, { to: 300, vol: 0.1, type: 'sawtooth' }))],
+      grove: [hiss(0, late + 0.08, 380, { to: 900, vol: 0.5, type: 'lowpass' }), ...[0, 1, 2].map((i) => hiss((late * i) / 3, 0.06, 2300 - i * 350, { vol: 0.26 }))],
+      cosmos: tune(0, Math.max(0.035, late / 6), [72, 76, 79, 83, 86, 91], { vol: 0.12, type: 'triangle', last: 0.24 }),
+    }[set];
+    return [...fly, ...thud(late, 0.44 + Math.min(power, 5) * 0.03, 250), hiss(late, 0.26, { blaze: 1500, tide: 3000, storm: 6000, grove: 800, cosmos: 4200 }[set], { to: 220, vol: 0.42 })];
+  },
 
   /* Mở rương */
   shake: () => Array.from({ length: 9 }, (_, i) => [hiss(i * 0.11, 0.045, 1500 + (i % 2) * 700, { vol: 0.42 }), tone(i * 0.11, 0.05, 200 + i * 28, { vol: 0.13 })]).flat(),

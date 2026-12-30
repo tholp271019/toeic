@@ -2,16 +2,17 @@
 import { avatarCard, avatarFace, hairPicture } from './avatar-draw.js';
 import { chestReward, markChests } from './chest.js';
 import { RAINBOW, giftChest, openChests, playChests } from './chest-scene.js';
-import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EVENT_CHEST, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
-import { bestTier, legendLeft, pityLeft, setChest } from './gacha.js';
-import { festSets } from './festivals.js';
+import { BOSS, CHAIN_CHEST, CHAPTER_CHEST, DAY_CHEST, EPIC_CHEST, EPIC_PITY, EVENT_CHEST, EVENT_ODDS, EXAM, FEST, LEGEND_CHEST, LEGEND_PITY, LESSON_BOSS, LEVEL_CHEST, ODDS, PEAKS, PITY, SET_CHEST, SPARE, STREAK_TICKETS, SUNDAY_CHEST, WEEK_CHEST, WEEK_DAYS } from './config.js';
+import { BOOSTED, bestTier, epicLeft, legendLeft, oddsOn, pityLeft, setChest } from './gacha.js';
+import { comingFests, festSets, festsOn } from './festivals.js';
 import { dayKey } from './game.js';
 import { ALL_GEAR, GEAR, HAIRS, PERFECT_SET, SHIRTS, SKINS, SLOTS, TIERS, TINTS, avatarOf, ownsGear, perfectOf, setsOf } from './gear.js';
 import { setAvatar, spin } from './progress.js';
 import * as store from './store.js';
 import { COINS, amount, backLink, band, button, h, heading, icon, linkButton, meter, page, toast } from './ui.js';
-import { span, waitText } from './view-calendar.js';
+import { short, span, waitText } from './view-calendar.js';
 import { remindersOn, setReminders } from './view-coach.js';
+import { skillPicture, skillStage } from './view-skill.js';
 import { gotCard, isHidden, pictureOf, showThing, thingTile, tierTag } from './view-thing.js';
 import { wardrobeSide } from './view-wardrobe.js';
 import { kitOf } from './wares.js';
@@ -42,6 +43,15 @@ function closetSide() {
   const stage = h('div', { class: 'me-stage' });
   const rolled = (slot) => GEAR.filter((item) => item.slot === slot && ownsGear(store.wallet, item)).map((item) => [item.id, item.title, pictureOf(item)]);
   const wear = (key) => (value) => setAvatar(key, value).then(draw, () => toast('Chưa lưu được. Hãy thử lại.'));
+  /** Kỹ năng đang mang, có sân diễn thử. Không mang gì thì là nhát chém. */
+  function skillPanel(avatar) {
+    const all = GEAR.filter((item) => item.slot === 'skill');
+    const mine = rolled('skill');
+    return h('section', { class: 'panel' }, h('h2', null, 'Kỹ năng đánh quái'), skillStage(avatar.skill),
+      mine.length ? chooser(mine.length < all.length ? `Còn ${all.length - mine.length} kỹ năng chưa có` : 'Đã có đủ', 'skill', avatar.skill ?? null, [[null, 'Chém', skillPicture({})], ...mine], wear('skill'), 'gear')
+        : h('p', { class: 'muted small' }, 'Bạn đang dùng nhát chém. Quay hoặc mua kỹ năng để đổi hiệu ứng khi đánh boss và săn quái lỗi sai.'),
+      linkButton([icon('bag'), 'Mua kỹ năng'], '#/rewards/shop/skills', 'compact'));
+  }
   function draw() {
     const { wallet } = store;
     const avatar = avatarOf(wallet);
@@ -55,7 +65,7 @@ function closetSide() {
         chooser('Màu tóc', 'tint', avatar.tint, TINTS.map((color, i) => [i, `Màu tóc ${i + 1}`, swatch(color)]).concat(rolled('tint')), wear('tint'), 'color'),
         chooser('Màu áo', 'shirt', avatar.shirt, SHIRTS.map((color, i) => [i, `Màu áo ${i + 1}`, swatch(color)]), wear('shirt'), 'color')),
       h('section', { class: 'panel' }, h('h2', null, 'Đồ của bạn'),
-        Object.entries(SLOTS).map(([slot, title]) => {
+        Object.entries(SLOTS).filter(([slot]) => slot !== 'skill').map(([slot, title]) => {
           const all = ALL_GEAR.filter((item) => item.slot === slot);
           const mine = all.filter((item) => ownsGear(wallet, item));
           const left = all.length - mine.length;
@@ -64,6 +74,7 @@ function closetSide() {
             : h('p', { class: 'muted small' }, `${title}: chưa có món nào.`);
         }),
         h('div', { class: 'row' }, linkButton([icon('bag'), 'Tới tiệm'], '#/me/shop', wallet.tickets ? '' : 'primary'), linkButton([icon('ticket'), wallet.tickets ? `Quay (${wallet.tickets} vé)` : 'Quay'], '#/me/pull', wallet.tickets ? 'primary' : ''))),
+      skillPanel(avatar),
       h('section', { class: 'panel' }, h('h2', null, 'Nhắc học'),
         h('label', { class: 'switch' }, h('span', null, 'Nhân vật nhắc bạn nên học gì'), h('input', { type: 'checkbox', role: 'switch', checked: remindersOn(), onchange: (e) => setReminders(e.target.checked) })),
         h('p', { class: 'muted small' }, 'Lời nhắc hiện ở trang Học và cuối mỗi lượt, dựa vào số từ đến hạn, câu sai và nhiệm vụ của bạn. Tắt mục này thì vẫn được báo khi có giftcode mới. App không gửi được thông báo khi đang đóng.')));
@@ -97,24 +108,37 @@ async function pullScene(n) {
   markChests();
 }
 
-function oddsTable() {
+/** Tỉ lệ hôm nay. Trong sự kiện thì ghi kèm tỉ lệ ngày thường. */
+function oddsTable(odds) {
   const note = {
-    common: 'Trang phục, phụ kiện, kiểu tóc, thú cưng', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ trong phòng, tóc và thú cưng hiếm', epic: 'Mười bộ hóa trang, bạn đồng hành, tóc đặc biệt',
-    legend: 'Món của năm bộ Huyền thoại',
+    common: 'Trang phục, phụ kiện, kiểu tóc, thú cưng, kỹ năng', helper: 'Đồ dùng khi đánh boss', rare: 'Mũ, đồ trong phòng, tóc, thú cưng và kỹ năng hiếm', epic: 'Mười bộ hóa trang, bạn đồng hành, kỹ năng lớn',
+    legend: 'Món của năm bộ Huyền thoại và năm kỹ năng Huyền thoại',
   };
-  return h('ul', { class: 'odds' }, Object.entries(ODDS).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]), h('b', { class: 'count' }, `${percent}%`))));
+  return h('ul', { class: 'odds' }, Object.entries(odds).map(([tier, percent]) => h('li', null, tierTag(tier), h('span', null, note[tier]),
+    h('b', { class: `count ${percent > ODDS[tier] ? 'boosted' : ''}` }, percent !== ODDS[tier] && h('s', null, h('span', { class: 'sr-only' }, 'Ngày thường '), `${ODDS[tier]}%`), `${percent}%`))));
+}
+/** Báo sự kiện đang tăng tỉ lệ, hoặc sự kiện kế tiếp. */
+function eventNote() {
+  const day = dayKey();
+  const [fest] = festsOn(day);
+  const [next] = comingFests(day);
+  return fest
+    ? h('a', { class: 'boost', href: '#/events', style: `--tone: ${fest.tone}` }, h('b', null, `${fest.title}: tăng tỉ lệ mọi món`), h('span', null, `Sử thi x${EVENT_ODDS.epic}, Huyền thoại x${EVENT_ODDS.legend}. Hết ngày ${short(fest.end)}.`))
+    : h('p', { class: 'muted small' }, `Trong ngày lễ, tỉ lệ Sử thi x${EVENT_ODDS.epic} và Huyền thoại x${EVENT_ODDS.legend}. Dịp gần nhất: ${next.title}, ${span(next)}.`);
 }
 
-/** Bộ đếm tới món huyền thoại chắc chắn có, và năm bộ đã góp được bao nhiêu. */
+/** Một bộ đếm tới lần chắc chắn có món bậc `tier`. */
+const counter = (tier, left, every, note) => [h('div', { class: 'item-head' }, tierTag(tier), h('b', { class: 'count' }, `${every - left}/${every}`)), meter(every - left, every), h('p', { class: 'small' }, note)];
+const countNote = (name, left) => (left <= 1 ? `Lần quay tới chắc chắn ra một món ${name}.` : `Chậm nhất ${left} lần quay nữa chắc chắn ra một món ${name}.`);
+
+/** Bộ đếm tới món sử thi và huyền thoại chắc chắn có, và năm bộ huyền thoại đã góp được bao nhiêu. */
 function luckBox() {
   const { wallet } = store;
   const sets = setsOf(wallet).filter((set) => set.legend);
-  const left = legendLeft(wallet);
-  const done = sets.every((set) => set.full);
+  const every = (tier) => GEAR.filter((item) => item.tier === tier).every((item) => ownsGear(wallet, item));
   return h('div', { class: 'luck' },
-    h('div', { class: 'item-head' }, tierTag('legend'), h('b', { class: 'count' }, `${LEGEND_PITY - left}/${LEGEND_PITY}`)),
-    meter(LEGEND_PITY - left, LEGEND_PITY),
-    h('p', { class: 'small' }, done ? 'Bạn đã có đủ cả năm bộ Huyền thoại.' : left <= 1 ? 'Lần quay tới chắc chắn ra một món Huyền thoại.' : `Chậm nhất ${left} lần quay nữa chắc chắn ra một món Huyền thoại.`),
+    counter('epic', epicLeft(wallet), EPIC_PITY, every('epic') ? 'Bạn đã có đủ mọi món Sử thi.' : countNote('Sử thi', epicLeft(wallet))),
+    counter('legend', legendLeft(wallet), LEGEND_PITY, every('legend') ? 'Bạn đã có đủ mọi món Huyền thoại.' : countNote('Huyền thoại', legendLeft(wallet))),
     h('div', { class: 'legends' }, sets.map((set) => h('a', { href: '#/me/sets', onclick: () => { opened.add('group-legend').add(set.id); }, 'aria-label': `Bộ ${set.title}, có ${set.have} trên ${set.items.length} món`, 'data-tier': 'legend' }, h('span', { class: 'got-face' }, pictureOf(set.items[0])), `${set.have}/${set.items.length}`))));
 }
 
@@ -131,7 +155,7 @@ function pullSide(redraw) {
       ['Lên cấp 5, 10, 15, 20', LEVEL_CHEST], ['Xong một sự kiện ngày lễ', FEST.chest], ['Đủ một bộ thường hoặc phong cách', SET_CHEST], ['Đủ một bộ Sử thi', EPIC_CHEST], ['Đủ một bộ Huyền thoại', LEGEND_CHEST]]],
   ];
   return [
-    h('section', { class: 'panel pull' }, giftChest(),
+    h('section', { class: 'panel pull' }, giftChest(), eventNote(),
       h('p', { class: 'have', role: 'status' }, amount('ticket', tickets), h('span', { class: 'muted' }, tickets ? 'đang có' : 'Học để có thêm vé')),
       h('div', { class: 'pull-row' },
         h('button', { type: 'button', class: 'btn primary', disabled: tickets < 1, onclick: () => go(1) }, 'Quay 1 lần', amount('ticket', 1)),
@@ -139,8 +163,8 @@ function pullSide(redraw) {
       h('p', { class: 'muted small' }, full ? 'Bạn đã có đủ mọi món. Quay tiếp thì nhận vàng, kim cương hoặc vật phẩm.'
         : left <= 1 ? 'Lần quay tới chắc chắn ra món hiếm trở lên.' : `Chậm nhất ${left} lần quay nữa sẽ có món hiếm trở lên.`),
       luckBox()),
-    h('section', { class: 'panel' }, h('h2', null, 'Tỉ lệ mỗi lần quay'), oddsTable(),
-      h('p', { class: 'muted small' }, `Không bao giờ ra món bạn đã có. Bậc nào hết món mới thì được ${SPARE.common.gold} vàng (thường), ${SPARE.rare.gems} kim cương (hiếm), ${SPARE.epic.gems} kim cương (sử thi) hoặc ${SPARE.legend.gems} kim cương (huyền thoại). Cứ ${PITY} lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên, cứ ${LEGEND_PITY} lần thì chắc chắn có một món huyền thoại.`)),
+    h('section', { class: 'panel' }, h('h2', null, festsOn(dayKey()).length ? 'Tỉ lệ trong sự kiện' : 'Tỉ lệ mỗi lần quay'), oddsTable(oddsOn(dayKey())),
+      h('p', { class: 'muted small' }, `Không bao giờ ra món bạn đã có. Bậc nào hết món mới thì được ${SPARE.common.gold} vàng (thường), ${SPARE.rare.gems} kim cương (hiếm), ${SPARE.epic.gems} kim cương (sử thi) hoặc ${SPARE.legend.gems} kim cương (huyền thoại). Cứ ${PITY} lần quay liền nhau thì chắc chắn có ít nhất một món hiếm trở lên, cứ ${EPIC_PITY} lần thì có một món sử thi, cứ ${LEGEND_PITY} lần thì có một món huyền thoại. Đúng lần chắc chắn có sử thi mà trúng huyền thoại thì món sử thi tới ở lần sau.`)),
     h('section', { class: 'panel' }, h('h2', null, 'Cách có vé'),
       ways.map(([title, list]) => [h('h3', { class: 'ways-title' }, title), h('ul', { class: 'odds ways' }, list.map(([text, { tickets: n }]) => h('li', null, h('span', null, text), amount('ticket', n, '+'))))]),
       h('p', { class: 'muted small' }, 'Vé nằm trong rương thưởng. Vé chỉ có nhờ học, không mua được bằng vàng, kim cương hay tiền thật.'))];
@@ -183,10 +207,11 @@ function setFold(set, redraw, kind = 'set-row') {
 }
 
 const GROUPS = [
-  ['plain', 'Bộ thường', ({ epic, legend, style, fest }) => !epic && !legend && !style && !fest],
+  ['plain', 'Bộ thường', ({ epic, legend, style, fest, skill }) => !epic && !legend && !style && !fest && !skill],
+  ['skill', 'Kỹ năng đánh quái', ({ skill }) => skill, 'Quay được hoặc mua ở Cửa hàng. Chọn kỹ năng để dùng ở Tủ đồ.'],
   ['style', 'Phong cách', ({ style }) => style, 'Tóc, màu nhuộm, nét mặt và bong bóng lời thoại đổi ở Tủ đồ. Tường và sàn đổi ở phòng riêng. Thú cưng đi theo bạn trong TOEIC Town.'],
   ['epic', 'Bộ Sử thi', ({ epic }) => epic, 'Mỗi bộ là một bộ hóa trang năm món, món nào cũng mặc hoặc mang theo được.'],
-  ['legend', 'Bộ Huyền thoại', ({ legend }) => legend, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`],
+  ['legend', 'Bộ Huyền thoại', ({ legend }) => legend, `Tỉ lệ ${ODDS.legend}% mỗi lần quay, trong ngày lễ là ${BOOSTED.legend}%, cứ ${LEGEND_PITY} lần thì chắc chắn có một món. Mỗi bộ có phụ kiện, đồ trang trí, khung thẻ, nền thẻ và giống cây. Đủ bộ thì nhân vật có hiệu ứng riêng: ánh sáng quanh người, dấu chân và linh vật bay theo sau.`],
   ['fest', 'Quà ngày lễ', ({ fest }) => fest, 'Chỉ nhận được trong ngày lễ, năm nào cũng có lại. Ngày lễ gần nhất xếp trước.'],
 ];
 

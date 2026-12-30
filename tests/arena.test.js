@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fx, STRIKE_KINDS } from '../js/boss-fx.js';
+import { GEAR } from '../js/gear.js';
+import { SKILLS, drawSkill, landOf, lengthOfSkill } from '../js/skill-fx.js';
 import { BOSSES, BUG_STRIKES, MOODS, WEEK_BOSSES, bossArt, bugArt, lessonArt, lessonStrike } from '../js/bosses.js';
 
 // Bản tối giản của trang web, đủ để dựng hình SVG rồi đọc lại thành chữ.
@@ -45,6 +47,22 @@ test('vẽ xong một nét mặt thì không để dấu lại cho hình sau', (
   lessonArt(3, 'WAS').face('roar', true);
   bossArt('part5').face('hurt', true);
   assert.equal(String(bossArt('part1').face('calm')), before);
+});
+
+test('ba mươi kỹ năng vẽ được ở mọi lúc, với số hợp lệ, và trúng đích sớm', () => {
+  const ids = GEAR.filter((thing) => thing.slot === 'skill').map((thing) => thing.id);
+  assert.deepEqual(Object.keys(SKILLS).sort(), [...ids].sort());
+  assert.equal(ids.length, 30);
+  for (const id of ids) {
+    assert.ok(landOf(id) <= 620 && lengthOfSkill(id) <= 1600, id);
+    for (const power of [1, 12]) for (let t = 0; t < 1; t += 0.02) {
+      let drawn = 0;
+      const pen = { fillRect: (...box) => { drawn++; assert.ok(box.every(Number.isFinite), id); } };
+      const box = (x, y, a, b, color) => { drawn++; assert.ok([x, y, a, b].every(Number.isFinite) && /^#[0-9a-f]{6}$/.test(color), `${id} ${t.toFixed(2)} ${[x, y, a, b, color]}`); };
+      drawSkill(id, { w: 130, h: 280, pen, box, power, colors: ['#ffd24a'], from: [28, 60], to: [96, 58] }, t);
+      if (Math.abs(t - landOf(id) / lengthOfSkill(id)) < 0.1) assert.ok(drawn > 0, id);
+    }
+  }
 });
 
 test('máy bật Giảm chuyển động thì không vẽ hiệu ứng nào', () => {

@@ -2,7 +2,7 @@
 import { HONORS, SLOTS, WARDROBE, ownsGear } from './gear.js';
 import * as store from './store.js';
 import { h } from './ui.js';
-import { dealShelf, thingTile } from './view-thing.js';
+import { dealShelf, skillShelf, thingTile } from './view-thing.js';
 
 export function wardrobeSide(redraw) {
   const shelf = (title, list, note) => h('section', { class: 'panel' },
@@ -11,6 +11,7 @@ export function wardrobeSide(redraw) {
   return [
     h('section', { class: 'panel' }, h('h2', null, 'Ưu đãi hôm nay'), dealShelf(redraw)),
     ...Object.entries(SLOTS).map(([slot, title]) => [title, WARDROBE.filter((thing) => thing.slot === slot)]).filter(([, list]) => list.length).map(([title, list]) => shelf(title, list)),
+    h('section', { class: 'panel' }, h('h2', null, 'Kỹ năng đánh quái'), skillShelf(redraw)),
     shelf('Phụ kiện thành tích', HONORS, 'Không bán và không quay được. Đạt huy hiệu nào thì có ngay món tặng kèm.'),
-    h('p', { class: 'muted small' }, 'Chạm vào một món để mặc thử, nghe từ tiếng Anh và mua. Các món ở đây không nằm trong lượt quay.')];
+    h('p', { class: 'muted small' }, 'Chạm vào một món để mặc thử, nghe từ tiếng Anh và mua. Trừ kỹ năng, các món ở đây không nằm trong lượt quay.')];
 }

@@ -229,7 +229,7 @@ export function validateBackup(data) {
       && (w.passes === undefined || (Array.isArray(w.passes) && w.passes.every(isFilled)))
       && [w.marked, w.fast].every((n) => n === undefined || isCount(n)) && (w.medals === undefined || (isObject(w.medals) && Object.values(w.medals).every(isFilled)))
       && (w.bosses === undefined || (isObject(w.bosses) && Object.values(w.bosses).every((b) => isObject(b) && isCount(b.wins) && isCount(b.tries) && (b.lost === undefined || isCount(b.lost)))))
-      && [w.tickets, w.pity, w.luck].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar)) && (w.fx === undefined || isObject(w.fx))
+      && [w.tickets, w.pity, w.dry, w.luck].every((n) => n === undefined || isCount(n)) && [w.gear, w.sets].every((list) => list === undefined || (Array.isArray(list) && list.every(isFilled))) && (w.avatar === undefined || isObject(w.avatar)) && (w.fx === undefined || isObject(w.fx))
       && (w.fests === undefined || (isObject(w.fests) && Object.values(w.fests).every((f) => isObject(f) && Array.isArray(f.steps) && f.steps.every(isCount) && Array.isArray(f.days) && f.days.every(isFilled))))
       && (w.codes === undefined || (isObject(w.codes) && Object.values(w.codes).every(isFilled)))
       && (w.road === undefined || (isObject(w.road) && isRoad(w.road)))

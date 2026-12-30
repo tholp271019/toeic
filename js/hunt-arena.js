@@ -4,7 +4,10 @@ import { fighter, heroFigure, middle } from './boss-arena.js';
 import { calm, clearFx, fx } from './boss-fx.js';
 import { BUG_STRIKES, bugArt } from './bosses.js';
 import { HITS } from './config.js';
+import { avatarOf } from './gear.js';
 import { play } from './sfx.js';
+import { useSkill } from './skill-fx.js';
+import * as store from './store.js';
 import { h } from './ui.js';
 
 const HIT_AT = 150; // nhân vật lao tới, chừng này mili giây sau thì nhát chém chạm quái
@@ -14,6 +17,7 @@ const kindOf = (id) => [...String(id)].reduce((sum, c) => (sum * 31 + c.charCode
 /** `head(results, index)`: hàng trên cùng của sân, có nút thoát và số câu. */
 export function makeHunt(head) {
   const hero = heroFigure();
+  const { skill } = avatarOf(store.wallet); // kỹ năng đang mang, trống thì chém
   const bar = h('span', { class: 'bug-bar', role: 'img' }, Array.from({ length: HITS }, () => h('i')));
   const place = h('div', { class: 'bug-place' });
   const field = h('div', { class: 'arena-field' }, hero.el, place, h('div', { class: 'bug-life' }, h('b', null, 'Quái lỗi sai'), bar));
@@ -59,16 +63,17 @@ export function makeHunt(head) {
         fx('guard', { to: middle(foe.body) });
         return shout('call', 'Đỡ được', field, 1300);
       }
-      play('slash', { power: run });
-      fx('slash', { to: middle(foe.body, 0, 0.05), power: run });
-      life(now);
-      foe.act(now ? 'hit' : 'fall', now ? 520 : 0);
-      if (now) return shout('damage', '-1', foe.el, 1100);
-      hero.rest('cheer');
-      shout('damage big', 'Diệt!', foe.el, 1100);
-      quake();
-      play('fall');
-      return later(320, () => fx('burst', { to: middle(foe.el), colors: [bugArt(kind).glow], power: 2 }));
+      const land = useSkill(skill, { from: middle(hero.el, 0.3), to: middle(foe.body, 0, 0.05), power: run, bottom: skill && el.getBoundingClientRect().bottom });
+      return later(land, () => {
+        life(now);
+        foe.act(now ? 'hit' : 'fall', now ? 520 : 0);
+        if (now) return shout('damage', '-1', foe.el, 1100);
+        hero.rest('cheer');
+        shout('damage big', 'Diệt!', foe.el, 1100);
+        quake();
+        play('fall');
+        return later(320, () => fx('burst', { to: middle(foe.el), colors: [bugArt(kind).glow], power: 2 }));
+      });
     });
   }
   /** Trả lời sai: quái đánh trả rồi hồi đủ máu. */

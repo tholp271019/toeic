@@ -6,6 +6,7 @@ import { dealsOf, isDeal, priceToday } from '../js/deals.js';
 import { MEDALS } from '../js/feats.js';
 import { pull } from '../js/gacha.js';
 import { addDays, buy, newWallet, openWallet } from '../js/game.js';
+import { SKILLS } from '../js/skill-fx.js';
 import { ALL_GEAR, FESTIVE, GEAR, HONORS, LOOKS, PERFECT, SLOTS, WARDROBE, avatarOf, dress, fxOf, fxSets, gearOf, giveGear, givePerfect, honorOf, ownsGear, perfectOf, setsOf, wearsOf } from '../js/gear.js';
 import { isSale } from '../js/town-life.js';
 import { DECOR, PAINTS, ROOM, SALE, decorOf, ownsDecor, roomOf, usePaint, wordOf } from '../js/town-room.js';
@@ -30,7 +31,7 @@ test('món nào cũng có tên riêng, một từ tiếng Anh có phiên âm, v�
 
 test('món nào cũng có hình', () => {
   const [avatar, room, icons, pixels, css] = [['avatar', 'festive', 'everyday', 'epic', 'style'].map((name) => read(`js/${name}-draw.js`)).join(''), read('js/town-room-draw.js') + read('js/outdoors.js'), read('js/ui.js'), read('js/pixels.js'), read('css/style.css')];
-  for (const { id, slot } of ALL_GEAR) if (slot === 'say') assert.ok(css.includes(`[data-say="${id}"]`), id); else if (SLOTS[slot] ?? LOOKS[slot]) assert.ok([": {", ': (', ": '#", ': rows('].some((start) => avatar.includes(` '${id}'${start}`)), id);
+  for (const { id, slot } of ALL_GEAR) if (slot === 'say') assert.ok(css.includes(`[data-say="${id}"]`), id); else if (slot === 'skill') assert.ok(SKILLS[id], id); else if (SLOTS[slot] ?? LOOKS[slot]) assert.ok([": {", ': (', ": '#", ': rows('].some((start) => avatar.includes(` '${id}'${start}`)), id);
   for (const { id } of [...DECOR, ...PAINTS]) if (!id.startsWith('photo-')) assert.ok(new RegExp(`^  '?${id}'?(\\(R|: \\(R|: SIGHTS)`, 'm').test(room), id);
   for (const { id } of wares.BADGES) for (const file of [icons, pixels]) assert.match(file, new RegExp(`^  ${id}: '`, 'm'));
   for (const { id } of wares.FRAMES.slice(1)) assert.ok(css.includes(`[data-frame="${id}"]`), id);
@@ -138,7 +139,7 @@ test('ví của bản trước: đồ đã có, đồ đang mặc và bộ đã 
   assert.deepEqual(avatarOf(wallet), avatarOf(old));
   assert.ok(avatarOf(wallet).hat && avatarOf(wallet).mate);
   assert.deepEqual(setsOf(wallet).filter((set) => set.full).map((set) => set.id), old.sets);
-  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), Array(34).fill(0));
+  assert.deepEqual(setsOf(wallet).filter((set) => !set.full).map((set) => set.have), Array(39).fill(0));
   const { full, wallet: next } = pull({ ...wallet, tickets: 1 }, 1);
   assert.deepEqual([full, next.sets], [[], old.sets]); // không trao lại rương của bộ cũ
   assert.deepEqual(backup(wallet), []);

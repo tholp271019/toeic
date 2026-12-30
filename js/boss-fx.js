@@ -2,28 +2,28 @@
 // Máy bật Giảm chuyển động thì không chạy hiệu ứng nào ở đây.
 import { h } from './ui.js';
 
-const CELL = 3; // một ô của tranh rộng mấy điểm trên màn hình
+export const CELL = 3; // một ô của tranh rộng mấy điểm trên màn hình
 const [WHITE, GOLD, FLAME, RED, INK, MAW] = ['#ffffff', '#ffd24a', '#ff8a2a', '#ff3b30', '#0c0e1f', '#5a1030'];
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Số "ngẫu nhiên" từ 0 đến 1, cố định theo `i`, để khung hình sau vẽ tiếp đúng mảnh của khung trước. */
-const chance = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-const mix = (a, b, t) => a + (b - a) * t;
-const clamp = (t) => Math.min(1, Math.max(0, t));
-const out = (t) => 1 - (1 - t) ** 3; // nhanh lúc đầu, chậm dần
+export const chance = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+export const mix = (a, b, t) => a + (b - a) * t;
+export const clamp = (t) => Math.min(1, Math.max(0, t));
+export const out = (t) => 1 - (1 - t) ** 3; // nhanh lúc đầu, chậm dần
 
 /* ---------- Nét vẽ: mọi thứ đều là ô vuông ---------- */
 
-function stroke({ box }, x0, y0, x1, y1, size, color) {
+export function stroke({ box }, x0, y0, x1, y1, size, color) {
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, size * 0.6)));
   for (let i = 0; i <= n; i++) box(mix(x0, x1, i / n) - size / 2, mix(y0, y1, i / n) - size / 2, size, size, color);
 }
-function ring({ box }, x, y, r, size, color, turn = 0) {
+export function ring({ box }, x, y, r, size, color, turn = 0) {
   const n = Math.max(10, Math.round((r * 4.4) / size));
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + turn; box(x + Math.cos(a) * r - size / 2, y + Math.sin(a) * r - size / 2, size, size, color); }
 }
 /** Mảnh vụn văng ra từ một điểm rồi rơi xuống. */
-function burst({ box }, x, y, t, n, far, colors, size = 3, seed = 0) {
+export function burst({ box }, x, y, t, n, far, colors, size = 3, seed = 0) {
   if (t <= 0 || t >= 1) return;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + chance(i, seed + 2);
@@ -32,15 +32,15 @@ function burst({ box }, x, y, t, n, far, colors, size = 3, seed = 0) {
     box(x + Math.cos(a) * d, y + Math.sin(a) * d + t * t * far * 0.5, s, s, colors[i % colors.length]);
   }
 }
-const glare = (at, x, y, t, r = 13) => { if (t > 0 && t < 0.3) { ring(at, x, y, r * (0.5 + t * 2), 4, WHITE); at.box(x - 6, y - 6, 12, 12, WHITE); } };
+export const glare = (at, x, y, t, r = 13) => { if (t > 0 && t < 0.3) { ring(at, x, y, r * (0.5 + t * 2), 4, WHITE); at.box(x - 6, y - 6, 12, 12, WHITE); } };
 
 /** Đường bay của vật thứ `i`: tới đích lúc t = 1, cong lên trên. `spread`: tản ra bao xa quanh đích. */
-function flight({ from, to }, i, t, spread, lift) {
+export function flight({ from, to }, i, t, spread, lift) {
   const [ex, ey] = [to[0] + (chance(i, 5) - 0.5) * spread, to[1] + (chance(i, 6) - 0.5) * spread];
   return [mix(from[0], ex, t), mix(from[1], ey, t) - Math.sin(t * Math.PI) * lift * (0.6 + chance(i, 7) * 0.8)];
 }
 /** Ném `n` vật lần lượt về phía người chơi. `draw(x, y, i, t)` vẽ một vật. */
-function volley(at, t, n, { spread = 14, lift = 16, land = 0.62, gap = 0.3, colors }, draw) {
+export function volley(at, t, n, { spread = 14, lift = 16, land = 0.62, gap = 0.3, colors }, draw) {
   for (let i = 0; i < n; i++) {
     const mine = (t - (gap * i) / n) / (land - gap * 0.5);
     if (mine <= 0) continue;
@@ -176,19 +176,24 @@ const OTHERS = {
   dust: [460, 0, (at, t) => { const { to: [x, y] } = at; for (let i = 0; i < 14; i++) { const side = i % 2 ? 1 : -1; at.box(x + side * (12 + out(t) * (16 + chance(i) * 26)), y - chance(i, 2) * 9 * (1 - t), 5 * (1 - t) + 1, 5 * (1 - t) + 1, i % 3 ? '#aab4e0' : WHITE); } }],
 };
 export const STRIKE_KINDS = Object.keys(STRIKES);
+/** Nhát chém mặc định, khi nhân vật chưa mang kỹ năng nào. */
+export const SLASH = OTHERS.slash;
+
+/** Bút vẽ ô vuông trên canvas có `pen`. */
+export const boxer = (pen) => (x, y, a, b, color) => { pen.fillStyle = color; pen.fillRect(Math.round(x), Math.round(y), Math.max(0, Math.round(a)), Math.max(0, Math.round(b))); };
 
 /**
  * Chạy một hiệu ứng. `from`, `to`: hai điểm trên màn hình. `power`: sức mạnh, từ 1. `colors`: màu riêng. `text`: chữ boss ném ra.
  * Trả về số mili giây tới lúc trúng đích, 0 khi máy đang tắt chuyển động.
  */
-export function fx(kind, { from = [0, 0], to = from, power = 1, colors = [GOLD], text } = {}) {
+export const fx = (kind, how) => cast(STRIKES[kind] ?? OTHERS[kind], how, Boolean(STRIKES[kind]));
+/** Như fx, với một hiệu ứng [mili giây, lúc trúng đích, hàm vẽ]. `bottom`: chỉ vẽ từ mép trên màn hình xuống tới đây, để không che chữ đang đọc. `hurts`: mép màn hình lóe đỏ lúc trúng, dùng cho đòn của boss. */
+export function cast([ms, land, draw], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom } = {}, hurts = false) {
   if (calm()) return 0;
-  const [ms, land, draw] = STRIKES[kind] ?? OTHERS[kind];
-  const [w, tall] = [Math.ceil(innerWidth / CELL), Math.ceil(innerHeight / CELL)];
+  const [w, tall] = [Math.ceil(innerWidth / CELL), Math.ceil(Math.min(innerHeight, bottom || innerHeight) / CELL)];
   const canvas = h('canvas', { class: 'fx', width: w, height: tall, 'aria-hidden': 'true', style: `width: ${w * CELL}px; height: ${tall * CELL}px` });
   const pen = canvas.getContext('2d');
-  const box = (x, y, a, b, color) => { pen.fillStyle = color; pen.fillRect(Math.round(x), Math.round(y), Math.max(0, Math.round(a)), Math.max(0, Math.round(b))); };
-  const at = { w, h: tall, pen, box, power, colors, text, from: from.map((v) => v / CELL), to: to.map((v) => v / CELL) };
+  const at = { w, h: tall, pen, box: boxer(pen), power, colors, text, from: from.map((v) => v / CELL), to: to.map((v) => v / CELL) };
   document.body.append(canvas);
   const begin = performance.now();
   const step = (now) => {
@@ -196,7 +201,7 @@ export function fx(kind, { from = [0, 0], to = from, power = 1, colors = [GOLD],
     if (t >= 1 || !canvas.isConnected) return canvas.remove();
     pen.clearRect(0, 0, w, tall);
     draw(at, t);
-    if (STRIKES[kind]) sting(at, (t - land) / 0.3);
+    if (hurts) sting(at, (t - land) / 0.3);
     return requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

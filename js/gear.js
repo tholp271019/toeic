@@ -1,4 +1,5 @@
 // Nhân vật của người học: các lựa chọn có sẵn, món quay được, món bán ở tiệm phụ kiện, món tặng kèm huy hiệu và món của các ngày lễ. Hình vẽ ở js/avatar-draw.js, luật quay ở js/gacha.js. Không đụng tới DOM hay bộ nhớ.
+import { SKILL_PRICES } from './config.js';
 import { giveDecor, ownsDecor } from './town-room.js';
 
 /* ---------- Có sẵn, đổi lúc nào cũng được ---------- */
@@ -13,7 +14,7 @@ const FIRST = { skin: 1, hair: 'short', tint: 0, shirt: 0 };
 
 export const TIERS = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi', legend: 'Huyền thoại', perfect: 'Điểm tuyệt đối' };
 /** Chỗ mặc trên nhân vật. */
-export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành', face: 'Nét mặt', say: 'Bong bóng lời thoại' };
+export const SLOTS = { outfit: 'Trang phục', hat: 'Mũ', acc: 'Phụ kiện', hand: 'Cầm tay', back: 'Sau lưng', aura: 'Hào quang', frame: 'Khung', mate: 'Bạn đồng hành', face: 'Nét mặt', say: 'Bong bóng lời thoại', skill: 'Kỹ năng' };
 /** Đổi hẳn dáng vẻ, nên lúc nào cũng có một: quay được thì thêm lựa chọn, không tự đổi. Cùng tên với mục trong `avatar` của ví. */
 export const LOOKS = { hair: 'Kiểu tóc', tint: 'Màu tóc' };
 /** Tên chỗ dùng của một món. */
@@ -30,11 +31,15 @@ export const SETS = [
   { id: 'pharaoh', title: 'Pharaoh', en: 'Ancient Egypt', epic: true }, { id: 'viking', title: 'Viking', en: 'Viking', epic: true }, { id: 'robot', title: 'Người máy', en: 'Robot', epic: true }, { id: 'idol', title: 'Ngôi sao ca nhạc', en: 'Pop Star', epic: true }, { id: 'frost', title: 'Vương quốc băng', en: 'Ice Kingdom', epic: true },
   { id: 'hair', title: 'Kiểu tóc', en: 'Hairstyles', style: true }, { id: 'dye', title: 'Màu nhuộm', en: 'Hair Colors', style: true }, { id: 'face', title: 'Nét mặt', en: 'Face Details', style: true }, { id: 'pet', title: 'Thú cưng', en: 'Pets', style: true },
   { id: 'say', title: 'Bong bóng lời thoại', en: 'Speech Bubbles', style: true }, { id: 'room', title: 'Tường và sàn', en: 'Walls and Floors', style: true }, { id: 'edge', title: 'Khung ảnh', en: 'Picture Frames', style: true },
+  { id: 'blaze', title: 'Kỹ năng Lửa', en: 'Fire Skills', skill: true }, { id: 'tide', title: 'Kỹ năng Nước và băng', en: 'Water and Ice Skills', skill: true }, { id: 'storm', title: 'Kỹ năng Sấm và gió', en: 'Storm Skills', skill: true },
+  { id: 'grove', title: 'Kỹ năng Đất và cây', en: 'Earth Skills', skill: true }, { id: 'cosmos', title: 'Kỹ năng Ánh sáng', en: 'Light Skills', skill: true },
   { id: 'dragon', title: 'Rồng vàng', en: 'Golden Dragon', legend: true }, { id: 'phoenix', title: 'Phượng hoàng', en: 'Phoenix', legend: true }, { id: 'galaxy', title: 'Dải ngân hà', en: 'Galaxy', legend: true },
   { id: 'ocean', title: 'Đáy đại dương', en: 'Deep Ocean', legend: true }, { id: 'fairy', title: 'Rừng thần tiên', en: 'Enchanted Forest', legend: true },
 ];
 const [C, R, E, L] = ['common', 'rare', 'epic', 'legend'];
 const item = (id, slot, tier, title, en, ipa) => ({ id, set: id.split('-')[0], slot, tier, title, en, ipa });
+/** Kỹ năng đánh quái: vừa quay được, vừa bán. Sát thương như nhau, chỉ khác hiệu ứng, vẽ ở js/skill-fx.js. */
+const skill = (id, tier, title, en, ipa) => ({ ...item(id, 'skill', tier, title, en, ipa), price: SKILL_PRICES[tier][0], coin: SKILL_PRICES[tier][1] });
 /** Mỗi món là một từ tiếng Anh: `en` và `ipa`. Món 'decor' có cùng `id` trong js/town-room.js. */
 export const GEAR = [
   item('office-shirt', 'outfit', C, 'Sơ mi thắt cà vạt', 'dress shirt', '/ˈdres ʃɜːrt/'), item('office-glasses', 'acc', C, 'Kính gọng đen', 'glasses', '/ˈɡlæsɪz/'),
@@ -190,6 +195,22 @@ export const GEAR = [
 
   item('fairy-wreath', 'hat', L, 'Vòng hoa tiên', 'wreath', '/riːθ/'), item('fairy-fountain', 'decor', L, 'Đài phun nước tiên', 'fountain', '/ˈfaʊntn/'), item('fairy-card', 'card', L, 'Khung đom đóm', 'firefly', '/ˈfaɪərflaɪ/'),
   item('fairy-paper', 'paper', L, 'Nền tán lá', 'foliage', '/ˈfoʊliɪdʒ/'), item('fairy-tree', 'seed', L, 'Cây thần tiên', 'miracle', '/ˈmɪrəkl/'),
+
+  // Năm bộ kỹ năng: mỗi bộ hai món thường, hai món hiếm, một sử thi, một huyền thoại.
+  skill('blaze-ball', C, 'Cầu lửa', 'fireball', '/ˈfaɪərbɔːl/'), skill('blaze-ring', C, 'Vòng lửa', 'ignite', '/ɪɡˈnaɪt/'), skill('blaze-pillar', R, 'Cột lửa', 'pillar', '/ˈpɪlər/'),
+  skill('blaze-lava', R, 'Dung nham', 'lava', '/ˈlɑːvə/'), skill('blaze-rocks', E, 'Mưa thiên thạch', 'asteroid', '/ˈæstərɔɪd/'), skill('blaze-dragon', L, 'Hỏa long', 'inferno', '/ɪnˈfɜːrnoʊ/'),
+
+  skill('tide-drops', C, 'Đạn nước', 'splash', '/splæʃ/'), skill('tide-snowball', C, 'Cầu tuyết', 'snowball', '/ˈsnoʊbɔːl/'), skill('tide-spikes', R, 'Gai băng', 'spike', '/spaɪk/'),
+  skill('tide-pool', R, 'Xoáy nước', 'whirlpool', '/ˈwɜːrlpuːl/'), skill('tide-wave', E, 'Sóng thần', 'tidal wave', '/ˈtaɪdl weɪv/'), skill('tide-whale', L, 'Cá voi giáng thế', 'whale', '/weɪl/'),
+
+  skill('storm-bolt', C, 'Tia sét', 'lightning', '/ˈlaɪtnɪŋ/'), skill('storm-blade', C, 'Lưỡi gió', 'breeze', '/briːz/'), skill('storm-twister', R, 'Lốc xoáy', 'tornado', '/tɔːrˈneɪdoʊ/'),
+  skill('storm-orb', R, 'Cầu điện', 'voltage', '/ˈvoʊltɪdʒ/'), skill('storm-cloud', E, 'Bão sấm', 'thunderstorm', '/ˈθʌndərstɔːrm/'), skill('storm-eagle', L, 'Đại bàng sấm', 'eagle', '/ˈiːɡl/'),
+
+  skill('grove-leaves', C, 'Phi đao lá', 'leaf', '/liːf/'), skill('grove-stones', C, 'Ném sỏi', 'pebble', '/ˈpebl/'), skill('grove-vines', R, 'Dây leo trói', 'vine', '/vaɪn/'),
+  skill('grove-mushroom', R, 'Nấm nổ', 'mushroom', '/ˈmʌʃruːm/'), skill('grove-quake', E, 'Động đất', 'earthquake', '/ˈɜːrθkweɪk/'), skill('grove-fist', L, 'Nắm đấm thần rừng', 'guardian', '/ˈɡɑːrdiən/'),
+
+  skill('cosmos-stars', C, 'Phi tinh', 'stardust', '/ˈstɑːrdʌst/'), skill('cosmos-laser', C, 'Tia sáng', 'laser', '/ˈleɪzər/'), skill('cosmos-swords', R, 'Mưa kiếm sáng', 'radiance', '/ˈreɪdiəns/'),
+  skill('cosmos-portal', R, 'Vòng ma pháp', 'portal', '/ˈpɔːrtl/'), skill('cosmos-hole', E, 'Hố đen', 'black hole', '/ˌblæk ˈhoʊl/'), skill('cosmos-nova', L, 'Siêu tân tinh', 'supernova', '/ˌsuːpərˈnoʊvə/'),
 ];
 
 /* ---------- Bán ở tiệm phụ kiện, không nằm trong lượt quay ---------- */
@@ -304,7 +325,8 @@ export const countSet = (wallet, set, items) => {
   const have = items.filter((thing) => ownsGear(wallet, thing)).length;
   return { ...set, items, have, full: have === items.length };
 };
-export const setsOf = (wallet) => SETS.map((set) => countSet(wallet, set, GEAR.filter((thing) => thing.set === set.id)));
+const inSet = new Map(SETS.map(({ id }) => [id, GEAR.filter((thing) => thing.set === id)]));
+export const setsOf = (wallet) => SETS.map((set) => countSet(wallet, set, inSet.get(set.id)));
 /** Bộ của mốc 990 điểm, cùng dạng với một bộ trong setsOf. */
 export const perfectOf = (wallet) => countSet(wallet, PERFECT_SET, PERFECT);
 /** Các bộ có hiệu ứng riêng khi đủ: năm bộ huyền thoại và bộ của mốc 990. */

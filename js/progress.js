@@ -4,7 +4,7 @@ import { EXAM_PARTS, isReal } from './exam.js';
 import { award, featsOf, levelOf, xpGain, xpOf } from './feats.js';
 import { endFight, stagesOf } from './fight.js';
 import { brokenStreak, buy, chooseSeeds, dayKey, daysToFreeze, forestOf, gradeExam, isDouble, isSunday, leaveFrom, newDay, openChest, play, streakOf, unplay, weekOf } from './game.js';
-import { pull } from './gacha.js';
+import { oddsOn, payFull, pull } from './gacha.js';
 import { redeem } from './giftcode.js';
 import { priceToday } from './deals.js';
 import { FESTIVE, dress, gearOf, giveGear, givePerfect, ownsGear, perfectOf, wearsOf } from './gear.js';
@@ -327,11 +327,11 @@ export const buyDecor = (id) => inTurn(async () => {
   if (next) await store.saveProgress({ wallet: giveDecor(next, id) });
   return Boolean(next);
 });
-/** Mua một món ở tiệm phụ kiện rồi mặc luôn. Trả về false khi không đủ tiền, đã có, hoặc món đó không bán. */
+/** Mua một món ở tiệm phụ kiện hoặc một kỹ năng rồi dùng luôn. Vừa đủ bộ thì có rương. Trả về false khi không đủ tiền, đã có, hoặc món đó không bán. */
 export const buyGear = (id) => inTurn(async () => {
   const thing = gearOf(id);
   const next = thing.price && !ownsGear(store.wallet, thing) && buy(store.wallet, { ...thing, price: priceToday(thing, dayKey()) });
-  if (next) await store.saveProgress({ wallet: dress(giveGear(next, thing), thing.slot, id) });
+  if (next) await store.saveProgress({ wallet: payFull(dress(giveGear(next, thing), thing.slot, id)).wallet });
   return Boolean(next);
 });
 /** Mở thêm một phòng trong nhà. Trả về false khi không đủ tiền hoặc đã mở. */
@@ -414,9 +414,9 @@ export const swapQuest = (from, to) => inTurn(async () => {
 });
 export const setWishes = (change) => inTurn(() => store.saveProgress({ wallet: { ...store.wallet, wishes: change(store.wallet.wishes) } }));
 
-/** Quay thưởng `n` lần. Trả về { got, full } như pull trong js/gacha.js, hoặc null khi không đủ vé. */
+/** Quay thưởng `n` lần theo tỉ lệ của hôm nay. Trả về { got, full } như pull trong js/gacha.js, hoặc null khi không đủ vé. */
 export const spin = (n) => inTurn(async () => {
-  const made = pull(store.wallet, n);
+  const made = pull(store.wallet, n, Math.random, oddsOn(dayKey()));
   if (made) await store.saveProgress({ wallet: made.wallet });
   return made;
 });

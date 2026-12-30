@@ -9,6 +9,7 @@ import { pixelated } from './pixels.js';
 import { bits } from './scene.js';
 import { musicOn, play, setMusic, silence } from './sfx.js';
 import * as store from './store.js';
+import { landOf, useSkill } from './skill-fx.js';
 import { h, icon } from './ui.js';
 import { sessionHead } from './view-session.js';
 
@@ -69,6 +70,7 @@ const HIT_AT = 150; // nhân vật lao tới, chừng này mili giây sau thì n
 export function makeArena({ name, art, strike, rules, status, music, title, exit }) {
   const foe = fighter(art, { act: 'idle' });
   const hero = heroFigure();
+  const { skill } = avatarOf(store.wallet);
   const [lag, bar, count, hearts] = [h('i', { class: 'lag' }), h('i', { class: 'now' }), h('b', { class: 'latin' }), h('span', { class: 'arena-hearts' })];
   const track = h('span', { class: 'foe-bar', role: 'img' }, lag, bar);
   const clock = h('div', { class: 'arena-clock' });
@@ -106,19 +108,20 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
     enter() { foe.act('enter', TIMES.enter); later(calm() ? 0 : 380, () => { fx('dust', { to: middle(foe.el, 0, 0.42) }); play('enter'); quake(true); }); },
     /** Boss niệm chiêu `text` của nó. */
     cast(text) { foe.act('cast', TIMES.cast); shout('call', text, field, 1500); play('spell'); fx('spell', { from: middle(foe.el) }); },
-    /** Người học trả lời đúng: chém một nhát. Trả về số mili giây tới lúc xong. */
+    /** Người học trả lời đúng: tung kỹ năng đang mang, hoặc chém một nhát. Trả về số mili giây tới lúc xong. */
     hit(fight) {
       const mine = ++turn;
       hero.act('attack', 420);
       later(calm() ? 0 : HIT_AT, () => {
-        play('slash', { power: fight.run });
-        fx('slash', { to: middle(foe.body, 0, 0.05), power: fight.run });
-        foe.act(fight.won ? 'fall' : 'hit', fight.won ? 0 : TIMES.hit);
-        shout(`damage ${fight.run > 3 ? 'big' : ''}`, `-${fight.hit}`, foe.el, 1100);
-        if (mine === turn) { life(fight); hearts.replaceChildren(status(fight)); }
-        if (fight.run > 3 || fight.won) quake(fight.won);
+        const land = useSkill(skill, { from: middle(hero.el, 0.3), to: middle(foe.body, 0, 0.05), power: fight.run, bottom: skill && el.getBoundingClientRect().bottom });
+        later(land, () => {
+          foe.act(fight.won ? 'fall' : 'hit', fight.won ? 0 : TIMES.hit);
+          shout(`damage ${fight.run > 3 ? 'big' : ''}`, `-${fight.hit}`, foe.el, 1100);
+          if (mine === turn) { life(fight); hearts.replaceChildren(status(fight)); }
+          if (fight.run > 3 || fight.won) quake(fight.won);
+        });
       });
-      return HIT_AT + TIMES.hit;
+      return HIT_AT + landOf(skill) + TIMES.hit;
     },
     /** Người học trả lời sai: boss đánh trả, khiên có thể đỡ. */
     strike(fight) {

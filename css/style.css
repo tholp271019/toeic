@@ -2210,3 +2210,22 @@ details.fest-row > summary { display: grid; grid-template-columns: 52px minmax(0
 /* ---------- Tải các gói đi kèm app ---------- */
 .pack-load { display: flex; justify-content: flex-end; padding-right: 8px; }
 .pack-load > .stack { width: 120px; }
+
+/* ---------- Kỹ năng đánh quái, xem js/view-skill.js ---------- */
+.got-face > .skill-face, .chooser.gear .skill-face { object-fit: cover; image-rendering: pixelated; }
+.chooser.gear .skill-face { border-radius: var(--r-xs); }
+.skill-stage { position: relative; container-type: inline-size; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 140 / 84; overflow: hidden; border-radius: var(--r-sm); background: linear-gradient(#20265c, #2f3780 60%, #3d4699 84%, #6d78d6 84% 86%, #3a4292 86%); }
+.skill-stage > * { --foe: 32cqw; }
+.skill-stage > .hero { position: absolute; left: 11.5%; bottom: 12%; width: 14%; }
+.skill-stage > .fighter { position: absolute; left: 56%; bottom: 10%; width: 32%; }
+.skill-stage > .skill-play { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.item-card .got-face.wide { width: 100%; height: auto; }
+.got-face.wide > .skill-stage { width: 100%; height: auto; max-width: none; }
+
+/* Tỉ lệ quay tăng trong sự kiện ngày lễ. */
+.boost { display: grid; gap: 2px; width: 100%; padding: 10px 14px; border-radius: var(--r-sm); background: var(--tone); color: #fff; text-align: left; text-decoration: none; }
+.boost span { font-size: 15px; line-height: 1.35; }
+.odds .count s { margin-right: 6px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.odds .boosted { color: var(--accent); }
+@media (max-width: 360px) { .odds .count:has(s) { display: grid; justify-items: end; } }
+a.fest-day { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; text-decoration: none; color: inherit; }
