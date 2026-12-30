@@ -172,4 +172,12 @@ const pawOf = ([skin, edge, light]) => svg('svg', { viewBox: '0 0 30 30' }, path
  * `key`: tên để giữ lại bản điểm ảnh. Boss của part và boss tuần: `id`. Boss ngữ pháp: số bài và chữ trên tấm biển.
  */
 export const bossArt = (id) => ({ key: `boss-${id}`, glow: SKIN[id][0], face: (now, rage = false) => withMood(now, rage, () => drawBoss(id, '')), hand: (rage = false) => (id === 'part2' ? wing() : paw(SKIN[id], rage)) });
+/** Quái của sổ lỗi sai, mỗi loại một màu và một đòn đánh trả (`kind`: hiệu ứng trong js/boss-fx.js). */
+export const BUG_STRIKES = [{ kind: 'claws', title: 'Cào' }, { kind: 'fire', title: 'Khạc lửa' }, { kind: 'rings', title: 'Sóng rối' }, { kind: 'beam', title: 'Tia lú' }, { kind: 'paper', title: 'Mưa giấy' }];
+const BUG_SKINS = ['bug', 'week3', 'week2', 'week4', 'week0'];
+export const bugArt = (n) => {
+  const skin = SKIN[BUG_SKINS[n]];
+  const draw = () => svg('svg', { class: 'boss', viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, DRAW.bug(coat(skin))));
+  return { key: `bug-${n}`, glow: skin[0], face: (now, rage = false) => withMood(now, rage, draw), hand: (rage = false) => paw(skin, rage) };
+};
 export const lessonArt = (number, sign) => ({ key: `lesson-${number}`, sign, glow: lessonSkin(number)[0], face: (now, rage = false) => withMood(now, rage, () => drawLessonBoss(number)), hand: (rage = false) => paw(lessonSkin(number), rage) });

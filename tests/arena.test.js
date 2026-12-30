@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fx, STRIKE_KINDS } from '../js/boss-fx.js';
-import { BOSSES, MOODS, WEEK_BOSSES, bossArt, lessonArt, lessonStrike } from '../js/bosses.js';
+import { BOSSES, BUG_STRIKES, MOODS, WEEK_BOSSES, bossArt, bugArt, lessonArt, lessonStrike } from '../js/bosses.js';
 
 // Bản tối giản của trang web, đủ để dựng hình SVG rồi đọc lại thành chữ.
 globalThis.document = {
@@ -20,6 +20,7 @@ test('boss nào cũng có đòn trả khi người học sai, và đòn đó v�
     assert.ok(boss.strike?.title, `${id} thiếu tên đòn`);
     assert.ok(STRIKE_KINDS.includes(boss.strike.kind), `${id}: chưa vẽ đòn "${boss.strike.kind}"`);
   }
+  for (const strike of BUG_STRIKES) assert.ok(strike.title && STRIKE_KINDS.includes(strike.kind), `quái: chưa vẽ đòn "${strike.kind}"`);
   const strikes = Array.from({ length: 30 }, (_, i) => lessonStrike(i + 1));
   for (const strike of strikes) assert.ok(strike.title && STRIKE_KINDS.includes(strike.kind));
   assert.ok(new Set(strikes.map((strike) => strike.kind)).size >= 4, 'boss các tầng gần nhau nên khác đòn');
@@ -29,6 +30,8 @@ test('boss nào cũng có đòn trả khi người học sai, và đòn đó v�
 test('mỗi boss có bốn nét mặt khác nhau, nổi giận thì khác hẳn', () => {
   const arts = [...Object.keys(BOSSES), ...WEEK_BOSSES.map((boss) => boss.id)].map(bossArt);
   for (let i = 1; i <= 26; i++) arts.push(lessonArt(i, 'AM/IS'));
+  arts.push(...BUG_STRIKES.map((_, i) => bugArt(i)));
+  assert.equal(new Set(BUG_STRIKES.map((_, i) => bugArt(i).glow)).size, BUG_STRIKES.length, 'mỗi loại quái một màu');
   for (const art of arts) {
     const faces = MOODS.flatMap((mood) => [String(art.face(mood)), String(art.face(mood, true))]);
     assert.equal(new Set(faces).size, faces.length, `${art.key}: có hai hình trùng nhau`);

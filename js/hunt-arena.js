@@ -1,0 +1,102 @@
+// Sân săn quái của sổ lỗi sai: mỗi câu từng làm sai là một con quái có HITS nấc máu. Đúng thì nhân vật chém, sai thì quái đánh trả và hồi đủ máu.
+// Nhân vật, quái và hiệu ứng dùng chung với trận boss (js/boss-arena.js, js/boss-fx.js). Ở đây chỉ diễn, không tính điểm và không có thua.
+import { fighter, heroFigure, middle } from './boss-arena.js';
+import { calm, clearFx, fx } from './boss-fx.js';
+import { BUG_STRIKES, bugArt } from './bosses.js';
+import { HITS } from './config.js';
+import { play } from './sfx.js';
+import { h } from './ui.js';
+
+const HIT_AT = 150; // nhân vật lao tới, chừng này mili giây sau thì nhát chém chạm quái
+/** Mỗi câu luôn gặp đúng một con quái, lần sau làm lại vẫn là con đó. */
+const kindOf = (id) => [...String(id)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % BUG_STRIKES.length;
+
+/** `head(results, index)`: hàng trên cùng của sân, có nút thoát và số câu. */
+export function makeHunt(head) {
+  const hero = heroFigure();
+  const bar = h('span', { class: 'bug-bar', role: 'img' }, Array.from({ length: HITS }, () => h('i')));
+  const place = h('div', { class: 'bug-place' });
+  const field = h('div', { class: 'arena-field' }, hero.el, place, h('div', { class: 'bug-life' }, h('b', null, 'Quái lỗi sai'), bar));
+  const top = h('div');
+  const el = h('header', { class: 'arena hunt-arena', 'data-skin': 'game' }, h('div', { class: 'wrap' }, top, field));
+  let foe;
+  let kind = 0;
+  let turn = 0; // đổi mỗi khi sang câu khác, để đòn tới muộn không rơi vào con quái mới
+  addEventListener('hashchange', clearFx, { once: true });
+
+  const later = (ms, run) => { const mine = turn; setTimeout(() => { if (mine === turn && el.isConnected) run(); }, ms); };
+  function life(left) {
+    [...bar.children].forEach((one, i) => one.classList.toggle('on', i < left));
+    bar.setAttribute('aria-label', `Quái còn ${left} trên ${HITS} máu`);
+  }
+  function shout(style, text, over, ms) {
+    const word = h('b', { class: `shout ${style}`, 'aria-hidden': 'true' }, text);
+    over.append(word);
+    setTimeout(() => word.remove(), ms);
+  }
+  const quake = () => { field.classList.remove('quake'); void field.offsetWidth; field.classList.add('quake'); };
+
+  /** Quái của câu `q` nhảy ra, còn `left` máu. */
+  function meet(q, left) {
+    turn++;
+    kind = kindOf(q.id);
+    const art = bugArt(kind);
+    foe = fighter(art);
+    el.style.setProperty('--glow', art.glow);
+    el.classList.toggle('low', Boolean(q.image || q.passage));
+    place.replaceChildren(foe.el);
+    hero.rest('idle');
+    life(left);
+    foe.act('enter', 700);
+    later(calm() ? 0 : 380, () => fx('dust', { to: middle(foe.el, 0, 0.42) }));
+  }
+  /** Trả lời đúng. `now` bằng `before` là câu đã dùng gợi ý: quái đỡ được, không mất máu. */
+  function hit(before, now, run) {
+    hero.act('attack', 420);
+    later(calm() ? 0 : HIT_AT, () => {
+      if (now === before) {
+        play('guard');
+        fx('guard', { to: middle(foe.body) });
+        return shout('call', 'Đỡ được', field, 1300);
+      }
+      play('slash', { power: run });
+      fx('slash', { to: middle(foe.body, 0, 0.05), power: run });
+      life(now);
+      foe.act(now ? 'hit' : 'fall', now ? 520 : 0);
+      if (now) return shout('damage', '-1', foe.el, 1100);
+      hero.rest('cheer');
+      shout('damage big', 'Diệt!', foe.el, 1100);
+      quake();
+      play('fall');
+      return later(320, () => fx('burst', { to: middle(foe.el), colors: [bugArt(kind).glow], power: 2 }));
+    });
+  }
+  /** Trả lời sai: quái đánh trả rồi hồi đủ máu. */
+  function strike(before) {
+    const { kind: blow, title } = BUG_STRIKES[kind];
+    foe.act('cast', 900);
+    shout('call', title, field, 1300);
+    later(calm() ? 0 : 260, () => {
+      play(blow);
+      const land = fx(blow, { from: middle(foe.body, -0.12, 0.08), to: middle(hero.el, 0, -0.05), colors: [bugArt(kind).glow] });
+      later(land, () => {
+        play('hurt');
+        hero.act('hurt', 700);
+        quake();
+        life(HITS);
+        if (before < HITS) shout('damage heal', 'Hồi máu', foe.el, 1100);
+      });
+    });
+  }
+
+  return {
+    el,
+    /** Gọi sau mỗi lần vẽ một câu, xem `scene` của askAll. */
+    scene({ q, index, answered, right, before, now }, results) {
+      top.replaceChildren(head(results, index));
+      if (!answered) return meet(q, before);
+      if (right) return hit(before, now, results.length - 1 - results.lastIndexOf(false));
+      return strike(before);
+    },
+  };
+}

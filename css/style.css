@@ -143,7 +143,7 @@ body {
 }
 /* Trong lượt học, mảng đầu trang lùi về màu nền quanh thẻ để mắt chỉ còn nhìn vào thẻ. */
 body.in-session { --band: var(--desk); }
-body[data-skin="game"], dialog[data-skin="game"] {
+body[data-skin="game"], dialog[data-skin="game"], header[data-skin="game"] {
   color-scheme: dark;
   --ui: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --head: "Toeic Pixel", ui-monospace, monospace; --word-font: var(--head); --font-wide: 1.02; --english: var(--ui);
@@ -1930,6 +1930,18 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .shout.damage.big { color: #ff9142; font-size: 44px; }
 /* Tên chiêu nằm ở khoảng trống bên trái boss, để không che mặt nó. */
 .shout.call { left: auto; right: calc(max(8%, 50% - 240px) + var(--foe) * .96); top: 12px; transform: none; padding: 3px 10px; border: 2px solid var(--line); background: #ff5a3c; color: #180a12; font-size: 15px; font-weight: 800; line-height: 1.35; }
+/* Sân săn quái của sổ lỗi sai, xem js/hunt-arena.js. Thấp hơn sân boss, vì dưới câu hỏi còn lời chữa và nút xem bài. */
+.hunt-arena:not(.low) { --foe: min(128px, 34vw, 16vh); }
+.hunt-arena .session-head > span:last-child { color: var(--on-band); }
+.bug-place { flex: none; width: var(--foe); }
+.bug-life { position: absolute; top: 6px; left: 4px; display: grid; gap: 5px; }
+.bug-life b { font-size: 14px; line-height: 1.2; }
+.bug-bar { display: grid; grid-template-columns: repeat(3, 24px); gap: 3px; }
+.bug-bar i { height: 12px; border: 2px solid var(--line); background: #3d1626; }
+.bug-bar .on { background: linear-gradient(#ff9b8e 0 30%, #f0483f 30% 78%, #b3262f 78%); }
+.shout.damage.heal { color: #9df0ae; font-size: 26px; }
+.hunt-bug { flex: none; width: 34px; }
+.hunt-bug .boss { display: block; width: 100%; }
 .fx { position: fixed; top: 0; left: 0; z-index: 20; image-rendering: pixelated; pointer-events: none; }
 .fight .note { scroll-margin-top: 280px; }
 .boss-stage { --foe: min(190px, 48vw, 26vh); }

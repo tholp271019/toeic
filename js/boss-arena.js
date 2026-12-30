@@ -15,7 +15,7 @@ import { sessionHead } from './view-session.js';
 const [SUN, BLOOD] = [[255, 214, 110], [214, 40, 52]];
 const nap = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /** Tâm của một phần tử trên màn hình. `dx`, `dy`: lệch đi mấy phần bề ngang, bề cao. */
-const middle = (el, dx = 0, dy = 0) => { const box = el.getBoundingClientRect(); return [box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy)]; };
+export const middle = (el, dx = 0, dy = 0) => { const box = el.getBoundingClientRect(); return [box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy)]; };
 
 /** Đổi dáng của một nhân vật. `faces`: dáng nào thì mặt nào. Dáng có hạn giờ thì xong lại về dáng nghỉ. */
 function mover(el, faces, first) {
@@ -49,7 +49,7 @@ export function fighter(art, { act = 'idle', tone = '' } = {}) {
 
 const HERO_FACES = { idle: 'calm', attack: 'happy', cheer: 'happy', guard: 'calm', hurt: 'worried', lost: 'sleepy' };
 /** Nhân vật của người học, kèm bạn đồng hành nếu có. */
-function heroFigure(act = 'idle') {
+export function heroFigure(act = 'idle') {
   const avatar = avatarOf(store.wallet);
   const el = h('span', { class: 'hero', 'aria-hidden': 'true' }, h('i', { class: 'shade' }),
     h('span', { class: 'rig' }, ['calm', 'happy', 'worried', 'sleepy'].map((mood) => h('i', { class: mood }, avatarBody(avatar, mood)))),
