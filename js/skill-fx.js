@@ -6,8 +6,6 @@ import { WHITE, INK, FIRE, WATER, ICE, SPARK, WIND, LEAF, EARTH, STAR, TAU, span
 import { play } from './sfx.js';
 
 const STAR_ROWS = ['...s...', '..sss..', 'sssssss', '.sssss.', '..sss..', '.ss.ss.', '.s...s.'];
-const WHALE = [
-  'bb..........bbbbbb......', 'bbbb......bbbbbbbbbbb...', '.bbbb...bbbbbbbbbbbbbb..', '..bbbbbbbbbllbbbbbbbbbb.', '...bbbbbbbbbbbbbbbbwkbbb', '..bbbbbbbbbbbbbbbbbkkbbb', '.bbbb.bbbbbbbbbbbbbbbbbb', 'bbbb...bbbbbbbbddddddddd', 'bb......wbbbbbwwwwwwwww.', '..........wbbdwwwwwww...', '...........bbbd.........', '............bbb.........'];
 
 /* ---------- Lửa ---------- */
 
@@ -130,30 +128,6 @@ const TIDE = {
     for (let i = 0; i < 22; i++) at.box(front - 4 + chance(i, Math.floor(t * 30)) * 20, y - 62 + chance(i, 3) * 40, 2, 2, i % 2 ? WHITE : WATER[3]);
     burst(at, ...at.to, span(t, 0.42, 0.9), 20 + at.power * 2, 38, WATER.slice(2), 4);
   }, 0.44],
-  'tide-whale': [1450, 0.36, (at, t) => {
-    dim(at, t, 0.58, '#04122e');
-    const [x, y] = [at.to[0], floorOf(at)];
-    const sea = span(t, 0, 0.14) * (1 - span(t, 0.82, 1));
-    const k = span(t, 0.06, 0.36);
-    if (k > 0 && k < 1) {
-      const [a, b] = [mix(-34, x, k), mix(y + 10, y - 16, k) - Math.sin(k * Math.PI) * Math.min(62, y - 19)];
-      sprite(at, WHALE, { b: '#2f6fd0', l: '#6fb0f5', d: '#173f86', w: '#e4f4ff', k: INK }, a, b, 2.6);
-      for (let i = 0; i < 12; i++) at.box(a - 30 - i * 3, b + (chance(i, 2) - 0.5) * 26 + i, 3, 3, WATER[2 + (i % 3)]);
-    }
-    const hit = span(t, 0.36, 1);
-    if (hit > 0) { // hai cánh nước dựng lên hai bên
-      for (let i = 0; i < 40; i++) {
-        const side = i % 2 ? 1 : -1;
-        const p = clamp(hit * 1.5 - chance(i, 4) * 0.35);
-        if (p <= 0 || p >= 1) continue;
-        disc(at, x + side * (6 + p * (18 + chance(i, 5) * 46)), y - Math.sin(p * Math.PI) * (34 + chance(i, 6) * 66), 4.5 * (1 - p * 0.5), WATER[1 + (i % 4)]);
-      }
-      if (hit < 0.55) sprite(at, WHALE.slice(0, Math.max(1, Math.round(12 * (1 - hit / 0.55)))), { b: '#2f6fd0', l: '#6fb0f5', d: '#173f86', w: '#e4f4ff', k: INK }, x, y - 16 + hit * 22, 2.6);
-      for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.14, 0.6 + i * 0.14); if (p > 0 && p < 1) oval(at, x, y, p * 74, 0.2, 3, i % 2 ? WHITE : WATER[3], 0); }
-    }
-    for (let px = 0; px < at.w && sea > 0; px += 2) { const top = y + 4 - sea * 7 + Math.sin(px * 0.16 + t * 22) * 2; at.box(px, top, 2, y + 12 - top, WATER[1]); at.box(px, top, 2, 2, WATER[3]); }
-    flash(at, span(t, 0.36, 0.46), 0.45, WATER[3]);
-  }, 0.34],
 };
 
 /* ---------- Sấm và gió ---------- */
@@ -343,27 +317,6 @@ const COSMOS = {
     if (pop > 0 && pop < 1) { ring(at, x, y, out(pop) * 70, 5 * (1 - pop) + 1, '#b06bff'); ring(at, x, y, out(pop) * 48, 3 * (1 - pop) + 1, WHITE); }
     burst(at, x, y, pop, 30 + at.power * 2, 54, STAR.slice(1), 4);
   }, 0.5],
-  'cosmos-nova': [1550, 0.38, (at, t) => {
-    dim(at, t, 0.78, '#050312');
-    const [x, y] = at.to;
-    for (let i = 0; i < 60; i++) { const lit = chance(i, Math.floor(t * 8)); if (t < 0.9 && lit > 0.25) at.box(chance(i, 2) * at.w, chance(i, 3) * Math.min(at.h, y + 50), lit > 0.8 ? 2 : 1, lit > 0.8 ? 2 : 1, i % 4 ? WHITE : STAR[2]); }
-    if (t < 0.38) { // ngôi sao co lại, hút ánh sáng vào
-      const k = t / 0.38;
-      for (let i = 0; i < 18; i++) { const p = (k * 2.4 + chance(i, 5)) % 1; const a = (i / 18) * TAU; const d = (1 - p) * 60 + 7; stroke(at, x + Math.cos(a) * d, y + Math.sin(a) * d, x + Math.cos(a) * (d + 9 * (1 - p)), y + Math.sin(a) * (d + 9 * (1 - p)), 2, STAR[1 + (i % 4)]); }
-      const r = k < 0.75 ? 7 + k * 9 : 14 * (1 - (k - 0.75) / 0.25) + 2;
-      orb(at, x, y, r + Math.sin(t * 80), ['#ff8a2a', '#ffe45c', WHITE]);
-      return;
-    }
-    const k = span(t, 0.38, 1);
-    const big = out(clamp(k * 1.5)) * 62;
-    const hollow = span(k, 0.2, 0.8) * 64; // giữa quả cầu rỗng dần
-    ['#5a3fc0', '#b06bff', '#ff7ac0', '#ffb04a', '#ffe98a', WHITE].forEach((color, i) => { const r = big * (1 - i * 0.13) ; if (r > hollow) for (let ringAt = Math.max(hollow, r - 7); ringAt < r; ringAt += 2.4) ring(at, x, y, ringAt, 3.4, color, i); });
-    if (hollow < 6) disc(at, x, y, big * 0.42, WHITE);
-    for (let i = 0; i < 4; i++) { const long = out(k) * 96 * (1 - k); const a = (i * TAU) / 4; stroke(at, x, y, x + Math.cos(a) * long, y + Math.sin(a) * long, 4 * (1 - k) + 1, WHITE); }
-    burst(at, x, y, k, 46 + at.power * 2, 84, STAR.slice(1), 5);
-    for (let i = 0; i < 7; i++) { const p = span(k, 0.25 + i * 0.05, 1); if (p > 0 && p < 1) sprite(at, STAR_ROWS, { s: STAR[2 + (i % 3)] }, x + Math.cos(i * 2.4) * (26 + p * 34), y + Math.sin(i * 2.4) * (18 + p * 24), 1.6); }
-    flash(at, span(t, 0.38, 0.5), 0.85);
-  }, 0.56],
 };
 
 /** Kỹ năng theo id. Chưa mang kỹ năng nào thì là nhát chém. */
@@ -378,6 +331,8 @@ export const lengthOfSkill = (id) => effectOf(id)[0];
 export const landOf = (id) => effectOf(id)[0] * effectOf(id)[1];
 /** Tranh mịn gấp mấy lần bình thường. Vẽ vào `at` nào thì các số đo của `at` cũng phải nhân lên chừng ấy. */
 export const fineOf = (id) => effectOf(id)[5] ?? 1;
+/** Mỗi ô nhỏ chứa mấy điểm canvas mỗi chiều. */
+export const denseOf = (id) => effectOf(id)[6] ?? 1;
 /** Hàm vẽ hình nhỏ riêng, nếu có. */
 export const faceOf = (id) => effectOf(id)[4];
 /** Vẽ một khung của kỹ năng lên `at`. */

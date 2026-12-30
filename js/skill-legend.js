@@ -1,254 +1,352 @@
-// Bốn kỹ năng Huyền thoại có hình vẽ riêng: Hỏa long, Đại bàng sấm, Nắm đấm thần rừng, và chiêu cuối Vạn Kiếm Quy Tông.
-// Tranh ở đây mịn gấp FINE lần các kỹ năng khác: `at.from`, `at.to`, `at.w`, `at.h` đều tính theo ô nhỏ. Hình ở js/skill-art.js, do docs/ve-ky-nang.py vẽ ra.
+// Sáu kỹ năng Huyền thoại, dựng từ sáu bức tranh của chủ app: mỗi bức cắt thành từng lớp (docs/ve-ky-nang.py), ở đây cho các lớp cử động.
+// Số đo ở đây tính theo ô nhỏ, mịn gấp FINE lần các kỹ năng khác; riêng tranh thì mỗi ô nhỏ chứa DENSE × DENSE điểm. Mỗi bức tranh rộng 160 ô nhỏ.
 import { burst, chance, clamp, mix, out, ring, stroke } from './boss-fx.js';
-import { CUTS, SHEET } from './skill-art.js';
-import { EARTH, FIRE, INK, LEAF, SPARK, TAU, WHITE, bolt, boom, dim, disc, flame, flash, floorOf, oval, shade, span } from './skill-pen.js';
+import { ART, SWORDS } from './skill-art.js';
+import { EARTH, FIRE, INK, LEAF, TAU, WATER, WHITE, bolt, boom, dim, disc, flame, flash, floorOf, oval, shade, span } from './skill-pen.js';
 
-export const FINE = 2;
-const sheet = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: SHEET });
-/** Xong khi hình đã sẵn sàng, để hình nhỏ vẽ một lần thì chờ cho đủ. */
-export const artReady = sheet ? sheet.decode().catch(() => undefined) : Promise.resolve();
+export const [FINE, DENSE] = [2, 2];
+const DEG = Math.PI / 180;
 
-/** Đặt hình `name` với tâm ở (x, y). `n`: khung thứ mấy, `show`: chỉ hiện phần trên, từ 0 tới 1. */
-function stamp({ pen }, name, x, y, { n = 0, size = 1, alpha = 1, show = 1 } = {}) {
-  if (!sheet || alpha <= 0 || show <= 0) return;
-  const [cx, cy, w, tall] = CUTS[name][n];
-  const cut = Math.max(1, Math.round(tall * show));
+/* ---------- Tranh ---------- */
+
+const sheets = {}; // tên → { image, ready }; chỉ tải khi cần
+function sheetOf(name) {
+  if (typeof Image === 'undefined') return {};
+  if (!sheets[name]) { const image = Object.assign(new Image(), { src: `art/${name}.png` }); sheets[name] = { image, ready: image.decode().catch(() => { delete sheets[name]; }) }; }
+  return sheets[name];
+}
+const NAMES = { 'blaze-dragon': 'dragon', 'storm-eagle': 'eagle', 'tide-whale': 'whale', 'grove-fist': 'fist', 'cosmos-nova': 'nova', 'cosmos-myriad': 'myriad' };
+/** Tải sẵn tranh của kỹ năng `id`, trả về lời hứa xong khi tranh đã sẵn sàng. */
+export const artReady = (id) => Promise.resolve(NAMES[id] && sheetOf(NAMES[id]).ready);
+
+/**
+ * Đặt lớp `layer` của bức tranh `name`, góc trên trái của cả bức ở (x, y). `size`: cỡ của cả bức. `turn` (độ), `grow`: xoay và phóng quanh điểm `pivot` trong tranh.
+ * `wave(cột)`: đẩy từng dải dọc lên xuống, cho thân uốn lượn. `floor`: không vẽ phần thấp hơn mức này.
+ */
+function layer({ pen, w }, name, part, x, y, { size = 1, alpha = 1, turn = 0, grow = 1, tall = grow, pivot = [80, 80], wave, floor, flip = false } = {}) {
+  const { image } = sheetOf(name);
+  if (!image?.complete || !image.naturalWidth || alpha <= 0 || grow <= 0) return;
+  const [cx, cy, cw, ch, ox, oy] = ART[name][part];
+  pen.save();
+  if (floor !== undefined) { pen.beginPath(); pen.rect(0, 0, w, floor); pen.clip(); }
   pen.globalAlpha = Math.min(1, alpha);
-  pen.imageSmoothingEnabled = false;
-  pen.drawImage(sheet, cx, cy, w, cut, Math.round(x - (w * size) / 2), Math.round(y - (tall * size) / 2), Math.round(w * size), Math.round(cut * size));
-  pen.globalAlpha = 1;
+  pen.imageSmoothingEnabled = size * grow < 0.9; // thu nhỏ mà bỏ bớt điểm thì nét đen bị đứt
+  pen.translate(x + pivot[0] * size, y + pivot[1] * size);
+  pen.rotate(turn * DEG);
+  pen.scale((flip ? -grow : grow) * size, tall * size);
+  pen.translate(-pivot[0], -pivot[1]);
+  const slice = 6; // mỗi dải lấn sang dải sau một điểm, để không hở khe
+  if (wave) for (let i = 0; i < cw; i += slice) { const a = Math.min(slice + 1, cw - i); pen.drawImage(image, cx + i, cy, a, ch, (ox + i) / 2, oy / 2 + Math.round(wave((ox + i) / 2) * 2) / 2, a / 2, ch / 2); } else pen.drawImage(image, cx, cy, cw, ch, ox / 2, oy / 2, cw / 2, ch / 2);
+  pen.restore();
 }
 const faded = (at, alpha, draw) => { if (alpha <= 0) return; at.pen.globalAlpha = Math.min(1, alpha); draw(); at.pen.globalAlpha = 1; };
-/** Điểm trên đường cong đi qua các điểm `pts`, `k` từ 0 tới 1. */
-function curve(pts, k) {
-  const at = clamp(k) * (pts.length - 1);
-  const i = Math.min(pts.length - 2, Math.floor(at));
-  const t = at - i;
-  const [a, b, c, d] = [-1, 0, 1, 2].map((s) => pts[Math.min(pts.length - 1, Math.max(0, i + s))]);
-  return [0, 1].map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3));
-}
+/** Nảy quá đà một chút rồi về 1. */
+const spring = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
+/** Cỡ tranh vừa với sân: chân tranh ở `foot` (ô trong tranh) chạm sàn. */
+const fit = (at, foot) => Math.min(1, (floorOf(at) + 5) / foot);
+/** Nền màu loang sau lưng cảnh. */
+const glow = (at, x, y, r, colors, alpha) => colors.forEach((color, i) => faded(at, alpha, () => disc(at, x, y, r * (1 - i * 0.24), color)));
 
 /* ---------- Hỏa long ---------- */
 
-const [HIDE, HIDE_LIT, BELLY, BELLY_LOW, FIN] = ['#c9241f', '#ef4a2a', '#ffb469', '#d9823c', '#ffc23d'];
-/** Thân rồng dọc theo các điểm `spine` [[x, y, bán kính]], từ đuôi tới cổ. */
-function dragonBody(at, spine) {
-  const list = spine.map(([x, y, r], i) => {
-    const [a, b] = [spine[Math.max(0, i - 1)], spine[Math.min(spine.length - 1, i + 1)]];
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return { x, y, r, i, nx: (b[1] - a[1]) / long, ny: -(b[0] - a[0]) / long };
-  }).filter(({ x, y, r }) => x > -r - 8 && x < at.w + r + 8 && y > -r - 8);
-  for (const { x, y, r } of list) disc(at, x, y, r + 1.4, INK);
-  for (const { x, y, r, i, nx, ny } of list) if (i % 3 === 0 && i < 0.8 * spine.length) { // vây lưng, tới gần cổ thì bờm che
-    const [tx, ty] = [x + nx * (r + 7) + ny * 5, y + ny * (r + 7) - nx * 5];
-    stroke(at, x + nx * r * 0.7, y + ny * r * 0.7, tx, ty, 5, INK);
-    stroke(at, x + nx * r * 0.7, y + ny * r * 0.7, tx, ty, 3, FIN);
-  }
-  for (const { x, y, r } of list) disc(at, x, y, r, HIDE);
-  for (const { x, y, r, i, nx, ny } of list) {
-    disc(at, x - nx * r * 0.62, y - ny * r * 0.62, r * 0.4, i % 2 ? BELLY : BELLY_LOW);
-    disc(at, x + nx * r * 0.42, y + ny * r * 0.42, r * 0.42, HIDE_LIT);
-  }
-  for (const { x, y, r, i, nx, ny } of list) if (i % 2 === 0) at.box(x + nx * r * (i % 4 ? 0.5 : 0.05), y + ny * r * (i % 4 ? 0.5 : 0.05), 3, 2, '#8c1620'); // vảy
-}
-/** Luồng lửa từ miệng rồng tới con quái. */
-function breath(at, t, [mx, my], [x, y], from, till) {
-  const n = 74;
-  const parts = Array.from({ length: n }, (_, i) => { const born = mix(from, till, i / n); return { i, p: span(t, born, born + 0.12) }; }).filter(({ p }) => p > 0 && p < 1);
-  [[1, FIRE[1]], [0.76, FIRE[2]], [0.52, FIRE[3]], [0.26, WHITE]].forEach(([size, color], layer) => {
-    for (const { i, p } of parts) if (layer < 3 || p < 0.7) disc(at, mix(mx, x, p) + (chance(i, 3) - 0.5) * 12 * p, mix(my, y, p) + (chance(i, 4) - 0.5) * 30 * p, (4 + p * 15) * size, color);
-  });
-}
+const MAW = [113, 70]; // miệng rồng trong tranh
 const dragon = [1750, 0.42, (at, t) => {
-  dim(at, t, 0.66, '#1a0610');
+  dim(at, t, 0.72, '#12040c');
   const [x, y] = at.to;
-  const [hx, hy] = [mix(at.from[0], x, 0.28), Math.max(44, y - 52)];
-  const [come, leave] = [out(span(t, 0, 0.3)), span(t, 0.82, 1) ** 2];
-  const pts = [[-330, hy - 10], [-250, hy + 34], [-180, hy - 24], [-110, hy + 40], [-52, hy - 16], [hx - 92, hy - 24], [hx - 62, hy + 36], [hx - 30, hy + 38], [hx - 9, hy + 13]];
-  const [ox, oy] = [leave * 150, -leave * (hy + 90)];
-  const tip = 0.34 + come * 0.66;
-  const spot = (k) => { const [a, b] = curve(pts, k); return [a + ox, b + oy + Math.sin(k * 17 - t * 26) * 4 * (1 - k * 0.7)]; };
-  const spine = [];
-  for (let i = 0; i <= 96; i++) { const k = (tip * i) / 96; spine.push([...spot(k), 2 + 9.5 * Math.min(1, (i / 96) * 2.6)]); }
-  dragonBody(at, spine);
-  const rear = span(t, 0.28, 0.36) * (1 - span(t, 0.37, 0.41)) * 7; // ngả đầu ra sau lấy hơi
-  const [cx, cy] = spot(tip);
-  const [a, b] = [cx + 9 - rear + (t > 0.38 && t < 0.76 ? Math.sin(t * 160) : 0), cy - 13 - rear * 0.6];
-  const mouth = [a + 34, b + 12];
-  const charge = span(t, 0.24, 0.36);
-  stamp(at, 'dragon', a, b);
-  if (charge > 0 && t < 0.4) { disc(at, ...mouth, 11 * charge, FIRE[2]); disc(at, ...mouth, 7 * charge, FIRE[3]); disc(at, ...mouth, 3.5 * charge, WHITE); for (let i = 0; i < 10; i++) { const p = (t * 9 + chance(i, 2)) % 1; const turn = chance(i, 3) * TAU; at.box(mouth[0] + Math.cos(turn) * (1 - p) * 30, mouth[1] + Math.sin(turn) * (1 - p) * 30, 2, 2, FIRE[3]); } }
-  breath(at, t, mouth, [x, y + 4], 0.36, 0.7);
-  if (t > 0.42 && t < 0.9) for (let i = 0; i < 9; i++) flame(at, x + (i - 4) * 11, floorOf(at) + 2 - Math.abs(i - 4) * 0.6, (26 + chance(i, 2) * 26) * Math.min(1, (t - 0.42) * 12) * (1 - span(t, 0.76, 0.9)), t * 60 + i);
-  for (let i = 0; i < 4; i++) boom(at, x + (chance(i, 2) - 0.5) * 60, y + (chance(i, 3) - 0.5) * 48, span(t, 0.42 + i * 0.09, 0.66 + i * 0.09), 62, FIRE.slice(1));
-  burst(at, x, y, span(t, 0.42, 0.95), 34 + at.power * 2, 96, FIRE.slice(1), 5, 3);
+  const size = fit(at, 152);
+  const [come, leave] = [out(span(t, 0, 0.24)), span(t, 0.84, 1) ** 2];
+  const breathing = span(t, 0.38, 0.42) * (1 - span(t, 0.74, 0.82));
+  const rear = span(t, 0.25, 0.35) * (1 - span(t, 0.37, 0.41)); // ngả đầu lấy hơi
+  const [px, py] = [mix(-190, x - 66 * size - MAW[0] * size, come) - rear * 7 - leave * 60, floorOf(at) - 152 * size - (1 - come) * 40 - rear * 3 - leave * 190];
+  const live = { size, turn: (1 - come) * 24 - rear * 7 + breathing * (3 + Math.sin(t * 150) * 0.5) - leave * 26, pivot: [70, 90], wave: (c) => Math.sin(c * 0.055 - t * 34) * (2.6 + (1 - come) * 6 + leave * 5) * (1 - 0.72 * clamp((c - 60) / 60)) };
+  const mouth = [px + MAW[0] * size, py + MAW[1] * size];
+  glow(at, px + 80 * size, py + 80 * size, 92 * size, ['#5a0f12', '#8f1e12'], 0.3 * come * (1 - leave));
+  layer(at, 'dragon', 'aura', px, py, { size, turn: -t * 70, grow: 0.9 + come * 0.16, alpha: come * 0.9 * (1 - leave) });
+  layer(at, 'dragon', 'dragon', px, py, live);
+  if (rear > 0) { // hút lửa vào miệng
+    for (let i = 0; i < 18; i++) { const p = (t * 10 + chance(i, 2)) % 1; const a = chance(i, 3) * TAU; at.box(mouth[0] + 10 + Math.cos(a) * (1 - p) * 44, mouth[1] + Math.sin(a) * (1 - p) * 44, 3, 3, FIRE[2 + (i % 3)]); }
+    disc(at, mouth[0] + 8, mouth[1] + 2, 12 * rear, FIRE[2]); disc(at, mouth[0] + 8, mouth[1] + 2, 8 * rear, FIRE[3]); disc(at, mouth[0] + 8, mouth[1] + 2, 4 * rear, WHITE);
+  }
+  if (breathing > 0) { // luồng lửa trong tranh nối ra tới con quái
+    const [n, front] = [70, span(t, 0.38, 0.43)];
+    [[1, FIRE[1]], [0.76, FIRE[2]], [0.52, FIRE[3]], [0.28, FIRE[4]]].forEach(([part, color], level) => {
+      for (let i = 0; i < n; i++) { const p = (t * 7.5 + i / n) % 1; if (p < 0.16 || p > front || (level === 3 && p > 0.7)) continue; disc(at, mix(mouth[0], x + 26, p) + (chance(i, 3) - 0.5) * 14 * p, mix(mouth[1], y + 6, p) + (chance(i, 4) - 0.5) * 46 * p, (4 + p * 17) * part * breathing, color); }
+    });
+    const beat = Math.floor(t * 34) % 3;
+    layer(at, 'dragon', 'fire', px, py, { size, turn: live.turn + [0, 4, -3][beat] - 4, grow: breathing * [1.12, 1.24, 1.18][beat], tall: breathing * [1, 0.88, 1.08][beat], pivot: MAW });
+  }
+  if (t > 0.42 && t < 0.92) for (let i = 0; i < 7; i++) flame(at, x + (i - 3) * 17, floorOf(at) + 4 - Math.abs(i - 3), (22 + chance(i, 2) * 36) * Math.min(1, (t - 0.42) * 12) * (1 - span(t, 0.8, 0.92)), t * 60 + i);
+  for (let i = 0; i < 4; i++) boom(at, x + (chance(i, 2) - 0.5) * 60, y + (chance(i, 3) - 0.5) * 48, span(t, 0.42 + i * 0.09, 0.64 + i * 0.09), 60, FIRE.slice(1));
+  burst(at, x, y, span(t, 0.42, 0.95), 44 + at.power * 2, 110, FIRE.slice(1), 3, 3);
   flash(at, span(t, 0.42, 0.5), 0.5, FIRE[3]);
-}, 0.5, (at) => {
-  dragonBody(at, Array.from({ length: 26 }, (_, i) => { const [a, b] = curve([[-20, 60], [10, 110], [48, 104], [50, 72]], i / 25); return [a, b, 11]; }));
-  stamp(at, 'dragon', 62, 56);
-  breath(at, 0.5, [97, 68], [128, 104], 0.36, 0.7);
-}, FINE];
+}, 0.5, (at) => picture(at, 'dragon', ['aura', 'dragon', 'fire'], '#07061c'), FINE, DENSE];
 
 /* ---------- Đại bàng sấm ---------- */
 
-const FLAP = [0, 1, 2, 1];
+const [NIGHT, VIOLET, ZAP] = ['#0d0a3a', '#6a2be0', '#31c8ff'];
+/** Cả con chim, cánh nâng lên hay hạ xuống theo `flap` (độ). */
+function bird(at, x, y, how, flap) {
+  const { size = 1, grow = 1, alpha, turn = 0 } = how;
+  const all = size * grow;
+  // Cánh gắn vào vai, nên vẽ từng cánh quay quanh vai rồi tới thân.
+  layer(at, 'eagle', 'left', x, y, { size: all, alpha, turn: turn + flap, pivot: [60, 66] });
+  layer(at, 'eagle', 'right', x, y, { size: all, alpha, turn: turn - flap, pivot: [108, 62] });
+  layer(at, 'eagle', 'body', x, y + flap * 0.12 * all, { size: all, alpha, turn, pivot: [80, 70] });
+}
 const eagle = [1750, 0.42, (at, t) => {
-  dim(at, t, 0.62, '#070a26');
+  dim(at, t, 0.72, '#04031c');
   const [x, y] = at.to;
-  const [px, py] = [mix(at.from[0], x, 0.32), Math.max(56, y - 58)]; // chỗ lượn trước khi bổ xuống
-  const [ex, ey] = [Math.min(x, at.w - 66), Math.max(52, y - 46)];
-  const [come, dive, leave] = [out(span(t, 0, 0.18)), span(t, 0.32, 0.42) ** 2, span(t, 0.82, 1) ** 2];
-  const spot = (d) => [mix(px, ex, d), mix(mix(-80, py, come), ey, d) + Math.sin(d * Math.PI) * 16 + Math.sin(t * 38) * 3 * (1 - d) - leave * (ey + 90)];
-  const diving = dive > 0 && dive < 1;
-  const n = diving ? 0 : FLAP[Math.floor(t * 21) % 4];
-  const [a, b] = spot(dive);
-  // Sét rạch quanh đôi cánh lúc lấy đà, rồi đánh từ trời xuống con quái.
-  if (t > 0.12 && t < 0.34) for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; const f = Math.floor(t * 26); bolt(at, a + s * (30 + chance(i, f) * 50), b - 16, a + s * (46 + chance(i, f + 3) * 60), b - 60 + i * 24, i + f, 1, SPARK[1], 18); }
-  if (diving) for (let j = 5; j > 0; j--) stamp(at, 'eagle', ...spot(Math.max(0, dive - j * 0.11)), { alpha: 0.34 - j * 0.055 });
+  const size = fit(at, 150);
+  const [come, dive, leave] = [out(span(t, 0, 0.2)), span(t, 0.3, 0.42) ** 2.2, span(t, 0.84, 1) ** 2];
+  const beat = Math.floor(t * 24);
+  // Mây giông kéo tới, chớp nháy bên trong.
+  const storm = span(t, 0, 0.14) * (1 - span(t, 0.82, 0.98));
+  const sky = Math.min(x - 78 * size, at.w - 130 * size);
+  layer(at, 'eagle', 'cloud', sky + (1 - storm) * 60, -10, { size: size * 1.12, alpha: storm * (beat % 5 ? 0.94 : 0.6) });
+  layer(at, 'eagle', 'cloud', sky - 118 * size - (1 - storm) * 60, -16, { size, alpha: storm * (beat % 4 ? 0.8 : 0.5), flip: true });
+  // Lượn ở xa rồi lao thẳng vào con quái, càng gần càng to.
+  const near = mix(0.34 + come * 0.16, 1, dive);
+  const spot = (d) => { const big = size * mix(0.34 + come * 0.16, 1.02, d); const [cx, cy] = [mix(at.w * 0.3 + Math.sin(t * 14) * 5, Math.min(x, at.w - 66 * size), d), mix(mix(-60, 58 * size, come) + Math.sin(t * 24) * 3, y - 34 * size, d) - Math.sin(d * Math.PI) * 16]; return [cx - 80 * big, cy - 78 * big, big]; };
   const hit = span(t, 0.42, 1);
-  if (hit > 0 && hit < 0.62) {
-    const beat = Math.floor(t * 18);
-    for (let i = 0; i < 3; i++) if ((beat + i) % 3) bolt(at, x + (chance(i, beat) - 0.5) * 120, -4, x + (i - 1) * 24, floorOf(at), i + beat * 2, 4, i % 2 ? SPARK[1] : SPARK[2], 36);
-    for (let i = 0; i < 8; i++) { const turn = (i / 8) * TAU + beat; const r = 40 + out(hit) * 50; bolt(at, x, y, x + Math.cos(turn) * r, y + Math.sin(turn) * r * 0.7, i + beat, 2, i % 2 ? SPARK[1] : SPARK[2], 22); }
+  const flap = dive > 0 && hit <= 0 ? -16 : Math.sin(t * (hit > 0 ? 40 : 62)) * (hit > 0 ? 9 : 15);
+  if (t > 0.1 && t < 0.4) for (let i = 0; i < 4; i++) if ((beat + i) % 3 === 0) { const [a, b, big] = spot(dive); bolt(at, a + (30 + chance(i, beat) * 100) * big, -4, a + (i % 2 ? 128 : 32) * big, b + 40 * big, i + beat, 1, i % 2 ? VIOLET : ZAP, 26); }
+  if (dive > 0 && hit <= 0) for (let j = 4; j > 0; j--) { const [a, b, big] = spot(Math.max(0, dive - j * 0.13)); bird(at, a, b, { size: big, alpha: 0.32 - j * 0.06 }, -16); }
+  if (hit > 0 && hit < 0.66) {
+    const [a, b] = [x - 77 * size, floorOf(at) - 146 * size];
+    layer(at, 'eagle', 'bolts', a, b, { size, flip: beat % 2 === 1, grow: 1.15, pivot: [77, 146], alpha: beat % 4 === 3 ? 0.3 : 1 });
+    for (let i = 0; i < 3; i++) if ((beat + i) % 3) bolt(at, x + (chance(i, beat) - 0.5) * 120, 8, x + (i - 1) * 26, floorOf(at), i + beat * 2, 3, i % 2 ? VIOLET : ZAP, 36);
   }
-  boom(at, x, y, hit, 84, [SPARK[2], WHITE, SPARK[1]]);
-  stamp(at, 'eagle', a, b, { n });
-  for (let i = 0; i < 14; i++) { const p = span(hit, chance(i, 6) * 0.3, 1); if (p > 0 && p < 1) { const [fx, fy] = [x + (chance(i, 7) - 0.5) * 170 + Math.sin(p * 9 + i) * 9, y - 70 * chance(i, 8) + p * p * 90]; stroke(at, fx, fy, fx + 9, fy - 5, 4, '#7a431c'); stroke(at, fx + 6, fy - 3, fx + 10, fy - 6, 3, FIN); } } // lông vũ rơi
-  flash(at, span(t, 0.42, 0.52), 0.65);
-}, 0.6, (at) => {
-  bolt(at, 14, 0, 26, 122, 3, 2, SPARK[1], 26); bolt(at, 112, 0, 100, 122, 8, 2, SPARK[2], 26);
-  stamp(at, 'eagle', 62, 62, { n: 1, size: 0.72 });
-}, FINE];
+  boom(at, x, y, hit, 88, [ZAP, WHITE, '#8f7bff']);
+  const [a, b, big] = spot(dive);
+  if (hit > 0) layer(at, 'eagle', 'aura', a, b, { size: big, alpha: (beat % 3 ? 1 : 0.4) * (1 - span(t, 0.7, 0.84)), grow: 1 + hit * 0.1 });
+  bird(at, a, b - leave * (b + 170), { size: big, grow: near > 0.99 ? 1 + 0.12 * Math.sin(clamp(hit * 5) * Math.PI) : 1 }, flap);
+  for (let i = 0; i < 14; i++) { const p = span(hit, chance(i, 6) * 0.3, 1); if (p > 0 && p < 1) { const [fx, fy] = [x + (chance(i, 7) - 0.5) * 180 + Math.sin(p * 9 + i) * 9, y - 80 * chance(i, 8) + p * p * 90]; stroke(at, fx, fy, fx + 9, fy - 5, 4, i % 2 ? '#2b32d8' : VIOLET); stroke(at, fx + 5, fy - 3, fx + 10, fy - 6, 2, ZAP); } } // lông vũ rơi
+  flash(at, span(t, 0.42, 0.52), 0.75, '#dff6ff');
+}, 0.6, (at) => picture(at, 'eagle', ['cloud', 'bolts', 'aura', 'left', 'right', 'body'], '#05031a'), FINE, DENSE];
+
+/* ---------- Cá voi giáng thế ---------- */
+
+const [DEEP, SEA, TEAL, FOAM] = ['#062a5e', '#0a4f8f', '#22d8d0', '#e9ffff'];
+const whale = [1750, 0.42, (at, t) => {
+  dim(at, t, 0.7, '#020a24');
+  const [x, y] = [at.to[0], floorOf(at)];
+  const size = fit(at, 146);
+  const [px, py] = [x - 108 * size, y + 4 - 146 * size];
+  const [swell, sink] = [span(t, 0, 0.18), span(t, 0.76, 1)];
+  const fall = span(t, 0.12, 0.42);
+  const hit = span(t, 0.42, 1);
+  layer(at, 'whale', 'aura', px, py + ((t * 260) % 24) - 12, { size, alpha: 0.9 * swell * (1 - sink) }); // mưa và bọt
+  for (let i = 0; i < 26; i++) { const p = (t * 3.4 + chance(i, 2)) % 1; const rx = chance(i, 3) * at.w * 1.2; faded(at, 0.55 * swell * (1 - sink), () => stroke(at, rx + p * 26, p * y, rx + p * 26 + 4, p * y + 11, 2, i % 3 ? '#1f7fc0' : TEAL)); }
+  // Cá voi từ trên trời lao chéo xuống, rồi chìm vào sóng.
+  const k = fall ** 1.7;
+  const [wx, wy] = [px - (1 - k) * 150 + sink * 26, py - (1 - k) * 150 + Math.sin(hit * 26) * 2 * (1 - hit) + sink ** 1.5 * 170 * size];
+  const pose = { size, turn: (1 - k) * -16 + sink * 14, pivot: [90, 80], wave: (c) => Math.sin(c * 0.04 + t * 20) * 1.4 * (1 - c / 150) };
+  if (fall > 0 && fall < 1) { // vệt nước kéo theo
+    for (let j = 3; j > 0; j--) layer(at, 'whale', 'whale', wx - j * 13, wy - j * 13, { ...pose, alpha: 0.26 - j * 0.06 });
+    for (let i = 0; i < 30; i++) { const back = chance(i, 4) * 90; disc(at, wx + (40 + chance(i, 5) * 90) * size - back, wy + (70 + chance(i, 6) * 60) * size - back, 1.5 + chance(i, 7) * 3, i % 3 ? WATER[3] : FOAM); }
+  }
+  if (fall > 0) layer(at, 'whale', 'whale', wx, wy, { ...pose, floor: y + 16 });
+  // Mặt biển phủ kín sàn, tới lúc trúng thì sóng trong tranh dựng lên.
+  const sea = swell * (1 - span(t, 0.88, 1));
+  const surge = hit > 0 ? spring(span(hit, 0, 0.3)) * (1 - span(t, 0.8, 0.97) ** 2) : 0;
+  const top = (c) => y + 8 - sea * 10 - Math.sin(c * 0.07 + t * 26) * 2.5 - Math.sin(c * 0.021 - t * 15) * 3 - surge * 6;
+  if (sea > 0) for (let c = 0; c < at.w; c += 2) { const h = top(c); at.box(c, h, 2, at.h - h + 2, SEA); at.box(c, h + 9, 2, at.h - h, DEEP); at.box(c, h, 2, 3, (c >> 1) % 9 < 6 ? FOAM : TEAL); if ((c >> 1) % 11 === 0) at.box(c, h + 6 + chance(c, 2) * 12, 8, 2, TEAL); }
+  if (surge > 0) {
+    layer(at, 'whale', 'wave', px - 163 * size, py, { size, flip: true, grow: 1.04, tall: surge * 1.04, pivot: [80, 160] }); // soi gương, nên hai ngọn sóng liền nhau
+    layer(at, 'whale', 'wave', px, py, { size, grow: 1.04, tall: surge * 1.04, pivot: [108, 160] });
+    for (let i = 0; i < 60; i++) { // cột nước bắn lên hai bên
+      const p = span(hit, chance(i, 4) * 0.22, 0.5 + chance(i, 4) * 0.4);
+      if (p <= 0 || p >= 1) continue;
+      const side = i % 2 ? 1 : -1;
+      disc(at, x + side * (8 + p * (24 + chance(i, 5) * 90)), y - Math.sin(p * Math.PI) * (50 + chance(i, 6) * 105) * size, (1.5 + chance(i, 7) * 4.5) * (1 - p * 0.5), [WATER[2], TEAL, FOAM][i % 3]);
+    }
+    for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.1, 0.5 + i * 0.1); if (p > 0 && p < 1) oval(at, x, y + 4, 24 + p * 140, 0.16, 5 * (1 - p) + 1, i % 2 ? FOAM : TEAL); }
+  }
+  burst(at, x, y - 20, hit, 40 + at.power * 2, 120, [FOAM, TEAL, WATER[2]], 3, 5);
+  flash(at, span(t, 0.42, 0.52), 0.6, '#c9fbff');
+}, 0.55, (at) => picture(at, 'whale', ['aura', 'whale', 'wave'], '#03051c'), FINE, DENSE];
 
 /* ---------- Nắm đấm thần rừng ---------- */
 
+const [LIME, MOSS] = ['#b8f52e', '#2c6b46'];
 const fist = [1650, 0.3, (at, t) => {
-  dim(at, t, 0.52, '#06170d');
-  const [x, y] = [at.to[0], floorOf(at)];
-  const size = Math.min(1, (y - 2) / 124);
-  const [warn, rise, sink] = [span(t, 0, 0.2), out(span(t, 0.2, 0.32)), span(t, 0.8, 0.97) ** 2];
+  dim(at, t, 0.62, '#04100c');
+  const y = floorOf(at);
+  const size = fit(at, 146);
+  const x = Math.min(at.to[0], at.w - 56 * size);
+  const [px, py] = [x - 97 * size, y - 138 * size];
+  const middle = [px + 97 * size, py + 44 * size]; // giữa nắm đấm
+  const [warn, rise, sink] = [span(t, 0, 0.2), spring(span(t, 0.2, 0.36)), span(t, 0.82, 0.98) ** 2];
+  const gone = 1 - span(t, 0.88, 1);
+  const root = px + 44 * size; // chỗ cánh tay chui lên khỏi đất
   // Đất nứt, ánh sáng xanh lọt lên.
-  const gone = 1 - span(t, 0.86, 1);
-  for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1; const far = (18 + chance(i, 2) * 52) * out(warn); let [cx, cy] = [x, y + 3]; for (let j = 1; j <= 4; j++) { const [nx, ny] = [x + (s * far * j) / 4, y + 3 + (chance(i, j) - 0.4) * 10]; stroke(at, cx, cy, nx, ny, 4 * gone, INK); stroke(at, cx, cy, nx, ny, 2 * gone, LEAF[3]); [cx, cy] = [nx, ny]; } }
-  if (warn < 1) for (let i = 0; i < 16; i++) { const p = (t * 7 + chance(i, 3)) % 1; at.box(x + (chance(i, 4) - 0.5) * 70, y - p * 44, 2, 5, LEAF[2 + (i % 2)]); }
+  for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1; const far = (24 + chance(i, 2) * 64) * out(warn); let [cx, cy] = [root, y + 3]; for (let j = 1; j <= 4; j++) { const [nx, ny] = [root + (s * far * j) / 4, y + 3 + (chance(i, j) - 0.4) * 11]; stroke(at, cx, cy, nx, ny, 4 * gone, INK); stroke(at, cx, cy, nx, ny, 2 * gone, LIME); [cx, cy] = [nx, ny]; } }
+  if (warn < 1) for (let i = 0; i < 22; i++) { const p = (t * 7 + chance(i, 3)) % 1; at.box(root + (chance(i, 4) - 0.5) * 90, y - p * 60, 2, 6, i % 2 ? LIME : LEAF[2]); }
   const up = rise * (1 - sink);
-  if (up > 0) {
-    const shake = t > 0.3 && t < 0.5 ? Math.sin(t * 240) * 2 * (1 - span(t, 0.3, 0.5)) : 0;
-    faded(at, 0.3 * up, () => { disc(at, x, y - 78 * size * up, 62 * size, LEAF[1]); disc(at, x, y - 78 * size * up, 48 * size, LEAF[2]); }); // quầng sáng sau nắm đấm
-    const tall = 132 * size;
-    stamp(at, 'fist', x + shake, y + 6 + tall / 2 - tall * up, { size, show: up });
-  }
   const hit = span(t, 0.3, 1);
-  if (hit > 0) {
-    for (let i = 0; i < 13; i++) disc(at, x + (i - 6) * 9, y + 5 - (6 - Math.abs(i - 6)) * 0.6, (5 + chance(i, 5) * 5) * gone, EARTH[i % 3]); // đất đùn quanh cổ tay
-    for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.09, 0.5 + i * 0.09); if (p > 0 && p < 1) oval(at, x, y + 2, 40 + out(p) * 120, 0.2, 7 * (1 - p) + 1, i % 2 ? WHITE : LEAF[2]); }
-    for (let i = 0; i < 20; i++) { const p = span(hit, chance(i, 5) * 0.12, 0.75); if (p > 0 && p < 1) { const s = 5 + chance(i, 6) * 6; const [a, b] = [x + (chance(i, 3) - 0.5) * 230 * p + (chance(i, 3) > 0.5 ? 26 : -26), y - Math.sin(p * Math.PI) * (50 + chance(i, 4) * 96)]; disc(at, a, b, s * 0.5 + 1, INK); disc(at, a, b, s * 0.5, EARTH[1 + (i % 3)]); } } // đá văng
-    for (let i = 0; i < 18; i++) { const p = span(hit, 0.1 + chance(i, 7) * 0.3, 1); if (p > 0 && p < 1) { const [a, b] = [x + (chance(i, 8) - 0.5) * 200 + Math.sin(p * 8 + i) * 12, y - 120 * chance(i, 9) + p * 60]; stroke(at, a, b, a + 7, b + (i % 2 ? 4 : -4), 4, LEAF[1 + (i % 2)]); at.box(a + 2, b, 3, 1, LEAF[3]); } } // lá bay
-    for (let i = 0; i < 10; i++) { // hoa mọc quanh chỗ đấm
-      const dx = (i < 5 ? -58 : 58) + (i % 5) * 13 * (i < 5 ? -1 : 1) * 0.8;
-      const high = (12 + chance(i, 2) * 20) * out(span(hit, 0.2 + chance(i, 3) * 0.2, 0.6)) * (1 - span(hit, 0.85, 1));
-      if (high < 1) continue;
-      at.box(x + dx, y - high, 3, high, LEAF[1]);
-      const color = ['#ff8fb8', '#ffe45c', WHITE][i % 3];
-      for (let j = 0; j < 5; j++) disc(at, x + dx + 1 + Math.cos((j / 5) * TAU) * 4, y - high + Math.sin((j / 5) * TAU) * 4, 2.6, color);
-      disc(at, x + dx + 1, y - high, 2, '#ff8a2a');
-    }
-    burst(at, x, y - 70 * size, hit, 30 + at.power * 2, 110, [LEAF[2], LEAF[3], WHITE], 6);
+  if (up > 0) {
+    const shake = hit > 0 && t < 0.5 ? Math.sin(t * 240) * 2.4 * (1 - span(t, 0.3, 0.5)) : 0;
+    const [fx, fy] = [px + shake - (1 - up) * 84 * size, py + (1 - up) * 150 * size];
+    layer(at, 'fist', 'aura', px, py, { size, turn: -t * 60 + 20, grow: 0.86 + out(clamp(hit * 1.4)) * 0.24, alpha: up * (1 - span(t, 0.7, 0.86)) });
+    if (hit > 0) layer(at, 'fist', 'burst', fx, fy, { size, pivot: [97, 44], grow: (0.7 + out(clamp(hit * 2.4)) * 0.55) * (1 + Math.sin(t * 90) * 0.03), alpha: 1 - span(hit, 0.35, 0.62), floor: y + 6 });
+    for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.07, 0.36 + i * 0.07); if (p > 0 && p < 1) ring(at, ...middle, 40 + out(p) * 110 * size, 4 * (1 - p) + 1, i % 2 ? WHITE : LIME, i); }
+    burst(at, ...middle, hit, 50 + at.power * 2, 150, [LIME, LEAF[3], WHITE], 4);
+    layer(at, 'fist', 'fist', fx, fy, { size, pivot: [40, 138], turn: (1 - up) * -14, grow: 1 + 0.06 * Math.sin(clamp(hit * 4) * Math.PI), floor: y + 6 });
   }
-  flash(at, span(t, 0.3, 0.4), 0.5, LEAF[3]);
-}, 0.45, (at) => {
-  faded(at, 0.4, () => { disc(at, 62, 54, 54, LEAF[1]); disc(at, 62, 54, 42, LEAF[2]); });
-  stamp(at, 'fist', 62, 74, { size: 0.98 });
-}, FINE];
+  if (hit > 0) {
+    for (let i = 0; i < 15; i++) disc(at, root + (i - 7) * 10 * size, y + 6 - (7 - Math.abs(i - 7)) * 0.7, (5 + chance(i, 5) * 6) * gone, EARTH[i % 3]); // đất đùn quanh cánh tay
+    for (let i = 0; i < 11; i++) { const s = 2 + chance(i, 6) * 3; at.box(root + (i - 5) * 14 * size, y - 1 - s * gone, 5 * gone, s * gone, i % 2 ? LEAF[2] : LEAF[1]); }
+    for (let i = 0; i < 22; i++) { const p = span(hit, chance(i, 5) * 0.12, 0.75); if (p > 0 && p < 1) { const s = 5 + chance(i, 6) * 6; const [a, b] = [root + (chance(i, 3) - 0.4) * 280 * p, y - Math.sin(p * Math.PI) * (50 + chance(i, 4) * 100) * size]; disc(at, a, b, s * 0.5 + 1, INK); disc(at, a, b, s * 0.5, EARTH[1 + (i % 3)]); } } // đá văng
+    for (let i = 0; i < 24; i++) { const p = span(hit, 0.06 + chance(i, 7) * 0.3, 1); if (p > 0 && p < 1) { const [a, b] = [x + (chance(i, 8) - 0.6) * 240 + Math.sin(p * 8 + i) * 12, y - 140 * chance(i, 9) * size + p * 60]; stroke(at, a, b, a + 8, b + (i % 2 ? 4 : -4), 5, i % 3 ? '#6fb81c' : MOSS); at.box(a + 2, b, 4, 1, LIME); } } // lá bay
+  }
+  flash(at, span(t, 0.3, 0.4), 0.6, LEAF[3]);
+}, 0.45, (at) => picture(at, 'fist', ['aura', 'burst', 'fist'], '#030a1c'), FINE, DENSE];
+
+/* ---------- Siêu tân tinh ---------- */
+
+const [HOT, ROSE, HAZE] = ['#ff0aa0', '#ff8ae6', '#7a08c8'];
+const HEART = [82, 77]; // tâm vụ nổ trong tranh
+const nova = [1700, 0.4, (at, t) => {
+  dim(at, t, 0.84, '#04031a');
+  const [x, y] = at.to;
+  const size = fit(at, 150);
+  const [px, py] = [x - HEART[0] * size, y - HEART[1] * size];
+  for (let i = 0; i < 80; i++) { const lit = chance(i, Math.floor(t * 9)); if (t < 0.92 && lit > 0.25) at.box(chance(i, 2) * at.w, chance(i, 3) * at.h, lit > 0.8 ? 2 : 1, lit > 0.8 ? 2 : 1, i % 4 ? WHITE : ROSE); }
+  if (t < 0.4) { // ánh sáng bị hút về một điểm, ngôi sao phình lên rồi sụp lại
+    const k = t / 0.4;
+    for (let i = 0; i < 34; i++) { const p = (k * 2.6 + chance(i, 5)) % 1; const a = (i / 34) * TAU + p * 1.6; const d = (1 - p) ** 1.3 * 130 + 8; stroke(at, x + Math.cos(a) * d, y + Math.sin(a) * d, x + Math.cos(a - 0.12) * (d + 16 * (1 - p)), y + Math.sin(a - 0.12) * (d + 16 * (1 - p)), 2, [HOT, ROSE, HAZE, '#ffe98a'][i % 4]); }
+    for (let i = 0; i < 3; i++) oval(at, x, y, (64 - i * 14) * (1 - k * 0.6), 0.34, 2, [HAZE, HOT, ROSE][i], t * (14 + i * 6));
+    const grow = k < 0.76 ? 0.2 + k * 0.62 : 0.68 * (1 - (k - 0.76) / 0.24) + 0.04;
+    layer(at, 'nova', 'core', px, py, { size, pivot: HEART, grow: grow * (1 + Math.sin(t * 160) * 0.07), turn: t * 260 });
+    return;
+  }
+  const hit = span(t, 0.4, 1);
+  const open = spring(span(hit, 0, 0.26));
+  const leave = span(t, 0.8, 1);
+  // Tia sáng xuyên suốt sân, cùng chiều với tia trong tranh.
+  const beam = span(hit, 0, 0.05) * (1 - span(hit, 0.5, 0.74));
+  if (beam > 0) for (const [wide, color] of [[30, HOT], [20, ROSE], [10, WHITE]]) for (let row = 0; row < at.h; row += 2) { const off = (y - row) * 0.335; const w = wide * beam * size * (0.4 + Math.min(1, Math.abs(row - y) / 80)) * (1 + Math.sin(row * 0.3 + t * 90) * 0.08); at.box(x + off - w / 2, row, w, 2, color); }
+  layer(at, 'nova', 'nova', px, py, { size, pivot: HEART, grow: open * (1 + hit * 0.1) + leave * 0.35, turn: (1 - open) * -40 + hit * 5, alpha: 1 - leave ** 1.4 });
+  layer(at, 'nova', 'aura', px, py, { size, pivot: HEART, grow: 0.4 + out(hit) * 1.05, turn: hit * 12, alpha: 1 - span(hit, 0.6, 1) });
+  layer(at, 'nova', 'core', px, py, { size, pivot: HEART, grow: open * (1 + Math.sin(t * 120) * 0.08) * (1 - leave) });
+  for (let i = 0; i < 3; i++) { const p = span(hit, i * 0.1, 0.5 + i * 0.12); if (p > 0 && p < 1) ring(at, x, y, 30 + out(p) * 190, 4 * (1 - p) + 1, [WHITE, HOT, ROSE][i], i); }
+  burst(at, x, y, hit, 50 + at.power * 2, 170, [HOT, ROSE, WHITE, '#ffe98a', HAZE], 4);
+  flash(at, span(t, 0.4, 0.53), 0.95);
+}, 0.58, (at) => picture(at, 'nova', ['aura', 'nova'], '#05031a'), FINE, DENSE];
 
 /* ---------- Vạn Kiếm Quy Tông ---------- */
 
-const [STEEL, STEEL_LOW, GOLD, GOLD_LOW] = ['#bfeaff', '#4f9bf0', '#ffd95a', '#e09a1e'];
-const blade = (at, x, y, turn, how) => stamp(at, 'sword', x, y, { ...how, n: ((Math.round((turn / TAU) * 32) % 32) + 32) % 32 });
-/** Các vòng kiếm sau lưng nhân vật: [số kiếm, bán kính, chiều quay]. */
-const WHEEL = [[8, 25, 1], [14, 45, -1], [20, 66, 1]].flatMap(([n, r, spin], layer) => Array.from({ length: n }, (_, i) => ({ turn: (i / n) * TAU, r, spin, layer })));
-const [LET_GO, FLY] = [0.33, 0.1]; // lúc thanh đầu tiên rời vòng, và mỗi thanh bay bao lâu
-function sigil(at, x, y, size, t) { // trận pháp tròn
-  if (size <= 0) return;
-  ring(at, x, y, 82 * size, 2, GOLD, t * 2); ring(at, x, y, 76 * size, 1, STEEL, -t * 3); ring(at, x, y, 15 * size, 2, GOLD, t * 4);
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + t * 1.6; at.box(x + Math.cos(a) * 79 * size - 1, y + Math.sin(a) * 79 * size - 1, i % 3 ? 2 : 5, i % 3 ? 2 : 5, i % 3 ? STEEL : GOLD); }
+const [STEEL, CREAM, GOLD, AMBER] = ['#c9d2ee', '#fff3c4', '#ffc62e', '#c97a12'];
+/** Một thanh kiếm nhỏ, tâm ở (x, y), mũi quay về góc `turn` (radian), dài `long` ô. */
+function blade({ pen }, x, y, turn, long, alpha = 1) {
+  const { image } = sheetOf('myriad');
+  if (!image?.complete || !image.naturalWidth || alpha <= 0) return;
+  const [cx, cy, w, tall] = ART.myriad.sword;
+  pen.save();
+  pen.globalAlpha = Math.min(1, alpha);
+  pen.imageSmoothingEnabled = long < 36;
+  pen.translate(x, y);
+  pen.rotate(turn);
+  pen.scale(long / w, long / w);
+  pen.drawImage(image, cx, cy, w, tall, -w / 2, -tall / 2, w, tall);
+  pen.restore();
 }
+const [TIP, GEM] = [[80, 142], [80, 40]]; // mũi cự kiếm và viên ngọc trên chuôi, trong tranh
+/** Chùm sáng ở mũi cự kiếm. */
+const starAt = (at, x, y, size, t, alpha = 1) => { for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + t * 3; const long = (26 + (i % 2) * 22) * size * (1 + Math.sin(t * 70 + i) * 0.15); faded(at, alpha * 0.7, () => stroke(at, x, y, x + Math.cos(a) * long, y + Math.sin(a) * long * 0.7, 2, i % 2 ? GOLD : CREAM)); } layer(at, 'myriad', 'star', x - TIP[0] * size, y - 145 * size, { size, pivot: [80, 145], grow: 1 + Math.sin(t * 80) * 0.08, alpha }); };
+const [LET_GO, FLY] = [0.36, 0.1]; // lúc thanh đầu tiên rời hàng, và mỗi thanh bay bao lâu
 const myriad = [2700, 0.64, (at, t) => {
-  dim(at, t, 0.78, '#060a26');
+  dim(at, t, 0.86, '#03021a');
   const [x, y] = at.to;
   const floor = floorOf(at);
-  const small = Math.min(1, at.h / 150);
-  const [cx, cy] = [mix(at.from[0], x, 0.26), Math.max(50 * small, at.from[1] - 34)];
-  const open = out(span(t, 0.03, 0.2)) * (1 - span(t, 0.5, 0.58)) * small;
-  sigil(at, cx, cy, open, t);
-  oval(at, at.from[0], floor + 2, 26 * open, 0.24, 2, GOLD, t * 9);
-  if (t < 0.6) for (let i = 0; i < 12; i++) { const p = (t * 6 + chance(i, 2)) % 1; at.box(at.from[0] - 14 + (chance(i, 3) - 0.5) * 44, floor - p * 84, 2, 8 * (1 - p), i % 2 ? STEEL : GOLD); } // kiếm khí bốc lên
+  const size = Math.min(1.02, (at.h - 2) / 158);
+  const [px, py] = [at.w / 2 - 80 * size, 2]; // bức tranh dựng giữa sân trong lúc vận chiêu
+  const [open, over] = [out(span(t, 0.02, 0.2)), span(t, 0.46, 0.55)];
+  const calm = 1 - over;
+  // Vầng sáng và vệt gió vàng.
+  glow(at, px + 80 * size, py + 78 * size, 84 * size * open, ['#3a2208', '#5e3a0c'], 0.3 * calm);
+  layer(at, 'myriad', 'aura', px, py, { size, alpha: open * calm, grow: 0.6 + open * 0.4 + Math.sin(t * 30) * 0.015, turn: (1 - open) * 90 });
+  for (let i = 0; i < 26; i++) { const p = (t * 5 + chance(i, 2)) % 1; faded(at, calm * open, () => at.box(at.w * chance(i, 3), floor - p * 130, 2, 10 * (1 - p), i % 3 ? GOLD : CREAM)); } // kiếm khí bốc lên
 
-  // Kiếm hiện ra thành ba vòng, quay mũi về phía quái, rồi lần lượt lao tới.
-  const aim = span(t, 0.27, LET_GO);
-  WHEEL.forEach(({ turn, r, spin, layer }, i) => {
-    const show = span(t, 0.05 + layer * 0.05 + (i % 7) * 0.008, 0.13 + layer * 0.05 + (i % 7) * 0.008);
+  // Kiếm từ hai bên bay vào thế trận như trong tranh, rung lên, rồi lần lượt lao tới con quái.
+  const goalOf = (i) => [x + (chance(i, 5) - 0.5) * 56, y + (chance(i, 6) - 0.5) * 60];
+  SWORDS.forEach(([ax, ay, deg, long], i) => {
+    const side = ax < 80 ? -1 : 1;
+    const start = 0.04 + chance(i, 1) * 0.13;
+    const show = out(span(t, start, start + 0.12));
     if (show <= 0) return;
-    const start = LET_GO + (((i * 17) % WHEEL.length) / WHEEL.length) * 0.19;
-    const angle = turn + spin * Math.min(t, LET_GO) * 3.4;
-    const wide = r * small * (0.4 + 0.6 * out(show));
-    const [sx, sy] = [cx + Math.cos(angle) * wide, cy + Math.sin(angle) * wide];
-    const k = span(t, start, start + FLY);
-    const goal = [x + (chance(i, 5) - 0.5) * 50, y + (chance(i, 6) - 0.5) * 56];
-    if (k >= 1) return burst(at, ...goal, span(t, start + FLY, start + FLY + 0.09), 7, 30, [STEEL, WHITE, GOLD], 3, i);
-    const bend = [mix(sx, goal[0], 0.3) + Math.cos(angle) * 46, mix(sy, goal[1], 0.3) + Math.sin(angle) * 46 - 16];
+    const go = LET_GO + (((i * 31) % SWORDS.length) / SWORDS.length) * 0.17;
+    const k = span(t, go, go + FLY);
+    const goal = goalOf(i);
+    if (k >= 1) { if (i % 2) burst(at, ...goal, span(t, go + FLY, go + FLY + 0.09), 7, 32, [CREAM, GOLD, WHITE], 3, i); return; }
+    const shiver = span(t, 0.28, LET_GO) * Math.sin(t * 260 + i) * 1.1;
+    const [sx, sy] = [px + ax * size + side * (1 - show) * 150 + shiver, py + ay * size - (1 - show) * 50];
+    const base = deg * DEG;
+    if (k <= 0) return void blade(at, sx, sy, base, Math.max(9, long) * size, show);
+    const bend = [sx + side * 26 * size, sy - 34 * size];
     const path = (p) => [0, 1].map((n) => (1 - p) ** 2 * [sx, sy][n] + 2 * p * (1 - p) * bend[n] + p * p * goal[n]);
-    const e = k * k * (3 - 2 * k) * 0.4 + k * k * 0.6;
-    const here = path(e);
-    if (k <= 0) { const want = Math.atan2(bend[1] - sy, bend[0] - sx); let gap = (want - angle) % TAU; if (gap > Math.PI) gap -= TAU; if (gap < -Math.PI) gap += TAU; return blade(at, sx, sy, angle + gap * aim, { size: small, alpha: show }); }
-    const next = path(Math.min(1, e + 0.03));
-    for (let j = 1; j < 5; j++) { const old = path(Math.max(0, e - j * 0.07)); stroke(at, ...old, ...path(Math.max(0, e - (j - 1) * 0.07)), Math.max(1, 4 - j), j < 3 ? STEEL : STEEL_LOW); }
-    return blade(at, ...here, Math.atan2(next[1] - here[1], next[0] - here[0]), { size: small });
+    const e = k * k * 0.75 + k * 0.25;
+    const [here, next] = [path(e), path(Math.min(1, e + 0.03))];
+    for (let j = 1; j < 5; j++) stroke(at, ...path(Math.max(0, e - j * 0.06)), ...path(Math.max(0, e - (j - 1) * 0.06)), Math.max(1, 4 - j), j < 3 ? GOLD : AMBER);
+    blade(at, ...here, k < 0.12 ? mix(base, Math.atan2(next[1] - here[1], next[0] - here[0]), k / 0.12) : Math.atan2(next[1] - here[1], next[0] - here[0]), Math.max(14, long) * size);
   });
   // Kiếm từ bốn phương cùng quy về một chỗ.
-  for (let i = 0; i < 34; i++) {
-    const start = 0.37 + chance(i, 11) * 0.18;
+  for (let i = 0; i < 40; i++) {
+    const start = 0.4 + chance(i, 11) * 0.17;
     const k = span(t, start, start + 0.08);
     if (k <= 0 || k >= 1) continue;
-    const a = Math.PI + ((i + 0.5) / 34) * Math.PI;
-    const [ex, ey] = [x + (chance(i, 12) - 0.5) * 40, y + (chance(i, 13) - 0.5) * 40];
+    const a = Math.PI + ((i + 0.5) / 40) * Math.PI;
     const far = (1 - k * k) * 210;
-    const [sx, sy] = [ex + Math.cos(a) * far, ey + Math.sin(a) * far];
-    stroke(at, sx + Math.cos(a) * 44, sy + Math.sin(a) * 44, sx, sy, 2, i % 3 ? STEEL_LOW : GOLD_LOW);
-    blade(at, sx, sy, a + Math.PI, { size: small });
+    const [sx, sy] = [x + (chance(i, 12) - 0.5) * 40 + Math.cos(a) * far, y + (chance(i, 13) - 0.5) * 40 + Math.sin(a) * far];
+    stroke(at, sx + Math.cos(a) * 46, sy + Math.sin(a) * 46, sx, sy, 2, i % 3 ? AMBER : GOLD);
+    blade(at, sx, sy, a + Math.PI, (22 + chance(i, 14) * 18) * size);
   }
-  if (t > 0.42 && t < 0.62) { const p = (t * 16) % 1; ring(at, x, y, 20 + p * 34, 3 * (1 - p) + 1, p > 0.5 ? STEEL_LOW : WHITE); }
+  if (t > 0.44 && t < 0.62) { const p = (t * 16) % 1; ring(at, x, y, 20 + p * 38, 3 * (1 - p) + 1, p > 0.5 ? AMBER : CREAM); }
 
-  // Cự kiếm giáng xuống.
-  const fall = span(t, 0.56, 0.64) ** 2;
+  // Cự kiếm: hiện ra giữa trận, bay vút lên, rồi giáng xuống đầu con quái.
   const fade = 1 - span(t, 0.88, 0.99);
-  if (t > 0.54 && fade > 0) {
-    const wide = 34 * span(t, 0.54, 0.62) * (1 - span(t, 0.7, 0.86));
-    faded(at, 0.4, () => at.box(x - wide, 0, wide * 2, floor, STEEL_LOW)); faded(at, 0.55, () => at.box(x - wide * 0.5, 0, wide, floor, STEEL));
-    stamp(at, 'great', x, mix(-110, floor + 10 - 88, fall), { alpha: fade });
-    if (fall === 1) disc(at, x, floor + 5, 24, '#2b2347', 0.22);
+  if (t < 0.56) {
+    const birth = span(t, 0.08, 0.24);
+    const [gx, gy] = [px, py - (1 - out(birth)) * 40 + Math.sin(t * 20) * 1.5 - over ** 2 * 230];
+    layer(at, 'myriad', 'great', gx, gy, { size, alpha: birth });
+    if (birth === 1 && over < 1) starAt(at, gx + TIP[0] * size, gy + TIP[1] * size, size, t, span(t, 0.24, 0.3) * (1 - over));
+    if (birth > 0 && birth < 1) ring(at, gx + GEM[0] * size, gy + GEM[1] * size, 60 * (1 - birth) + 6, 2, GOLD, t * 9);
+  } else if (fade > 0) {
+    const fall = span(t, 0.56, 0.64) ** 2;
+    const big = Math.min(1, (floor - 4) / 118); // chuôi vẫn nằm trong sân lúc kiếm cắm xuống
+    const wide = 36 * span(t, 0.55, 0.62) * (1 - span(t, 0.7, 0.86));
+    faded(at, 0.4, () => at.box(x - wide, 0, wide * 2, floor, AMBER)); faded(at, 0.55, () => at.box(x - wide * 0.5, 0, wide, floor, CREAM));
+    layer(at, 'myriad', 'great', x - 80 * big, mix(-170, floor + 6 - TIP[1] * big, fall), { size: big, alpha: fade });
+    if (fall === 1) disc(at, x, floor + 5, 20, '#1d1634', 0.22);
   }
   const hit = span(t, 0.64, 1);
   if (hit > 0) {
-    for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.08, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 150, 0.2, 8 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
-    for (let i = 0; i < 7; i++) { // kiếm nhỏ cắm quanh cự kiếm
-      const dx = (i - 3) * 23;
-      if (i === 3) continue;
-      const drop = span(hit, 0.05 + Math.abs(i - 3) * 0.05, 0.16 + Math.abs(i - 3) * 0.05) ** 2;
-      if (drop > 0) blade(at, x + dx, mix(-30, floor - 15 + (i % 2) * 5, drop), Math.PI / 2 + (3 - i) * 0.1, { alpha: fade });
+    for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.08, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 160, 0.2, 8 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
+    for (let i = 0; i < 9; i++) { // kiếm nhỏ cắm quanh cự kiếm
+      const from = Math.abs(i - 4);
+      if (!from) continue;
+      const drop = span(hit, 0.05 + from * 0.04, 0.16 + from * 0.04) ** 2;
+      if (drop > 0) blade(at, x + (i - 4) * 23, mix(-30, floor - 14 + (i % 2) * 5, drop), Math.PI / 2 + (4 - i) * 0.1, 40 * size, fade);
     }
-    for (let i = 0; i < 30; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) at.box(x + (chance(i, 22) - 0.5) * 170, floor - p * 130 * (0.4 + chance(i, 23)), 2, 6 * (1 - p) + 1, i % 3 ? STEEL : GOLD); } // kiếm khí tan dần
-    burst(at, x, floor - 20, hit, 46 + at.power * 2, 150, [STEEL, WHITE, GOLD, STEEL_LOW], 6);
-    boom(at, x, floor - 24, span(t, 0.64, 0.86), 100, [WHITE, STEEL, GOLD]);
+    starAt(at, x, floor, size * 1.3, t, 1 - span(hit, 0.35, 0.6));
+    for (let i = 0; i < 34; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) at.box(x + (chance(i, 22) - 0.5) * 180, floor - p * 140 * (0.4 + chance(i, 23)), 2, 7 * (1 - p) + 1, i % 3 ? GOLD : STEEL); } // kiếm khí tan dần
+    burst(at, x, floor - 20, hit, 56 + at.power * 2, 160, [CREAM, WHITE, GOLD, AMBER], 4);
+    boom(at, x, floor - 24, span(t, 0.64, 0.84), 104, [CREAM, GOLD, WHITE]);
   }
-  flash(at, span(t, 0.64, 0.74), 0.9);
-}, 0.69, (at) => {
-  shade(at, 0.55, '#060a26');
-  sigil(at, 62, 56, 0.66, 0.4);
-  for (let i = 0; i < 12; i++) blade(at, 62 + Math.cos((i / 12) * TAU) * 40, 56 + Math.sin((i / 12) * TAU) * 40, (i / 12) * TAU, { size: 0.8 });
-  stamp(at, 'great', 62, 62, { size: 0.64 });
-}, FINE];
+  flash(at, span(t, 0.64, 0.74), 0.9, '#fff8dc');
+}, 0.33, (at) => {
+  picture(at, 'myriad', ['aura'], '#04021a');
+  const size = at.w / 160;
+  for (const [x, y, deg, long] of SWORDS) blade(at, x * size, y * size, deg * DEG, long * size);
+  layer(at, 'myriad', 'great', 0, 0, { size });
+  layer(at, 'myriad', 'star', 0, 0, { size, grow: 1.1, pivot: [80, 145] });
+}, FINE, DENSE];
 
-/** [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất, hàm vẽ hình nhỏ trên khung 124 ô, độ mịn]. */
-export const LEGENDS = { 'blaze-dragon': dragon, 'storm-eagle': eagle, 'grove-fist': fist, 'cosmos-myriad': myriad };
+/** Cả bức tranh, thu vừa khung vuông: hình nhỏ của kỹ năng. */
+function picture(at, name, parts, color) {
+  shade(at, 1, color);
+  for (const part of parts) layer(at, name, part, 0, 0, { size: at.w / 160 });
+}
+
+/** [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất, hàm vẽ hình nhỏ trên khung vuông, độ mịn của nét, số điểm trong mỗi ô nhỏ]. */
+export const LEGENDS = { 'blaze-dragon': dragon, 'storm-eagle': eagle, 'tide-whale': whale, 'grove-fist': fist, 'cosmos-nova': nova, 'cosmos-myriad': myriad };

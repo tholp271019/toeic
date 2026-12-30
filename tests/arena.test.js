@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fx, STRIKE_KINDS } from '../js/boss-fx.js';
 import { GEAR, isMove } from '../js/gear.js';
-import { CUTS } from '../js/skill-art.js';
+import { readFileSync } from 'node:fs';
+import { ART, SWORDS } from '../js/skill-art.js';
 import { SKILLS, drawSkill, fineOf, landOf, lengthOfSkill } from '../js/skill-fx.js';
 import { BOSSES, BUG_STRIKES, MOODS, WEEK_BOSSES, bossArt, bugArt, lessonArt, lessonStrike } from '../js/bosses.js';
 
@@ -67,8 +68,16 @@ test('các kỹ năng và chiêu cuối vẽ được ở mọi lúc, với số
   }
 });
 
-test('tấm hình của kỹ năng Huyền thoại: đủ hình, kiếm đủ 32 hướng', () => {
-  assert.deepEqual(Object.entries(CUTS).map(([name, list]) => [name, list.length]), [['dragon', 1], ['eagle', 3], ['fist', 1], ['great', 1], ['sword', 32]]);
+test('sáu tấm tranh của kỹ năng Huyền thoại: có file, có trong sw.js, lớp nào cũng nằm gọn trong tấm và trong bức tranh', () => {
+  const shell = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.equal(Object.keys(ART).length, 6);
+  for (const [name, layers] of Object.entries(ART)) {
+    const png = readFileSync(new URL(`../art/${name}.png`, import.meta.url));
+    const [wide, tall] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.ok(shell.includes(`'art/${name}.png'`) && png.length < 60000, name);
+    for (const [part, [x, y, w, h, ox, oy]] of Object.entries(layers)) assert.ok(x + w <= wide && y + h <= tall && ox + w <= 320 && oy + h <= 320, `${name} ${part}`);
+  }
+  assert.ok(SWORDS.length > 60 && SWORDS.every(([x, y, deg, long]) => x > 0 && x < 160 && y > 0 && y < 160 && deg > 0 && deg < 180 && long > 0));
 });
 
 test('máy bật Giảm chuyển động thì không vẽ hiệu ứng nào', () => {

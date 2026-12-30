@@ -8,6 +8,7 @@ import { isUlt } from './fight.js';
 import { avatarOf } from './gear.js';
 import { play } from './sfx.js';
 import { useSkill } from './skill-fx.js';
+import { artReady } from './skill-legend.js';
 import * as store from './store.js';
 import { h } from './ui.js';
 
@@ -19,6 +20,7 @@ const kindOf = (id) => [...String(id)].reduce((sum, c) => (sum * 31 + c.charCode
 export function makeHunt(head) {
   const hero = heroFigure();
   const { skill, ult } = avatarOf(store.wallet); // kỹ năng đang mang, trống thì chém; `ult`: chiêu cuối
+  for (const id of [skill, ult]) artReady(id);
   const power = ult && ultBar();
   const bar = h('span', { class: 'bug-bar', role: 'img' }, Array.from({ length: HITS }, () => h('i')));
   const place = h('div', { class: 'bug-place' });

@@ -3,7 +3,7 @@ import { fighter, heroFigure } from './boss-arena.js';
 import { boxer } from './boss-fx.js';
 import { bugArt } from './bosses.js';
 import { animate, isCalm } from './motion.js';
-import { drawSkill, faceOf, fineOf, landOf, lengthOfSkill, peakOf } from './skill-fx.js';
+import { denseOf, drawSkill, faceOf, fineOf, landOf, lengthOfSkill, peakOf } from './skill-fx.js';
 import { artReady } from './skill-legend.js';
 import { h } from './ui.js';
 
@@ -11,16 +11,16 @@ const FACE = 62; // cạnh của hình nhỏ, tính bằng ô
 const [W, H] = [140, 84]; // sân diễn thử; chỗ đứng của hai bên khớp với .skill-stage trong css/style.css
 const REST = 800; // nghỉ chừng này mili giây rồi diễn lại
 
-const sheet = (w, tall, name) => { const el = h('canvas', { class: name, width: w, height: tall, 'aria-hidden': 'true' }); const pen = el.getContext('2d'); return { el, at: { w, h: tall, pen, box: boxer(pen), power: 2, colors: ['#ffd24a'] } }; };
+const sheet = (w, tall, name, dense = 1) => { const el = h('canvas', { class: name, width: w * dense, height: tall * dense, 'aria-hidden': 'true' }); const pen = el.getContext('2d'); pen.scale(dense, dense); return { el, at: { w, h: tall, pen, box: boxer(pen), power: 2, colors: ['#ffd24a'] } }; };
 
 /** Khung hình đẹp nhất của kỹ năng. */
 export function skillPicture({ id }) {
   const face = faceOf(id);
   if (face) { // kỹ năng Huyền thoại có hình nhỏ riêng, vẽ khi tấm hình đã nạp xong
-    const { el, at } = sheet(FACE * 2, FACE * 2, 'skill-face');
+    const { el, at } = sheet(FACE * 2, FACE * 2, 'skill-face', denseOf(id));
     const draw = () => { at.box(0, 0, FACE * 2, FACE * 2, '#262d66'); face(at); };
     draw();
-    artReady.then(draw);
+    artReady(id).then(draw);
     return el;
   }
   const { el, at } = sheet(FACE, FACE, 'skill-face');
@@ -34,9 +34,10 @@ export function skillPicture({ id }) {
 export function skillStage(id) {
   const [hero, foe] = [heroFigure(), fighter(bugArt(0))];
   const fine = fineOf(id);
-  const { el: canvas, at } = sheet(W * fine, H * fine, 'skill-play');
+  const { el: canvas, at } = sheet(W * fine, H * fine, 'skill-play', denseOf(id));
   const spots = { ...at, fine, from: [26 * fine, 56 * fine], to: [101 * fine, 57 * fine] };
   const [long, land] = [lengthOfSkill(id), landOf(id)];
+  artReady(id);
   let begin = null;
   let beat = -1; // đang diễn lần thứ mấy, và đã tới đâu
   animate(canvas, (now) => {
