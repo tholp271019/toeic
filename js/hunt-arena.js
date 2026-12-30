@@ -5,6 +5,7 @@ import { calm, clearFx, fx } from './boss-fx.js';
 import { BUG_STRIKES, bugArt } from './bosses.js';
 import { HITS, ULT } from './config.js';
 import { isUlt } from './fight.js';
+import { finale } from './finale.js';
 import { avatarOf } from './gear.js';
 import { play } from './sfx.js';
 import { useSkill } from './skill-fx.js';
@@ -57,10 +58,23 @@ export function makeHunt(head) {
     foe.act('enter', 700);
     later(calm() ? 0 : 380, () => fx('dust', { to: middle(foe.el, 0, 0.42) }));
   }
+  /** Quái vừa bị hạ: ngã, nổ, nhân vật ăn mừng. */
+  function fallen() {
+    hero.rest('cheer');
+    quake();
+    play('fall');
+    later(320, () => fx('burst', { to: middle(foe.el), colors: [bugArt(kind).glow], power: 2 }));
+  }
   /** Trả lời đúng. `now` bằng `before` là câu đã dùng gợi ý: quái đỡ được, không mất máu. `force` hơn 1 là tung chiêu cuối. */
   function hit(before, now, run, force) {
     const final = force > 1 && now < before;
     const move = final ? ult : skill;
+    const mine = turn;
+    if (final && !calm()) {
+      const film = finale({ arena: el, field, hero: hero.el, foe: foe.el, twins: [heroFigure(), fighter(bugArt(kind))], move, name: nameOf(move), text: now ? `-${before - now}` : 'Diệt!', power: run, won: !now, land: () => { life(now); power?.set(run); } });
+      film.then(() => { if (!now && mine === turn && el.isConnected) { foe.act('fall'); fallen(); } });
+      return;
+    }
     hero.act('attack', 420);
     if (final) overFx('name', nameOf(ult), middle(field, 0, -0.12), 2000);
     later(calm() ? 0 : HIT_AT, () => {
@@ -77,11 +91,8 @@ export function makeHunt(head) {
         foe.act(now ? 'hit' : 'fall', now ? 520 : 0);
         if (final) overFx('number', now ? `-${before - now}` : 'Diệt!', middle(foe.el, 0, -0.2), 1300);
         if (now) return !final && shout('damage', '-1', foe.el, 1100);
-        hero.rest('cheer');
         if (!final) shout('damage big', 'Diệt!', foe.el, 1100);
-        quake();
-        play('fall');
-        return later(320, () => fx('burst', { to: middle(foe.el), colors: [bugArt(kind).glow], power: 2 }));
+        return fallen();
       });
     });
   }

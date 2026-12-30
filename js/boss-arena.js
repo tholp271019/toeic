@@ -11,6 +11,7 @@ import { bits } from './scene.js';
 import { musicOn, play, setMusic, silence } from './sfx.js';
 import * as store from './store.js';
 import { isUlt } from './fight.js';
+import { finale } from './finale.js';
 import { landOf, useSkill } from './skill-fx.js';
 import { h, icon } from './ui.js';
 import { sessionHead } from './view-session.js';
@@ -123,6 +124,7 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
   }
   let turn = 0; // đổi mỗi lần sân có tin mới: đòn bay tới muộn thì không ghi đè máu và tim của câu sau
   const later = (ms, run) => setTimeout(() => { if (el.isConnected) run(); }, ms);
+  let film = Promise.resolve(); // cảnh quay chiêu cuối đang chạy, xem js/finale.js
   const quake = (hard) => { field.classList.remove('quake', 'hard'); void field.offsetWidth; field.classList.add('quake', ...(hard ? ['hard'] : [])); };
 
   return {
@@ -137,10 +139,16 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
     enter() { foe.act('enter', TIMES.enter); later(calm() ? 0 : 380, () => { fx('dust', { to: middle(foe.el, 0, 0.42) }); play('enter'); quake(true); }); },
     /** Boss niệm chiêu `text` của nó. */
     cast(text) { foe.act('cast', TIMES.cast); shout('call', text, field, 1500); play('spell'); fx('spell', { from: middle(foe.el) }); },
-    /** Người học trả lời đúng: tung kỹ năng đang mang, hoặc chém một nhát. Đủ chuỗi thì tung chiêu cuối. Trả về số mili giây tới lúc xong. */
+    /** Người học trả lời đúng: tung kỹ năng đang mang, hoặc chém một nhát. Đủ chuỗi thì tung chiêu cuối trong cảnh quay riêng, xem `filmed`. Trả về số mili giây tới lúc xong. */
     hit(fight) {
       const mine = ++turn;
       const move = fight.ult ? ult : skill;
+      if (fight.ult && !calm()) {
+        const land = () => { power?.set(fight.run); if (mine === turn) { life(fight); hearts.replaceChildren(status(fight)); } };
+        film = finale({ arena: el, field, hero: hero.el, foe: foe.el, twins: [heroFigure(), fighter(art, { tone: foe.el.dataset.tone })], move, name: nameOf(move), text: `-${fight.hit}`, power: fight.run, won: fight.won, land })
+          .then(() => { if (fight.won) foe.act('fall'); });
+        return 0;
+      }
       hero.act('attack', 420);
       if (fight.ult) overFx('name', nameOf(ult), middle(field, 0, -0.12), 2000);
       later(calm() ? 0 : HIT_AT, () => {
@@ -155,6 +163,8 @@ export function makeArena({ name, art, strike, rules, status, music, title, exit
       });
       return HIT_AT + landOf(move) + TIMES.hit;
     },
+    /** Chờ cảnh quay chiêu cuối xong, không có cảnh nào thì xong ngay. */
+    filmed: () => film,
     /** Người học trả lời sai: boss đánh trả, khiên có thể đỡ. */
     strike(fight) {
       const mine = ++turn;

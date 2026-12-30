@@ -49,16 +49,21 @@ function begin({ w, h }) {
     soft = { W, H, data, pen, image, px: image ? new Uint32Array(image.data.buffer) : new Uint32Array(W * H) };
   }
   soft.px.fill(0);
+  soft.top = H; soft.low = -1; // những hàng đã có nét vẽ: viền và đặt lên màn hình chỉ cần làm trong đó
   return soft;
 }
+const touch = (from, to) => { if (from < soft.top) soft.top = max(0, from); if (to > soft.low) soft.low = min(soft.H - 1, to); };
 /** Đặt tấm vẽ mềm lên màn hình. */
 function lay({ pen, w, h }, { alpha = 1, floor } = {}) {
-  if (!soft?.pen || alpha <= 0) return;
-  soft.pen.putImageData(soft.image, 0, 0);
+  if (!soft?.pen || alpha <= 0 || soft.low < soft.top) return;
   pen.globalAlpha = min(1, alpha);
   pen.imageSmoothingEnabled = false;
-  const tall = floor === undefined ? h : max(0, min(h, Math.round(floor)));
-  if (tall) pen.drawImage(soft.data, 0, 0, w * DENSE, tall * DENSE, 0, 0, w, tall);
+  const { top } = soft;
+  const end = floor === undefined ? soft.low + 1 : min(soft.low + 1, max(0, min(h, Math.round(floor))) * DENSE);
+  if (end > top) {
+    soft.pen.putImageData(soft.image, 0, 0, 0, top, soft.W, Math.ceil(end) - top);
+    pen.drawImage(soft.data, 0, top, w * DENSE, end - top, 0, top / DENSE, w, (end - top) / DENSE);
+  }
   pen.globalAlpha = 1;
 }
 const tint = {};
@@ -69,6 +74,7 @@ function dot(x, y, r, hex) {
   const [cx, cy, R] = [x * DENSE, y * DENSE, r * DENSE];
   if (!(R > 0.4)) return;
   const color = colorOf(hex);
+  touch(Math.ceil(cy - R), Math.floor(cy + R));
   for (let j = max(0, Math.ceil(cy - R)); j <= min(H - 1, cy + R); j++) { const wide = Math.sqrt(R * R - (j - cy) ** 2); const to = min(W, Math.round(cx + wide)); const from = max(0, Math.round(cx - wide)); if (from < to) px.fill(color, j * W + from, j * W + to); }
 }
 /** Chỗ của điểm gắn vào đốt `s`, lệch `a` dọc và `b` ngang. */
@@ -86,6 +92,8 @@ const turned = (x, y, angle) => [x * cos(angle) - y * sin(angle), x * sin(angle)
 function poly(pts, hex) {
   const { W, H, px } = soft; const color = colorOf(hex); const P = pts.map(([x, y]) => [x * DENSE, y * DENSE]);
   const top = max(0, Math.floor(min(...P.map((p) => p[1])))); const low = min(H - 1, Math.ceil(max(...P.map((p) => p[1]))));
+  if (low < top) return;
+  touch(top, low);
   for (let y = top; y <= low; y++) {
     const cuts = []; const c = y + 0.5;
     for (let i = 0; i < P.length; i++) { const [a, b] = [P[i], P[(i + 1) % P.length]]; if ((a[1] <= c) !== (b[1] <= c)) cuts.push(a[0] + ((c - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); }
@@ -96,8 +104,8 @@ function poly(pts, hex) {
 const DARK = '#1a0f24';
 /** Viền tối quanh mọi thứ đã vẽ trên tấm. */
 function outline(hex = DARK) {
-  const { W, H, px } = soft; const src = px.slice(); const color = colorOf(hex);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!src[i] && ((x && src[i - 1]) || (x < W - 1 && src[i + 1]) || (y && src[i - W]) || (y < H - 1 && src[i + W]))) px[i] = color; }
+  const { W, H, px } = soft; const src = px.slice(); const color = colorOf(hex); touch(soft.top - 1, soft.low + 1);
+  for (let y = soft.top; y <= soft.low; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!src[i] && ((x && src[i - 1]) || (x < W - 1 && src[i + 1]) || (y && src[i - W]) || (y < H - 1 && src[i + W]))) px[i] = color; }
 }
 const line = (a, b, wide, hex) => { const d = hypot(b[0] - a[0], b[1] - a[1]) || 1; const [nx, ny] = [(-(b[1] - a[1]) / d) * wide / 2, ((b[0] - a[0]) / d) * wide / 2]; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], hex); };
 /** Ngôi sao nhiều cánh. */
@@ -551,17 +559,18 @@ const spinTo = (from, to, k) => { let gap = (to - from) % TAU; if (gap > Math.PI
 const bezier = (p, q, r, s, k) => { const m = 1 - k; const spot = [0, 1].map((i) => m ** 3 * p[i] + 3 * m * m * k * q[i] + 3 * m * k * k * r[i] + k ** 3 * s[i]); const go = [0, 1].map((i) => m * m * (q[i] - p[i]) + 2 * m * k * (r[i] - q[i]) + k * k * (s[i] - r[i])); return [...spot, Math.atan2(go[1], go[0])]; };
 const greatRise = track([0.06, -46], [0.24, 0], [0.4, 2], [0.45, 9], [0.56, -250]); // hạ xuống, nhún, rồi vút lên
 const myriad = [3300, 0.62, (at, t) => {
-  dim(at, t, 0.62, '#03021a');
+  const far = at.wide || 1; // quay lùi xa (js/finale.js) thì cả màn hình là sân, mọi thứ tỏa rộng hơn
+  dim(at, t, at.wide ? 0.42 : 0.62, '#03021a');
   const now = t * 3.3;
   const [x, y] = at.to;
   const floor = floorOf(at);
-  const size = min(1.02, (at.h - 2) / 158);
-  const [px, py] = [at.w / 2 - 80 * size, 2]; // bức tranh dựng giữa sân trong lúc vận chiêu
+  const size = at.wide ? min(1.75, (at.w * 0.88) / 160, (floor - 34) / 158) : min(1.02, (at.h - 2) / 158);
+  const [px, py] = [at.w / 2 - 80 * size, at.wide ? max(30, (floor - 62 - 150 * size) * 0.5) : 2]; // bức tranh dựng giữa sân trong lúc vận chiêu
   const open = ease(t, 0.01, 0.2);
   const calm = 1 - ease(t, 0.46, 0.55);
   glow(at, px + 80 * size, py + 78 * size, 84 * size * open, ['#3a2208', '#5e3a0c'], 0.3 * calm);
   for (const [r, wide, gap, spin] of [[74, 3, 2, 0.6], [62, 2, 3, -0.9]]) faded(at, open * calm, () => oval(at, px + 80 * size, py + 76 * size, r * open * size, 1, wide, wide > 2 ? GOLD : AMBER, now * spin, gap)); // hai vòng trận pháp quay ngược nhau
-  for (let i = 0; i < 26; i++) { const p = (now * 1.3 + chance(i, 2)) % 1; faded(at, calm * open * (1 - p), () => at.box(at.w * chance(i, 3), floor - p * 130, 1, 9, i % 3 ? GOLD : CREAM)); } // kiếm khí bốc lên
+  for (let i = 0; i < 26; i++) { const p = (now * 1.3 + chance(i, 2)) % 1; faded(at, calm * open * (1 - p), () => at.box(at.w * chance(i, 3), floor - p * 130 * far * far, 1, 9 * far, i % 3 ? GOLD : CREAM)); } // kiếm khí bốc lên
 
   // Kiếm lượn từ hai bên vào thế trận như trong tranh, bập bềnh, ngả mũi ngắm con quái, rồi lần lượt lao tới.
   const flying = [];
@@ -601,8 +610,8 @@ const myriad = [3300, 0.62, (at, t) => {
     const k = span(t, start, start + 0.075);
     if (k <= 0 || k >= 1) continue;
     const a = Math.PI + ((i + 0.5) / 40) * Math.PI + (1 - k) * 0.25;
-    const far = (1 - k ** 1.8) * 215;
-    const [sx, sy] = [x + (chance(i, 12) - 0.5) * 40 + cos(a) * far, y + (chance(i, 13) - 0.5) * 40 + sin(a) * far];
+    const gap = (1 - k ** 1.8) * 215 * far;
+    const [sx, sy] = [x + (chance(i, 12) - 0.5) * 40 + cos(a) * gap, y + (chance(i, 13) - 0.5) * 40 + sin(a) * gap];
     faded(at, 0.8, () => stroke(at, sx + cos(a) * 46, sy + sin(a) * 46, sx, sy, 2, i % 3 ? AMBER : GOLD));
     blade(sx, sy, a + Math.PI, (24 + chance(i, 14) * 18) * size);
   }
@@ -620,31 +629,31 @@ const myriad = [3300, 0.62, (at, t) => {
     if (birth > 0 && birth < 1) ring(at, gx + 80 * size, gy + 44 * size, 60 * (1 - birth) + 6, 2, GOLD, now * 3);
   } else if (fade > 0) {
     const fall = span(t, 0.555, 0.62) ** 2.4;
-    const big = min(1, (floor - 4) / 118); // chuôi vẫn nằm trong sân lúc kiếm cắm xuống
+    const big = at.wide ? min(2.1, (floor - at.h * 0.055 - 8) / 138, (at.w - x) / 42, x / 42) : min(1, (floor - 4) / 118); // chuôi vẫn nằm trong sân lúc kiếm cắm xuống
     const since = (t - 0.62) * 3.3;
-    const wide = 36 * ease(t, 0.55, 0.61) * (1 - ease(t, 0.66, 0.84));
+    const wide = 36 * far * ease(t, 0.55, 0.61) * (1 - ease(t, 0.66, 0.84));
     faded(at, 0.4, () => at.box(x - wide, 0, wide * 2, floor, AMBER)); faded(at, 0.55, () => at.box(x - wide * 0.5, 0, wide, floor, CREAM));
-    const [gx, gy] = [x - 80 * big, mix(-190, floor + 6 - TIP[1] * big, fall)];
-    if (fall > 0.05 && fall < 1) for (let j = 3; j > 0; j--) great(at, gx, gy - j * 16 * fall, { size: big, alpha: 0.3 - j * 0.07 });
+    const [gx, gy] = [x - 80 * big, mix(-max(190, 160 * big), floor + 6 - TIP[1] * big, fall)];
+    if (fall > 0.05 && fall < 1) for (let j = 3; j > 0; j--) great(at, gx, gy - j * 16 * big * fall, { size: big, alpha: 0.3 - j * 0.07 });
     great(at, gx, gy, { size: big, alpha: fade, turn: shake(since, 58, 4) * 3.2, pivot: TIP }, now);
     if (fall === 1) disc(at, x, floor + 5, 20, '#1d1634', 0.22);
   }
   const hit = span(t, 0.62, 1);
   if (hit > 0) {
-    for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.07, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 170, 0.2, 5 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
+    for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.07, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 170 * far, 0.2, 5 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
     begin(at);
     for (let i = 0; i < 9; i++) { // kiếm nhỏ cắm quanh cự kiếm
       const from = Math.abs(i - 4);
-      if (!from) continue;
+      if (!from || (at.wide && Math.abs(x + (i - 4) * 30 - at.from[0]) < 27)) continue; // chừa chỗ nhân vật đứng
       const drop = span(hit, 0.03 + from * 0.035, 0.12 + from * 0.035);
       const wobble = shake((hit - 0.12 - from * 0.035) * 1.25, 50, 6) * 0.12;
-      if (drop > 0) blade(x + (i - 4) * 23, mix(-60, floor - 14 + (i % 2) * 5, drop ** 2), Math.PI / 2 + (4 - i) * 0.1 + wobble, 42 * size);
+      if (drop > 0) blade(x + (i - 4) * (at.wide ? 30 : 23), mix(-60, floor - 14 + (i % 2) * 5, drop ** 2), Math.PI / 2 + (4 - i) * 0.1 + wobble, 42 * size);
     }
     lay(at, { alpha: fade });
-    starAt(at, x, floor, size * 1.3, now / 3, 1 - ease(hit, 0.3, 0.6));
-    for (let i = 0; i < 34; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) faded(at, 1 - p, () => at.box(x + (chance(i, 22) - 0.5) * 180 + sin(p * 6 + i) * 4, floor - p * 140 * (0.4 + chance(i, 23)), 2, 6, i % 3 ? GOLD : STEEL)); } // kiếm khí tan dần
-    burst(at, x, floor - 20, hit, 56 + at.power * 2, 160, [CREAM, WHITE, GOLD, AMBER], 3);
-    boom(at, x, floor - 24, span(t, 0.62, 0.84), 104, [CREAM, GOLD, WHITE]);
+    starAt(at, x, floor, min(1.4, size) * 1.3, now / 3, 1 - ease(hit, 0.3, 0.6));
+    for (let i = 0; i < 34; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) faded(at, 1 - p, () => at.box(x + (chance(i, 22) - 0.5) * 180 * far + sin(p * 6 + i) * 4, floor - p * 140 * far * (0.4 + chance(i, 23)), 2, 6, i % 3 ? GOLD : STEEL)); } // kiếm khí tan dần
+    burst(at, x, floor - 20, hit, 56 + at.power * 2, 160 * far, [CREAM, WHITE, GOLD, AMBER], 3);
+    boom(at, x, floor - 24, span(t, 0.62, 0.84), 104 * far, [CREAM, GOLD, WHITE]);
   }
   flash(at, span(t, 0.62, 0.72), 0.85, '#fff8dc');
 }, 0.33, (at) => {

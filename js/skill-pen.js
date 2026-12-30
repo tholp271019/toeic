@@ -17,7 +17,7 @@ export const FEET = 17; // từ tâm con quái xuống tới sàn, tính bằng 
 
 /** Phần của `t` nằm từ `a` tới `b`, đổi thành 0 tới 1. */
 export const span = (t, a, b) => clamp((t - a) / (b - a));
-export const floorOf = ({ to, fine = 1 }) => to[1] + FEET * fine;
+export const floorOf = ({ to, fine = 1, floor }) => floor ?? to[1] + FEET * fine;
 export function disc({ box }, x, y, r, color, flat = 1) {
   const tall = r * flat;
   for (let row = -Math.floor(tall); row <= tall; row++) { const wide = Math.sqrt(Math.max(0, 1 - (row / Math.max(tall, 1)) ** 2)) * r; box(x - wide, y + row, wide * 2, 1, color); }

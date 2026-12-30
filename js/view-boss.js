@@ -239,13 +239,14 @@ export function bossScreen(id, mode) {
       const over = now.won || now.lost;
       if (over) saved = finishFight(id, now, foe.how).catch(() => toast('Chưa lưu được kết quả trận này.'));
       const wait = results.at(-1) ? arena.hit(now) : arena.strike(now);
+      const here = () => root.isConnected && field.querySelector('.note'); // vẫn còn ở câu này, chưa bấm sang câu sau
+      const note = here();
+      await arena.filmed();
       const late = now.won && !calm() ? Math.max(0, wait - 520) : 0; // đòn cuối trúng rồi boss mới ngã
       if (now.won) arena.fall(late);
       if (over) stopMusic();
       const news = !over && now.rage && !before.rage;
       if (!over && !news) return;
-      const here = () => root.isConnected && field.querySelector('.note'); // vẫn còn ở câu này, chưa bấm sang câu sau
-      const note = here();
       await nap(over ? (now.won ? 1900 + late : 2000) : wait + 150);
       if (here() !== note) return;
       if (news) {

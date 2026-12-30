@@ -2242,11 +2242,25 @@ a.fest-day { grid-template-columns: auto minmax(0, 1fr) auto; align-items: cente
 .ult-bar small { color: #cfd6ff; font-size: 12px; line-height: 1.2; }
 .ult-bar.ready small { color: #ffd95a; font-weight: 700; }
 .over-fx { position: fixed; z-index: 21; white-space: nowrap; pointer-events: none; font-weight: 800; line-height: 1.2; translate: -50% -50%; text-shadow: 3px 0 0 #0c0e1f, -3px 0 0 #0c0e1f, 0 3px 0 #0c0e1f, 0 -3px 0 #0c0e1f, 3px 3px 0 #0c0e1f; }
+/* Cảnh quay chiêu cuối, xem js/finale.js. */
+.finale { position: fixed; inset: 0; z-index: 24; overflow: hidden; background: #0b0e2c; color: var(--on-band); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.finale-stage, .finale-cam, .finale-cast { position: absolute; inset: 0; }
+.finale-cam { will-change: transform; }
+.finale canvas { image-rendering: pixelated; }
+.finale-cam > .fx { position: absolute; }
+.finale-bar { position: absolute; inset: 0 0 auto; height: calc(env(safe-area-inset-top) + 5.5vh); background: #000; }
+.finale-bar.low { inset: auto 0 0; display: grid; place-items: center; height: calc(env(safe-area-inset-bottom) * .5 + 6vh); color: #aab4e0; font-size: 14px; font-style: normal; }
+.finale-name { position: absolute; inset: auto 0 12vh; z-index: 1; color: #ffe98a; font-size: clamp(27px, 8.6vw, 44px); font-weight: 800; line-height: 1.2; text-align: center; text-shadow: 3px 0 0 #0c0e1f, -3px 0 0 #0c0e1f, 0 3px 0 #0c0e1f, 0 -3px 0 #0c0e1f, 3px 3px 0 #0c0e1f; }
 .over-fx.name { color: #ffe98a; font-size: clamp(24px, 7.6vw, 36px); letter-spacing: .02em; }
 .over-fx.number { color: #d6f4ff; font-size: 50px; }
 @media (prefers-reduced-motion: no-preference) {
   .over-fx.name { animation: final-name 2s both; }
+  .finale-name { animation: final-name 2.4s .3s both; }
+  .finale-stage.hit { animation: quake-hard .55s; }
+  .finale-bar { animation: bar-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+  .finale-bar.low { --off: 100%; }
   .over-fx.number { animation: final-number 1.3s ease-out both; }
 }
+@keyframes bar-in { from { transform: translateY(var(--off, -100%)); } }
 @keyframes final-name { 0% { transform: scale(2.4); opacity: 0; } 12%, 72% { transform: none; opacity: 1; } 100% { transform: scale(1.06); opacity: 0; } }
 @keyframes final-number { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.35); opacity: 1; } 34%, 74% { transform: none; opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
