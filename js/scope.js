@@ -2,7 +2,7 @@
 // các bài tập cùng part của một bộ ("p:part5:Tên bộ"), một việc của lộ trình ("r:s3-1:0"), mọi câu cùng dạng ("f:part5:verb", bỏ trống dạng là cả part, "f:grammar:<mã bài>" là câu của một bài ngữ pháp), hoặc tất cả ("*").
 import { bookOf, groupBooks, mediaCheck, partOf } from './books.js';
 import { QUESTIONS_PER_SESSION, TOEIC } from './config.js';
-import { LISTENING, papersIn } from './exam.js';
+import { LISTENING, isLost, papersIn } from './exam.js';
 import { inOrder, isLessonOnly } from './grammar.js';
 import { formKey, partKey } from './notebook.js';
 import { noteWords } from './notes.js';
@@ -66,14 +66,15 @@ export function questionsIn(scope) {
   return units.has(scope) ? list : list.filter((q) => !isLessonOnly(q));
 }
 
-/** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. */
+/** Máy này ra được câu đó không: 2 là có đủ file nghe và hình, 1 là máy đọc thay file nghe, 0 là không. Câu mất đoạn văn thì không ra. */
 export function quality(q) {
+  if (isLost(q)) return 0;
   if (q.type === 'part1' && !store.media.has(q.image)) return 0;
   if (!LISTENING.includes(q.type) || store.media.has(q.audio)) return 2;
   return canSpeak() && (q.passage || !['part3', 'part4'].includes(q.type)) ? 1 : 0;
 }
-/** Câu ra được trên máy này, kể cả câu mà app sẽ tải phần nghe và hình khi mở bài. */
-const reachable = (q) => quality(q) > 0 || Boolean(packOfFile(q.image ?? q.audio ?? ''));
+/** Câu chia được cho lộ trình, kể cả câu mà app sẽ tải phần nghe và hình khi mở bài. Câu mất đoạn văn vẫn giữ chỗ, để màn đã học không bị chia lại. */
+const reachable = (q) => quality(q) > 0 || isLost(q) || Boolean(packOfFile(q.image ?? q.audio ?? ''));
 let share = { list: [], key: '' };
 /** Từ và câu chia cho các màn của lộ trình: { dealt, twins }, xem deal và statusOf trong js/road.js. Chỉ chia lại khi dữ liệu trên máy đổi. */
 export function roadShare() {

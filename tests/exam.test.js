@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXAM_PARTS, buildExam, groupsOf, pagesOf } from '../js/exam.js';
+import { EXAM_PARTS, buildExam, groupsOf, isLost, pagesOf } from '../js/exam.js';
 
 const four = ['a', 'b', 'c', 'd'];
 const one = (type, n, extra = {}) => ({ id: `${type}-${n}`, type, question: 'Q', choices: type === 'part2' ? ['a', 'b', 'c'] : four, answer_index: 0, ...extra });
@@ -37,4 +37,13 @@ test('ưu tiên câu có file nghe, rồi câu chưa làm', () => repeat(() => {
   const { questions } = buildExam(bank, answers, (q) => (q.type === 'part2' && Number(q.id.at(-1)) < 4 ? 1 : 2));
   const ids = (part) => questions.filter((q) => q.type === part).map((q) => Number(q.id.at(-1))).sort();
   assert.deepEqual([ids('part2'), ids('part5')], [[4, 5, 6, 7, 8], [4, 5, 6, 7, 8]]);
+}));
+
+test('câu đọc hiểu mất đoạn văn không vào đề, dù nó vừa khít chỗ trống cuối cùng', () => repeat(() => {
+  const lost = one('part7', 'lost');
+  const pair = { ...one('part7', 'pair'), choices: ['a', 'b'] }; // chọn câu cùng nghĩa, vốn không có đoạn văn
+  assert.deepEqual([lost, pair, bank.at(-1), { ...lost, passage_index: 0 }, { ...lost, image: 'a.jpg' }, one('part5', 1)].map(isLost), [true, false, false, false, false, false]);
+  const { questions, missing } = buildExam([...bank.filter((q) => q.type !== 'part7'), ...talk('part7', 2, 4), ...talk('part7', 3, 4), lost], new Map(), (q) => (isLost(q) ? 0 : 1));
+  assert.deepEqual(missing, []);
+  assert.ok(questions.filter((q) => q.type === 'part7').every((q) => q.passage));
 }));
