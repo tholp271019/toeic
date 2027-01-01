@@ -31,6 +31,17 @@
         "fest-reindeer"
       ],
       "until": "2027-01-01"
+    },
+    {
+      "code": "01012027",
+      "title": "CHÚC MỪNG NĂM MỚI",
+      "gold": 1000,
+      "gems": 50,
+      "tickets": 20,
+      "items": [
+        "dragon-tree"
+      ],
+      "until": "2027-01-03"
     }
   ]
 }
