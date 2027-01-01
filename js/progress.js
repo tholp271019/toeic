@@ -25,6 +25,7 @@ import { buildDeck, gradeCard, isDue, isWrong, recordAnswer, rowKind, wordKey } 
 import { befriend, endChapter, endChat, endEvent, giftsOf, openChapters, pickUp, storyOf } from './town-life.js';
 import { payJob } from './town-places.js';
 import { decorOf, giveDecor, goRoom, isRoomOpen, openRoom, ownsDecor, putAway, putDecor, roomNamed, turnDecor, usePaint } from './town-room.js';
+import { enterCave, goDown, leaveCave, slay, takeCaveChest } from './dungeon.js';
 import { DOUBLE, LEAVE, REPAIR } from './wares.js';
 
 const { cards, answers, days, units } = store;
@@ -345,6 +346,20 @@ export const placeDecor = (id, x, y, r) => changeWallet((wallet) => putDecor(wal
 export const rotateDecor = (id) => changeWallet((wallet) => turnDecor(wallet, id));
 export const storeDecor = (id) => changeWallet((wallet) => putAway(wallet, id));
 export const paintRoom = (id) => changeWallet((wallet) => usePaint(wallet, id));
+
+/* ---------- TOEIC Dungeon, xem js/dungeon.js ---------- */
+
+export const startCave = () => changeWallet((wallet) => enterCave(wallet, 1 + Math.floor(Math.random() * 1e9)));
+export const quitCave = () => changeWallet(leaveCave);
+/** Hạ con quái thứ `index` của tầng. Trả về số vàng vừa được. */
+export const beatFoe = (index) => inTurn(async () => {
+  const before = store.wallet.gold;
+  const wallet = slay(store.wallet, index, today());
+  if (wallet !== store.wallet) await store.saveProgress({ wallet });
+  return wallet.gold - before;
+});
+export const winCaveChest = () => changeWallet(takeCaveChest);
+export const nextFloor = () => changeWallet(goDown);
 
 /* ---------- Chuỗi, mục tiêu, đổi thưởng ---------- */
 

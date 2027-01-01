@@ -286,6 +286,7 @@ export function dressGround(R, id) {
 export function dressTown(R, id, year, bulb) {
   const art = ART[id];
   for (const b of BUILDINGS) {
+    if (b.id === 'cave') continue; // hang đá không có mái để treo dây
     const [px, py, w, h] = [b.x * T, b.y * T, b.w * T, b.h * T];
     const eave = round(eaveOf(b));
     hang(R, art.rope, px - 2, eave + 1, w + 4, 2, bulb);

@@ -74,11 +74,19 @@ export function ultBar() {
   const marks = Array.from({ length: ULT.every }, () => h('i'));
   const text = h('small');
   const el = h('div', { class: 'ult-bar', role: 'img' }, h('span', null, marks), text);
-  const set = (run) => {
+  /** `held`: đủ câu rồi thì giữ lại, chờ đòn kết liễu. */
+  const set = (run, held = false) => {
+    if (held && run >= ULT.every) {
+      for (const mark of marks) mark.classList.add('on');
+      el.classList.add('ready');
+      text.textContent = 'Đòn kết liễu: chiêu cuối';
+      el.setAttribute('aria-label', 'Chiêu cuối đã sẵn sàng, sẽ tung ở đòn kết liễu');
+      return;
+    }
     const full = run > 0 && isUlt(run); // vừa tung xong
     const have = run % ULT.every;
     marks.forEach((mark, i) => mark.classList.toggle('on', i < have));
-    const ready = have === ULT.every - 1;
+    const ready = !held && have === ULT.every - 1;
     el.classList.toggle('ready', ready);
     text.textContent = ready ? 'Câu sau: chiêu cuối' : 'Chiêu cuối';
     el.setAttribute('aria-label', ready ? 'Đúng thêm một câu là tung chiêu cuối' : `Chiêu cuối: ${full ? 0 : have} trên ${ULT.every} câu đúng liên tiếp`);

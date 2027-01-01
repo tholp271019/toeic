@@ -17,6 +17,7 @@ import { notesScreen } from './view-notes.js';
 import { grammarScreen, lessonScreen } from './view-grammar.js';
 import { phonicsScreen, soundScreen } from './view-phonics.js';
 import { towerScreen } from './view-tower.js';
+import { dungeonScreen } from './view-dungeon.js';
 import { bossScreen, bossesScreen } from './view-boss.js';
 import { blitzScreen, crossScreen, sprintScreen } from './view-games.js';
 import { refreshCoach } from './view-coach.js';
@@ -68,6 +69,7 @@ const ROUTES = {
   mocks: { view: mocksScreen, tab: '#/practice' },
   bosses: { view: bossesScreen, tab: '#/practice', skin: 'game', title: 'Boss Fight' },
   tower: { view: towerScreen, tab: '#/practice', skin: 'game', title: 'Grammar Tower' },
+  dungeon: { view: dungeonScreen, skin: 'game', title: 'TOEIC Dungeon' },
   room: { view: roomScreen, tab: '#/practice', skin: 'game', title: 'My Room' },
   me: { view: meScreen, tab: '#/rewards', skin: 'game', title: 'My Avatar' },
   show: { view: showScreen, tab: '#/rewards', skin: 'game', title: 'Showcase' },

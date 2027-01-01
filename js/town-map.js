@@ -24,6 +24,7 @@ export const BUILDINGS = [
   { id: 'hotel', x: 17, y: 13, w: 8, h: 3, label: 'HARBOR HOTEL', wall: '#f1ead8', roof: '#2f7f73', door: '#7a4a24' },
   { id: 'bank', x: 28, y: 2, w: 6, h: 4, label: 'BANK', wall: '#e9e1cc', roof: '#4a5a78', door: '#7a5a1e' },
   { id: 'hospital', x: 36, y: 2, w: 5, h: 4, label: 'HOSPITAL', wall: '#f4f8f8', roof: '#2f9d8f', door: '#9fd3ef' },
+  { id: 'cave', x: 38, y: 16, w: 3, h: 3, label: 'DUNGEON', wall: '#7d7a92', roof: '#6a6680', door: '#1a1430' },
 ];
 /** Đồ trang trí, chiếm chỗ như vật cản. */
 export const PROPS = [
@@ -38,7 +39,7 @@ export const benchAt = (x, y) => (room ? undefined : BENCHES.find((b) => x >= b.
 /** Các nhà vào được. Cửa nằm trên tường nhà nên đứng ở ô phía dưới để mở. */
 export const HOME = { x: 11, y: 5 };
 export const DOORS = [{ id: 'home', ...HOME }, { id: 'tower', x: 13, y: 4 }, { id: 'tower', x: 14, y: 4 }, { id: 'office', x: 5, y: 5 }, { id: 'bistro', x: 20, y: 5 }, { id: 'bistro', x: 21, y: 5 }, { id: 'terminal', x: 6, y: 15 },
-  { id: 'bank', x: 30, y: 5 }, { id: 'bank', x: 31, y: 5 }, { id: 'hospital', x: 38, y: 5 }];
+  { id: 'bank', x: 30, y: 5 }, { id: 'bank', x: 31, y: 5 }, { id: 'hospital', x: 38, y: 5 }, { id: 'cave', x: 39, y: 18 }];
 
 let room = null;
 /** Vào một phòng (xem roomOf trong js/town-places.js), hoặc null là ra phố. Mọi hàm dưới đây khi đó tính theo phòng ấy. */

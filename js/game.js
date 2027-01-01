@@ -42,7 +42,7 @@ export function examDay(key) {
 export const newWallet = () => ({
   id: 'me', gold: 0, gems: 0, freezes: 0, swaps: 0, best: 0, goal: NEW_GOAL,
   looks: [], items: [], wear: {}, records: {}, seeds: [], chests: [], exams: {}, mocks: [], peaks: {}, medals: {}, marked: 0, bosses: {}, fast: 0, passes: [], kit: { shield: 1, lens: 1, candy: 1 }, town: {}, room: {}, wishes: [], spent: [],
-  tickets: FIRST_TICKETS, pity: 0, dry: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {}, road: {}, codes: {},
+  tickets: FIRST_TICKETS, pity: 0, dry: 0, luck: 0, gear: [], avatar: {}, sets: [], fests: {}, fx: {}, road: {}, codes: {}, dungeon: {},
 });
 const OLD_TREE = { id: 'tree', gems: 30 };
 /** Ví đọc từ máy, thêm các mục mà bản cũ chưa có. Cây từng bán trong Cửa hàng nay mọc từ từ mới, nên trả lại kim cương đã mua. */

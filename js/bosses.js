@@ -103,6 +103,45 @@ const DRAW = {
     [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => svg('g', { transform: `rotate(${turn} 60 62)` }, line('M60 30V16', edge, 5), ball(60, 14, 5.500, light, edge))),
     ball(60, 62, 33, skin, edge), eye(48, 57, 9, edge, [1, 1]), eye(72, 57, 9, edge, [-1, 1]), brow(47, 44, 1, edge), brow(73, 44, -1, edge), mood === 'roar' ? [path('M41 71Q60 65 79 71Q78 92 60 92T41 71z', MAW, edge, 2.2), teeth(45, 71, 4, 7.500, 7)] : [path('M46 75Q60 70 74 75Q72 87 60 87T46 75z', '#4a1530', edge, 2.2), teeth(49, 74, 3, 7.400, 6)]],
 };
+/* Quái trong TOEIC Dungeon. */
+const grin = (y, edge, w = 22) => (mood === 'roar' ? [egg(60, y + 3, w * 0.8, 12, MAW, edge), teeth(60 - w * 0.55, y - 4, 3, w * 0.37, 7)] : [path(`M${60 - w} ${y - 3}Q60 ${y + 14} ${60 + w} ${y - 3}`, MAW, edge), teeth(60 - w * 0.6, y, 3, w * 0.4, 6)]);
+Object.assign(DRAW, {
+  slime: ([skin, edge, light]) => [
+    path('M60 18C66 30 80 32 92 48C106 66 112 84 108 98Q104 109 90 106Q82 103 74 107Q60 112 48 107Q40 103 30 106Q14 109 11 97C8 82 16 62 30 46C42 32 54 30 60 18z', skin, edge),
+    path('M34 56Q40 42 52 38', 'none', light, 6), ball(30, 70, 4, light), ball(92, 78, 5, light), ball(84, 92, 3, light),
+    eye(45, 64, 11, edge, [2, 2]), eye(77, 64, 11, edge, [-2, 2]), grin(86, edge, 17)],
+  shroom: ([skin, edge, light]) => [
+    path('M40 60H80Q84 84 90 100Q76 110 60 110T30 100Q36 84 40 60z', '#fff3dc', edge),
+    path('M8 62C6 30 32 10 60 10S114 30 112 62Q112 72 98 71Q60 62 22 71Q8 72 8 62z', skin, edge),
+    egg(34, 40, 10, 8, light), egg(64, 26, 11, 8, light), egg(92, 46, 9, 8, light), egg(58, 54, 7, 5, light),
+    eye(48, 80, 7, edge, [1, 1]), eye(72, 80, 7, edge, [-1, 1]), brow(47, 71, 1, edge), brow(73, 71, -1, edge), grin(96, edge, 11)],
+  bat: ([skin, edge, light]) => [
+    path('M40 56Q24 30 4 30Q8 44 2 56Q12 56 14 68Q22 62 28 74Q34 68 42 78zM80 56Q96 30 116 30Q112 44 118 56Q108 56 106 68Q98 62 92 74Q86 68 78 78z', edge, edge),
+    path('M40 58Q26 40 12 37Q14 48 10 54Q18 56 19 62Q26 58 31 68L42 72zM80 58Q94 40 108 37Q106 48 110 54Q102 56 101 62Q94 58 89 68L78 72z', light),
+    path('M38 38L30 8L54 26zM82 38L90 8L66 26z', skin, edge), ball(60, 60, 33, skin, edge), egg(60, 80, 17, 10, light),
+    eye(47, 52, 10, edge, [2, 1]), eye(73, 52, 10, edge, [-2, 1]), brow(46, 39, 1, edge), brow(74, 39, -1, edge), grin(72, edge, 13)],
+  ghost: ([skin, edge, light]) => [
+    path('M60 10C88 10 100 32 100 58V104Q92 112 85 102Q79 94 72 103Q66 112 60 103Q54 94 47 103Q40 112 34 102Q27 94 20 104V58C20 32 32 10 60 10z', skin, edge),
+    path('M34 44Q36 28 50 22', 'none', light, 6), path('M60 20L70 34L60 48L50 34z', light, edge, 2.2), line('M60 20V48M50 34H70', edge, 1.6),
+    eye(43, 62, 10, edge, [1, 3]), eye(77, 62, 10, edge, [-1, 3]), mood === 'roar' ? grin(84, edge, 18) : egg(60, 84, 8, 10, MAW, edge)],
+  bones: ([skin, edge, light]) => [
+    path('M36 84H84V104Q84 110 76 110H44Q36 110 36 104z', light, edge), line('M44 90H76M44 98H76M60 84V110', edge, 3),
+    path('M60 10C92 10 108 30 106 54C105 68 96 72 94 78V86Q94 92 86 92H34Q26 92 26 86V78C24 72 15 68 14 54C12 30 28 10 60 10z', skin, edge),
+    path('M30 30Q40 18 54 18', 'none', '#ffffff', 5), line('M82 14L76 26L84 32', edge, 2.4),
+    [-1, 1].map((side) => [ball(60 + side * 22, 52, 14, INK), mood === 'blink' || mood === 'hurt' ? shutEye(60 + side * 22, 52, 9, '#ffd24a') : ball(60 + side * 20, 54, mood === 'roar' || angry ? 7 : 5, mood === 'roar' || angry ? RED : '#ffd24a')]),
+    path('M60 60L54 72H66z', INK), mood === 'roar' ? [path('M36 78H84V98H36z', MAW, edge), teeth(38, 78, 5, 8.8, 8), teeth(38, 98, 5, 8.8, -8)] : [line('M36 82H84', edge, 2.4), line('M44 76V88M52 76V88M60 76V88M68 76V88M76 76V88', edge, 2.4)]],
+  imp: ([skin, edge, light]) => [
+    feet(skin, edge), path('M92 92Q112 92 110 72L116 76L112 60L100 70L106 72Q106 84 90 84z', skin, edge),
+    path('M34 40Q14 30 20 4Q32 20 52 26zM86 40Q106 30 100 4Q88 20 68 26z', '#ffe08a', edge), path('M26 62L6 50L24 82zM94 62L114 50L96 82z', skin, edge),
+    path('M60 22C86 22 98 42 98 66S84 107 60 107S22 90 22 66S34 22 60 22z', skin, edge), egg(60, 93, 21, 11, light), path('M60 24Q50 34 56 42Q62 34 66 42Q70 32 60 24z', '#ffb02e', edge, 2),
+    eye(44, 56, 10, edge, [2, 2]), eye(76, 56, 10, edge, [-2, 2]), brow(43, 43, 1, edge), brow(77, 43, -1, edge), grin(76, edge, 19)],
+  golem: ([skin, edge, light]) => [
+    path('M26 96H52V110H22zM68 96H94L98 110H68z', skin, edge),
+    path('M30 24L56 12L90 20L108 44L104 84L88 102H32L14 82L12 46z', skin, edge), path('M30 24L56 12L90 20L72 34L36 36z', light), path('M14 82L32 102H88L104 84L80 92H38z', edge),
+    line('M36 36L28 58L40 68M72 34L84 46M86 74L96 66M52 92L58 82', edge, 2.6), path('M40 78l8 -6l6 6zM90 34l8 6l-6 4z', '#ff8a3c'),
+    path('M30 50H90V64H30z', INK), mood === 'blink' || mood === 'hurt' ? [shutEye(44, 57, 6, '#ffb02e'), shutEye(76, 57, 6, '#ffb02e')] : [[44, 76].map((x) => ball(x, 57, mood === 'roar' || angry ? 7 : 5.5, mood === 'roar' || angry ? RED : '#ffb02e'))],
+    mood === 'roar' ? [path('M38 72H82V92H38z', MAW, edge), teeth(40, 72, 4, 10, 8), teeth(40, 92, 4, 10, -7)] : [path('M42 76H78V86H42z', INK), teeth(44, 76, 4, 8, 6)]],
+});
 /* Boss của bài ngữ pháp: ghép từ vài kiểu thân, sừng, mắt và miệng, mỗi bài một màu. */
 const BODY = [
   (skin, edge) => ball(60, 64, 42, skin, edge),
@@ -145,6 +184,8 @@ const SKIN = {
   part1: ['#5fcdb9', '#1d655a', '#b7efe2'], part2: ['#f2745c', '#8a2a1b', '#ffd0c0'], part3: ['#ab8fe6', '#4b2f8a', '#ded0ff'], part4: ['#f6a748', '#8a4c04', '#ffdca6'],
   part5: ['#66a5f5', '#1d4a8c', '#c3deff'], part6: ['#f088b6', '#8a2c5e', '#ffd3e5'], part7: ['#96cc55', '#42691b', '#d9f0b4'], bug: ['#f2707f', '#84203a', '#ffc2c8'],
   week0: ['#7d86d8', '#2f3680', '#cdd2ff'], week1: ['#8fb7c4', '#2f5967', '#d8eef5'], week2: ['#c78be0', '#5e2a7a', '#ecd2ff'],
+  slime: ['#6fd06a', '#1f6a34', '#c8f5b4'], shroom: ['#e8604f', '#6b1f2a', '#fff0d8'], bat: ['#9a7be0', '#3a2470', '#d8c4ff'], ghost: ['#a9e6f7', '#2b6f93', '#f2fdff'],
+  bones: ['#f3ead6', '#5d4c3a', '#d8c8a8'], imp: ['#f0583c', '#7a1a14', '#ffc08a'], golem: ['#8d8a9c', '#3b374e', '#bdbaca'],
   week3: ['#ff9a5c', '#8f3d0a', '#ffd6b8'], week4: ['#7cc6a0', '#1f6243', '#cdf1de'], week5: ['#e0a93f', '#7a4e04', '#ffe6ac'],
 };
 const drawBoss = (id, state) => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(coat(SKIN[id]))));
@@ -181,3 +222,9 @@ export const bugArt = (n) => {
   return { key: `bug-${n}`, glow: skin[0], face: (now, rage = false) => withMood(now, rage, draw), hand: (rage = false) => paw(skin, rage) };
 };
 export const lessonArt = (number, sign) => ({ key: `lesson-${number}`, sign, glow: lessonSkin(number)[0], face: (now, rage = false) => withMood(now, rage, () => drawLessonBoss(number)), hand: (rage = false) => paw(lessonSkin(number), rage) });
+/** Quái trong TOEIC Dungeon: tên và đòn đánh trả. Loài nào ở tầng nào thì xem DUNGEON trong js/config.js. */
+export const CAVE_FOES = {
+  slime: { name: 'Nhớt Xanh', strike: { kind: 'rings', title: 'Phun nhớt' } }, shroom: { name: 'Nấm Độc', strike: { kind: 'rings', title: 'Bào tử mê' } }, bat: { name: 'Dơi Hang', strike: { kind: 'claws', title: 'Vuốt dơi' } },
+  ghost: { name: 'Ma Pha Lê', strike: { kind: 'beam', title: 'Tia lạnh' } }, bones: { name: 'Xương Khô', strike: { kind: 'bite', title: 'Cú đớp' } },
+  imp: { name: 'Quỷ Lửa', strike: { kind: 'fire', title: 'Cầu lửa' } }, golem: { name: 'Đá Tảng', strike: { kind: 'rings', title: 'Dậm đất' } },
+};

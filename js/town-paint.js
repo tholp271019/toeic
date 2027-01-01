@@ -159,8 +159,34 @@ const AWNING = { bistro: '#f0584a', hotel: '#35a595' };
 /** Các ô cửa sổ, bỏ chừa chỗ cho cửa ra vào: tâm theo chiều ngang. */
 const windowsOf = (b) => Array.from({ length: b.w }, (_, i) => i).filter((i) => abs(i - (b.w - 1) / 2) >= 1).map((i) => (b.x + i) * FINE + 16);
 
+/** Cửa hang TOEIC Dungeon: gò đá phủ rêu, miệng hang tối, hai bó đuốc và vài viên pha lê. */
+function paintCave(P, b, { panes, signs, snow }) {
+  const [x, y, w, h] = [b.x, b.y, b.w, b.h].map((v) => v * FINE);
+  const [mid, foot, stone] = [x + w / 2, y + h, b.wall];
+  const rock = (cx, cy, rx, ry, c) => { oval(P, cx, cy, rx + 2, ry + 2, LINE); oval(P, cx, cy, rx, ry, c); oval(P, cx - 2, cy - 3, rx - 4, ry - 5, tone(c, 0.16)); };
+  rock(x + 22, foot - 26, 22, 24, tone(stone, -0.12)); rock(x + w - 22, foot - 28, 22, 26, tone(stone, -0.12)); rock(mid, y + 42, 40, 38, stone);
+  P(x + 4, foot - 22, w - 8, 21, LINE); P(x + 6, foot - 22, w - 12, 19, stone); P(x + 6, foot - 8, w - 12, 5, tone(stone, -0.25));
+  // Vết nứt và các mảng sáng.
+  for (const [i, j, long] of [[20, 26, 10], [66, 22, 9], [14, 62, 8], [76, 58, 9], [30, 12, 12]]) { P(x + i, y + j, long, 2, tone(stone, -0.34)); P(x + i + 2, y + j + 2, 2, 5, tone(stone, -0.34)); P(x + i + 1, y + j - 3, long - 3, 2, tone(stone, 0.42)); }
+  const moss = snow ? WHITE : '#5fb85a';
+  for (const [i, j, long] of [[28, 5, 38], [20, 9, 18], [60, 9, 16], [6, 40, 14], [76, 38, 14]]) { pill(P, x + i, y + j, long, 7, 3, moss); for (let k = 2; k < long - 3; k += 6) P(x + i + k, y + j + 6, 3, 3 + (k % 4), snow ? '#dfeaf2' : '#3f9150'); }
+  // Miệng hang.
+  pill(P, mid - 21, foot - 48, 42, 48, 18, LINE); pill(P, mid - 18, foot - 45, 36, 45, 16, '#2a2145'); pill(P, mid - 13, foot - 38, 26, 38, 12, '#150f26'); P(mid - 18, foot - 10, 36, 10, '#150f26');
+  for (const i of [-15, -6, 4, 12]) { P(mid + i, foot - 44, 4, 7, tone(stone, -0.3)); P(mid + i + 1, foot - 37, 2, 4, tone(stone, -0.3)); }
+  for (const i of [-7, 4]) { P(mid + i, foot - 22, 4, 4, '#ffd23f'); P(mid + i + 1, foot - 21, 2, 2, '#fff6c8'); } // có ai nhìn ra
+  for (let i = 0; i < 3; i++) { P(mid - 17 + i * 2, foot - 8 + i * 3, 34 - i * 4, 2, tone(stone, -0.2)); }
+  for (const side of [-1, 1]) { // đuốc
+    const tx = mid + side * 30;
+    P(tx - 2, foot - 32, 5, 18, LINE); P(tx - 1, foot - 32, 3, 17, WOOD); oval(P, tx, foot - 38, 6, 8, LINE); oval(P, tx, foot - 38, 5, 7, '#ff8a2c'); oval(P, tx, foot - 36, 3, 4, '#ffe066');
+    panes.push([tx - 5, foot - 45, 10, 14]);
+  }
+  for (const [i, c] of [[6, '#7fe0ff'], [84, '#d9a0ff']]) { P(x + i, foot - 14, 8, 13, LINE); P(x + i + 2, foot - 17, 4, 4, LINE); P(x + i + 1, foot - 13, 6, 11, c); P(x + i + 3, foot - 15, 2, 3, c); P(x + i + 2, foot - 12, 2, 7, WHITE); }
+  signs.push({ text: b.label, x: mid / 2, y: (y + 24) / 2 });
+}
+
 /** Một ngôi nhà. Ghi thêm vào `panes` các ô kính sẽ sáng đèn ban đêm và vào `signs` chỗ của biển tên. */
 export function paintHouse(P, b, { panes, signs, snow }) {
+  if (b.id === 'cave') return paintCave(P, b, { panes, signs, snow });
   const [x, y, w, h] = [b.x, b.y, b.w, b.h].map((v) => v * FINE);
   const [rh, roof] = roofOf(b);
   const [tower, mid] = [b.id === 'tower', x + w / 2];

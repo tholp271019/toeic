@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v56';
+export const VERSION = 'v57';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -87,6 +87,16 @@ export const BOSS = {
 };
 // Boss của từng bài ngữ pháp, ở Tháp Ngữ pháp. `open`: làm chừng này câu của bài thì cửa mở, `seconds`: thời gian cho mỗi câu khi boss dùng chiêu.
 export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3], tickets: 2 };
+// TOEIC Dungeon, luật ở js/dungeon.js. `maze`: số ngách ngang và dọc của một tầng, `ask`: số câu một con quái hỏi, phải đúng hết mới thắng.
+// Mỗi tầng: `foes` là số quái [ít nhất, nhiều nhất], `kinds` là các loài có thể gặp (xem CAVE_FOES trong js/bosses.js), `gold` là vàng mỗi con rơi ra, `chest` là rương cuối tầng.
+export const DUNGEON = {
+  maze: [5, 6], ask: 3,
+  floors: [
+    { name: 'Hang Rêu', foes: [1, 2], kinds: ['slime', 'shroom', 'bat'], gold: 5, chest: { gold: [15, 30] } },
+    { name: 'Hang Pha Lê', foes: [2, 3], kinds: ['bat', 'ghost', 'bones'], gold: 8, chest: { gold: [30, 60], gems: [1, 2] } },
+    { name: 'Hang Dung Nham', foes: [2, 3], kinds: ['bones', 'imp', 'golem'], gold: 12, chest: { gold: [60, 120], gems: [2, 5] } },
+  ],
+};
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu
 export const BLITZ = { seconds: 60, min: 30 }; // Đấu nhanh Part 5, cần ít nhất `min` câu trên máy
 export const CLEAN_MIN = 30;              // huy hiệu Sạch lỗi: phải làm ít nhất chừng này câu của part

@@ -46,7 +46,7 @@ const NEAR = 0.8; // chạm cách nhân vật chừng này ô vẫn tính là ch
 const ARROWS = { up: 'Đi lên', left: 'Sang trái', right: 'Sang phải', down: 'Đi xuống' };
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 /** Hai nhà mở ra trang riêng. Các nơi khác thì đi vào ngay trong thị trấn, xem js/town-places.js. */
-const HOUSES = { home: ['#/room', 'Phòng bạn'], tower: ['#/tower', 'Tháp Ngữ pháp'] };
+const HOUSES = { home: ['#/room', 'Phòng bạn'], tower: ['#/tower', 'Tháp Ngữ pháp'], cave: ['#/dungeon', 'TOEIC Dungeon'] };
 /** Khách qua đường: đi tới đi lui trên phố. `x`: từ ô nào tới ô nào, `go`, `back`: hàng của lượt đi và lượt về. */
 const STROLLERS = [
   { x: [2, 39], go: 11, back: 10, speed: 1.5, look: { skin: '#e8b78f', hair: '#4a2f1c', shirt: '#5cc97a', pants: '#33406a', long: true } },
@@ -834,7 +834,8 @@ export function townScreen(trying) {
         h('dl', { class: 'town-stats' }, box(levelOf(xp), 'Cấp độ'), box(streak(), 'Ngày liên tiếp'), box(done, `trên ${total} việc`)),
         storySection(),
         h('ul', { class: 'list' }, h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('home'); } }, h('span', { class: 'action-icon' }, icon('home')), h('span', null, h('b', null, 'Phòng của bạn'), h('small', null, 'Bày biện bằng đồ mua và quà được tặng')), icon('next'))),
-          h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('tower'); } }, h('span', { class: 'action-icon' }, icon('sword')), h('span', null, h('b', null, 'Tháp Ngữ pháp'), h('small', null, 'Mỗi bài ngữ pháp là một tầng có boss canh')), icon('next')))),
+          h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('tower'); } }, h('span', { class: 'action-icon' }, icon('sword')), h('span', null, h('b', null, 'Tháp Ngữ pháp'), h('small', null, 'Mỗi bài ngữ pháp là một tầng có boss canh')), icon('next'))),
+          h('li', null, h('button', { type: 'button', class: 'action', onclick: () => { close(); walkIn('cave'); } }, h('span', { class: 'action-icon' }, icon('bug')), h('span', null, h('b', null, 'TOEIC Dungeon'), h('small', null, 'Hang ba tầng, quái hỏi bài bạn đã học')), icon('next')))),
         places.section(),
         h('section', null, h('h3', null, 'Thẻ mở khu'), h('ul', { class: 'list' }, Object.entries(ZONES).filter(([, zone]) => zone.pass).map(([id, { pass }]) => {
           const { done: got, need } = passGoal(plan, id, at());

@@ -69,7 +69,7 @@ function describe({ words, questions }) {
 const TITLES = { sense: 'Từ này có nghĩa là gì?', cloze: 'Từ nào còn thiếu?', pick: 'Bạn nghe thấy từ nào?', recall: 'Từ nào có nghĩa này?' };
 
 /** Phần hỏi về một từ. */
-function wordFace({ kind, word, parts }, answered) {
+export function wordFace({ kind, word, parts }, answered) {
   const title = h('p', { class: 'town-ask' }, TITLES[kind]);
   if (kind === 'cloze') {
     return [title, h('h2', { class: 'question', lang: 'en', tabindex: '-1' }, parts[0],
@@ -88,7 +88,7 @@ function wordFace({ kind, word, parts }, answered) {
 }
 
 /** Lời chữa cho câu hỏi về một từ. `picked`: đáp án đã chọn. */
-function wordNote({ kind, word, choices, answer }, picked, pool, gain) {
+export function wordNote({ kind, word, choices, answer }, picked, pool, gain) {
   const right = picked === answer;
   const other = !right && pool.find((w) => (kind === 'sense' ? w.meaning_vi : w.word) === choices[picked]);
   return h('div', { class: `note answer ${right ? 'good' : 'bad'}`, tabindex: '-1' },
@@ -99,7 +99,7 @@ function wordNote({ kind, word, choices, answer }, picked, pool, gain) {
 }
 
 /** Phần hỏi của một câu trong sách. */
-function bookFace(q, answered, pool) {
+export function bookFace(q, answered, pool) {
   const hear = listening(q);
   if (!hear) stopListening();
   const hidden = hear?.prompt && !answered;
