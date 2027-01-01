@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v57';
+export const VERSION = 'v58';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -91,11 +91,11 @@ export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3]
 // Mỗi tầng: `foes` là số quái [ít nhất, nhiều nhất], `kinds` là các loài có thể gặp (xem CAVE_FOES trong js/bosses.js), `gold` là vàng mỗi con rơi ra, `chest` là rương cuối tầng, `boss` là con canh rương, hỏi nhiều câu hơn và khó hơn.
 export const DUNGEON = {
   maze: [5, 6], ask: 3,
-  free: 2, cost: 2, // mỗi ngày mấy chuyến miễn phí, rồi mỗi chuyến thêm tốn mấy vé quay
+  free: 2, cost: 5, // mỗi ngày mấy chuyến miễn phí, rồi mỗi chuyến thêm tốn mấy vé quay; phải nhiều hơn số vé trong ba rương, không thì đi mãi vẫn lời vé
   floors: [
-    { name: 'Hang Rêu', foes: [1, 2], kinds: ['slime', 'shroom', 'bat'], gold: 5, chest: { gold: [15, 30] } },
-    { name: 'Hang Pha Lê', foes: [2, 3], kinds: ['bat', 'ghost', 'bones'], gold: 8, chest: { gold: [30, 60], gems: [1, 2] } },
-    { name: 'Hang Dung Nham', foes: [2, 3], kinds: ['bones', 'imp', 'golem'], gold: 12, boss: { kind: 'drake', ask: 5, gold: 25 }, chest: { gold: [60, 120], gems: [2, 5] } },
+    { name: 'Hang Rêu', foes: [1, 2], kinds: ['slime', 'shroom', 'bat'], gold: 5, chest: { gold: [15, 30], tickets: 1 } },
+    { name: 'Hang Pha Lê', foes: [2, 3], kinds: ['bat', 'ghost', 'bones'], gold: 8, chest: { gold: [30, 60], gems: [1, 2], tickets: 1 } },
+    { name: 'Hang Dung Nham', foes: [2, 3], kinds: ['bones', 'imp', 'golem'], gold: 12, boss: { kind: 'drake', ask: 5, gold: 25 }, chest: { gold: [60, 120], gems: [2, 5], tickets: 2 } },
   ],
 };
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu

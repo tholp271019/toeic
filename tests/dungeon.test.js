@@ -94,6 +94,9 @@ test('một chuyến: vàng mỗi con một lần, rương khi hạ hết quái,
     wallet = goDown(wallet);
   }
   assert.deepEqual(most, [...most].sort((a, b) => a - b)); // tầng sâu hơn thưởng lớn hơn
+  const tickets = DUNGEON.floors.map(({ chest }) => chest.tickets);
+  assert.ok(tickets.every((n) => n > 0) && tickets.at(-1) > tickets[0]); // rương tầng nào cũng có vé quay
+  assert.ok(tickets.reduce((a, b) => a + b) < DUNGEON.cost); // chuyến mua bằng vé không được lời vé
   assert.equal(new Set(wallet.chests.map((box) => box.id)).size, FLOORS);
   assert.deepEqual([dungeonOf(wallet).run, dungeonOf(wallet).wins], [null, 1]);
   assert.equal(leaveCave(wallet), wallet);
