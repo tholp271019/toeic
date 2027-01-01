@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v61';
+export const VERSION = 'v62';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';

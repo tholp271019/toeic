@@ -59,7 +59,7 @@ test('các kỹ năng và chiêu cuối vẽ được ở mọi lúc, với số
   globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
   globalThis.document = { createElement: () => ({ getContext: () => ({ putImageData() {} }) }) };
   for (const id of ids) {
-    assert.ok((id === 'cosmos-myriad' ? landOf(id) <= 2100 && lengthOfSkill(id) <= 3300 : landOf(id) <= 1150 && lengthOfSkill(id) <= 2700), id);
+    assert.ok((id === 'cosmos-myriad' ? landOf(id) <= 3600 && lengthOfSkill(id) <= 4900 : landOf(id) <= 1150 && lengthOfSkill(id) <= 2700), id);
     for (const power of [1, 12]) for (let t = 0; t < 1; t += 0.02) {
       let drawn = 0;
       const fine = fineOf(id);

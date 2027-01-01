@@ -1,9 +1,10 @@
-// Sáu kỹ năng Huyền thoại, vẽ kiểu game đơn giản: mảng màu phẳng, viền tối, điểm ảnh to bằng điểm ảnh của nhân vật và quái (chủ app chọn). Con vật vẽ theo xương sống (js/skill-bone.js), nét vẽ ở js/skill-soft.js nên thân trườn, cánh vỗ, đuôi quẫy liền mạch.
+// Các kỹ năng Huyền thoại, vẽ kiểu game đơn giản: mảng màu phẳng, viền tối, điểm ảnh to bằng điểm ảnh của nhân vật và quái (chủ app chọn). Con vật vẽ theo xương sống (js/skill-bone.js), nét vẽ ở js/skill-soft.js nên thân trườn, cánh vỗ, đuôi quẫy liền mạch.
 // Số đo ở đây tính theo ô nhỏ, mịn gấp FINE lần các kỹ năng khác; DENSE: mỗi ô nhỏ có mấy điểm canvas, nên hình hiện ra vẫn to bằng ô thường. `t` chạy từ 0 tới 1, `now` là số giây.
 import { burst, chance, clamp, mix, out, ring, stroke } from './boss-fx.js';
 import { bonesOf, ease, onPath, pathOf } from './skill-bone.js';
-import { EARTH, FIRE, INK, LEAF, TAU, WATER, WHITE, bolt, boom, dim, disc, flash, floorOf, oval, span } from './skill-pen.js';
-import { DENSE, FINE, begin, DARK, DEG, dot, faded, fit, glow, joint, lay, line, outline, poly, px8, shadow, shake, sky, star, track, turned } from './skill-soft.js';
+import { EARTH, FIRE, INK, LEAF, TAU, WATER, WHITE, boom, dim, disc, flash, floorOf, oval, span } from './skill-pen.js';
+import { DENSE, FINE, begin, DARK, DEG, dot, faded, fit, joint, lay, line, outline, poly, px8, shadow, shake, sky, star, track, turned } from './skill-soft.js';
+import { myriad } from './skill-sword.js';
 
 const { sin, cos, min, max, hypot } = Math;
 const [RED, RED2, RED3, BELLY, BELLY2, HORN, FUR] = ['#d9402e', '#a3262b', '#f0693a', '#ffd06a', '#e59a3c', '#fff0c4', '#ff9a2e'];
@@ -419,148 +420,5 @@ const nova = [2400, 0.42, (at, t) => {
   flash(at, span(t, 0.42, 0.54), 0.9);
 }, 0.6, (at) => { sky(at, '#160f3c', '#160f3c'); for (let i = 0; i < 22; i++) at.box(chance(i, 2) * at.w, chance(i, 3) * at.h, 2, 2, i % 4 ? WHITE : ROSE); begin(at); drawNova(at.w / 2, at.h / 2, 0.66, 1, 1, 0); lay(at); }, FINE, DENSE];
 
-/* ---------- Vạn Kiếm Quy Tông ---------- */
-
-const [STEEL, CREAM, GOLD, AMBER] = ['#c9d2ee', '#fff3c4', '#ffc62e', '#c97a12'];
-const TIP = [80, 142]; // mũi cự kiếm
-// Chỗ đứng của các thanh kiếm nhỏ trong thế trận rộng 160 ô: x, y, góc (độ), chiều dài.
-const SWORDS = [[11.2, 53, 65, 46], [148.2, 53, 115, 46], [56.8, 109.8, 62, 38], [102.8, 109.8, 118, 38], [25.2, 63, 66, 37], [134.2, 63, 114, 37], [9.8, 76.8, 62, 36], [149.8, 76.8, 118, 36], [23.5, 87.5, 63, 32], [136, 87.5, 117, 32], [35.2, 95, 63, 32], [124.2, 95, 117, 32], [123.5, 71.8, 111, 31], [46, 101.5, 62, 30], [113.5, 101.5, 118, 30], [9.2, 97, 60, 27], [150.2, 97, 120, 27], [44.5, 78.2, 69, 26], [115, 78.2, 111, 26], [36, 75, 63, 25], [20, 103.5, 58, 23], [139.5, 103.5, 122, 23], [30.2, 109.8, 57, 22], [129.2, 109.5, 124, 21], [51.5, 83.5, 69, 20], [108, 83.5, 111, 20], [39.8, 115, 54, 20], [120.2, 114.8, 127, 20], [48.5, 120.2, 55, 20], [111, 120.2, 125, 20], [57.2, 125.5, 55, 19], [102.8, 125.2, 126, 19], [59.8, 106.5, 65, 18], [99.8, 106.5, 115, 18], [57.5, 87.5, 69, 15], [102.2, 87.5, 113, 15]];
-/** Một thanh kiếm nhỏ trên tấm vẽ mềm: tâm (x, y), mũi quay về góc `turn` (radian), dài `long` ô. */
-function blade(x, y, turn, long) {
-  const [ux, uy] = [cos(turn), sin(turn)]; const P = (a, b) => [x + ux * a * long - uy * b, y + uy * a * long + ux * b]; const w = max(1.9, long * 0.085); const guard = max(3.4, long * 0.15);
-  line(P(-0.55, 0), P(0.4, 0), w * 2 + 3.6, DARK); poly([P(0.38, -w - 1.8), P(0.56, 0), P(0.38, w + 1.8)], DARK); line(P(-0.22, -guard - 1.6), P(-0.22, guard + 1.6), max(5.2, long * 0.1 + 3), DARK);
-  line(P(-0.5, 0), P(-0.2, 0), max(2, w), '#a3262b'); poly([P(-0.2, -w), P(0.36, -w), P(0.5, 0), P(-0.2, 0)], '#f2f6ff'); poly([P(-0.2, 0), P(0.5, 0), P(0.36, w), P(-0.2, w)], '#9fb0dc');
-  line(P(-0.22, -guard), P(-0.22, guard), max(2.2, long * 0.07), GOLD);
-}
-/** Cự kiếm, đo trong khung 160 ô: chuôi ở trên, mũi ở (80, 142). `wide`: bóp bề ngang khi kiếm xoay. */
-function great(at, x, y, { size = 1, alpha = 1, wide = 1, turn = 0, pivot = [80, 80] } = {}, now = 0) {
-  if (alpha <= 0) return;
-  const P = (a, b) => { const [u, v] = turned((80 + (a - 80) * wide - pivot[0]) * size, (b - pivot[1]) * size, turn * DEG); return [x + pivot[0] * size + u, y + pivot[1] * size + v]; };
-  const part = (pts, hex) => poly(pts.map((p) => P(...p)), hex); const both = (pts, hex, hex2 = hex) => { part(pts, hex); part(pts.map(([a, b]) => [160 - a, b]), hex2); };
-  begin(at);
-  const sway = sin(now * 5) * 3; line(P(80, 8), P(92, 14 + sway), 3.4 * size, '#d9402e'); poly([P(90, 12 + sway), P(97, 14 + sway), P(98 + sway * 0.5, 34), P(92 + sway * 0.5, 30), P(88 + sway * 0.5, 33)], '#d9402e'); // tua đỏ
-  part([[74, 12], [86, 12], [85, 40], [75, 40]], '#5b3a96'); for (const b of [17, 23, 29]) part([[74.6, b], [85.4, b + 2], [85.4, b + 4], [74.6, b + 2]], '#8f6ad0');
-  dot(...P(80, 9), 6 * size, GOLD); dot(...P(79, 8), 2.6 * size, CREAM);
-  both([[80, 46], [68, 46], [68, 128], [80, 142]], '#f4f7ff', '#a9b8e2'); both([[80, 52], [76, 52], [76, 118], [80, 126]], '#c6d0ee', '#8795c6');
-  both([[80, 34], [66, 36], [50, 26], [40, 30], [44, 42], [58, 50], [70, 50], [80, 58]], GOLD, GOLD); both([[80, 47], [68, 45], [56, 45], [44, 41], [58, 50], [70, 50], [80, 58]], AMBER); both([[66, 37], [51, 28], [44, 31], [54, 35], [66, 41]], CREAM);
-  outline(); dot(...P(80, 44), 7 * size, DARK); dot(...P(80, 44), 5.2 * size, '#e0402a'); dot(...P(78.6, 42.4), 2 * size, '#ffc0b0');
-  lay(at, { alpha });
-}
-/** Chùm sáng ở mũi cự kiếm. */
-function starAt(at, x, y, size, t, k = 1) { if (k <= 0) return; begin(at); const R = size * k * (1 + sin(t * 45) * 0.08); star(x, y, 8, 34 * R, 9 * R, t * 2, AMBER); star(x, y, 4, 44 * R, 8 * R, Math.PI / 2 + 0.785, GOLD); star(x, y, 4, 36 * R, 6 * R, 0, CREAM); dot(x, y, 8 * R, WHITE); lay(at); }
-const [LET_GO, FLY] = [0.36, 0.085]; // lúc thanh đầu tiên rời hàng, và mỗi thanh bay bao lâu
-const spinTo = (from, to, k) => { let gap = (to - from) % TAU; if (gap > Math.PI) gap -= TAU; if (gap < -Math.PI) gap += TAU; return from + gap * k; };
-/** Điểm và hướng trên đường cong bậc ba. */
-const bezier = (p, q, r, s, k) => { const m = 1 - k; const spot = [0, 1].map((i) => m ** 3 * p[i] + 3 * m * m * k * q[i] + 3 * m * k * k * r[i] + k ** 3 * s[i]); const go = [0, 1].map((i) => m * m * (q[i] - p[i]) + 2 * m * k * (r[i] - q[i]) + k * k * (s[i] - r[i])); return [...spot, Math.atan2(go[1], go[0])]; };
-const greatRise = track([0.06, -46], [0.24, 0], [0.4, 2], [0.45, 9], [0.56, -250]); // hạ xuống, nhún, rồi vút lên
-const myriad = [3300, 0.62, (at, t) => {
-  const far = at.wide || 1; // quay lùi xa (js/finale.js) thì cả màn hình là sân, mọi thứ tỏa rộng hơn
-  dim(at, t, at.wide ? 0.42 : 0.62, '#03021a');
-  const now = t * 3.3;
-  const [x, y] = at.to;
-  const floor = floorOf(at);
-  const size = at.wide ? min(1.75, (at.w * 0.88) / 160, (floor - 34) / 158) : min(1.02, (at.h - 2) / 158);
-  const [px, py] = [at.w / 2 - 80 * size, at.wide ? max(30, (floor - 62 - 150 * size) * 0.5) : 2]; // bức tranh dựng giữa sân trong lúc vận chiêu
-  const open = ease(t, 0.01, 0.2);
-  const calm = 1 - ease(t, 0.46, 0.55);
-  glow(at, px + 80 * size, py + 78 * size, 84 * size * open, ['#3a2208', '#5e3a0c'], 0.3 * calm);
-  for (const [r, wide, gap, spin] of [[74, 3, 2, 0.6], [62, 2, 3, -0.9]]) faded(at, open * calm, () => oval(at, px + 80 * size, py + 76 * size, r * open * size, 1, wide, wide > 2 ? GOLD : AMBER, now * spin, gap)); // hai vòng trận pháp quay ngược nhau
-  for (let i = 0; i < 26; i++) { const p = (now * 1.3 + chance(i, 2)) % 1; faded(at, calm * open * (1 - p), () => at.box(at.w * chance(i, 3), floor - p * 130 * far * far, 1, 9 * far, i % 3 ? GOLD : CREAM)); } // kiếm khí bốc lên
-
-  // Kiếm lượn từ hai bên vào thế trận như trong tranh, bập bềnh, ngả mũi ngắm con quái, rồi lần lượt lao tới.
-  const flying = [];
-  begin(at);
-  SWORDS.forEach(([ax, ay, deg, long], i) => {
-    const side = ax < 80 ? -1 : 1;
-    const start = 0.02 + chance(i, 1) * 0.12;
-    const come = span(t, start, start + 0.17);
-    if (come <= 0) return;
-    const go = LET_GO + (((i * 31) % SWORDS.length) / SWORDS.length) * 0.17;
-    const k = span(t, go, go + FLY);
-    const goal = [x + (chance(i, 5) - 0.5) * 56, y + (chance(i, 6) - 0.5) * 60];
-    const base = deg * DEG;
-    const slot = [px + ax * size, py + ay * size + sin(now * 3.6 + ax * 0.09) * 1.3 * come];
-    if (k >= 1) { if (i % 2) burst(at, ...goal, span(t, go + FLY, go + FLY + 0.07), 7, 32, [CREAM, GOLD, WHITE], 2, i); return; }
-    if (k <= 0) {
-      const e = 1 - (1 - come) ** 3;
-      const [a, b, way] = bezier([slot[0] + side * 210, slot[1] - 90], [slot[0] + side * 130, slot[1] + 60], [slot[0] + side * 30 - cos(base) * 26, slot[1] - 40], slot, e);
-      const lean = ease(t, go - 0.05, go) * 0.4; // ngắm trước khi bay
-      blade(a, b, spinTo(spinTo(way, base, ease(come, 0.45, 1)), Math.atan2(goal[1] - b, goal[0] - a), lean), max(20, long) * size);
-      return;
-    }
-    flying.push([slot, goal, base, k, max(22, long) * size, side]);
-  });
-  for (const [slot, goal, base, k, long, side] of flying) {
-    const first = spinTo(base, Math.atan2(goal[1] - slot[1], goal[0] - slot[0]), 0.4);
-    const pull = 46 * size;
-    const path = (p) => bezier(slot, [slot[0] + cos(first) * pull, slot[1] + sin(first) * pull], [goal[0] - 70 * (side < 0 ? 1 : 0.2), goal[1] - 58], goal, clamp(p));
-    const e = k * k * (1.6 - 0.6 * k); // nhanh dần
-    for (let j = 1; j < 6; j++) { const [a, b] = [path(e - j * 0.05), path(e - (j - 1) * 0.05)]; faded(at, (0.9 - j * 0.15) * ease(k, 0.1, 0.4), () => stroke(at, a[0], a[1], b[0], b[1], max(1, 3 - j * 0.5), j < 3 ? GOLD : AMBER)); }
-    const [a, b, way] = path(e);
-    blade(a, b, spinTo(first, way, ease(k, 0, 0.3)), long);
-  }
-  // Kiếm từ bốn phương cùng quy về một chỗ.
-  for (let i = 0; i < 40; i++) {
-    const start = 0.4 + chance(i, 11) * 0.16;
-    const k = span(t, start, start + 0.075);
-    if (k <= 0 || k >= 1) continue;
-    const a = Math.PI + ((i + 0.5) / 40) * Math.PI + (1 - k) * 0.25;
-    const gap = (1 - k ** 1.8) * 215 * far;
-    const [sx, sy] = [x + (chance(i, 12) - 0.5) * 40 + cos(a) * gap, y + (chance(i, 13) - 0.5) * 40 + sin(a) * gap];
-    faded(at, 0.8, () => stroke(at, sx + cos(a) * 46, sy + sin(a) * 46, sx, sy, 2, i % 3 ? AMBER : GOLD));
-    blade(sx, sy, a + Math.PI, (24 + chance(i, 14) * 18) * size);
-  }
-  lay(at);
-  if (t > 0.42 && t < 0.62) for (let i = 0; i < 2; i++) { const p = (now * 3 + i / 2) % 1; faded(at, 1 - p, () => ring(at, x, y, 14 + out(p) * 46, 2, i ? AMBER : CREAM)); }
-
-  // Cự kiếm: hiện ra giữa trận, xoay một vòng rồi vút lên, giáng xuống đầu con quái và rung bần bật.
-  const fade = 1 - ease(t, 0.88, 0.99);
-  if (t < 0.565) {
-    const birth = ease(t, 0.06, 0.2);
-    const [gx, gy] = [px, py + greatRise(t)[0] * size + sin(now * 3.4) * 1.6];
-    const face = cos(ease(t, 0.44, 0.56) * TAU); // xoay quanh trục đứng
-    great(at, gx, gy, { size, alpha: birth, wide: Math.abs(face) < 0.12 ? 0.12 : face }, now);
-    starAt(at, gx + TIP[0] * size, gy + TIP[1] * size, size, now / 3, ease(t, 0.22, 0.32) * (1 - ease(t, 0.44, 0.5)));
-    if (birth > 0 && birth < 1) ring(at, gx + 80 * size, gy + 44 * size, 60 * (1 - birth) + 6, 2, GOLD, now * 3);
-  } else if (fade > 0) {
-    const fall = span(t, 0.555, 0.62) ** 2.4;
-    const big = at.wide ? min(2.1, (floor - at.h * 0.055 - 8) / 138, (at.w - x) / 42, x / 42) : min(1, (floor - 4) / 118); // chuôi vẫn nằm trong sân lúc kiếm cắm xuống
-    const since = (t - 0.62) * 3.3;
-    const wide = 36 * far * ease(t, 0.55, 0.61) * (1 - ease(t, 0.66, 0.84));
-    faded(at, 0.4, () => at.box(x - wide, 0, wide * 2, floor, AMBER)); faded(at, 0.55, () => at.box(x - wide * 0.5, 0, wide, floor, CREAM));
-    const [gx, gy] = [x - 80 * big, mix(-max(190, 160 * big), floor + 6 - TIP[1] * big, fall)];
-    if (fall > 0.05 && fall < 1) for (let j = 3; j > 0; j--) great(at, gx, gy - j * 16 * big * fall, { size: big, alpha: 0.3 - j * 0.07 });
-    great(at, gx, gy, { size: big, alpha: fade, turn: shake(since, 58, 4) * 3.2, pivot: TIP }, now);
-    if (fall === 1) disc(at, x, floor + 5, 20, '#1d1634', 0.22);
-  }
-  const hit = span(t, 0.62, 1);
-  if (hit > 0) {
-    for (let i = 0; i < 4; i++) { const p = span(hit, i * 0.07, 0.5 + i * 0.08); if (p > 0 && p < 1) oval(at, x, floor + 2, 24 + out(p) * 170 * far, 0.2, 5 * (1 - p) + 1, i % 2 ? GOLD : WHITE); }
-    begin(at);
-    for (let i = 0; i < 9; i++) { // kiếm nhỏ cắm quanh cự kiếm
-      const from = Math.abs(i - 4);
-      if (!from || (at.wide && Math.abs(x + (i - 4) * 30 - at.from[0]) < 27)) continue; // chừa chỗ nhân vật đứng
-      const drop = span(hit, 0.03 + from * 0.035, 0.12 + from * 0.035);
-      const wobble = shake((hit - 0.12 - from * 0.035) * 1.25, 50, 6) * 0.12;
-      if (drop > 0) blade(x + (i - 4) * (at.wide ? 30 : 23), mix(-60, floor - 14 + (i % 2) * 5, drop ** 2), Math.PI / 2 + (4 - i) * 0.1 + wobble, 42 * size);
-    }
-    lay(at, { alpha: fade });
-    starAt(at, x, floor, min(1.4, size) * 1.3, now / 3, 1 - ease(hit, 0.3, 0.6));
-    for (let i = 0; i < 34; i++) { const p = span(hit, chance(i, 21) * 0.4, 0.5 + chance(i, 21) * 0.5); if (p > 0 && p < 1) faded(at, 1 - p, () => at.box(x + (chance(i, 22) - 0.5) * 180 * far + sin(p * 6 + i) * 4, floor - p * 140 * far * (0.4 + chance(i, 23)), 2, 6, i % 3 ? GOLD : STEEL)); } // kiếm khí tan dần
-    burst(at, x, floor - 20, hit, 56 + at.power * 2, 160 * far, [CREAM, WHITE, GOLD, AMBER], 3);
-    boom(at, x, floor - 24, span(t, 0.62, 0.84), 104 * far, [CREAM, GOLD, WHITE]);
-  }
-  flash(at, span(t, 0.62, 0.72), 0.85, '#fff8dc');
-}, 0.33, (at) => {
-  sky(at, '#2a1c3e', '#3d2a4e');
-  const size = at.w / 160;
-  oval(at, 62, 58, 54, 1, 3, AMBER, 0, 2);
-  begin(at);
-  for (const [x, y, deg, long] of SWORDS) if (long > 24) blade(x * size, y * size, deg * DEG, long * 1.1 * size);
-  lay(at);
-  great(at, 0, 0, { size });
-  starAt(at, 80 * size, 142 * size, size * 0.6, 0);
-}, FINE, DENSE];
-
-/** [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất, hàm vẽ hình nhỏ trên khung vuông, độ mịn của nét, số điểm trong mỗi ô nhỏ]. */
+/** [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất, hàm vẽ hình nhỏ trên khung vuông, độ mịn của nét, số điểm trong mỗi ô nhỏ, có dời nhân vật đi không (js/skill-sword.js)]. */
 export const LEGENDS = { 'blaze-dragon': dragon, 'storm-eagle': eagle, 'tide-whale': whale, 'grove-fist': fist, 'cosmos-nova': nova, 'cosmos-myriad': myriad };

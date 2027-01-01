@@ -301,6 +301,8 @@ export const fineOf = (id) => effectOf(id)[5] ?? 1;
 export const denseOf = (id) => effectOf(id)[6] ?? 1;
 /** Hàm vẽ hình nhỏ riêng, nếu có. */
 export const faceOf = (id) => effectOf(id)[4];
+/** Kỹ năng có lớp vẽ sau lưng và dời nhân vật đi? */
+export const fliesOf = (id) => effectOf(id)[7] === true;
 /** Vẽ một khung của kỹ năng lên `at`. */
 export const drawSkill = (id, at, t) => effectOf(id)[2](at, t);
 /** Tung kỹ năng trong trận: vẽ, phát tiếng. Trả về số mili giây tới lúc trúng, 0 khi máy đang tắt chuyển động. */
