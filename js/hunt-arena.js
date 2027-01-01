@@ -18,7 +18,7 @@ const kindOf = (id) => [...String(id)].reduce((sum, c) => (sum * 31 + c.charCode
 
 /**
  * `head(results, index)`: hàng trên cùng của sân, có nút thoát và số câu.
- * `one`: cả lượt chỉ đấu một con, dùng cho TOEIC Dungeon: { art, name, strike, life }, `life` là số nấc máu, `charge()` là số câu đúng đã dồn cho chiêu cuối, `held`: dồn đủ thì chờ tới đòn kết liễu mới tung. Không có thì mỗi câu một con quái của sổ lỗi sai.
+ * `one`: cả lượt chỉ đấu một con, dùng cho TOEIC Dungeon: { art, name, strike, life }, `life` là số nấc máu, `boss`: còn nửa máu thì nổi giận, `charge()` là số câu đúng đã dồn cho chiêu cuối, `held`: dồn đủ thì chờ tới đòn kết liễu mới tung. Không có thì mỗi câu một con quái của sổ lỗi sai.
  */
 export function makeHunt(head, one) {
   const full = one?.life ?? HITS;
@@ -39,6 +39,7 @@ export function makeHunt(head, one) {
   const later = (ms, run) => { const mine = turn; setTimeout(() => { if (mine === turn && el.isConnected) run(); }, ms); };
   function life(left) {
     [...bar.children].forEach((one, i) => one.classList.toggle('on', i < left));
+    if (one?.boss) foe?.tone(left && left <= full / 2 ? 'rage' : ''); // boss nổi giận khi còn nửa máu
     bar.setAttribute('aria-label', `Quái còn ${left} trên ${full} máu`);
   }
   function shout(style, text, over, ms) {

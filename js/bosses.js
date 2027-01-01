@@ -135,6 +135,12 @@ Object.assign(DRAW, {
     path('M34 40Q14 30 20 4Q32 20 52 26zM86 40Q106 30 100 4Q88 20 68 26z', '#ffe08a', edge), path('M26 62L6 50L24 82zM94 62L114 50L96 82z', skin, edge),
     path('M60 22C86 22 98 42 98 66S84 107 60 107S22 90 22 66S34 22 60 22z', skin, edge), egg(60, 93, 21, 11, light), path('M60 24Q50 34 56 42Q62 34 66 42Q70 32 60 24z', '#ffb02e', edge, 2),
     eye(44, 56, 10, edge, [2, 2]), eye(76, 56, 10, edge, [-2, 2]), brow(43, 43, 1, edge), brow(77, 43, -1, edge), grin(76, edge, 19)],
+  drake: ([skin, edge, light]) => [
+    path('M40 60Q26 22 2 20Q12 34 4 48Q14 46 14 60Q24 56 26 70zM80 60Q94 22 118 20Q108 34 116 48Q106 46 106 60Q96 56 94 70z', light, edge), line('M40 60Q24 40 6 24M36 64Q24 54 8 47M80 60Q96 40 114 24M84 64Q96 54 112 47', edge, 2),
+    feet(skin, edge, 20), path('M60 46C84 46 96 66 94 86S80 108 60 108S28 106 26 86S36 46 60 46z', skin, edge), path('M44 82Q60 74 76 82Q78 104 60 106Q42 104 44 82z', '#ffd98a', edge, 2), line('M45 89H75M46 96H74', '#c9822c', 2),
+    path('M42 30Q28 22 26 2Q38 14 52 18zM78 30Q92 22 94 2Q82 14 68 18z', '#ffe08a', edge), path('M36 42L20 40L34 56zM84 42L100 40L86 56z', light, edge),
+    path('M60 12C80 12 90 26 88 44C87 54 82 58 80 64Q72 76 60 76T40 64C38 58 33 54 32 44C30 26 40 12 60 12z', skin, edge), path('M60 12L66 26L60 34L54 26z', light, edge, 2),
+    eye(46, 42, 9, edge, [2, 2]), eye(74, 42, 9, edge, [-2, 2]), brow(45, 30, 1, edge), brow(75, 30, -1, edge), ball(54, 56, 2.4, edge), ball(66, 56, 2.4, edge), grin(64, edge, 15)],
   golem: ([skin, edge, light]) => [
     path('M26 96H52V110H22zM68 96H94L98 110H68z', skin, edge),
     path('M30 24L56 12L90 20L108 44L104 84L88 102H32L14 82L12 46z', skin, edge), path('M30 24L56 12L90 20L72 34L36 36z', light), path('M14 82L32 102H88L104 84L80 92H38z', edge),
@@ -185,7 +191,7 @@ const SKIN = {
   part5: ['#66a5f5', '#1d4a8c', '#c3deff'], part6: ['#f088b6', '#8a2c5e', '#ffd3e5'], part7: ['#96cc55', '#42691b', '#d9f0b4'], bug: ['#f2707f', '#84203a', '#ffc2c8'],
   week0: ['#7d86d8', '#2f3680', '#cdd2ff'], week1: ['#8fb7c4', '#2f5967', '#d8eef5'], week2: ['#c78be0', '#5e2a7a', '#ecd2ff'],
   slime: ['#6fd06a', '#1f6a34', '#c8f5b4'], shroom: ['#e8604f', '#6b1f2a', '#fff0d8'], bat: ['#9a7be0', '#3a2470', '#d8c4ff'], ghost: ['#a9e6f7', '#2b6f93', '#f2fdff'],
-  bones: ['#f3ead6', '#5d4c3a', '#d8c8a8'], imp: ['#f0583c', '#7a1a14', '#ffc08a'], golem: ['#8d8a9c', '#3b374e', '#bdbaca'],
+  bones: ['#f3ead6', '#5d4c3a', '#d8c8a8'], imp: ['#f0583c', '#7a1a14', '#ffc08a'], drake: ['#c43a5e', '#4a0f2a', '#ff9a6b'], golem: ['#8d8a9c', '#3b374e', '#bdbaca'],
   week3: ['#ff9a5c', '#8f3d0a', '#ffd6b8'], week4: ['#7cc6a0', '#1f6243', '#cdf1de'], week5: ['#e0a93f', '#7a4e04', '#ffe6ac'],
 };
 const drawBoss = (id, state) => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(coat(SKIN[id]))));
@@ -226,5 +232,5 @@ export const lessonArt = (number, sign) => ({ key: `lesson-${number}`, sign, glo
 export const CAVE_FOES = {
   slime: { name: 'Nhớt Xanh', strike: { kind: 'rings', title: 'Phun nhớt' } }, shroom: { name: 'Nấm Độc', strike: { kind: 'rings', title: 'Bào tử mê' } }, bat: { name: 'Dơi Hang', strike: { kind: 'claws', title: 'Vuốt dơi' } },
   ghost: { name: 'Ma Pha Lê', strike: { kind: 'beam', title: 'Tia lạnh' } }, bones: { name: 'Xương Khô', strike: { kind: 'bite', title: 'Cú đớp' } },
-  imp: { name: 'Quỷ Lửa', strike: { kind: 'fire', title: 'Cầu lửa' } }, golem: { name: 'Đá Tảng', strike: { kind: 'rings', title: 'Dậm đất' } },
+  imp: { name: 'Quỷ Lửa', strike: { kind: 'fire', title: 'Cầu lửa' } }, drake: { name: 'Rồng Canh Rương', strike: { kind: 'fire', title: 'Hơi thở rồng' } }, golem: { name: 'Đá Tảng', strike: { kind: 'rings', title: 'Dậm đất' } },
 };

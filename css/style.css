@@ -1941,7 +1941,7 @@ dialog.chest-scene .btn.later { box-shadow: none; background: none; color: var(-
 .bug-place { flex: none; width: var(--foe); }
 .bug-life { position: absolute; top: 6px; left: 4px; display: grid; gap: 5px; }
 .bug-life b { font-size: 14px; line-height: 1.2; }
-.bug-bar { display: grid; grid-template-columns: repeat(3, 24px); gap: 3px; }
+.bug-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 24px; justify-content: start; gap: 3px; }
 .bug-bar i { height: 12px; border: 2px solid var(--line); background: #3d1626; }
 .bug-bar .on { background: linear-gradient(#ff9b8e 0 30%, #f0483f 30% 78%, #b3262f 78%); }
 .shout.damage.heal { color: #9df0ae; font-size: 26px; }
@@ -2272,10 +2272,11 @@ a.fest-day { grid-template-columns: auto minmax(0, 1fr) auto; align-items: cente
 .cave-trio .boss:nth-child(2) { width: 108px; }
 .cave-title { font-size: 28px; line-height: 1.2; }
 .cave-rules { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.cave-quota { text-align: center; }
 .cave-floor { display: grid; gap: 6px; justify-items: start; }
 .dungeon.exploring { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #110b24; }
 .exploring .session-head > span:last-child .amount { font-size: 16px; }
-.cave-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cave-name { font-size: min(17px, 4.5vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dungeon .cave-body { min-height: 0; gap: 12px; padding-top: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); animation: cave-in .32s ease-out; }
 .cave-box { flex: 1; min-height: 0; overflow: hidden; margin: 0 calc(50% - 50vw); }
 .cave-view { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; outline: none; }

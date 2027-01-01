@@ -349,7 +349,7 @@ export const paintRoom = (id) => changeWallet((wallet) => usePaint(wallet, id));
 
 /* ---------- TOEIC Dungeon, xem js/dungeon.js ---------- */
 
-export const startCave = () => changeWallet((wallet) => enterCave(wallet, 1 + Math.floor(Math.random() * 1e9)));
+export const startCave = () => changeWallet((wallet) => enterCave(wallet, 1 + Math.floor(Math.random() * 1e9), dayKey()));
 export const quitCave = () => changeWallet(leaveCave);
 /** Hạ con quái thứ `index` của tầng. Trả về số vàng vừa được. */
 export const beatFoe = (index) => inTurn(async () => {

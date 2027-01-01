@@ -44,7 +44,7 @@ export function pathIn(open, from, to) {
 
 /**
  * Tầng `floor` (từ 1) của chuyến có `seed`: { open, start, chest, path, foes, ends }.
- * `open`: các ô đi được, không có đường vòng nên từ cửa tới rương chỉ có một lối, `path`. `foes`: [{ x, y, kind, step }], chỗ quái núp trên lối đó, `step` là bước thứ mấy.
+ * `open`: các ô đi được, không có đường vòng nên từ cửa tới rương chỉ có một lối, `path`. `foes`: [{ x, y, kind, step }], chỗ quái núp trên lối đó, `step` là bước thứ mấy. Tầng có boss thì con cuối là boss (`boss`), đứng ngay trước rương.
  * `ends`: các ngõ cụt, để bày đồ trang trí.
  */
 export function makeFloor(seed, floor) {
@@ -72,7 +72,8 @@ export function makeFloor(seed, floor) {
   const { foes: [least, most], kinds } = DUNGEON.floors[floor - 1];
   const count = least + pick(most - least + 1);
   // Mỗi con núp đâu đó trong một khúc của lối đi, không con nào sát cửa, sát rương hay sát nhau.
-  const room = path.length - 4;
+  const { boss } = DUNGEON.floors[floor - 1];
+  const room = path.length - (boss ? 6 : 4);
   let last = -1;
   const foes = Array.from({ length: count }, (_, i) => {
     const [from, to] = [Math.floor((room * i) / count), Math.floor((room * (i + 1)) / count) - 1];
@@ -82,10 +83,13 @@ export function makeFloor(seed, floor) {
     last = kinds[kind];
     return { ...path[step], step, kind: last };
   });
+  if (boss) foes.push({ ...path.at(-3), step: path.length - 3, kind: boss.kind, boss: true }); // đứng chắn ngay trước rương
   return { open, start, chest: goal, path, foes, ends: ends.filter((end) => end.x !== goal.x || end.y !== goal.y) };
 }
 
 /* ---------- Chọn câu ---------- */
+
+const SAMPLES = 24; // trận boss: bốc chừng này câu rồi lấy câu khó nhất
 
 /** Câu ôn trước: 0 là đang sai hoặc đến hạn ôn, 1 là đã học, 2 là chưa gặp. */
 export const rankWord = (word, { cards, answers, now = Date.now() }) => (isDue(cards.get(word.id), now) || isWrong(answers.get(wordKey(word))) ? 0 : cards.has(word.id) || answers.has(wordKey(word)) ? 1 : 2);
@@ -93,9 +97,10 @@ export const rankQuestion = (q, { answers }) => (isWrong(answers.get(q.id)) ? 0 
 
 /**
  * Ba câu cho một lượt đấu: [{ word } hoặc { q }], trộn từ và câu hỏi. Hết câu đang sai và từ đến hạn mới tới thứ đã học, hết thứ đã học mới tới thứ chưa gặp.
+ * `hard(mã)`: độ khó, trận boss thì trong cùng một mức lấy câu khó trước, và câu hỏi nhiều hơn từ.
  * `used`: mã những thứ đã hỏi trong chuyến này, chỉ hỏi lại khi không còn gì khác. `makes(word)`: dựng được câu hỏi về từ đó không. Thiếu câu thì danh sách ngắn hơn.
  */
-export function chooseAsks({ words, questions, cards, answers, used = new Set(), makes = () => true, now = Date.now() }, size = DUNGEON.ask) {
+export function chooseAsks({ words, questions, cards, answers, used = new Set(), makes = () => true, hard, now = Date.now() }, size = DUNGEON.ask) {
   const facts = { cards, answers, now };
   const rows = (list, rank, wrap, idOf) => {
     const tiers = [[], [], [], [], [], []]; // ba mức còn mới trong chuyến, rồi ba mức đã hỏi
@@ -106,14 +111,16 @@ export function chooseAsks({ words, questions, cards, answers, used = new Set(),
   const take = (lane, tier) => {
     const list = lane.tiers[tier];
     while (list.length) {
-      const [one] = list.splice(Math.floor(Math.random() * list.length), 1);
+      let at = Math.floor(Math.random() * list.length);
+      if (hard) for (let i = 0; i < SAMPLES; i++) { const other = Math.floor(Math.random() * list.length); if (hard(lane.idOf(list[other])) > hard(lane.idOf(list[at]))) at = other; }
+      const [one] = list.splice(at, 1);
       const row = lane.wrap(one);
       if (!row.word || makes(one)) return row;
     }
     return null;
   };
   // Lượt nào cũng có cả từ lẫn câu hỏi, khi cả hai cùng đáng ôn như nhau.
-  const turns = shuffle([0, 1, Math.random() < 0.5 ? 0 : 1, ...Array.from({ length: Math.max(0, size - 3) }, (_, i) => i % 2)]);
+  const turns = shuffle([0, 1, hard || Math.random() < 0.5 ? 1 : 0, ...Array.from({ length: Math.max(0, size - 3) }, (_, i) => (i + (hard ? 1 : 0)) % 2)]);
   const out = [];
   while (out.length < size) {
     const first = lanes[turns[out.length]];
@@ -128,17 +135,31 @@ export function chooseAsks({ words, questions, cards, answers, used = new Set(),
 
 /* ---------- Chuyến đi và phần thưởng, ghi trong wallet.dungeon ---------- */
 
-/** { run, wins, slain }. `run`: chuyến đang đi { seed, floor, down, opened, gold }, `down`: đã hạ mấy con ở tầng này, `opened`: đã mở rương tầng này, `gold`: vàng quái rơi trong chuyến. */
-export const dungeonOf = (wallet) => ({ run: null, wins: 0, slain: 0, ...wallet.dungeon });
+/** { run, wins, slain, day, runs }. `day`, `runs`: ngày vào hang gần nhất và số chuyến đã mở trong ngày đó. `run`: chuyến đang đi { seed, floor, down, opened, gold }, `down`: đã hạ mấy con ở tầng này, `opened`: đã mở rương tầng này, `gold`: vàng quái rơi trong chuyến. */
+export const dungeonOf = (wallet) => ({ run: null, wins: 0, slain: 0, day: '', runs: 0, ...wallet.dungeon });
 const put = (wallet, change) => ({ ...wallet, dungeon: { ...dungeonOf(wallet), ...change } });
-/** Chuyến mới. Đang đi dở thì giữ chuyến cũ. */
-export const enterCave = (wallet, seed) => (dungeonOf(wallet).run ? wallet : put(wallet, { run: { seed, floor: 1, down: 0, opened: false, gold: 0 } }));
+/** Chuyến kế tiếp: { left, cost, can }. `left`: hôm nay còn mấy chuyến miễn phí, `cost`: tốn mấy vé, `can`: vào được không. */
+export function entryOf(wallet, day) {
+  const mine = dungeonOf(wallet);
+  const left = Math.max(0, DUNGEON.free - (mine.day === day ? mine.runs : 0));
+  const cost = left ? 0 : DUNGEON.cost;
+  return { left, cost, can: wallet.tickets >= cost };
+}
+/** Chuyến mới. Đang đi dở thì giữ chuyến cũ; hết chuyến miễn phí mà không đủ vé thì thôi. */
+export function enterCave(wallet, seed, day) {
+  const mine = dungeonOf(wallet);
+  const { cost, can } = entryOf(wallet, day);
+  if (mine.run || !can) return wallet;
+  return put({ ...wallet, tickets: wallet.tickets - cost }, { day, runs: (mine.day === day ? mine.runs : 0) + 1, run: { seed, floor: 1, down: 0, opened: false, gold: 0 } });
+}
 export const leaveCave = (wallet) => (dungeonOf(wallet).run ? put(wallet, { run: null }) : wallet);
 /** Hạ con quái thứ `index` (từ 0) của tầng đang đi. Mỗi con chỉ trả vàng một lần. `day`: dòng nhật ký hôm nay, để biết có được gấp đôi vàng không. */
 export function slay(wallet, index, day) {
   const { run, slain } = dungeonOf(wallet);
-  if (!run || run.down !== index || index >= makeFloor(run.seed, run.floor).foes.length) return wallet;
-  const gold = DUNGEON.floors[run.floor - 1].gold * (isDouble(day) ? 2 : 1);
+  const foe = run && run.down === index && makeFloor(run.seed, run.floor).foes[index];
+  if (!foe) return wallet;
+  const floor = DUNGEON.floors[run.floor - 1];
+  const gold = (foe.boss ? floor.boss.gold : floor.gold) * (isDouble(day) ? 2 : 1);
   return put({ ...wallet, gold: wallet.gold + gold }, { slain: slain + 1, run: { ...run, down: index + 1, gold: run.gold + gold } });
 }
 /** Lấy rương của tầng, khi đã hạ hết quái. Rương tầng cuối thì tính là xong chuyến. */

@@ -93,6 +93,19 @@ export function paintCave(plan, floor) {
   return { plan, look, picture, torches };
 }
 
+/** Con rồng canh rương, thấy được từ xa. */
+function paintBoss(R, x, y, time, still) {
+  const up = still ? 0 : Math.round(Math.sin(time * 3) * 2) / 2;
+  const B = (a, b, w, h, c) => R(x + a / 2, y + b / 2 - 3, w / 2, h / 2, c);
+  const [edge, skin, light] = ['#3a0c22', '#c43a5e', '#ff9a6b'];
+  R(x + 1, y + 13, 14, 2, 'rgba(0,0,0,.35)');
+  for (const s of [0, 1]) { const at = (a, w) => (s ? 32 - a - w : a); B(at(-5, 12), 6 - up * 2, 12, 12, edge); B(at(-3, 9), 8 - up * 2, 9, 8, light); B(at(-3, 3), 14 - up * 2, 3, 6, edge); }
+  B(6, 12, 20, 22, edge); B(8, 14, 16, 18, skin); B(11, 22, 10, 9, '#ffd98a'); B(11, 25, 10, 1, '#c9822c'); B(11, 28, 10, 1, '#c9822c');
+  for (const a of [5, 22]) { B(a, -6 + up, 5, 9, edge); B(a + 1, -5 + up, 3, 7, '#ffe08a'); }
+  B(5, 1 + up, 22, 17, edge); B(7, 3 + up, 18, 13, skin); B(14, 3 + up, 4, 4, light);
+  for (const a of [9, 18]) { B(a, 7 + up, 5, 4, '#fff3a8'); B(a + (a < 12 ? 2 : 1), 8 + up, 2, 3, '#e8212c'); }
+  B(10, 12 + up, 12, 3, edge); for (const a of [11, 15, 19]) B(a, 12 + up, 2, 2, '#fff');
+}
 function paintChest(R, x, y, open, glint) {
   const B = (a, b, w, h, c) => R(x + a / 2, y + b / 2, w / 2, h / 2, c);
   B(4, 25, 24, 4, 'rgba(0,0,0,.3)');
@@ -129,6 +142,8 @@ export function drawCave(ctx, { cave, scale, cam, hero, mate, look, seen, target
   for (const { x, y } of beaten) { const [px, py] = [x * TILE, y * TILE]; R(px + 4, py + 9, 9, 2, 'rgba(0,0,0,.28)'); R(px + 6, py + 7, 4, 2, 'rgba(0,0,0,.22)'); R(px + 11, py + 5, 1.5, 1.5, '#ffd23f'); R(px + 3, py + 11, 1.5, 1.5, '#ffd23f'); }
   if (target) { const [x, y] = [target.x * TILE, target.y * TILE]; for (const [i, j, w, h] of [[2, 2, 4, 1], [10, 2, 4, 1], [2, 13, 4, 1], [10, 13, 4, 1], [2, 2, 1, 4], [13, 2, 1, 4], [2, 10, 1, 4], [13, 10, 1, 4]]) R(x + i, y + j, w, h, '#fff'); }
   paintChest(R, plan.chest.x * TILE, plan.chest.y * TILE, opened, still ? 2 : (time * 1.4) % 3);
+  const guard = plan.foes.at(-1);
+  if (guard.boss && beaten.length < plan.foes.length) paintBoss(R, guard.x * TILE, guard.y * TILE, time, still);
   const people = [{ ...hero }, ...(mate ? [{ ...mate, pet: true }] : [])].sort((a, b) => a.y - b.y);
   for (const p of people) {
     if (p.pet) paintMate(ctx, look.mate, p.x * TILE + 3, p.y * TILE + 3, scale, { hop: p.hop, squash: p.squash, left: p.dir === 'left' });

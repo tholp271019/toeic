@@ -8,7 +8,8 @@ import { openChests } from './chest-scene.js';
 import { studying } from './clock.js';
 import { DUNGEON, ULT } from './config.js';
 import { camOf, drawCave, paintCave } from './dungeon-draw.js';
-import { FLOORS, chooseAsks, dungeonOf, makeFloor, pathIn } from './dungeon.js';
+import { FLOORS, chooseAsks, dungeonOf, entryOf, makeFloor, pathIn } from './dungeon.js';
+import { dayKey } from './game.js';
 import { avatarOf } from './gear.js';
 import { makeHunt } from './hunt-arena.js';
 import { freeListening, listening, stopListening, unlockAudio } from './listening.js';
@@ -16,11 +17,12 @@ import { earnings } from './pieces.js';
 import { STAND, idlePose, makeTail, matePose, walkPose } from './poses.js';
 import { askWord, practiceOrder } from './practice.js';
 import { answerQuestion, answerWord, beatFoe, earnedSince, mark, nextFloor, quitCave, startCave, winCaveChest, xpNow } from './progress.js';
+import { stageOf } from './road.js';
 import { quality, questionsIn, usable, wordsIn } from './scope.js';
 import { play } from './sfx.js';
 import { canSpeak, newVoice, speak } from './speech.js';
 import * as store from './store.js';
-import { shuffle } from './study.js';
+import { shuffle, wordKey } from './study.js';
 import { TILE } from './town-draw.js';
 import { amount, ask, band, button, h, linkButton, page, toast } from './ui.js';
 import { bookFace, wordFace, wordNote } from './view-errand.js';
@@ -32,16 +34,23 @@ const [IDLE, SIGHT, NEAR, ACROSS] = [90, 4, 300, 7.5]; // mili giây giữa hai 
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 const wayOf = ([dx, dy]) => (dx ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
 
+/** Một con quái hỏi mấy câu. */
+const asksOf = (foe) => (foe.boss ? DUNGEON.floors.at(-1).boss.ask : DUNGEON.ask);
+
 /** Từ và câu hỏi ra được trên máy này. Từ lặp ở nhiều sách chỉ lấy một lần. */
 function loot() {
   const all = questionsIn('*');
   const ready = all.filter(usable);
-  return { words: practiceOrder(wordsIn('*'), store.cards), questions: ready.length ? ready : all.filter((q) => quality(q) > 0), cards: store.cards, answers: store.answers };
+  // Độ khó: chặng của bài trong lộ trình, cộng thêm số lần đã làm sai.
+  const stages = new Map();
+  for (const unit of store.units.values()) for (const one of [...unit.vocabulary.map(wordKey), ...unit.questions.map((q) => q.id)]) stages.set(one, stageOf(unit));
+  const hard = (id) => { const row = store.answers.get(id); return (stages.get(id) ?? 1) + (row ? Math.min(2, row.attempts - row.correct) : 0); };
+  return { hard, words: practiceOrder(wordsIn('*'), store.cards), questions: ready.length ? ready : all.filter((q) => quality(q) > 0), cards: store.cards, answers: store.answers };
 }
 
 export function dungeonScreen() {
   const supply = loot();
-  if (supply.words.length + supply.questions.length < DUNGEON.ask * 2) {
+  if (supply.words.length + supply.questions.length < DUNGEON.floors.at(-1).boss.ask * 2) {
     return [notice('*', 'TOEIC Dungeon', 'Quái trong hang hỏi những bài bạn đã học, mà máy này chưa có đủ từ hay câu hỏi. Hãy nạp bài học trước.',
       h('div', { class: 'stack' }, linkButton('Mở trang Dữ liệu', '#/data', 'marker'), linkButton('Về thị trấn', EXIT)))];
   }
@@ -57,11 +66,15 @@ export function dungeonScreen() {
   function gate() {
     const { run, wins, slain } = now();
     studying(null);
-    const enter = button(run ? `Đi tiếp, tầng ${run.floor}` : 'Vào hang', async () => {
+    const { left, cost, can } = entryOf(store.wallet, dayKey());
+    const enter = button(run ? `Đi tiếp, tầng ${run.floor}` : cost ? `Vào hang, tốn ${cost} vé quay` : 'Vào hang', async () => {
       unlockAudio();
       enter.disabled = true;
-      try { if (!run) { await startCave(); used.clear(); } explore(); } catch { enter.disabled = false; toast('Chưa vào được hang. Hãy thử lại.'); }
+      try { if (!run) { await startCave(); used.clear(); if (!now().run) return gate(); } explore(); } catch { enter.disabled = false; toast('Chưa vào được hang. Hãy thử lại.'); }
     }, 'primary');
+    enter.disabled = !run && !can;
+    const quota = run ? 'Chuyến đang đi dở không tính thêm lượt.' : left ? `Hôm nay còn ${left} chuyến miễn phí.`
+      : can ? `Hết chuyến miễn phí hôm nay. Bạn đang có ${store.wallet.tickets} vé quay.` : `Hết chuyến miễn phí hôm nay, và cần ${cost} vé quay để đi thêm. Mai lại có ${DUNGEON.free} chuyến mới.`;
     root.className = 'session dungeon';
     root.replaceChildren(
       band('', sessionHead('*', 'TOEIC Dungeon', null, '', EXIT),
@@ -69,17 +82,18 @@ export function dungeonScreen() {
         h('h2', { class: 'cave-title', lang: 'en' }, 'TOEIC Dungeon'),
         h('p', null, wins || slain ? `Bạn đã đi hết hang ${wins} lần và hạ ${slain} con quái.` : 'Hang ba tầng, quái núp trong bóng tối.')),
       page(
-        h('div', { class: 'stack' }, enter,
+        h('div', { class: 'stack' }, enter, h('p', { class: 'muted small cave-quota' }, quota),
           run && button('Bỏ chuyến này', async () => {
-            if (!await ask({ title: 'Bỏ chuyến đang đi?', body: 'Vàng và rương đã nhận vẫn còn. Lần sau bạn đi lại từ tầng 1.', action: 'Bỏ chuyến', danger: true })) return;
+            if (!await ask({ title: 'Bỏ chuyến đang đi?', body: 'Vàng và rương đã nhận vẫn còn. Chuyến sau đi lại từ tầng 1 và tính là một lượt mới.', action: 'Bỏ chuyến', danger: true })) return;
             await quitCave().then(gate, () => toast('Chưa lưu được. Hãy thử lại.'));
           })),
         h('section', null, h('h2', null, 'Luật trong hang'), h('ul', { class: 'cave-rules' },
           h('li', null, 'Mỗi con quái hỏi 3 câu. Đúng cả 3 thì hạ được nó và nhặt vàng.'),
           h('li', null, 'Sai một câu thì quái hồi đủ máu và hỏi 3 câu khác. Hạ được nó mới đi tiếp.'),
+          h('li', null, `Cuối tầng ${FLOORS} có boss canh rương, hỏi ${DUNGEON.floors.at(-1).boss.ask} câu khó hơn và phải đúng hết.`),
           h('li', null, 'Câu đang sai và từ đến hạn ôn được hỏi trước, rồi tới phần đã học.'))),
-        h('section', null, h('h2', null, 'Rương mỗi tầng'), h('ul', { class: 'list' }, DUNGEON.floors.map(({ name, gold, chest }, i) => h('li', { class: 'item cave-floor' },
-          h('b', null, `Tầng ${i + 1}: ${name}`), h('span', { class: 'row' }, amount('gold', gold, '+'), h('span', { class: 'muted small' }, 'mỗi con quái')), chestReward(chest)))))));
+        h('section', null, h('h2', null, 'Rương mỗi tầng'), h('ul', { class: 'list' }, DUNGEON.floors.map(({ name, gold, chest, boss }, i) => h('li', { class: 'item cave-floor' },
+          h('b', null, `Tầng ${i + 1}: ${name}`), h('span', { class: 'row' }, amount('gold', gold, '+'), h('span', { class: 'muted small' }, 'mỗi con quái')), boss && h('span', { class: 'row' }, amount('gold', boss.gold, '+'), h('span', { class: 'muted small' }, 'boss')), chestReward(chest)))))));
     scrollTo(0, 0);
   }
 
@@ -112,7 +126,7 @@ export function dungeonScreen() {
   function explore() {
     const { plan, cave, me, lit, tail } = floorNow();
     const { floor } = now().run;
-    const { name, gold } = DUNGEON.floors[floor - 1];
+    const { name } = DUNGEON.floors[floor - 1];
     const front = plan.path.at(-2); // chỗ đứng trước rương
     const still = calm();
     const look = townLook(store.wallet);
@@ -134,7 +148,7 @@ export function dungeonScreen() {
       const { down, opened } = now().run;
       const left = plan.foes.length - down;
       line.textContent = opened ? (floor === FLOORS ? 'Bạn đã lấy rương của tầng cuối.' : `Rương đã mở. Lối xuống tầng ${floor + 1} ở ngay đây.`)
-        : left ? `${down ? `Đã hạ ${down} con. ` : ''}Còn quái núp đâu đó trước rương.` : 'Hết quái rồi, tới mở rương thôi.';
+        : left === 1 && plan.foes.at(-1).boss ? 'Chỉ còn boss đang canh rương.' : left ? `${down ? `Đã hạ ${down} con. ` : ''}Còn quái núp đâu đó trước rương.` : 'Hết quái rồi, tới mở rương thôi.';
       canvas.setAttribute('aria-label', `Hang tầng ${floor}. ${line.textContent} Dùng phím mũi tên hoặc nút Tự đi.`);
       foot.replaceChildren(opened ? button(floor === FLOORS ? 'Ra khỏi hang' : `Xuống tầng ${floor + 1}`, descend, 'primary')
         : button(auto ? 'Dừng lại' : 'Tự đi', () => { if (busy) return; auto = !auto; held = null; path = auto ? wayTo(front) : []; target = null; tell(); }, auto ? '' : 'primary'));
@@ -192,8 +206,8 @@ export function dungeonScreen() {
     async function meet(foe, index) {
       halt();
       paint(performance.now());
-      await cutIn({ tag: 'A monster appears!', title: CAVE_FOES[foe.kind].name, text: 'Đúng cả 3 câu để hạ nó.', art: bossArt(foe.kind), ms: 1900 });
-      if (canvas.isConnected) duel(foe, index, gold);
+      await cutIn({ tag: foe.boss ? 'FINAL BOSS' : 'A monster appears!', title: CAVE_FOES[foe.kind].name, text: `Đúng cả ${asksOf(foe)} câu để hạ nó.`, art: bossArt(foe.kind), tone: foe.boss ? 'rage' : '', ms: foe.boss ? 2400 : 1900 });
+      if (canvas.isConnected) duel(foe, index);
     }
     async function unlock() {
       halt();
@@ -272,32 +286,34 @@ export function dungeonScreen() {
     canvas.focus({ preventScroll: true });
   }
 
-  /* ---------- Trận đấu ba câu ---------- */
+  /* ---------- Trận đấu ---------- */
 
-  function deal() {
+  function deal(foe) {
     const near = shuffle(supply.words).slice(0, NEAR);
     const made = new Map();
     const makes = (word) => {
-      for (const kind of shuffle(['sense', 'cloze', canSpeak() ? 'pick' : 'recall'])) {
+      const heard = canSpeak() ? 'pick' : 'recall';
+      for (const kind of foe.boss ? [...shuffle(['cloze', heard]), 'sense'] : shuffle(['sense', 'cloze', heard])) {
         const step = askWord(kind, word, near);
         if (step) { made.set(word, { ...step, kind }); return true; }
       }
       return false;
     };
-    const list = chooseAsks({ ...supply, used, makes });
+    const list = chooseAsks({ ...supply, used, makes, hard: foe.boss && supply.hard }, asksOf(foe));
     for (const one of list) used.add(one.id);
     return list.map(({ word, q }) => (q ? { q } : made.get(word)));
   }
 
-  function duel(foe, index, gold) {
+  function duel(foe, index) {
+    const size = asksOf(foe);
     const { name, strike } = CAVE_FOES[foe.kind];
     const { ult } = avatarOf(store.wallet);
     const { floor } = now().run;
-    let asks = deal();
+    let asks = deal(foe);
     let results = [];
     let won = null; // số vàng quái bỏ lại
     const hunt = makeHunt((_, at) => sessionHead('*', `${name}, tầng ${floor}`, answerStrip(results, asks.length, at), `${at + 1}/${asks.length}`, EXIT),
-      { art: bossArt(foe.kind), name, strike, life: DUNGEON.ask, charge: () => charge, held: true });
+      { art: bossArt(foe.kind), name, strike, life: size, boss: foe.boss, charge: () => charge, held: true });
     hunt.power?.set(charge, true);
     const body = h('div', { class: 'fight-body' });
     root.className = 'session fight dungeon';
@@ -342,8 +358,8 @@ export function dungeonScreen() {
       const hear = q && listening(q);
       const hidden = hear?.prompt && !answered;
       const extra = [step.gain > 0 && h('span', { class: 'gain' }, amount('xp', step.gain, '+')),
-        h('p', { class: 'hunt' }, beaten ? (won === null ? 'Đã hạ quái.' : ['Đã hạ quái, nhặt được ', amount('gold', won, '+')]) : right ? `Trúng đòn. Còn ${asks.length - at - 1} câu nữa.` : `${name} hồi đủ máu và có 3 câu khác cho bạn.`)];
-      const more = answered && button(beaten ? 'Đi tiếp' : right ? 'Câu tiếp theo' : 'Đấu lại với 3 câu mới', async () => {
+        h('p', { class: 'hunt' }, beaten ? (won === null ? `Đã hạ ${name}.` : [`Đã hạ ${name}, nhặt được `, amount('gold', won, '+')]) : right ? `Trúng đòn. Còn ${asks.length - at - 1} câu nữa.` : `${name} hồi đủ máu và có ${size} câu khác cho bạn.`)];
+      const more = answered && button(beaten ? 'Đi tiếp' : right ? 'Câu tiếp theo' : `Đấu lại với ${size} câu mới`, async () => {
         if (beaten) {
           more.disabled = true;
           try { await pay(); } catch { more.disabled = false; return toast('Chưa lưu được. Hãy bấm lại.'); }
@@ -351,7 +367,7 @@ export function dungeonScreen() {
           return explore();
         }
         if (right) return show(at + 1);
-        [asks, results] = [deal(), []];
+        [asks, results] = [deal(foe), []];
         return show(0);
       }, 'primary');
       body.replaceChildren(h('div', { class: 'wrap fill quiz' },
@@ -361,7 +377,7 @@ export function dungeonScreen() {
         answered && (q ? answerNote(q, right, extra) : wordNote(step, picked, supply.words, extra)),
         answered && hear && scriptBox(q),
         more && h('div', { class: 'session-foot' }, more)));
-      const life = DUNGEON.ask - at;
+      const life = size - at;
       hunt.scene({ q: q ?? { id: word.id }, index: at, answered, right, before: life, now: beaten ? 0 : life - 1, run: streak, force: step.ult ? 2 : 1 }, results);
       if (answered) body.querySelector('.note').focus();
       else {
