@@ -188,23 +188,31 @@ export const boxer = (pen, dense = 1) => (x, y, a, b, color) => { const snap = (
  */
 export const fx = (kind, how) => cast(STRIKES[kind] ?? OTHERS[kind], how, Boolean(STRIKES[kind]));
 /** Như fx, với một hiệu ứng [mili giây, lúc trúng đích, hàm vẽ]; phần tử thứ sáu, nếu có, là tranh mịn gấp mấy lần, khi đó `at` tính theo ô nhỏ; phần tử thứ bảy là số điểm canvas trong mỗi ô nhỏ. `bottom`: chỉ vẽ từ mép trên màn hình xuống tới đây, để không che chữ đang đọc. `hurts`: mép màn hình lóe đỏ lúc trúng, dùng cho đòn của boss. */
-// `host`: đặt canvas vào phần tử này. `floor`: mặt sàn, nếu không theo lệ thường. `wide`: đang quay lùi xa chừng ấy lần, xem js/finale.js.
-export function cast([ms, land, draw, , , fine = 1, dense = 1], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom, host = document.body, floor, wide = 0 } = {}, hurts = false) {
+// `host`: đặt canvas vào phần tử này. `floor`: mặt sàn, nếu không theo lệ thường. `wide`: đang quay lùi xa chừng ấy lần, xem js/finale.js. `behind`: phần tử của `host` mà lớp vẽ sau lưng phải nằm dưới. `lift(x, y, cỡ, nghiêng)`: nơi gọi dời nhân vật đi, tính bằng điểm màn hình. `hero`: tâm và chiều cao của nhân vật.
+export function cast([ms, land, draw, , , fine = 1, dense = 1], { from = [0, 0], to = from, power = 1, colors = [GOLD], text, bottom, host = document.body, floor, wide = 0, behind, lift, hero } = {}, hurts = false) {
   if (calm()) return 0;
   const cell = CELL / fine;
   const whole = (v) => Math.ceil(v * Math.min(1, dense)) / Math.min(1, dense); // số ô phải chia hết cho điểm canvas
   const [w, tall] = [whole(innerWidth / cell), whole(Math.min(innerHeight, bottom || innerHeight) / cell)];
   if (tall < 1) return ms * land; // sân đấu đã cuộn khỏi màn hình: không có chỗ vẽ, trận vẫn đi đúng nhịp
-  const canvas = h('canvas', { class: 'fx', width: w * dense, height: tall * dense, 'aria-hidden': 'true', style: `width: ${w * cell}px; height: ${tall * cell}px` });
-  const pen = canvas.getContext('2d');
-  pen.scale(dense, dense);
-  const at = { w, h: tall, pen, box: boxer(pen, dense), power, colors, text, fine, wide, floor: floor && floor / cell, from: from.map((v) => v / cell), to: to.map((v) => v / cell) };
+  const sheet = () => {
+    const el = h('canvas', { class: 'fx', width: w * dense, height: tall * dense, 'aria-hidden': 'true', style: `width: ${w * cell}px; height: ${tall * cell}px` });
+    const ink = el.getContext('2d');
+    ink.scale(dense, dense);
+    return [el, ink];
+  };
+  const [canvas, pen] = sheet();
+  const at = { w, h: tall, pen, box: boxer(pen, dense), power, colors, text, fine, wide, floor: floor && floor / cell, from: from.map((v) => v / cell), to: to.map((v) => v / cell), hero: hero?.map((v) => v / cell) };
+  if (lift) at.lift = (x, y, size, turn) => lift(x * cell, y * cell, size, turn);
+  const [under, ink] = behind ? sheet() : [];
+  if (under) { at.back = { pen: ink, box: boxer(ink, dense) }; under.style.zIndex = 0; host.insertBefore(under, behind); }
   host.append(canvas);
   const begin = performance.now();
   const step = (now) => {
     const t = Math.max(0, now - begin) / ms;
-    if (t >= 1 || !canvas.isConnected) return canvas.remove();
+    if (t >= 1 || !canvas.isConnected) { under?.remove(); return canvas.remove(); }
     pen.clearRect(0, 0, w, tall);
+    ink?.clearRect(0, 0, w, tall);
     draw(at, t);
     if (hurts) sting(at, (t - land) / 0.3);
     return requestAnimationFrame(step);

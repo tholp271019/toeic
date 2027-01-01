@@ -28,3 +28,15 @@ test('chiêu cuối vẽ được khi quay lùi xa, số đo luôn hợp lệ', 
     assert.ok(drawn > 500);
   }
 });
+
+test('chiêu cuối đưa nhân vật bay lên rồi đáp về đúng chỗ, không khung nào giật', () => {
+  const pen = { fillRect() {} };
+  for (const [w, h] of [[260, 564], [564, 260], [860, 480]]) {
+    const floor = h * 0.74;
+    const path = [];
+    for (let i = 0; i < 294; i++) drawSkill('cosmos-myriad', { w, h, fine: 2, wide: ZOOM, floor, pen, box() {}, power: 5, hero: [w * 0.22, floor - 20, 40], from: [w * 0.25, floor - 20], to: [w * 0.66, floor - 32], lift: (...at) => path.push(at) }, i / 294);
+    assert.ok(Math.hypot(...path[0]) < 1.5 && Math.hypot(path.at(-1)[0], path.at(-1)[1]) < 1, 'đi từ chỗ đứng và về chỗ đứng');
+    assert.ok(Math.min(...path.map((p) => p[1])) < -floor * 0.35, 'bay hẳn lên cao');
+    for (let i = 1; i < path.length; i++) assert.ok(Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) < h * 0.03, `nhảy cóc ở khung ${i}`);
+  }
+});

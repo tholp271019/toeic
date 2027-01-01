@@ -1,7 +1,8 @@
-// Cảnh quay chiêu cuối: khung sân mở ra cả màn hình, máy quay lùi xa cho thấy trọn thế trận, đòn trúng thì rung, rồi máy quay lướt về đúng chỗ cũ.
+// Cảnh quay chiêu cuối: khung sân mở ra cả màn hình, máy quay lùi xa cho thấy trọn thế trận, đòn trúng thì rung, rồi máy quay lướt về đúng chỗ cũ. Nhân vật bay lên theo lời `lift` của js/skill-sword.js.
 // Dùng chung cho trận boss và sân săn quái. Ở đây chỉ diễn: máu và tim do sân đấu tự đổi trong `land`. Máy bật Giảm chuyển động thì nơi gọi không dùng cảnh này.
 import { CELL, chance } from './boss-fx.js';
 import { silence } from './sfx.js';
+import { STINGS } from './skill-sword.js';
 import { landOf, lengthOfSkill, useSkill } from './skill-fx.js';
 import { h } from './ui.js';
 
@@ -77,8 +78,12 @@ export function finale({ arena, field, hero, foe, twins: [me, it], move, name, t
     { clipPath: shut, opacity: 0, easing: 'cubic-bezier(.45, 0, .1, 1)' }, { offset: at(110), opacity: 1 }, { offset: at(OUT), clipPath: 'inset(0px 0 0px 0)' },
     { offset: at(length - BACK), clipPath: 'inset(0px 0 0px 0)', easing: 'cubic-bezier(.6, 0, .2, 1)' }, { offset: at(length - 110), opacity: 1 }, { clipPath: shut, opacity: 0 }], { duration: length, fill: 'both' });
 
-  me.act('attack', 420);
-  useSkill(move, { host: cam, from: spot(mine, 0.3, 0), to: spot(its, 0, 0.05), floor: spot(its, 0, 0.5)[1], wide: ZOOM, power });
+  const [rig, dark] = [me.el.querySelector('.rig'), me.el.querySelector('.shade')];
+  const lift = (x, y, size, turn) => { // `cast` đang thu nhỏ ZOOM lần nên quãng đường phải nhân lên
+    rig.style.cssText = `translate: ${x * ZOOM}px ${y * ZOOM}px; scale: ${size}; rotate: ${turn}deg; transform-origin: 50% 50%`;
+    dark.style.opacity = Math.max(0, 1 + y / 90);
+  };
+  useSkill(move, { host: cam, behind: cast, lift, hero: [...spot(mine, 0, 0), mine.height / ZOOM], from: spot(mine, 0.3, 0), to: spot(its, 0, 0.05), floor: spot(its, 0, 0.5)[1], wide: ZOOM, power });
 
   return new Promise((resolve) => {
     const begin = performance.now();
@@ -92,7 +97,7 @@ export function finale({ arena, field, hero, foe, twins: [me, it], move, name, t
       stage.classList.add('hit');
       if (won) it.rest('beaten');
       it.act('hit', 520);
-      me.rest('cheer');
+      timers.push(setTimeout(() => me.rest('cheer'), 800)); // đáp xuống rồi mới ăn mừng
     };
     const close = () => {
       timers.forEach(clearTimeout);
@@ -104,7 +109,7 @@ export function finale({ arena, field, hero, foe, twins: [me, it], move, name, t
     };
     const skip = () => { if (performance.now() - begin < HOLD) return; silence(); close(); };
     const key = (event) => { event.preventDefault(); event.stopPropagation(); if (!event.repeat) skip(); };
-    const timers = [setTimeout(hit, strike), setTimeout(close, length)];
+    const timers = [setTimeout(hit, strike), setTimeout(close, length), ...STINGS.map((ms) => setTimeout(() => it.act('hit', 420), ms))];
     addEventListener('hashchange', close);
     document.addEventListener('keydown', key, true);
     el.addEventListener('click', skip);

@@ -98,24 +98,34 @@ export const joint = ({ x, y, tx, ty, n }, s, a, b) => {
 export const turned = (x, y, angle) => [x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle)];
 
 /* ---------- Hình khối: đa giác phẳng, viền tối ---------- */
+const cuts = []; // chỗ các cạnh cắt hàng đang tô, dùng lại để khỏi cấp phát mỗi khung hình
 /** Tô đa giác phẳng lên tấm vẽ mềm. */
 export function poly(pts, hex) {
-  const { W, H, px } = soft; const color = colorOf(hex); const P = pts.map(([x, y]) => [x * DENSE, y * DENSE]);
-  const top = max(0, Math.floor(min(...P.map((p) => p[1])))); const low = min(H - 1, Math.ceil(max(...P.map((p) => p[1]))));
-  if (low < top) return;
+  const { W, H, px } = soft; const color = colorOf(hex); const n = pts.length;
+  let [high, deep] = [Infinity, -Infinity];
+  for (const p of pts) { const y = p[1] * DENSE; if (y < high) high = y; if (y > deep) deep = y; }
+  const top = max(0, Math.floor(high)); const low = min(H - 1, Math.ceil(deep));
+  if (!(low >= top)) return;
   touch(top, low);
   for (let y = top; y <= low; y++) {
-    const cuts = []; const c = y + 0.5;
-    for (let i = 0; i < P.length; i++) { const [a, b] = [P[i], P[(i + 1) % P.length]]; if ((a[1] <= c) !== (b[1] <= c)) cuts.push(a[0] + ((c - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); }
-    cuts.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < cuts.length; i += 2) { const [u, v] = [max(0, Math.round(cuts[i])), min(W, Math.round(cuts[i + 1]))]; if (u < v) px.fill(color, y * W + u, y * W + v); }
+    const c = y + 0.5; let many = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i]; const b = pts[i + 1 < n ? i + 1 : 0]; const ay = a[1] * DENSE; const by = b[1] * DENSE;
+      if ((ay <= c) === (by <= c)) continue;
+      const x = a[0] * DENSE + ((c - ay) / (by - ay)) * (b[0] - a[0]) * DENSE;
+      let k = many++; while (k > 0 && cuts[k - 1] > x) { cuts[k] = cuts[k - 1]; k--; } // xếp dần từ trái sang phải
+      cuts[k] = x;
+    }
+    for (let i = 0; i + 1 < many; i += 2) { const u = max(0, Math.round(cuts[i])); const v = min(W, Math.round(cuts[i + 1])); for (let x = y * W + u, end = y * W + v; x < end; x++) px[x] = color; }
   }
 }
 export const DARK = '#1a0f24';
 /** Viền tối quanh mọi thứ đã vẽ trên tấm. */
 export function outline(hex = DARK) {
-  const { W, H, px } = soft; const src = px.slice(); const color = colorOf(hex); touch(soft.top - 1, soft.low + 1);
-  for (let y = soft.top; y <= soft.low; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!src[i] && ((x && src[i - 1]) || (x < W - 1 && src[i + 1]) || (y && src[i - W]) || (y < H - 1 && src[i + W]))) px[i] = color; }
+  const { W, H, px } = soft; if (soft.low < soft.top) return; const color = colorOf(hex);
+  const [first, last] = [max(0, soft.top - 1), min(H - 1, soft.low + 1)]; const from = max(0, first - 1) * W; const src = px.slice(from, min(H, last + 2) * W); // chỉ chép những hàng có nét vẽ
+  touch(soft.top - 1, soft.low + 1);
+  for (let y = first; y <= last; y++) for (let x = 0, i = y * W - from; x < W; x++, i++) if (!src[i] && ((x && src[i - 1]) || (x < W - 1 && src[i + 1]) || (y && src[i - W]) || (y < H - 1 && src[i + W]))) px[i + from] = color;
 }
 export const line = (a, b, wide, hex) => { const d = hypot(b[0] - a[0], b[1] - a[1]) || 1; const [nx, ny] = [(-(b[1] - a[1]) / d) * wide / 2, ((b[0] - a[0]) / d) * wide / 2]; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], hex); };
 /** Ngôi sao nhiều cánh. */
