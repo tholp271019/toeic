@@ -1,7 +1,7 @@
 // Các giá trị cấu hình của app. Đổi ở đây, không cần sửa nơi khác.
 
 // Phiên bản hiện trên màn hình. Đăng bản mới thì tăng cùng với CACHE trong sw.js, có bài test so hai chỗ.
-export const VERSION = 'v59';
+export const VERSION = 'v60';
 
 // Nguồn dữ liệu mặc định: file index liệt kê các phần (đường dẫn tương đối hoặc URL đầy đủ).
 export const DEFAULT_INDEX_URL = 'data/index.json';
@@ -87,15 +87,20 @@ export const BOSS = {
 };
 // Boss của từng bài ngữ pháp, ở Tháp Ngữ pháp. `open`: làm chừng này câu của bài thì cửa mở, `seconds`: thời gian cho mỗi câu khi boss dùng chiêu.
 export const LESSON_BOSS = { open: 10, seconds: 30, gold: [10, 30], gems: [1, 3], tickets: 2 };
-// TOEIC Dungeon, luật ở js/dungeon.js. `maze`: số ngách ngang và dọc của một tầng, `ask`: số câu một con quái hỏi, phải đúng hết mới thắng.
-// Mỗi tầng: `foes` là số quái [ít nhất, nhiều nhất], `kinds` là các loài có thể gặp (xem CAVE_FOES trong js/bosses.js), `gold` là vàng mỗi con rơi ra, `chest` là rương cuối tầng, `boss` là con canh rương, hỏi nhiều câu hơn và khó hơn.
+// TOEIC Dungeon, luật ở js/dungeon.js. `ask`: số câu một con quái hỏi, phải đúng hết mới thắng.
+// Mỗi tầng: `maze` là số ngách ngang và dọc, `loops` là số chỗ đục thông để có thêm lối vòng, `rooms` là số phòng rộng. `foes` là số quái chặn đường tới rương lớn [ít nhất, nhiều nhất], `kinds` là các loài có thể gặp (xem CAVE_FOES trong js/bosses.js), `gold` là vàng mỗi con rơi ra,
+// `chest` là rương lớn cuối tầng, `boss` là con canh rương đó, hỏi nhiều câu hơn và khó hơn. Rương phụ ở các ngõ cụt: `free` là rương không ai canh, `held` là rương có quái canh, mỗi loại { count, chest }.
 export const DUNGEON = {
-  maze: [5, 6], ask: 3,
-  free: 2, cost: 5, // mỗi ngày mấy chuyến miễn phí, rồi mỗi chuyến thêm tốn mấy vé quay; phải nhiều hơn số vé trong ba rương, không thì đi mãi vẫn lời vé
+  ask: 3,
+  free: 2, cost: 5, // mỗi ngày mấy chuyến miễn phí, rồi mỗi chuyến thêm tốn mấy vé quay; phải nhiều hơn số vé trong các rương của một chuyến, không thì đi mãi vẫn lời vé
+  mimic: 0.5, // cơ hội để một rương phụ có quái canh ở mỗi tầng là rương giả
   floors: [
-    { name: 'Hang Rêu', foes: [1, 2], kinds: ['slime', 'shroom', 'bat'], gold: 5, chest: { gold: [15, 30], tickets: 1 } },
-    { name: 'Hang Pha Lê', foes: [2, 3], kinds: ['bat', 'ghost', 'bones'], gold: 8, chest: { gold: [30, 60], gems: [1, 2], tickets: 1 } },
-    { name: 'Hang Dung Nham', foes: [2, 3], kinds: ['bones', 'imp', 'golem'], gold: 12, boss: { kind: 'drake', ask: 5, gold: 25 }, chest: { gold: [60, 120], gems: [2, 5], tickets: 2 } },
+    { name: 'Hang Rêu', maze: [6, 7], loops: 3, rooms: 1, foes: [2, 2], kinds: ['slime', 'shroom', 'bat', 'spider', 'snail'], gold: 5, chest: { gold: [15, 30], tickets: 1 },
+      free: { count: 2, chest: { gold: [5, 10] } }, held: { count: 1, chest: { gold: [10, 20], gems: [1, 1] } } },
+    { name: 'Hang Pha Lê', maze: [7, 7], loops: 4, rooms: 2, foes: [2, 3], kinds: ['bat', 'ghost', 'bones', 'crab', 'watcher'], gold: 8, chest: { gold: [30, 60], gems: [1, 2], tickets: 1 },
+      free: { count: 2, chest: { gold: [8, 15] } }, held: { count: 2, chest: { gold: [15, 30], gems: [1, 1] } } },
+    { name: 'Hang Dung Nham', maze: [7, 8], loops: 4, rooms: 2, foes: [2, 3], kinds: ['bones', 'imp', 'golem', 'worm', 'knight'], gold: 12, boss: { kind: 'drake', ask: 5, gold: 25 }, chest: { gold: [60, 120], gems: [2, 5], tickets: 2 },
+      free: { count: 2, chest: { gold: [10, 20] } }, held: { count: 3, chest: { gold: [20, 40], gems: [1, 2] } } },
   ],
 };
 export const CANDY_TURNS = 3; // kẹo ngủ: boss không dùng chiêu trong chừng này câu

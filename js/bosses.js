@@ -148,6 +148,34 @@ Object.assign(DRAW, {
     path('M30 50H90V64H30z', INK), mood === 'blink' || mood === 'hurt' ? [shutEye(44, 57, 6, '#ffb02e'), shutEye(76, 57, 6, '#ffb02e')] : [[44, 76].map((x) => ball(x, 57, mood === 'roar' || angry ? 7 : 5.5, mood === 'roar' || angry ? RED : '#ffb02e'))],
     mood === 'roar' ? [path('M38 72H82V92H38z', MAW, edge), teeth(40, 72, 4, 10, 8), teeth(40, 92, 4, 10, -7)] : [path('M42 76H78V86H42z', INK), teeth(44, 76, 4, 8, 6)]],
 });
+Object.assign(DRAW, {
+  spider: ([skin, edge, light]) => [
+    [-1, 1].map((side) => [[44, 14, 22], [56, 4, 46], [70, 4, 84], [82, 16, 106]].map(([y, x, end]) => path(`M${60 + side * 22} ${y}L${60 + side * (56 - x / 4)} ${y - 18}L${60 + side * (58 - x / 6)} ${end + 4}`, 'none', edge, 5.500))),
+    ball(60, 44, 27, skin, edge), egg(60, 32, 12, 6, light), path('M50 22L60 32L70 22L66 14H54z', light, edge, 2), egg(60, 80, 30, 24, skin, edge),
+    eye(48, 74, 10, edge, [1, 2]), eye(72, 74, 10, edge, [-1, 2]), ball(38, 62, 4, RED, edge, 2), ball(82, 62, 4, RED, edge, 2), ball(53, 58, 3.500, RED, edge, 2), ball(67, 58, 3.500, RED, edge, 2), grin(92, edge, 12)],
+  snail: ([skin, edge, light]) => [
+    path('M8 108Q8 92 24 88H84Q92 88 92 70Q92 56 102 54Q114 56 114 74Q114 108 88 108z', skin, edge), line('M96 56L90 34M108 56L112 34', edge, 4.500), ball(90, 32, 7, '#fff', edge), ball(112, 32, 7, '#fff', edge), ball(91, 33, 3, mood === 'roar' || angry ? RED : INK), ball(111, 33, 3, mood === 'roar' || angry ? RED : INK),
+    ball(48, 56, 38, '#b8723c', edge), path('M48 56m-26 0a26 26 0 1 1 26 26', 'none', light, 7), path('M48 56m-12 0a12 12 0 1 1 12 12', 'none', light, 6), path('M20 30L14 14L32 20zM76 30L84 16L66 20z', light, edge, 2.200),
+    mood === 'roar' ? [egg(103, 82, 8, 9, MAW, edge)] : path('M94 80Q103 90 111 79', 'none', edge, 3)],
+  crab: ([skin, edge, light]) => [
+    line('M28 84L10 104M36 92L24 112M92 84L110 104M84 92L96 112', edge, 6), path('M30 66L14 52M90 66L106 52', 'none', edge, 8),
+    path('M16 56Q-4 40 8 18L16 32L24 14Q38 34 26 52zM104 56Q124 40 112 18L104 32L96 14Q82 34 94 52z', skin, edge), path('M60 44C92 44 104 62 100 80S80 104 60 104S24 98 20 80S28 44 60 44z', skin, edge),
+    path('M44 48L50 26L58 46zM62 46L72 20L78 48z', light, edge, 2.200), egg(60, 94, 24, 7, light), eye(44, 68, 9, edge, [2, 1]), eye(76, 68, 9, edge, [-2, 1]), brow(43, 56, 1, edge), brow(77, 56, -1, edge), grin(84, edge, 14)],
+  watcher: ([skin, edge, light]) => [
+    path('M34 78Q20 92 28 112M48 86Q42 102 50 114M72 86Q78 102 70 114M86 78Q100 92 92 112', 'none', edge, 6), [[22, 22], [46, 8], [74, 8], [98, 22]].map(([x, y]) => [line(`M${x} ${y}L${60 + (x - 60) * 0.6} 40`, edge, 5), ball(x, y, 7, '#fff', edge, 2.400), ball(x, y + 1, 3, INK)]),
+    ball(60, 58, 38, skin, edge), path('M30 44Q40 24 58 22', 'none', light, 6), eye(60, 50, 19, edge, [0, 2]), grin(78, edge, 18)],
+  worm: ([skin, edge, light]) => [
+    egg(60, 106, 46, 8, '#3a1420', edge), path('M30 106Q24 78 34 62Q30 20 60 14Q92 20 88 62Q98 80 90 106z', skin, edge), path('M32 90Q60 102 90 90M30 76Q60 88 92 76', 'none', edge, 3), path('M60 16L50 2L70 2zM36 32L18 24L32 46zM84 32L102 24L88 46z', light, edge, 2.400),
+    eye(46, 40, 8, edge, [1, 1]), eye(74, 40, 8, edge, [-1, 1]), brow(45, 29, 1, edge), brow(75, 29, -1, edge), ball(60, 62, mood === 'roar' ? 17 : 13, MAW, edge), teeth(50, 52, 3, 6.800, 7), teeth(50, 73, 3, 6.800, -7)],
+  knight: ([skin, edge, light]) => [
+    line('M100 20V96', edge, 9), line('M100 22V74', '#d8dfee', 4), path('M88 76H112V83H88z', '#ffd23f', edge, 2), path('M28 74H86L94 108H20z', skin, edge), path('M46 74H70V108H46z', light, edge, 2.200),
+    path('M57 20Q52 2 22 6Q34 12 32 24z', '#e8432c', edge), path('M58 14C82 14 92 30 92 50V76Q76 88 58 88T24 76V50C24 30 34 14 58 14z', skin, edge), path('M30 44H86V62H30z', INK), line('M58 18V44M44 70V82M58 70V84M72 70V82', edge, 3),
+    mood === 'blink' || mood === 'hurt' ? [shutEye(44, 53, 6, '#ffb02e'), shutEye(72, 53, 6, '#ffb02e')] : [44, 72].map((x) => ball(x, 53, mood === 'roar' || angry ? 7 : 5.500, mood === 'roar' || angry ? RED : '#ffb02e'))],
+  mimic: ([skin, edge, light]) => [
+    path('M12 62H108V108H12z', skin, edge), path('M12 46Q12 12 34 12H86Q108 12 108 46L104 54H16z', skin, edge), path('M12 76H108V84H12z', edge), [22, 90].map((x) => [path(`M${x} 62H${x + 9}V108H${x}z`, light, edge, 2), path(`M${x} 14H${x + 9}V50H${x}z`, light, edge, 2)]),
+    path('M14 50H106V70H14z', MAW, edge), teeth(20, 50, 7, 11, 9), teeth(25, 70, 6, 11, -8), path('M52 64Q60 58 70 64L74 96Q64 106 54 96z', '#f4647d', edge, 2.400), line('M63 68V92', '#b8324f', 2.400),
+    eye(46, 32, 10, edge, [2, 2]), eye(76, 32, 10, edge, [-2, 2]), brow(45, 20, 1, edge), brow(77, 20, -1, edge)],
+});
 /* Boss của bài ngữ pháp: ghép từ vài kiểu thân, sừng, mắt và miệng, mỗi bài một màu. */
 const BODY = [
   (skin, edge) => ball(60, 64, 42, skin, edge),
@@ -192,6 +220,8 @@ const SKIN = {
   week0: ['#7d86d8', '#2f3680', '#cdd2ff'], week1: ['#8fb7c4', '#2f5967', '#d8eef5'], week2: ['#c78be0', '#5e2a7a', '#ecd2ff'],
   slime: ['#6fd06a', '#1f6a34', '#c8f5b4'], shroom: ['#e8604f', '#6b1f2a', '#fff0d8'], bat: ['#9a7be0', '#3a2470', '#d8c4ff'], ghost: ['#a9e6f7', '#2b6f93', '#f2fdff'],
   bones: ['#f3ead6', '#5d4c3a', '#d8c8a8'], imp: ['#f0583c', '#7a1a14', '#ffc08a'], drake: ['#c43a5e', '#4a0f2a', '#ff9a6b'], golem: ['#8d8a9c', '#3b374e', '#bdbaca'],
+  spider: ['#8a78b8', '#46347a', '#e8604f'], snail: ['#a9d67a', '#3c5a24', '#ffe0a0'], crab: ['#5cc4e0', '#1c4f78', '#d9a8ff'], watcher: ['#b98be8', '#43246e', '#e8d0ff'],
+  worm: ['#e8743c', '#6a1c14', '#ffd27a'], knight: ['#6c7390', '#232840', '#a8b2d0'], mimic: ['#b8692e', '#3f1d10', '#ffd23f'],
   week3: ['#ff9a5c', '#8f3d0a', '#ffd6b8'], week4: ['#7cc6a0', '#1f6243', '#cdf1de'], week5: ['#e0a93f', '#7a4e04', '#ffe6ac'],
 };
 const drawBoss = (id, state) => svg('svg', { class: `boss ${state}`, viewBox: '0 0 120 116', 'aria-hidden': 'true' }, svg('g', {}, (DRAW[id] ?? DRAW.bug)(coat(SKIN[id]))));
@@ -203,6 +233,9 @@ export const bossPicture = (id, state = '', pixel = inGame()) => (pixel ? h('spa
 /** Hình boss của bài ngữ pháp số `number`, kèm tấm biển ghi `sign` nếu có. `state`, `pixel`: như ở bossPicture. */
 export const lessonBoss = (number, state = '', sign = '', pixel = inGame()) => h('span', { class: `boss ${state}`, 'aria-hidden': 'true' },
   pixel ? pixelated(`lesson-${number}`, drawLessonBoss(number)) : drawLessonBoss(number), sign && h('b', { class: 'boss-sign', lang: 'en' }, sign));
+
+/** Hình nhỏ của một con quái, để đặt vào hang của TOEIC Dungeon. Là một canvas, lần đầu cần vài mili giây mới có hình. */
+export const bossSprite = (id) => pixelated(`small-${id}`, drawBoss(id, ''), { width: 32 });
 
 /* ---------- Boss trong trận: nhiều nét mặt, tay rời thân, xem js/boss-arena.js ---------- */
 
@@ -233,4 +266,6 @@ export const CAVE_FOES = {
   slime: { name: 'Nhớt Xanh', strike: { kind: 'rings', title: 'Phun nhớt' } }, shroom: { name: 'Nấm Độc', strike: { kind: 'rings', title: 'Bào tử mê' } }, bat: { name: 'Dơi Hang', strike: { kind: 'claws', title: 'Vuốt dơi' } },
   ghost: { name: 'Ma Pha Lê', strike: { kind: 'beam', title: 'Tia lạnh' } }, bones: { name: 'Xương Khô', strike: { kind: 'bite', title: 'Cú đớp' } },
   imp: { name: 'Quỷ Lửa', strike: { kind: 'fire', title: 'Cầu lửa' } }, drake: { name: 'Rồng Canh Rương', strike: { kind: 'fire', title: 'Hơi thở rồng' } }, golem: { name: 'Đá Tảng', strike: { kind: 'rings', title: 'Dậm đất' } },
+  spider: { name: 'Nhện Bóng Tối', strike: { kind: 'claws', title: 'Tơ độc' } }, snail: { name: 'Ốc Gai', strike: { kind: 'rings', title: 'Lăn vỏ' } }, crab: { name: 'Cua Pha Lê', strike: { kind: 'claws', title: 'Càng kẹp' } }, watcher: { name: 'Mắt Lơ Lửng', strike: { kind: 'beam', title: 'Tia nhìn' } },
+  worm: { name: 'Sâu Lửa', strike: { kind: 'fire', title: 'Phun nham thạch' } }, knight: { name: 'Giáp Rỗng', strike: { kind: 'claws', title: 'Nhát chém' } }, mimic: { name: 'Rương Giả', strike: { kind: 'bite', title: 'Cú đớp' } },
 };
