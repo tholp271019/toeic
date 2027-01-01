@@ -10,7 +10,7 @@ const LISTEN = 9000; // nghe tối đa
 const QUIET = 1300;  // iPhone có khi không báo kết quả cuối, nên im chừng này thì lấy kết quả đang có
 const GRACE = 1500;  // đã bảo dừng mà máy không trả lời thì coi như treo
 
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const hasJudge = () => Boolean(Engine());
 // Nhận dạng hay hỏng ở lần đầu, lúc iPhone còn đang hỏi quyền, rồi lần sau lại chạy. Vì vậy phải hỏng TRIES lần liền mới đổi cách, và mở lại app thì thử lại từ đầu.
 const TRIES = 2;

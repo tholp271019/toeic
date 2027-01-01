@@ -159,7 +159,7 @@ export function dungeonScreen() {
       if (!canvas.isConnected) return;
       const dpr = Math.min(devicePixelRatio || 1, 3);
       const box = canvas.parentElement.getBoundingClientRect();
-      const tile = Math.min(64, Math.max(30, Math.min(box.width, box.height) / ACROSS));
+      const tile = Math.min(96, Math.max(30, Math.min(box.width, box.height) / ACROSS));
       scale = Math.max(1, Math.round((tile * dpr) / TILE));
       [canvas.width, canvas.height] = [box.width, box.height].map((n) => Math.round(n * dpr));
       paint(performance.now());

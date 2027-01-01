@@ -18,15 +18,15 @@ import { roadCard } from './view-road.js';
 import { festCard } from './view-festival.js';
 import { fadingSection } from './view-review.js';
 import { purse } from './view-rewards.js';
+import { isIos } from './voice-in.js';
 import { band, button, h, heading, icon, linkButton, meter, page } from './ui.js';
 
 const { units, cards, answers } = store;
 const FLAG_HINT = 'toeic.installHintClosed';
 
 function installHint() {
-  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (!isIos || installed || localStorage.getItem(FLAG_HINT)) return null;
+  if (!isIos() || installed || localStorage.getItem(FLAG_HINT)) return null;
   const note = h('div', { class: 'note' },
     h('p', null, h('b', null, 'Cài app trước khi học. '),
       'Trong Safari, bấm Chia sẻ rồi chọn "Thêm vào MH chính". Dữ liệu và tiến độ trong Safari không tự chuyển sang app đã cài.'),
