@@ -17,7 +17,7 @@ export function skillPicture({ id }) {
   const face = faceOf(id);
   if (face) { // kỹ năng Huyền thoại có hình nhỏ riêng
     const { el, at } = sheet(FACE * 2, FACE * 2, 'skill-face', denseOf(id));
-    face(at);
+    face({ ...at, still: true });
     return el;
   }
   const { el, at } = sheet(FACE, FACE, 'skill-face');
