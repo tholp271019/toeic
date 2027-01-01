@@ -120,3 +120,5 @@ export function outline(hex = DARK) {
 export const line = (a, b, wide, hex) => { const d = hypot(b[0] - a[0], b[1] - a[1]) || 1; const [nx, ny] = [(-(b[1] - a[1]) / d) * wide / 2, ((b[0] - a[0]) / d) * wide / 2]; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], hex); };
 /** Ngôi sao nhiều cánh. */
 export const star = (x, y, spikes, far, near, turn, hex) => poly(Array.from({ length: spikes * 2 }, (_, i) => { const a = turn + (i / spikes) * Math.PI; const r = i % 2 ? near : far; return [x + cos(a) * r, y + sin(a) * r]; }), hex);
+/** Nền và sàn của hình nhỏ. */
+export const sky = (at, top, low) => { at.box(0, 0, at.w, at.h, top); at.box(0, at.h * 0.72, at.w, at.h * 0.28, low); };

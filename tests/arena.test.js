@@ -54,17 +54,22 @@ test('các kỹ năng và chiêu cuối vẽ được ở mọi lúc, với số
   const ids = GEAR.filter(isMove).map((thing) => thing.id);
   assert.deepEqual(Object.keys(SKILLS).sort(), [...ids].sort());
   assert.equal(ids.length, 31);
+  // tấm vẽ mềm của js/skill-soft.js cần canvas, ở đây chỉ đếm số lần chép
+  const { document: before } = globalThis;
+  globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
+  globalThis.document = { createElement: () => ({ getContext: () => ({ putImageData() {} }) }) };
   for (const id of ids) {
     assert.ok((id === 'cosmos-myriad' ? landOf(id) <= 2100 && lengthOfSkill(id) <= 3300 : landOf(id) <= 1150 && lengthOfSkill(id) <= 2700), id);
     for (const power of [1, 12]) for (let t = 0; t < 1; t += 0.02) {
       let drawn = 0;
       const fine = fineOf(id);
-      const pen = { fillRect: (...box) => { drawn++; assert.ok(box.every(Number.isFinite), id); } };
+      const pen = { drawImage: () => { drawn++; }, fillRect: (...box) => { drawn++; assert.ok(box.every(Number.isFinite), id); } };
       const box = (x, y, a, b, color) => { drawn++; assert.ok([x, y, a, b].every(Number.isFinite) && /^#[0-9a-f]{6}$/.test(color), `${id} ${t.toFixed(2)} ${[x, y, a, b, color]}`); };
       drawSkill(id, { w: 130 * fine, h: 85 * fine, fine, pen, box, power, colors: ['#ffd24a'], from: [28 * fine, 60 * fine], to: [96 * fine, 58 * fine] }, t);
       if (Math.abs(t - landOf(id) / lengthOfSkill(id)) < 0.1) assert.ok(drawn > 0, id);
     }
   }
+  globalThis.document = before; delete globalThis.ImageData;
 });
 
 test('máy bật Giảm chuyển động thì không vẽ hiệu ứng nào', () => {

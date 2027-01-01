@@ -1,6 +1,7 @@
 // Kỹ năng đánh quái: hiệu ứng điểm ảnh của từng món slot 'skill' và 'ult' trong js/gear.js. Riêng chiêu cuối ('ult') thì đòn mạnh gấp đôi, xem js/fight.js.
 // Mỗi kỹ năng là [mili giây, lúc trúng đích, hàm vẽ, lúc đẹp nhất để làm hình nhỏ]. Nét vẽ và `at` xem js/boss-fx.js.
-import { SLASH, burst, cast, chance, clamp, mix, out, ring, stroke, volley } from './boss-fx.js';
+import { SLASH, burst, cast, chance, mix, out, ring, stroke, volley } from './boss-fx.js';
+import { GROWN } from './skill-grove.js';
 import { LEGENDS } from './skill-legend.js';
 import { WHITE, INK, FIRE, WATER, ICE, SPARK, WIND, LEAF, EARTH, STAR, TAU, span, floorOf, disc, orb, oval, sprite, dim, flash, boom, flame, bolt, along } from './skill-pen.js';
 import { play } from './sfx.js';
@@ -220,42 +221,7 @@ const GROVE = {
     for (let i = 0; i < 2; i++) if (t > 0.34 && !fade) oval(at, x, y - 14 - i * 13, 17 - span(t, 0.34, 0.5) * 3, 0.3, 4, LEAF[i], 0); // siết lại
     burst(at, x, y - 18, span(t, 0.36, 0.95), 16 + at.power * 2, 30, LEAF.slice(1), 3);
   }, 0.5],
-  'grove-mushroom': [920, 0.42, (at, t) => {
-    const [x, y] = [at.to[0], floorOf(at)];
-    const k = span(t, 0, 0.4);
-    const size = t < 0.42 ? out(k) * (1 + Math.sin(k * 20) * 0.06) : 0;
-    if (size > 0) {
-      const top = y - 24 * size;
-      at.box(x - 6 * size, top, 12 * size, 24 * size, '#f2e3c6'); at.box(x + 2 * size, top, 4 * size, 24 * size, '#d6bf96');
-      for (let row = 0; row < 18 * size; row++) { const w = Math.sqrt(1 - (row / (18 * size)) ** 2) * 24 * size; at.box(x - w, top - row, w * 2, 1, row > 12 * size ? '#ff6b5e' : '#e03a3a'); }
-      for (const [dx, dy, r] of [[-12, 6, 3.4], [2, 11, 4], [13, 5, 3]]) disc(at, x + dx * size, top - dy * size, r * size, WHITE);
-    }
-    const pop = span(t, 0.42, 1);
-    if (pop > 0 && pop < 1) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; const d = out(pop) * (26 + chance(i, 2) * 14); disc(at, x + Math.cos(a) * d, y - 24 + Math.sin(a) * d * 0.8, 8 * (1 - pop) + 1, ['#f7a8d0', '#c98af0', '#ffe0a0'][i % 3]); }
-    boom(at, x, y - 22, pop, 34, ['#ff8fb8', WHITE, '#ffe0a0', '#c98af0']);
-  }, 0.36],
-  'grove-quake': [1080, 0.32, (at, t) => {
-    dim(at, t, 0.26, '#1e120a');
-    const [x, y] = [at.to[0], floorOf(at)];
-    const reach = span(t, 0, 0.3);
-    const fade = 1 - span(t, 0.76, 1);
-    let [px, py] = [at.from[0], y];
-    for (let i = 1; i <= 12 && i / 12 <= reach + 0.01; i++) { const nx = mix(at.from[0], x, i / 12); const ny = y + (i % 2 ? 4 : -2); stroke(at, px, py, nx, ny, 5 * fade, INK); stroke(at, px, py, nx, ny, 2 * fade, FIRE[2]); [px, py] = [nx, ny]; }
-    [[-34, 17, 8], [33, 20, 9], [-19, 31, 10], [18, 34, 10], [0, 44, 12]].forEach(([dx, tall, half], i) => { // các phiến đá trồi lên, mặt trên vát
-      const from = 0.24 + (4 - i) * 0.025;
-      const high = tall * out(span(t, from, from + 0.13)) * fade;
-      for (let col = -half; col < half; col++) {
-        const top = high - (i % 2 ? half - col : col + half) * 0.8 - (chance(col, i) > 0.7 ? 2 : 0);
-        if (top <= 0) continue;
-        const cx = x + dx + col;
-        at.box(cx, y + 5 - top, 1, top, col < -half + 2 || col > half - 3 ? '#2f2833' : col < half * 0.25 ? '#8a7a80' : '#5f5360');
-        at.box(cx, y + 5 - top, 1, 4, i % 2 ? LEAF[1] : EARTH[3]);
-      }
-      for (let k = 0; k < 3; k++) at.box(x + dx - half * 0.5 + k * 3, y - high * (0.25 + k * 0.17), 5, 1, '#2f2833');
-    });
-    for (let i = 0; i < 16; i++) { const p = span(t, 0.3 + chance(i, 5) * 0.2, 0.9); if (p > 0 && p < 1) { const s = 4.5 * (1 - p) + 1; at.box(x + (chance(i, 3) - 0.5) * 90 * (0.5 + p * 0.5), y - Math.sin(p * Math.PI) * (30 + chance(i, 4) * 40), s, s, EARTH[1 + (i % 3)]); } }
-    burst(at, x, y - 12, span(t, 0.32, 0.9), 16 + at.power * 2, 38, [EARTH[3], EARTH[2], WHITE], 4);
-  }, 0.52],
+  ...GROWN,
 };
 
 /* ---------- Ánh sáng ---------- */

@@ -3,7 +3,7 @@
 import { burst, chance, clamp, mix, out, ring, stroke } from './boss-fx.js';
 import { bonesOf, ease, onPath, pathOf } from './skill-bone.js';
 import { EARTH, FIRE, INK, LEAF, TAU, WATER, WHITE, bolt, boom, dim, disc, flash, floorOf, oval, span } from './skill-pen.js';
-import { DENSE, FINE, begin, DARK, DEG, dot, faded, fit, glow, joint, lay, line, outline, poly, px8, shadow, shake, star, track, turned } from './skill-soft.js';
+import { DENSE, FINE, begin, DARK, DEG, dot, faded, fit, glow, joint, lay, line, outline, poly, px8, shadow, shake, sky, star, track, turned } from './skill-soft.js';
 
 const { sin, cos, min, max, hypot } = Math;
 const [RED, RED2, RED3, BELLY, BELLY2, HORN, FUR] = ['#d9402e', '#a3262b', '#f0693a', '#ffd06a', '#e59a3c', '#fff0c4', '#ff9a2e'];
@@ -116,7 +116,6 @@ function drawSplash(at, x, y, surge, now) {
 }
 
 /** Nền của hình nhỏ: hai mảng màu. */
-const sky = (at, top, low) => { at.box(0, 0, at.w, at.h, top); at.box(0, at.h * 0.72, at.w, at.h * 0.28, low); };
 
 /* ---------- Hỏa long ---------- */
 
