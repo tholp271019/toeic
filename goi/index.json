@@ -1022,6 +1022,160 @@
    "rev": "7755d5eb38bc",
    "text": "goi/tusoan70.json",
    "size": 45588
+  },
+  {
+   "id": "tusoan71",
+   "name": "100 câu Part 5, chặng 2, gói 71",
+   "units": [
+    "tusoan71-p5-bai1",
+    "tusoan71-p5-bai2",
+    "tusoan71-p5-bai3",
+    "tusoan71-p5-bai4",
+    "tusoan71-p5-bai5"
+   ],
+   "rev": "0cb3d0dd48a4",
+   "text": "goi/tusoan71.json",
+   "size": 37418
+  },
+  {
+   "id": "tusoan72",
+   "name": "100 câu Part 5, chặng 3, gói 72",
+   "units": [
+    "tusoan72-p5-bai1",
+    "tusoan72-p5-bai2",
+    "tusoan72-p5-bai3",
+    "tusoan72-p5-bai4",
+    "tusoan72-p5-bai5"
+   ],
+   "rev": "782c534d93bd",
+   "text": "goi/tusoan72.json",
+   "size": 38771
+  },
+  {
+   "id": "tusoan73",
+   "name": "100 câu Part 5, chặng 3, gói 73",
+   "units": [
+    "tusoan73-p5-bai1",
+    "tusoan73-p5-bai2",
+    "tusoan73-p5-bai3",
+    "tusoan73-p5-bai4",
+    "tusoan73-p5-bai5"
+   ],
+   "rev": "8b798ad7e6de",
+   "text": "goi/tusoan73.json",
+   "size": 36631
+  },
+  {
+   "id": "tusoan74",
+   "name": "100 câu Part 5, chặng 4, gói 74",
+   "units": [
+    "tusoan74-p5-bai1",
+    "tusoan74-p5-bai2",
+    "tusoan74-p5-bai3",
+    "tusoan74-p5-bai4",
+    "tusoan74-p5-bai5"
+   ],
+   "rev": "848a98565191",
+   "text": "goi/tusoan74.json",
+   "size": 41401
+  },
+  {
+   "id": "tusoan75",
+   "name": "100 câu Part 2, chặng 4, gói 75",
+   "units": [
+    "tusoan75-p2-bai1",
+    "tusoan75-p2-bai2",
+    "tusoan75-p2-bai3",
+    "tusoan75-p2-bai4",
+    "tusoan75-p2-bai5"
+   ],
+   "rev": "880a347c9ae9",
+   "text": "goi/tusoan75.json",
+   "size": 46294,
+   "media": "goi/tusoan75-nghe.zip",
+   "mediaRev": "d19d5ce297a2",
+   "mediaSize": 8530974,
+   "folder": "tusoan75/"
+  },
+  {
+   "id": "tusoan76",
+   "name": "99 câu Part 3, chặng 3, gói 76",
+   "units": [
+    "tusoan76-p3-bai1",
+    "tusoan76-p3-bai2",
+    "tusoan76-p3-bai3",
+    "tusoan76-p3-bai4",
+    "tusoan76-p3-bai5",
+    "tusoan76-p3-bai6"
+   ],
+   "rev": "059e9eb577e3",
+   "text": "goi/tusoan76.json",
+   "size": 59573,
+   "media": "goi/tusoan76-nghe.zip",
+   "mediaRev": "cf72696ef970",
+   "mediaSize": 7891504,
+   "folder": "tusoan76/"
+  },
+  {
+   "id": "tusoan77",
+   "name": "99 câu Part 4, chặng 3, gói 77",
+   "units": [
+    "tusoan77-p4-bai1",
+    "tusoan77-p4-bai2",
+    "tusoan77-p4-bai3",
+    "tusoan77-p4-bai4",
+    "tusoan77-p4-bai5",
+    "tusoan77-p4-bai6"
+   ],
+   "rev": "b74096e0a95a",
+   "text": "goi/tusoan77.json",
+   "size": 58235,
+   "media": "goi/tusoan77-nghe.zip",
+   "mediaRev": "a83f45a3e060",
+   "mediaSize": 6709264,
+   "folder": "tusoan77/"
+  },
+  {
+   "id": "tusoan78",
+   "name": "100 câu Part 6, chặng 3, gói 78",
+   "units": [
+    "tusoan78-p6-bai1",
+    "tusoan78-p6-bai2",
+    "tusoan78-p6-bai3",
+    "tusoan78-p6-bai4",
+    "tusoan78-p6-bai5"
+   ],
+   "rev": "51a8d46abbde",
+   "text": "goi/tusoan78.json",
+   "size": 45756
+  },
+  {
+   "id": "tusoan79",
+   "name": "100 câu Part 7, chặng 2, gói 79",
+   "units": [
+    "tusoan79-p7-bai1",
+    "tusoan79-p7-bai2",
+    "tusoan79-p7-bai3",
+    "tusoan79-p7-bai4",
+    "tusoan79-p7-bai5"
+   ],
+   "rev": "445581104790",
+   "text": "goi/tusoan79.json",
+   "size": 59667
+  },
+  {
+   "id": "tusoan80",
+   "name": "100 câu Part 7, chặng 3, gói 80",
+   "units": [
+    "tusoan80-p7-bai1",
+    "tusoan80-p7-bai2",
+    "tusoan80-p7-bai3",
+    "tusoan80-p7-bai4",
+    "tusoan80-p7-bai5"
+   ],
+   "rev": "d6a79d589110",
+   "text": "goi/tusoan80.json",
+   "size": 69502
   }
  ]
 }
